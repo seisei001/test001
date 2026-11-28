@@ -27,3 +27,5 @@ python3 -I daily_gen.py run daily_coef.json out/climate_formula2.npz ../pwgspher
 - 持続の強さ `RAIN_CONT`(既定1.5)は月降水の入力に依存する調整値。
 
 - 雨の日=1mm以上(量=1mm+指数分布。`FLOOR1`)・雨の日の曲線は緯度帯ごと(`pband_coef.json`、`pband_fit.py`で作成。`BAND_P`)を既定に。持続 `RAIN_CONT` 既定1.0(月降水入力に依存する調整値)。
+
+- 亜熱帯の砂漠: `desert_eval.py`・`desert_probe.py`(地球の湿度・距離・向き別距離と年降水の関係。結果は rag カード)・`noise_quantiles.py`(地域の揺らぎの年平均を地球の緯度帯別分位点で写す表を係数ファイルに書く)。

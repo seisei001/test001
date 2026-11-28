@@ -71,7 +71,13 @@ else:
         def fld(sg): g = ndi.gaussian_filter(rs.randn(h, w), sg, mode=('nearest', 'wrap')); return g / g.std()
         Na = fld(nz['sig_year']); Nm = []; prev = None
         for m in range(12): g = fld(nz['sig_month']); prev = g if prev is None else nz['rho'] * prev + np.sqrt(1 - nz['rho'] ** 2) * g; Nm.append(prev / prev.std())
-        for m in range(12): Em[m] *= np.exp(nz['std_year'] * Na[iy0, ix0] + nz['std_month'] * Nm[m][iy0, ix0])
+        if 'year_q' in nz:                                               # 年平均の部分=ガウス場を地球の分位点(緯度帯ごと)で写す(ガウスコピュラ。noise_quantiles.py)
+            from scipy.special import ndtr
+            yq = nz['year_q']; pcs = np.array(yq['p']); Qt = np.array(yq['q']); al = np.abs(feats[0]['la']); u = np.clip(ndtr(Na[iy0, ix0]), pcs[0], pcs[-1])
+            Qp = np.stack([np.interp(al, yq['cents'], Qt[:, k]) for k in range(len(pcs))], 0); k1 = np.clip(np.searchsorted(pcs, u) - 1, 0, len(pcs) - 2); wk = (u - pcs[k1]) / (pcs[k1 + 1] - pcs[k1]); ar = np.arange(len(u))
+            ny = Qp[k1, ar] * (1 - wk) + Qp[k1 + 1, ar] * wk
+        else: ny = nz['std_year'] * Na[iy0, ix0]
+        for m in range(12): Em[m] *= np.exp(ny + nz['std_month'] * Nm[m][iy0, ix0])
     la0 = feats[0]['la']; sm = np.full(len(la0), cf['smear_lam'] if (lam != 1.0 and not band) else cf['smear'])
     if band:
         sm = np.ones(len(la0)); allm = np.mean(Em)
