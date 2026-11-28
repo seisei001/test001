@@ -19,3 +19,9 @@ python3 -I climate_formula2.py apply formula2_coef.json ../pwgsphere/sp31/world-
 python3 -I daily_gen.py run daily_coef.json out/climate_formula2.npz ../pwgsphere/sp31/world-data.png
 ```
 注意: `climate_formula2.py` は `climate_formula.py` を、両方 `climate_base.py` を読む(同じフォルダに置く)。距離は地球換算(世界地図の半分解像度の1マス≒地球0.5度)。
+
+## 月の式の見直し(11-29 03:5x・採用中の案)
+- 倍率は強さλ=0.5に弱め、緯度5度帯ごとに平均1へ規格化(土台が帯の平均を決め、倍率は帯の中の乾湿を振り分ける)。地球で月降水の相関 0.542(旧0.508)・亜熱帯 588mm(実測547)。`lam_eval.py`。
+- 倍率で説明できない地球のばらつき(log標準偏差 年平均0.9・月ごと0.8、広がり約2000km・約1100km)を、地域の揺らぎ(ガウス)として足した(`formula2_coef.json` の noise。`RESID=1 python3 -I lam_eval.py ...` で測定)。`climate_formula2.py apply <coef> <world-data.png> <out> [seed]`。
+- 日々の式の検証: `earth_monthly_input.py`(地球の月降水を入力)・`spell_check.py`(緯度帯×海距離で乾いた期間・連続・前日相関を地球と比較。結果 `spell_check_result.txt`)・`pband_fit.py`(緯度帯別の雨の日曲線。不採用)・`season_eval.py`(季節項の試験。効果なし)。
+- 持続の強さ `RAIN_CONT`(既定1.5)は月降水の入力に依存する調整値。

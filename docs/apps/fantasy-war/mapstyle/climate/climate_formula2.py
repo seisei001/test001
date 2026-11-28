@@ -60,9 +60,26 @@ else:
     cf = json.load(open(sys.argv[2])); pb = np.array(cf['base_params']); cr = np.array(cf['rh_coef']); cm = np.array(cf['mult_coef'])
     land, Hh = cb.load(sys.argv[3]); elev = np.where(land, np.clip((Hh - 20.3) / (100 - 20.3), 0, 1) * cb.ELEV_TOP_KM, 0.0)
     feats, (iy0, ix0, h, w, LAT) = features(land, elev); P = np.zeros((12, h, w), np.float32); T = np.zeros((12, h, w), np.float32)
+    # 倍率の強さλと帯ごとの規格化(11-29): 土台が緯度5度帯の平均を決め、倍率は帯の中で乾いた所・湿った所に振り分けるだけ(帯ごとに全月まとめて平均1に)。lam_eval.py で地球に対し検証
+    lam = float(cf.get('lam', 1.0)); band = bool(cf.get('band_norm', False)); Bm, Em = [], []
     for m, f in enumerate(feats):
-        rh = np.clip(rh_design(f) @ cr, 0.05, 0.99); B = base((f['la'], np.full(len(f['la']), f['s'])), *pb).clip(0)
-        P[m][iy0, ix0] = ((B + 1) * np.exp(mult_design(f, rh) @ cm) / cf['smear'] - 1).clip(0); T[m][iy0, ix0] = f['T']
+        rh = np.clip(rh_design(f) @ cr, 0.05, 0.99); Bm.append(base((f['la'], np.full(len(f['la']), f['s'])), *pb).clip(0)); Em.append(np.exp(lam * (mult_design(f, rh) @ cm)))
+        T[m][iy0, ix0] = f['T']
+    Bm = np.stack(Bm); Em = np.stack(Em)
+    if cf.get('noise'):                                                   # 地域の揺らぎ(ガウス): 倍率で説明できない地球のばらつきの大きさと広がりを模倣(lam_eval.py RESID=1で測定)
+        nz = cf['noise']; rs = np.random.RandomState(int(sys.argv[5]) if len(sys.argv) > 5 else 1)
+        def fld(sg): g = ndi.gaussian_filter(rs.randn(h, w), sg, mode=('nearest', 'wrap')); return g / g.std()
+        Na = fld(nz['sig_year']); Nm = []; prev = None
+        for m in range(12): g = fld(nz['sig_month']); prev = g if prev is None else nz['rho'] * prev + np.sqrt(1 - nz['rho'] ** 2) * g; Nm.append(prev / prev.std())
+        for m in range(12): Em[m] *= np.exp(nz['std_year'] * Na[iy0, ix0] + nz['std_month'] * Nm[m][iy0, ix0])
+    la0 = feats[0]['la']; sm = np.full(len(la0), cf['smear_lam'] if (lam != 1.0 and not band) else cf['smear'])
+    if band:
+        sm = np.ones(len(la0)); allm = np.mean(Em)
+        for a in range(-70, 70, 5):
+            mb = (la0 >= a) & (la0 < a + 5)
+            if mb.sum() > 5: sm[mb] = Em[:, mb].mean()
+            elif mb.any(): sm[mb] = allm
+    for m in range(12): P[m][iy0, ix0] = ((Bm[m] + 1) * Em[m] / sm - 1).clip(0)
     os.makedirs(sys.argv[4], exist_ok=True); np.savez_compressed(sys.argv[4] + '/climate_formula2.npz', P=P, T=T, land=land)
     lat = cb.lat_rows(h); area = np.cos(np.deg2rad(lat))[:, None] * np.ones((1, w)); Pa = P.sum(0); sel = land & (np.abs(LAT) < 70)
     print('陸の年降水 面積加重平均 mm:', round(float((Pa * area)[sel].sum() / area[sel].sum())))
