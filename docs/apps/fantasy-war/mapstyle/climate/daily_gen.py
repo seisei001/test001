@@ -37,12 +37,12 @@ else:
     idx = np.searchsorted(mid, day) % 12; i0 = (idx - 1) % 12; d0 = (mid[i0] - day) % 365; d1 = (mid[idx % 12] - day) % 365
     wgt = d1 / np.maximum(d0 + d1, 1e-9)
     Pday = (Pv[i0] * wgt[:, None] + Pv[idx % 12] * (1 - wgt)[:, None]).astype(np.float32)             # 365,N
-    if os.environ.get('BAND_P', '0') == '1' and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pband_coef.json')):   # 緯度帯ごとの曲線(11-29)
+    if os.environ.get('BAND_P', '1') == '1' and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pband_coef.json')):   # 緯度帯ごとの曲線(11-29)
         pb = np.array(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pband_coef.json')))); a = np.interp(la, CENTS, pb[:, 0])[None]; b = np.interp(la, CENTS, pb[:, 1])[None]
     p = pcurve(Pday, a, b).clip(0.01, 0.95); mean_day = Pday / 30.4                                    # 雨の日割合・日平均雨量
     # 波形: 空間になめらかな正規乱数 → 緯度ごとの周期の力で時間方向に色付け
     f = np.fft.rfftfreq(365, 1.0); amp = np.sqrt(np.stack([np.interp(la, np.array(cf['cents']), spec[:, k]) for k in range(len(f))], 0)); amp[0] = 0
-    G = float(os.environ.get('RAIN_CONT', 1.5)); from scipy import ndimage as _ndi
+    G = float(os.environ.get('RAIN_CONT', 1.0)); from scipy import ndimage as _ndi
     dsea = _ndi.distance_transform_edt(land) * 57.0; ds = dsea[iy, ix]; w_lat = np.clip((45 - la) / 15, 0, 1); DK = float(os.environ.get('DIST_CUT', 0.3))   # 低〜亜熱帯は海から離れるほど持続が弱い(地球: 前日相関0.33→0.22)
     Gp = G * (1 - DK * w_lat * (1 - np.exp(-ds / 500.0))); amp = amp * (1 + Gp[None] * np.exp(-f / 0.15)[:, None])   # 雨の連続の項(試作): 低い周波数(数日の持続)を強める。既定1.0(0で従来)。前日相関と雨の連続長は1つの値で同時に合わない: 1.0→0.376/1.84日、2.0→0.488/2.10日(地球0.347/2.05日)
     rs = np.random.RandomState(seed); Wn = ndi.gaussian_filter(rs.randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, iy, ix]
@@ -54,9 +54,12 @@ else:
         ga = float(os.environ.get('AMT_CONT', 0.0)); amp2 = np.sqrt(np.stack([np.interp(la, np.array(cf['cents']), spec[:, k]) for k in range(len(f))], 0)); amp2[0] = 0; amp2 = amp2 * (1 + ga * np.exp(-f / 0.15))[:, None]
         W2 = ndi.gaussian_filter(np.random.RandomState(seed + 99).randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, iy, ix]
         W2 = np.fft.irfft(np.fft.rfft(W2, axis=0) * amp2, n=365, axis=0); W2 = W2 / W2.std(0, keepdims=True)
-        v = ndtr(am * Wt + np.sqrt(1 - am * am) * W2); R = np.where(wet, mean_day / p * (-np.log(np.clip(1 - v, 1e-9, 1))), 0.0).astype(np.float32)
+        v = ndtr(am * Wt + np.sqrt(1 - am * am) * W2); ex2 = -np.log(np.clip(1 - v, 1e-9, 1)); R = (np.where(wet, 1.0 + np.maximum(mean_day / p - 1.0, 0.1) * ex2, 0.0) if os.environ.get('FLOOR1', '1') == '1' else np.where(wet, mean_day / p * ex2, 0.0)).astype(np.float32)   # 雨の日=1mm以上(地球の数え方)
     else:
-        R = np.where(wet, mean_day / p * (-np.log(np.clip((1 - u) / p, 1e-9, 1))), 0.0).astype(np.float32)
+        ex = -np.log(np.clip((1 - u) / p, 1e-9, 1))                      # 雨の日の中での順位から作る指数分布(平均1)
+        if os.environ.get('FLOOR1', '1') == '1':                         # 雨の日=1mm以上(地球の数え方)。量=1mm+指数分布(平均 = 日平均雨量/雨の日割合 − 1mm)
+            R = np.where(wet, 1.0 + np.maximum(mean_day / p - 1.0, 0.1) * ex, 0.0).astype(np.float32)
+        else: R = np.where(wet, mean_day / p * ex, 0.0).astype(np.float32)
     np.savez_compressed(os.path.splitext(sys.argv[3])[0] + '_daily_sample.npz', R=R[:, ::7].astype(np.float16), iy=iy, ix=ix)       # 7画素に1つだけ保存(軽量見本)
     if os.environ.get('SAVE_FULL'): np.savez(os.environ['SAVE_FULL'], R=R, iy=iy, ix=ix, land=land)   # 検証用: 全画素の毎日の雨
     wgtc = np.cos(np.deg2rad(la)); print('世界地図の毎日の雨(式で作成)。緯度帯別: 雨の日% / 上位10日の割合% / 年降水mm   (地球の陸: 雨の日%・上位10日%)')

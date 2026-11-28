@@ -25,3 +25,5 @@ python3 -I daily_gen.py run daily_coef.json out/climate_formula2.npz ../pwgspher
 - 倍率で説明できない地球のばらつき(log標準偏差 年平均0.9・月ごと0.8、広がり約2000km・約1100km)を、地域の揺らぎ(ガウス)として足した(`formula2_coef.json` の noise。`RESID=1 python3 -I lam_eval.py ...` で測定)。`climate_formula2.py apply <coef> <world-data.png> <out> [seed]`。
 - 日々の式の検証: `earth_monthly_input.py`(地球の月降水を入力)・`spell_check.py`(緯度帯×海距離で乾いた期間・連続・前日相関を地球と比較。結果 `spell_check_result.txt`)・`pband_fit.py`(緯度帯別の雨の日曲線。不採用)・`season_eval.py`(季節項の試験。効果なし)。
 - 持続の強さ `RAIN_CONT`(既定1.5)は月降水の入力に依存する調整値。
+
+- 雨の日=1mm以上(量=1mm+指数分布。`FLOOR1`)・雨の日の曲線は緯度帯ごと(`pband_coef.json`、`pband_fit.py`で作成。`BAND_P`)を既定に。持続 `RAIN_CONT` 既定1.0(月降水入力に依存する調整値)。
