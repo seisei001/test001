@@ -1,0 +1,54 @@
+# 毎日の雨(簡易)。月降水(いまの形)に、別の簡易計算=波形(空間になめらかな正規乱数を、緯度ごとの周期の力で時間方向に色付け)→雨の有無(降る確率=月降水の関数)→量(指数分布)を当てはめる。
+# ユーザー指示 11-29 03:21「いまの形で毎日の雨量は別の簡易計算を当てはめ、簡単にできる?」
+# 使い方: python3 -I daily_gen.py prep <earth05.npz> <daily_coef.json>   # 地球から「月降水→雨の日割合」の曲線と緯度ごとの周期の力を作る
+#         python3 -I daily_gen.py run <daily_coef.json> <climate_formula2.npz> <world-data.png> [seed]   # 世界地図の毎日の雨を作り、緯度帯別に地球と比べる
+import sys, json, numpy as np
+from scipy import ndimage as ndi
+from scipy.optimize import curve_fit
+from scipy.special import ndtr
+import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import climate_base as cb
+EDGES = [0, 15, 30, 45, 60, 70]; CENTS = np.array([7.5, 22.5, 37.5, 52.5, 65.0])
+MO = np.array([0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365])
+def pcurve(P, a, b): return 1 - np.exp(-(P / a) ** b)
+if sys.argv[1] == 'prep':
+    d = np.load(sys.argv[2]); z = d['z']; P2 = d['P'].astype(np.float32)
+    lat = 90 - 0.5 * (np.arange(360) + 0.5); LAT = lat[:, None] * np.ones((1, 720)); valid = ~np.isnan(P2[0, 0]) & (z > 0) & (np.abs(LAT) < 70)
+    iy, ix = np.nonzero(valid); Pe = np.nan_to_num(P2[:, :, iy, ix]); del P2                       # 2,365,N
+    # (1) 月降水 → 雨の日(1mm以上)の割合
+    pm = np.array([Pe[:, MO[m]:MO[m + 1]].sum(1).mean(0) for m in range(12)]); wm = np.array([(Pe[:, MO[m]:MO[m + 1]] >= 1).mean((0, 1)) for m in range(12)])
+    x = pm.ravel(); y = wm.ravel(); bins = np.array([0, 3, 8, 15, 30, 60, 100, 150, 220, 320, 450, 700, 1500]); xb, yb = [], []
+    for i in range(len(bins) - 1):
+        m = (x >= bins[i]) & (x < bins[i + 1])
+        if m.sum() > 50: xb.append(x[m].mean()); yb.append(y[m].mean())
+    (a, b), _ = curve_fit(pcurve, np.array(xb), np.array(yb), p0=[100, 0.8], maxfev=20000)
+    # (2) 緯度ごとの周期の力(平方根雨量の平年からのずれ)
+    S = np.sqrt(np.clip(Pe, 0, None)); clim = ndi.uniform_filter1d(S.mean(0), 31, axis=0, mode='wrap'); An = S - clim[None]
+    pw = (np.abs(np.fft.rfft(An, axis=1)) ** 2).mean(0); la = np.abs(LAT[iy, ix])
+    spec = np.array([pw[:, (la >= EDGES[i]) & (la < EDGES[i + 1])].mean(1) for i in range(5)]); spec = spec / spec[:, 1:].sum(1, keepdims=True)
+    json.dump({'p_a': float(a), 'p_b': float(b), 'p_curve_points': [list(map(float, xb)), list(map(float, yb))], 'spec': spec.tolist(), 'cents': CENTS.tolist()}, open(sys.argv[3], 'w'), ensure_ascii=False)
+    print('雨の日割合=1-exp(-(月降水/a)^b): a=%.1f b=%.2f' % (a, b)); print('点(月降水mm→雨の日割合):', [(round(p), round(q, 2)) for p, q in zip(xb, yb)])
+else:
+    cf = json.load(open(sys.argv[2])); spec = np.array(cf['spec']); a, b = cf['p_a'], cf['p_b']
+    Z = np.load(sys.argv[3]); Pmon = Z['P'].astype(np.float32); land = Z['land']; seed = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+    _, h, w = Pmon.shape; lat = cb.lat_rows(h); LAT = lat[:, None] * np.ones((1, w)); iy, ix = np.nonzero(land & (np.abs(LAT) < 70)); N = len(iy); la = np.abs(LAT[iy, ix])
+    Pv = Pmon[:, iy, ix]                                                                           # 12,N 月降水mm
+    day = np.arange(365) + 0.5; mid = (MO[:-1] + MO[1:]) / 2.0                                      # 月の真ん中の日
+    # 日ごとの月降水相当(周期的に線形補間)
+    idx = np.searchsorted(mid, day) % 12; i0 = (idx - 1) % 12; d0 = (mid[i0] - day) % 365; d1 = (mid[idx % 12] - day) % 365
+    wgt = d1 / np.maximum(d0 + d1, 1e-9)
+    Pday = (Pv[i0] * wgt[:, None] + Pv[idx % 12] * (1 - wgt)[:, None]).astype(np.float32)             # 365,N
+    p = pcurve(Pday, a, b).clip(0.01, 0.95); mean_day = Pday / 30.4                                    # 雨の日割合・日平均雨量
+    # 波形: 空間になめらかな正規乱数 → 緯度ごとの周期の力で時間方向に色付け
+    f = np.fft.rfftfreq(365, 1.0); amp = np.sqrt(np.stack([np.interp(la, np.array(cf['cents']), spec[:, k]) for k in range(len(f))], 0)); amp[0] = 0
+    rs = np.random.RandomState(seed); Wn = ndi.gaussian_filter(rs.randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, iy, ix]
+    Wt = np.fft.irfft(np.fft.rfft(Wn, axis=0) * amp, n=365, axis=0); Wt = Wt / Wt.std(0, keepdims=True)
+    u = ndtr(Wt); wet = u > (1 - p); R = np.where(wet, mean_day / p * (-np.log(np.clip((1 - u) / p, 1e-9, 1))), 0.0).astype(np.float32)
+    np.savez_compressed(os.path.splitext(sys.argv[3])[0] + '_daily_sample.npz', R=R[:, ::7].astype(np.float16), iy=iy, ix=ix)       # 7画素に1つだけ保存(軽量見本)
+    wgtc = np.cos(np.deg2rad(la)); print('世界地図の毎日の雨(式で作成)。緯度帯別: 雨の日% / 上位10日の割合% / 年降水mm   (地球の陸: 雨の日%・上位10日%)')
+    earth = {(0, 15): (31.7, 35.8), (15, 30): (16.2, 57.1), (30, 45): (19.1, 45.7), (45, 60): (27.3, 32.2), (60, 70): (24.5, 32.4)}
+    ann = R.sum(0); wetf = (R >= 1).mean(0); top10 = np.sort(R, axis=0)[::-1][:10].sum(0) / np.maximum(ann, 1e-6)
+    for lo, hi in ((0, 15), (15, 30), (30, 45), (45, 60), (60, 70)):
+        m = (la >= lo) & (la < hi); ww = wgtc[m]; fm = lambda x: float((x[m] * ww).sum() / ww.sum())
+        print(f'  {lo}-{hi}度: 雨の日{100 * fm(wetf):5.1f}% / 上位10日{100 * fm(top10):5.1f}% / 年{fm(ann):6.0f}mm   (地球 {earth[(lo, hi)][0]}% / {earth[(lo, hi)][1]}%)')
+    x = np.sqrt(R); x = x - x.mean(0); print('前日との相関(平方根雨量): %.3f (地球0.347)' % ((x[1:] * x[:-1]).sum() / (x * x).sum()))
+    wd = (R >= 1); print('雨の日の連続の平均の長さ: %.2f日 (地球2.05)' % (wd.sum() / np.maximum(((wd[1:] == 1) & (wd[:-1] == 0)).sum() + wd[0].sum(), 1)))
