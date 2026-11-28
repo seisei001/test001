@@ -40,6 +40,7 @@ else:
     p = pcurve(Pday, a, b).clip(0.01, 0.95); mean_day = Pday / 30.4                                    # 雨の日割合・日平均雨量
     # 波形: 空間になめらかな正規乱数 → 緯度ごとの周期の力で時間方向に色付け
     f = np.fft.rfftfreq(365, 1.0); amp = np.sqrt(np.stack([np.interp(la, np.array(cf['cents']), spec[:, k]) for k in range(len(f))], 0)); amp[0] = 0
+    G = float(os.environ.get('RAIN_CONT', 1.0)); amp = amp * (1 + G * np.exp(-f / 0.15))[:, None]   # 雨の連続の項(試作): 低い周波数(数日の持続)を強める。既定1.0(0で従来)。前日相関と雨の連続長は1つの値で同時に合わない: 1.0→0.376/1.84日、2.0→0.488/2.10日(地球0.347/2.05日)
     rs = np.random.RandomState(seed); Wn = ndi.gaussian_filter(rs.randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, iy, ix]
     Wt = np.fft.irfft(np.fft.rfft(Wn, axis=0) * amp, n=365, axis=0); Wt = Wt / Wt.std(0, keepdims=True)
     u = ndtr(Wt); wet = u > (1 - p); R = np.where(wet, mean_day / p * (-np.log(np.clip((1 - u) / p, 1e-9, 1))), 0.0).astype(np.float32)
