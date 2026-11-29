@@ -1,0 +1,22 @@
+--- ALT=0
+対数L(雨の有無)の説明率: 項のグループを足していく
+  lat                                              R2=0.184
+  season                                           R2=0.178
+  lat+season                                       R2=0.368
+  lat+season+rh                                    R2=0.371
+  lat+season+wind                                  R2=0.379
+  lat+season+sea_dir                               R2=0.371
+  lat+season+dz                                    R2=0.371
+  lat+season+sea_dist                              R2=0.376
+  lat+season+rh+wind+sea_dir+dz+sea_dist           R2=0.392
+--- ALT=1
+対数L(雨の有無)の説明率: 項のグループを足していく
+  lat                                              R2=0.165
+  season                                           R2=0.169
+  lat+season                                       R2=0.340
+  lat+season+pwet                                  R2=0.388
+  lat+season+wind                                  R2=0.351
+  lat+season+sea_dir                               R2=0.342
+  lat+season+dz                                    R2=0.342
+  lat+season+region                                R2=0.419
+  lat+season+pwet+wind+sea_dir+dz+region           R2=0.481
