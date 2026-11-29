@@ -95,6 +95,10 @@ else:
             if mb.sum() > 5: sm[mb] = Em[:, mb].mean()
             elif mb.any(): sm[mb] = allm
     for m in range(12): P[m][iy0, ix0] = ((Bm[m] + 1) * Em[m] / sm - 1).clip(0)
+    if cf.get('season_gamma'):                                            # 雨季へ寄せる(年降水は保つ): 緯度ごとの平均の式は場所ごとにずれる雨季・乾季をならすので、月降水をγ乗して年降水に規格化(season_check.pyで地球の乾いた4か月の割合に合わせたγ)
+        sg = cf['season_gamma']; gam = np.interp(np.abs(feats[0]['la']), sg['cents'], sg['g']); Pv = np.stack([P[m][iy0, ix0] for m in range(12)]).astype(np.float64); an = Pv.sum(0)
+        Pg = np.power(Pv + 1e-6, gam[None]); Pg = Pg / np.maximum(Pg.sum(0), 1e-9) * an
+        for m in range(12): P[m][iy0, ix0] = Pg[m]
     os.makedirs(sys.argv[4], exist_ok=True); np.savez_compressed(sys.argv[4] + '/climate_formula2.npz', P=P, T=T, land=land)
     lat = cb.lat_rows(h); area = np.cos(np.deg2rad(lat))[:, None] * np.ones((1, w)); Pa = P.sum(0); sel = land & (np.abs(LAT) < 70)
     print('陸の年降水 面積加重平均 mm:', round(float((Pa * area)[sel].sum() / area[sel].sum())))

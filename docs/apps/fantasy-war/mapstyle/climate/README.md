@@ -31,3 +31,5 @@ python3 -I daily_gen.py run daily_coef.json out/climate_formula2.npz ../pwgspher
 - 亜熱帯の砂漠: `desert_eval.py`・`desert_probe.py`(地球の湿度・距離・向き別距離と年降水の関係。結果は rag カード)・`noise_quantiles.py`(地域の揺らぎの年平均を地球の緯度帯別分位点で写す表を係数ファイルに書く)。
 
 - 砂漠など: 年降水の順位を、地図データの群系(world-data.png のG。Azgaar番号)の乾きの順で決める(`noise.biome_rank`)。`terrain_desert.py` は地球の地形の幾何では説明できないことの検証。`apply` は world-data.png の群系を読む。
+
+- 季節の寄せ(`season_gamma`): 月降水をγ乗して年降水に規格化し、雨季へ寄せる。`season_check.py`(結果 `season_check_result.txt`)で地球と比べる。持続 `RAIN_CONT` 既定0.8。
