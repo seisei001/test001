@@ -62,6 +62,9 @@ else:
     Z = np.load(sys.argv[3]); Pmon = Z['P'].astype(np.float32); land = Z['land']; seed = int(sys.argv[5]) if len(sys.argv) > 5 else 1
     _, h, w = Pmon.shape; lat = cb.lat_rows(h); LAT = lat[:, None] * np.ones((1, w)); iy, ix = np.nonzero(land & (np.abs(LAT) < 70)); N = len(iy); la = np.abs(LAT[iy, ix])
     Pv = Pmon[:, iy, ix]                                                                           # 12,N 月降水mm
+    if os.environ.get('ANOM_YEAR') is not None and os.environ.get('ANOM_YEAR') != '':          # 異常係数(11-29): その年の月降水に「年・月の係数」をかける(干ばつ年・多雨年)。anomaly_gen.py。係数は【仮】。ANOM_YEAR=0,1,2…(年の番号。乱数は seed)
+        import anomaly_gen as ag; ky = int(os.environ['ANOM_YEAR']); Cy = ag.anomaly_coef(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'anomaly_coef.json'))), Pmon, land, lat, ky + 1, seed)[ky]; Pv = Pv * Cy[:, iy, ix]
+        print('異常係数: %d年目 年降水の係数(平年比) 緯度帯別 %s' % (ky, ' / '.join('%d〜%d度 %.2f' % (lo, hi, float(Pv[:, (la >= lo) & (la < hi)].sum() / np.maximum(Pmon[:, iy, ix][:, (la >= lo) & (la < hi)].sum(), 1e-9))) for lo, hi in ((0, 15), (15, 30), (30, 45), (45, 60), (60, 70)))))
     day = np.arange(365) + 0.5; mid = (MO[:-1] + MO[1:]) / 2.0                                      # 月の真ん中の日
     # 日ごとの月降水相当(周期的に線形補間)
     idx = np.searchsorted(mid, day) % 12; i0 = (idx - 1) % 12; d0 = (mid[i0] - day) % 365; d1 = (mid[idx % 12] - day) % 365

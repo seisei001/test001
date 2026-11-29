@@ -14,6 +14,8 @@ cf = json.load(open(sys.argv[1])); spec = np.array(cf['spec']); BA = np.array(cf
 GB = np.array([float(x) for x in os.environ.get('OCEAN_G', '1.2,0.8,0.8,0.3,1.0').split(',')])
 land, _ = cb.load(sys.argv[3]); h, w = land.shape; lat = cb.lat_rows(h); LAT = lat[:, None] * np.ones((1, w)); ocean = oc.ocean_of(land); Pm = np.load(sys.argv[2])['P_ocean'].astype(np.float32)
 sub = np.zeros((h, w), bool); sub[::stride, ::stride] = True; iy, ix = np.nonzero(ocean & (np.abs(LAT) < 70) & sub); N = len(iy); la = np.abs(LAT[iy, ix]); lat_signed = LAT[iy, ix]; Pv = Pm[:, iy, ix]
+if os.environ.get('ANOM_YEAR'):                                                              # 異常係数(11-29): 海の月降水にも年・月の係数をかける(anomaly_gen.py)。【仮】
+    import anomaly_gen as ag; ky = int(os.environ['ANOM_YEAR']); Cy = ag.anomaly_coef(json.load(open(os.path.join(HERE, 'anomaly_coef.json'))), Pm, land, lat, ky + 1, seed)[ky]; Pv = Pv * Cy[:, iy, ix]
 day = np.arange(365) + 0.5; mid = (MO[:-1] + MO[1:]) / 2.0; idx = np.searchsorted(mid, day) % 12; i0 = (idx - 1) % 12; d0 = (mid[i0] - day) % 365; d1 = (mid[idx % 12] - day) % 365; wg = d1 / np.maximum(d0 + d1, 1e-9)
 Pday = (Pv[i0] * wg[:, None] + Pv[idx % 12] * (1 - wg)[:, None]).astype(np.float32); a_ = np.interp(la, CENTS, BA[:, 0])[None]; b_ = np.interp(la, CENTS, BA[:, 1])[None]; p = pcurve(Pday, a_, b_).clip(0.01, 0.95); mean_day = Pday / 30.4
 f = np.fft.rfftfreq(365, 1.0); amp0 = np.sqrt(np.stack([np.interp(la, np.array(cf['cents']), spec[:, k]) for k in range(len(f))], 0)); amp0[0] = 0; G = np.interp(la, CENTS, GB); amp = amp0 * (1 + G[None] * np.exp(-f / 0.15)[:, None])

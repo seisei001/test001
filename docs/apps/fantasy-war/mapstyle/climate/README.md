@@ -39,3 +39,8 @@ python3 -I daily_gen.py run daily_coef.json out/climate_formula2.npz ../pwgspher
   - 海の月降水: `ocean_fit.py`(土台×倍率)・`ocean_noise.py`(地域の揺らぎの測定→`ocean_coef.json` の noise)・`ocean_apply.py <coef> <world-data.png> <陸のnpz> <出力> [seed]`(陸と海をつなぐ。`OCEAN_NOISE=0` で揺らぎなし)。海岸のつなぎ目は陸の `formula2_coef.json noise.coast_damp_km`(250)・海の `ocean_coef.json noise.coast_damp_km`(250)で、海岸から近い所の揺らぎを弱めた(環境変数 `COAST_DAMP_KM` で上書き)。
   - 海の毎日の雨: `ocean_daily.py`(GPCP 1DDで曲線・周期の力を当てはめ `ocean_daily_coef.json`)・`ocean_daily_gen.py`(世界地図の海の毎日の雨。`OCEAN_STRIDE` `OCEAN_G`)。
   - 季節風: `monsoon_*.py`。効果が小さく統合は見送り(成果物と結果は残す)。
+
+- 異常係数(11-29。世界の異常気象=年・月ごとの降水の係数。魔力は含めない。係数は【仮】=採用中の案):
+  - `anomaly_fit.py <earth05.npz> <gpcp.nc> anomaly_coef.json`: GPCP 月降水(1979〜2025)で、係数(=月降水÷平年)の分位点表(緯度帯×陸/海×平年の多さ)・月ごとの持続・年の共通部分・空間の広がりを測る。
+  - `anomaly_gen.py test|world`: 発生器。`anomaly_coef(coef, 平年の月降水, 陸海, 緯度, 年数, seed)` で (年,12,h,w) の係数。`test`=地球の格子で地球と比較、`world`=世界地図で発生して地球と比較。
+  - 日々の雨への接続: `ANOM_YEAR=<年の番号> python3 -I daily_gen.py run …`(海は `ocean_daily_gen.py`)でその年の係数を月降水にかける。
