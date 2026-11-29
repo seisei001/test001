@@ -29,3 +29,5 @@ python3 -I daily_gen.py run daily_coef.json out/climate_formula2.npz ../pwgspher
 - 雨の日=1mm以上(量=1mm+指数分布。`FLOOR1`)・雨の日の曲線は緯度帯ごと(`pband_coef.json`、`pband_fit.py`で作成。`BAND_P`)を既定に。持続 `RAIN_CONT` 既定1.0(月降水入力に依存する調整値)。
 
 - 亜熱帯の砂漠: `desert_eval.py`・`desert_probe.py`(地球の湿度・距離・向き別距離と年降水の関係。結果は rag カード)・`noise_quantiles.py`(地域の揺らぎの年平均を地球の緯度帯別分位点で写す表を係数ファイルに書く)。
+
+- 砂漠など: 年降水の順位を、地図データの群系(world-data.png のG。Azgaar番号)の乾きの順で決める(`noise.biome_rank`)。`terrain_desert.py` は地球の地形の幾何では説明できないことの検証。`apply` は world-data.png の群系を読む。

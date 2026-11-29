@@ -74,6 +74,15 @@ else:
         if 'year_q' in nz:                                               # 年平均の部分=ガウス場を地球の分位点(緯度帯ごと)で写す(ガウスコピュラ。noise_quantiles.py)
             from scipy.special import ndtr
             yq = nz['year_q']; pcs = np.array(yq['p']); Qt = np.array(yq['q']); al = np.abs(feats[0]['la']); u = np.clip(ndtr(Na[iy0, ix0]), pcs[0], pcs[-1])
+            if nz.get('biome_rank'):                                    # 砂漠など地図データが持つ群系の乾きの順に、年降水の順位を決める(同じ群系の中は揺らぎで)。11-29 ユーザー「砂漠は地形で持ってる」
+                from PIL import Image
+                bi = np.array(Image.fromarray(np.array(Image.open(sys.argv[3]))[..., 1]).resize((w, h), Image.NEAREST))[iy0, ix0]
+                dry = np.array([0, 1.0, 0.5, 3, 2, 6, 5, 8, 7, 4, 2.5, 1.5, 6])   # Azgaar群系番号→乾き(小さい=乾く): 1暑い砂漠 2寒い砂漠 3サバンナ 4草原 5熱帯季節林 6温帯落葉樹林 7熱帯雨林 8温帯雨林 9タイガ 10ツンドラ 11氷河 12湿地
+                score = dry[np.clip(bi, 0, 12)] + 0.8 * Na[iy0, ix0]; u = np.zeros(len(al))
+                for a in range(0, 70, 5):
+                    mb = (al >= a) & (al < a + 5)
+                    if mb.sum() > 5: u[mb] = (np.argsort(np.argsort(score[mb])) + 1.0) / (mb.sum() + 1.0)
+                u = np.clip(u, pcs[0], pcs[-1])
             Qp = np.stack([np.interp(al, yq['cents'], Qt[:, k]) for k in range(len(pcs))], 0); k1 = np.clip(np.searchsorted(pcs, u) - 1, 0, len(pcs) - 2); wk = (u - pcs[k1]) / (pcs[k1 + 1] - pcs[k1]); ar = np.arange(len(u))
             ny = Qp[k1, ar] * (1 - wk) + Qp[k1 + 1, ar] * wk
         else: ny = nz['std_year'] * Na[iy0, ix0]
