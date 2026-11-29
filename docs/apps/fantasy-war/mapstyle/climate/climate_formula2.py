@@ -77,7 +77,7 @@ else:
             if nz.get('biome_rank'):                                    # 砂漠など地図データが持つ群系の乾きの順に、年降水の順位を決める(同じ群系の中は揺らぎで)。11-29 ユーザー「砂漠は地形で持ってる」
                 from PIL import Image
                 bi = np.array(Image.fromarray(np.array(Image.open(sys.argv[3]))[..., 1]).resize((w, h), Image.NEAREST))[iy0, ix0]
-                dry = np.array([0, 1.0, 0.5, 3, 2, 6, 5, 8, 7, 4, 2.5, 1.5, 6])   # Azgaar群系番号→乾き(小さい=乾く): 1暑い砂漠 2寒い砂漠 3サバンナ 4草原 5熱帯季節林 6温帯落葉樹林 7熱帯雨林 8温帯雨林 9タイガ 10ツンドラ 11氷河 12湿地
+                dry = np.array(nz.get('dry_order', [0, 1.0, 0.5, 3, 2, 6, 5, 8, 7, 4, 2.5, 1.5, 6]))   # Azgaar群系番号→乾き(小さい=乾く): 1暑い砂漠 2寒い砂漠 3サバンナ 4草原 5熱帯季節林 6温帯落葉樹林 7熱帯雨林 8温帯雨林 9タイガ 10ツンドラ 11氷河 12湿地
                 score = dry[np.clip(bi, 0, 12)] + 0.8 * Na[iy0, ix0]; u = np.zeros(len(al))
                 for a in range(0, 70, 5):
                     mb = (al >= a) & (al < a + 5)
