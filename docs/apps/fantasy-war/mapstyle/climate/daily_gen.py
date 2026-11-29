@@ -1,5 +1,6 @@
-# 毎日の雨(簡易)。月降水(いまの形)に、別の簡易計算=波形(空間になめらかな正規乱数を、緯度ごとの周期の力で時間方向に色付け)→雨の有無(降る確率=月降水の関数)→量(指数分布)を当てはめる。
-# ユーザー指示 11-29 03:21「いまの形で毎日の雨量は別の簡易計算を当てはめ、簡単にできる?」
+# 毎日の雨(簡易)。月降水(いまの形)に、別の簡易計算=波形→雨の有無(降る確率=月降水の関数)→量(1mm+指数分布)を当てはめる。
+# 連動の式を統合済み(11-29 ユーザー指示「三つの結果がでたら統合して」)。連動係数はすべて【仮】=採用中の案(確定ではない)。COUPLING=iso で元の等方ガウス(広がり1.5マス)に戻せる。
+# 連動の式の出どころ: coupling_fit.py(地球CPC日降水2015-16・陸のみ・0.5度の同時相関)。試験版 coupling_daily.py と同じ内容。
 # 使い方: python3 -I daily_gen.py prep <earth05.npz> <daily_coef.json>   # 地球から「月降水→雨の日割合」の曲線と緯度ごとの周期の力を作る
 #         python3 -I daily_gen.py run <daily_coef.json> <climate_formula2.npz> <world-data.png> [seed]   # 世界地図の毎日の雨を作り、緯度帯別に地球と比べる
 import sys, json, numpy as np
@@ -9,6 +10,35 @@ from scipy.special import ndtr
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import climate_base as cb
 EDGES = [0, 15, 30, 45, 60, 70]; CENTS = np.array([7.5, 22.5, 37.5, 52.5, 65.0])
 MO = np.array([0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365])
+
+# ===== 連動の式(11-29 試作。係数はすべて【仮】=地球CPC日降水2015-16・陸のみ・0.5度の同時相関から。世界平均への当てはめはしていない) =====
+KMC = 55.6
+A_OCC = float(os.environ.get('A_OCC', 1.4)); L0_OCC = float(os.environ.get('L0_OCC', 650.0))      # 雨の有無の連動 = exp(-(距離/L)^1.4)。基準の長さ650km(冬・熱帯・雨の少ない月)
+G_LAT_X = np.array([5, 15, 25, 35, 45, 55, 65.]); G_LAT_Y = np.array([0, .14, .17, .18, .05, .06, 0.])           # 緯度帯ごとの長さの対数の足し(10-40度で長い)
+AMP_SEASON = 0.23; AMP_P = 0.22; AMP_SEA = 0.05                                                                     # 夏で短い・雨の確率が高いほど短い・海から遠いと長い
+L_AMT_X = G_LAT_X; L_AMT_Y = np.array([234, 233, 227, 248, 270, 291, 300.])                                         # 雨量の連動 = c0*exp(-距離/L)
+def summerness(day, la_signed):                                                                                       # その半球の夏度(0=冬の盛り 1=夏の盛り)
+    d = np.where(la_signed[None] >= 0, day[:, None], (day[:, None] + 182.5) % 365); return 0.5 * (1 - np.cos(2 * np.pi * (d - 15) / 365))
+def target_L_occ(day, la_signed, p, ds):
+    lat = np.abs(la_signed)[None]; return (L0_OCC * np.exp(np.interp(lat, G_LAT_X, G_LAT_Y) - AMP_SEASON * summerness(day, la_signed) - AMP_P * np.log10(np.clip(p, 0.06, 0.6) / 0.06) + AMP_SEA * (1 - np.exp(-ds[None] / 600.0)))).astype(np.float32)
+def kernel_amp(Hc, w, cosphi, L, a):
+    dy = np.minimum(np.arange(Hc), Hc - np.arange(Hc))[:, None]; dx = np.minimum(np.arange(w), w - np.arange(w))[None]
+    d = np.hypot(dy * KMC, dx * KMC * cosphi); Sp = np.fft.rfft2(np.exp(-(d / L) ** a)).real; return np.sqrt(np.clip(Sp, 0, None)).astype(np.float32)
+def coupled_field(noise, iy, ix, la_signed, Lt, a, bank, bandrows=10, margin=40):
+    """noise: (365,h,w)の白色正規乱数。Lt: (365,N)の目標の連動の長さkm。長さの棚(bank)ごとに(緯度帯ごとに東西の幅=cos緯度で)フィルターをかけた場を作り、目標の長さに合わせて隣り合う2つを混ぜる"""
+    T, h, w = noise.shape; N = len(iy); out = np.zeros((T, N), np.float32); lnb = np.log(bank); lt = np.log(np.clip(Lt, bank[0], bank[-1])).astype(np.float32); kk = np.clip(np.searchsorted(lnb, lt, side='right') - 1, 0, len(bank) - 2).astype(np.int8)
+    fr = np.clip((lt - lnb[kk].astype(np.float32)) / (lnb[kk + 1] - lnb[kk]).astype(np.float32), 0, 1).astype(np.float32); del lt; lat_row = 90 - 180 * (np.arange(h) + 0.5) / h
+    for r0 in range(0, h, bandrows):
+        cells = np.nonzero((iy >= r0) & (iy < r0 + bandrows))[0]
+        if len(cells) == 0: continue
+        c0r = max(0, r0 - margin); c1r = min(h, r0 + bandrows + margin); sub = np.fft.rfft2(noise[:, c0r:c1r], axes=(1, 2)); cosphi = np.cos(np.deg2rad(lat_row[min(h - 1, r0 + bandrows // 2)]))
+        for k in range(len(bank)):
+            m = (kk[:, cells] == k) | (kk[:, cells] + 1 == k)
+            if not m.any(): continue
+            F = np.fft.irfft2(sub * kernel_amp(c1r - c0r, w, cosphi, bank[k], a)[None], s=(c1r - c0r, w), axes=(1, 2))[:, iy[cells] - c0r, ix[cells]]
+            wk = np.where(kk[:, cells] == k, 1 - fr[:, cells], np.float32(0)) + np.where(kk[:, cells] + 1 == k, fr[:, cells], np.float32(0)); out[:, cells] += wk * F
+        del sub
+    return out
 def pcurve(P, a, b): return 1 - np.exp(-(P / a) ** b)
 if sys.argv[1] == 'prep':
     d = np.load(sys.argv[2]); z = d['z']; P2 = d['P'].astype(np.float32)
@@ -45,14 +75,23 @@ else:
     G = float(os.environ.get('RAIN_CONT', 0.8)); from scipy import ndimage as _ndi
     dsea = _ndi.distance_transform_edt(land) * 57.0; ds = dsea[iy, ix]; w_lat = np.clip((45 - la) / 15, 0, 1); DK = float(os.environ.get('DIST_CUT', 0.3))   # 低〜亜熱帯は海から離れるほど持続が弱い(地球: 前日相関0.33→0.22)
     Gp = G * (1 - DK * w_lat * (1 - np.exp(-ds / 500.0))); amp = amp * (1 + Gp[None] * np.exp(-f / 0.15)[:, None])   # 雨の連続の項(試作): 低い周波数(数日の持続)を強める。既定1.0(0で従来)。前日相関と雨の連続長は1つの値で同時に合わない: 1.0→0.376/1.84日、2.0→0.488/2.10日(地球0.347/2.05日)
-    rs = np.random.RandomState(seed); Wn = ndi.gaussian_filter(rs.randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, iy, ix]
+    CPL = os.environ.get('COUPLING', 'new'); rs = np.random.RandomState(seed); lat_signed = LAT[iy, ix]
+    if CPL == 'iso': Wn = ndi.gaussian_filter(rs.randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, iy, ix]
+    else:
+        Lt = target_L_occ(day, lat_signed, p, ds); print('有無の連動の長さL(km): 5/50/95%%点 %.0f / %.0f / %.0f' % tuple(np.percentile(Lt, [5, 50, 95])))
+        nz = rs.randn(365, h, w).astype(np.float32); Wn = coupled_field(nz, iy, ix, lat_signed, Lt, A_OCC, np.array([380., 500., 650., 850.])); del Lt, nz
     Wt = np.fft.irfft(np.fft.rfft(Wn, axis=0) * amp, n=365, axis=0); Wt = Wt / Wt.std(0, keepdims=True)
     u = ndtr(Wt); wet = u > (1 - p)
     # 仮説(11-29): 雨の有無(数日続く大気の動き)と雨の量(短い対流)は別の波形。量の波形=有無の波形と混ぜ合い(AMT_MIX)+独立の波形(持続の強さAMT_CONT)
     am = float(os.environ.get('AMT_MIX', 0.0))
     if am < 1.0:
         ga = float(os.environ.get('AMT_CONT', 0.0)); amp2 = np.sqrt(np.stack([np.interp(la, np.array(cf['cents']), spec[:, k]) for k in range(len(f))], 0)); amp2[0] = 0; amp2 = amp2 * (1 + ga * np.exp(-f / 0.15))[:, None]
-        W2 = ndi.gaussian_filter(np.random.RandomState(seed + 99).randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, iy, ix]
+        if CPL == 'iso': W2 = ndi.gaussian_filter(np.random.RandomState(seed + 99).randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, iy, ix]
+        else:
+            LA = np.interp(np.abs(lat_signed), L_AMT_X, L_AMT_Y)[None] * np.ones((365, 1)); r2 = np.random.RandomState(seed + 99)
+            nz = r2.randn(365, h, w).astype(np.float32); Fa = coupled_field(nz, iy, ix, lat_signed, LA.astype(np.float32), 1.0, np.array([220., 260., 300.])); del nz; Fa /= Fa.std(0, keepdims=True)
+            c0 = np.clip(0.74 + 0.22 * summerness(day, lat_signed) + 0.11 * np.log10(np.clip(p, 0.06, 0.6) / 0.06) - 0.06 * np.abs(lat_signed)[None] / 60, 0.5, 1.0)
+            W2 = np.sqrt(c0) * Fa + np.sqrt(1 - c0) * r2.randn(365, N).astype(np.float32)
         W2 = np.fft.irfft(np.fft.rfft(W2, axis=0) * amp2, n=365, axis=0); W2 = W2 / W2.std(0, keepdims=True)
         v = ndtr(am * Wt + np.sqrt(1 - am * am) * W2); ex2 = -np.log(np.clip(1 - v, 1e-9, 1)); R = (np.where(wet, 1.0 + np.maximum(mean_day / p - 1.0, 0.1) * ex2, 0.0) if os.environ.get('FLOOR1', '1') == '1' else np.where(wet, mean_day / p * ex2, 0.0)).astype(np.float32)   # 雨の日=1mm以上(地球の数え方)
     else:

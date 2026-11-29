@@ -33,3 +33,9 @@ python3 -I daily_gen.py run daily_coef.json out/climate_formula2.npz ../pwgspher
 - 砂漠など: 年降水の順位を、地図データの群系(world-data.png のG。Azgaar番号)の乾きの順で決める(`noise.biome_rank`)。`terrain_desert.py` は地球の地形の幾何では説明できないことの検証。`apply` は world-data.png の群系を読む。
 
 - 季節の寄せ(`season_gamma`): 月降水をγ乗して年降水に規格化し、雨季へ寄せる。`season_check.py`(結果 `season_check_result.txt`)で地球と比べる。持続 `RAIN_CONT` 既定0.8。
+
+- 3本のサブエージェントの結果を統合(11-29。係数はすべて【仮】=採用中の案):
+  - 連動: `daily_gen.py` の空間フィルターを、地球の同時相関から作った距離で減る式(有無は約650km・量は約230〜300km)に置換。`COUPLING=iso` で旧(等方ガウス1.5マス)。根拠は `coupling_stats.py` `coupling_fit.py` `coupling_ablate.py` `coupling_measure.py` と各 `coupling_*_result.txt`・`coupling_compare_sp31/32.txt`。試験版 `coupling_daily.py`(daily_gen.py は同じ内容)。
+  - 海の月降水: `ocean_fit.py`(土台×倍率)・`ocean_noise.py`(地域の揺らぎの測定→`ocean_coef.json` の noise)・`ocean_apply.py <coef> <world-data.png> <陸のnpz> <出力> [seed]`(陸と海をつなぐ。`OCEAN_NOISE=0` で揺らぎなし)。海岸のつなぎ目は陸の `formula2_coef.json noise.coast_damp_km`(250)・海の `ocean_coef.json noise.coast_damp_km`(250)で、海岸から近い所の揺らぎを弱めた(環境変数 `COAST_DAMP_KM` で上書き)。
+  - 海の毎日の雨: `ocean_daily.py`(GPCP 1DDで曲線・周期の力を当てはめ `ocean_daily_coef.json`)・`ocean_daily_gen.py`(世界地図の海の毎日の雨。`OCEAN_STRIDE` `OCEAN_G`)。
+  - 季節風: `monsoon_*.py`。効果が小さく統合は見送り(成果物と結果は残す)。

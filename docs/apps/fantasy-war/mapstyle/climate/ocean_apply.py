@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import climate_base as cb, ocean_common as oc
 coef = json.load(open(sys.argv[1])); land, Hh = cb.load(sys.argv[2]); h, w = land.shape; lat = cb.lat_rows(h)
 Z = np.load(sys.argv[3]); Pl = Z['P'].astype(np.float32); assert Pl.shape[1:] == (h, w)
-ocean = oc.ocean_of(land); F = oc.feats_of(ocean, lat); Po = oc.predict(coef, ocean, F, lat)
+ocean = oc.ocean_of(land); F = oc.feats_of(ocean, lat); seed = int(sys.argv[5]) if len(sys.argv) > 5 else 1; Po = oc.predict(coef, ocean, F, lat, seed=(None if os.environ.get('OCEAN_NOISE', '1') == '0' else seed))
 Pall = np.where(land[None], Pl, Po); os.makedirs(sys.argv[4], exist_ok=True)
 np.savez_compressed(os.path.join(sys.argv[4], 'ocean_precip.npz'), P_ocean=Po, P_all=Pall, ocean=ocean, land=land)
 LAT = lat[:, None] * np.ones((1, w)); area = np.cos(np.deg2rad(lat))[:, None] * np.ones((1, w)); Ao = Po.sum(0); Al = Pl.sum(0)

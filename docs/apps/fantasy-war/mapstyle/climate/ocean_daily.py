@@ -42,6 +42,14 @@ if __name__ == '__main__':
         if m.sum() > 50: xb.append(x[m].mean()); yb.append(y[m].mean())
     (a, b), _ = curve_fit(pcurve, np.array(xb), np.array(yb), p0=[100, 0.8], maxfev=20000); lc = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'daily_coef.json')))
     print(f'雨の日割合=1-exp(-(月降水/a)^b): 海 a={a:.1f} b={b:.2f}  (陸 a={lc["p_a"]:.1f} b={lc["p_b"]:.2f})')
+    bandab = []                                                                                             # 緯度帯ごとの曲線(陸の pband_fit.py と同じ考え。11-29 統合)
+    for lo, hi in zip(EDGES[:-1], EDGES[1:]):
+        mb = (np.abs(la) >= lo) & (np.abs(la) < hi); xb_, yb_ = [], []; xx = pm[:, mb].ravel(); yy = wm[:, mb].ravel()
+        for i in range(len(bins) - 1):
+            mm = (xx >= bins[i]) & (xx < bins[i + 1])
+            if mm.sum() > 50: xb_.append(xx[mm].mean()); yb_.append(yy[mm].mean())
+        (a_, b_), _ = curve_fit(pcurve, np.array(xb_), np.array(yb_), p0=[100, 0.8], maxfev=20000); bandab.append([float(a_), float(b_)])
+    print('緯度帯別の曲線(海) a,b:', [(round(x[0]), round(x[1], 2)) for x in bandab])
     Sq = np.sqrt(Pe); clim = ndi.uniform_filter1d(Sq.mean(0), 31, axis=0, mode='wrap'); An = Sq - clim[None]; pw = (np.abs(np.fft.rfft(An, axis=1)) ** 2).mean(0)
     spec = np.array([pw[:, (np.abs(la) >= EDGES[i]) & (np.abs(la) < EDGES[i + 1])].mean(1) for i in range(5)]); spec = spec / spec[:, 1:].sum(1, keepdims=True)
     import climate_base as cb
@@ -53,12 +61,15 @@ if __name__ == '__main__':
     rs = np.random.RandomState(seed); Wn = ndi.gaussian_filter(rs.randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, jy, jx]
     W2n = ndi.gaussian_filter(np.random.RandomState(seed + 99).randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, jy, jx]
     def gen(pa, pb_, G):
-        p = pcurve(Pday, pa, pb_).clip(0.01, 0.95); md = Pday / 30.4; amp = amp0 * (1 + G * np.exp(-f / 0.15))[:, None]
+        if np.ndim(pa) == 1: pa = np.interp(lw, CENTS, np.array(pa))[None]; pb_ = np.interp(lw, CENTS, np.array(pb_))[None]
+        if np.ndim(G) == 1: G = np.interp(lw, CENTS, np.array(G))[None]
+        p = pcurve(Pday, pa, pb_).clip(0.01, 0.95); md = Pday / 30.4; amp = amp0 * (1 + G * np.exp(-f / 0.15)[:, None])
         Wt = np.fft.irfft(np.fft.rfft(Wn, axis=0) * amp, n=365, axis=0); Wt = Wt / Wt.std(0, keepdims=True); u = ndtr(Wt); wet = u > (1 - p)
         W2 = np.fft.irfft(np.fft.rfft(W2n, axis=0) * amp0[:], n=365, axis=0); W2 = W2 / W2.std(0, keepdims=True); ex = -np.log(np.clip(1 - ndtr(W2), 1e-9, 1))      # 量は独立の波形(daily_gen.py の既定と同じ約束)
         return np.where(wet, 1.0 + np.maximum(md / p - 1.0, 0.1) * ex, 0.0).astype(np.float32)
     print('\n--- 世界地図(海)の毎日の雨。月降水=ocean_precip.npz の P_ocean')
-    for tag, pa, pb_, G in (('陸の曲線そのまま・G=0.8', lc['p_a'], lc['p_b'], 0.8), ('海で当てはめた曲線・G=0.8', a, b, 0.8), ('海の曲線・G=0(持続の項なし)', a, b, 0.0), ('海の曲線・G=3', a, b, 3.0)):
+    BA = np.array(bandab)
+    for tag, pa, pb_, G in (('海で当てはめた曲線・G=0.8', a, b, 0.8), ('緯度帯別の曲線・G=0.8', BA[:, 0], BA[:, 1], 0.8), ('緯度帯別の曲線・G=2', BA[:, 0], BA[:, 1], 2.0), ('緯度帯別の曲線・G=4', BA[:, 0], BA[:, 1], 4.0), ('緯度帯別の曲線・帯ごとのG(OCEAN_G)', BA[:, 0], BA[:, 1], np.array([float(x) for x in os.environ.get('OCEAN_G', '4,4,1.2,0.3,1.3').split(',')]))):
         R = gen(pa, pb_, G); stats(R, lw, tag)
     print('\n地球(GPCP海)の行を再掲:'); [print(f'     {k[0]:>2}〜{k[1]:>2}度: {v[0]:5.1f} / {v[1]:5.1f} / {v[2]:.3f} / {v[3]:.2f} / {v[4]:6.0f}') for k, v in st_o.items()]
-    json.dump({'p_a': float(a), 'p_b': float(b), 'spec': spec.tolist(), 'cents': CENTS.tolist(), 'note': '仮。GPCP 1DD 2014-2015 海の当てはめ'}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ocean_daily_coef.json'), 'w'), ensure_ascii=False)
+    json.dump({'p_a': float(a), 'p_b': float(b), 'band_ab': bandab, 'spec': spec.tolist(), 'cents': CENTS.tolist(), 'note': '仮。GPCP 1DD 2014-2015 海の当てはめ'}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ocean_daily_coef.json'), 'w'), ensure_ascii=False)

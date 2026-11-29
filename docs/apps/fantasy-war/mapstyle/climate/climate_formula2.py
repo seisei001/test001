@@ -86,7 +86,10 @@ else:
             Qp = np.stack([np.interp(al, yq['cents'], Qt[:, k]) for k in range(len(pcs))], 0); k1 = np.clip(np.searchsorted(pcs, u) - 1, 0, len(pcs) - 2); wk = (u - pcs[k1]) / (pcs[k1 + 1] - pcs[k1]); ar = np.arange(len(u))
             ny = Qp[k1, ar] * (1 - wk) + Qp[k1 + 1, ar] * wk
         else: ny = nz['std_year'] * Na[iy0, ix0]
-        for m in range(12): Em[m] *= np.exp(ny + nz['std_month'] * Nm[m][iy0, ix0])
+        kc = 1.0                                                         # 海岸のつなぎ目(11-29 海の雨の担当の提案): 海岸から近い陸は地域の揺らぎを弱め、隣の海となめらかにつなぐ。地球は陸海の年降水の差が2.7倍超の対が6%、世界は36〜45%だった。環境変数 COAST_DAMP_KM(0で無効)・coef の noise.coast_damp_km
+        dck = float(os.environ.get('COAST_DAMP_KM', nz.get('coast_damp_km', 0)))
+        if dck > 0: kc = 1 - np.exp(-(ndi.distance_transform_edt(land) * 57.0)[iy0, ix0] / dck)
+        for m in range(12): Em[m] *= np.exp(ny * kc + nz['std_month'] * Nm[m][iy0, ix0] * kc)
     la0 = feats[0]['la']; sm = np.full(len(la0), cf['smear_lam'] if (lam != 1.0 and not band) else cf['smear'])
     if band:
         sm = np.ones(len(la0)); allm = np.mean(Em)
