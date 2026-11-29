@@ -1,0 +1,2 @@
+/home/claude/test001/docs/apps/fantasy-war/mapstyle/climate/monsoon_rain.py:17: RuntimeWarning: Mean of empty slice
+  mo = np.array([0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365]); Pm = np.stack([np.nansum(np.nanmean(P2, axis=0)[mo[m]:mo[m + 1]], axis=0) for m in range(12)]); have = ~np.isnan(P2[0, 0]); del P2

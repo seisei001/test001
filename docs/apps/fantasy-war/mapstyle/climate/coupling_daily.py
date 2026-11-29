@@ -22,14 +22,14 @@ L_AMT_X = G_LAT_X; L_AMT_Y = np.array([234, 233, 227, 248, 270, 291, 300.])     
 def summerness(day, la_signed):                                                                                       # その半球の夏度(0=冬の盛り 1=夏の盛り)
     d = np.where(la_signed[None] >= 0, day[:, None], (day[:, None] + 182.5) % 365); return 0.5 * (1 - np.cos(2 * np.pi * (d - 15) / 365))
 def target_L_occ(day, la_signed, p, ds):
-    lat = np.abs(la_signed)[None]; return L0_OCC * np.exp(np.interp(lat, G_LAT_X, G_LAT_Y) - AMP_SEASON * summerness(day, la_signed) - AMP_P * np.log10(np.clip(p, 0.06, 0.6) / 0.06) + AMP_SEA * (1 - np.exp(-ds[None] / 600.0)))
+    lat = np.abs(la_signed)[None]; return (L0_OCC * np.exp(np.interp(lat, G_LAT_X, G_LAT_Y) - AMP_SEASON * summerness(day, la_signed) - AMP_P * np.log10(np.clip(p, 0.06, 0.6) / 0.06) + AMP_SEA * (1 - np.exp(-ds[None] / 600.0)))).astype(np.float32)
 def kernel_amp(Hc, w, cosphi, L, a):
     dy = np.minimum(np.arange(Hc), Hc - np.arange(Hc))[:, None]; dx = np.minimum(np.arange(w), w - np.arange(w))[None]
     d = np.hypot(dy * KMC, dx * KMC * cosphi); Sp = np.fft.rfft2(np.exp(-(d / L) ** a)).real; return np.sqrt(np.clip(Sp, 0, None)).astype(np.float32)
 def coupled_field(noise, iy, ix, la_signed, Lt, a, bank, bandrows=10, margin=40):
     """noise: (365,h,w)の白色正規乱数。Lt: (365,N)の目標の連動の長さkm。長さの棚(bank)ごとに(緯度帯ごとに東西の幅=cos緯度で)フィルターをかけた場を作り、目標の長さに合わせて隣り合う2つを混ぜる"""
-    T, h, w = noise.shape; N = len(iy); out = np.zeros((T, N), np.float32); lnb = np.log(bank); lt = np.log(np.clip(Lt, bank[0], bank[-1])); kk = np.clip(np.searchsorted(lnb, lt, side='right') - 1, 0, len(bank) - 2)
-    fr = np.clip((lt - lnb[kk]) / (lnb[kk + 1] - lnb[kk]), 0, 1).astype(np.float32); lat_row = 90 - 180 * (np.arange(h) + 0.5) / h
+    T, h, w = noise.shape; N = len(iy); out = np.zeros((T, N), np.float32); lnb = np.log(bank); lt = np.log(np.clip(Lt, bank[0], bank[-1])).astype(np.float32); kk = np.clip(np.searchsorted(lnb, lt, side='right') - 1, 0, len(bank) - 2).astype(np.int8)
+    fr = np.clip((lt - lnb[kk].astype(np.float32)) / (lnb[kk + 1] - lnb[kk]).astype(np.float32), 0, 1).astype(np.float32); del lt; lat_row = 90 - 180 * (np.arange(h) + 0.5) / h
     for r0 in range(0, h, bandrows):
         cells = np.nonzero((iy >= r0) & (iy < r0 + bandrows))[0]
         if len(cells) == 0: continue
@@ -38,7 +38,7 @@ def coupled_field(noise, iy, ix, la_signed, Lt, a, bank, bandrows=10, margin=40)
             m = (kk[:, cells] == k) | (kk[:, cells] + 1 == k)
             if not m.any(): continue
             F = np.fft.irfft2(sub * kernel_amp(c1r - c0r, w, cosphi, bank[k], a)[None], s=(c1r - c0r, w), axes=(1, 2))[:, iy[cells] - c0r, ix[cells]]
-            wk = np.where(kk[:, cells] == k, 1 - fr[:, cells], 0) + np.where(kk[:, cells] + 1 == k, fr[:, cells], 0); out[:, cells] += wk * F
+            wk = np.where(kk[:, cells] == k, 1 - fr[:, cells], np.float32(0)) + np.where(kk[:, cells] + 1 == k, fr[:, cells], np.float32(0)); out[:, cells] += wk * F
         del sub
     return out
 def pcurve(P, a, b): return 1 - np.exp(-(P / a) ** b)
@@ -81,7 +81,7 @@ else:
     if CPL == 'iso': Wn = ndi.gaussian_filter(rs.randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, iy, ix]
     else:
         Lt = target_L_occ(day, lat_signed, p, ds); print('有無の連動の長さL(km): 5/50/95%%点 %.0f / %.0f / %.0f' % tuple(np.percentile(Lt, [5, 50, 95])))
-        Wn = coupled_field(rs.randn(365, h, w).astype(np.float32), iy, ix, lat_signed, Lt, A_OCC, np.array([380., 500., 650., 850.])); del Lt
+        nz = rs.randn(365, h, w).astype(np.float32); Wn = coupled_field(nz, iy, ix, lat_signed, Lt, A_OCC, np.array([380., 500., 650., 850.])); del Lt, nz
     Wt = np.fft.irfft(np.fft.rfft(Wn, axis=0) * amp, n=365, axis=0); Wt = Wt / Wt.std(0, keepdims=True)
     u = ndtr(Wt); wet = u > (1 - p)
     # 仮説(11-29): 雨の有無(数日続く大気の動き)と雨の量(短い対流)は別の波形。量の波形=有無の波形と混ぜ合い(AMT_MIX)+独立の波形(持続の強さAMT_CONT)
@@ -91,7 +91,7 @@ else:
         if CPL == 'iso': W2 = ndi.gaussian_filter(np.random.RandomState(seed + 99).randn(365, h, w).astype(np.float32), (0, 1.5, 1.5), mode=('nearest', 'nearest', 'wrap'))[:, iy, ix]
         else:
             LA = np.interp(np.abs(lat_signed), L_AMT_X, L_AMT_Y)[None] * np.ones((365, 1)); r2 = np.random.RandomState(seed + 99)
-            Fa = coupled_field(r2.randn(365, h, w).astype(np.float32), iy, ix, lat_signed, LA, 1.0, np.array([220., 260., 300.])); Fa /= Fa.std(0, keepdims=True)
+            nz = r2.randn(365, h, w).astype(np.float32); Fa = coupled_field(nz, iy, ix, lat_signed, LA.astype(np.float32), 1.0, np.array([220., 260., 300.])); del nz; Fa /= Fa.std(0, keepdims=True)
             c0 = np.clip(0.74 + 0.22 * summerness(day, lat_signed) + 0.11 * np.log10(np.clip(p, 0.06, 0.6) / 0.06) - 0.06 * np.abs(lat_signed)[None] / 60, 0.5, 1.0)
             W2 = np.sqrt(c0) * Fa + np.sqrt(1 - c0) * r2.randn(365, N).astype(np.float32)
         W2 = np.fft.irfft(np.fft.rfft(W2, axis=0) * amp2, n=365, axis=0); W2 = W2 / W2.std(0, keepdims=True)
