@@ -8,9 +8,9 @@ from scipy.special import ndtr
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ocean_common as oc
 MO = np.array([0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365]); EDGES = [0, 15, 30, 45, 60, 70]; CENTS = np.array([7.5, 22.5, 37.5, 52.5, 65.0])
 pcurve = lambda P, a, b: 1 - np.exp(-(P / a) ** b)
-def stats(R, la, tag):
+def stats(R, la, tag, ny=1):
     """R=(日,N) mm/日, la=緯度(N)。緯度帯別 雨の日%/上位10日の割合%/前日相関/雨の連続日数/年降水"""
-    wt = np.cos(np.deg2rad(la)); ann = R.sum(0) * (365.0 / len(R)); wetf = (R >= 1).mean(0); top = np.sort(R, 0)[::-1][:10].sum(0) / np.maximum(R.sum(0), 1e-6); out = {}
+    wt = np.cos(np.deg2rad(la)); ann = R.sum(0) * (365.0 / len(R)); wetf = (R >= 1).mean(0); top = np.mean([np.sort(Ry, 0)[::-1][:10].sum(0) / np.maximum(Ry.sum(0), 1e-6) for Ry in R.reshape(ny, 365, -1)], 0); out = {}   # 上位10日の割合=1年ごとに(その年の上位10日÷その年の年降水)を出して年で平均(daily_gen.py と同じ数え方)
     for lo, hi in zip(EDGES[:-1], EDGES[1:]):
         m = (np.abs(la) >= lo) & (np.abs(la) < hi)
         if m.sum() < 10: continue
@@ -33,8 +33,8 @@ if __name__ == '__main__':
     LA = lat1[:, None] * np.ones((1, 360)); mo_ = (of >= 0.99) & (np.abs(LA) < 70); ml_ = (lf >= 0.99) & (np.abs(LA) < 70)
     iy, ix = np.nonzero(mo_); la = lat1[iy]; Pe = P[:, :, iy, ix]                                                                            # n,365,N
     print('GPCP 1DD', len(files), '日 /', n, '年。1度の海マス', len(iy), '(陸が1マスも混ざらないもの)')
-    st_o = stats(Pe.reshape(-1, len(iy)), la, 'GPCP 海 (全期間まとめ)')
-    iyl, ixl = np.nonzero(ml_); stats(P[:, :, iyl, ixl].reshape(-1, len(iyl)), lat1[iyl], 'GPCP 陸 (資料の違いの目安。CPC陸は 31.7/35.8, 16.2/57.1, 19.1/45.7, 27.3/32.2, 24.5/32.4)')
+    st_o = stats(Pe.reshape(-1, len(iy)), la, 'GPCP 海 (2年を1年ごとに数えて平均)', n)
+    iyl, ixl = np.nonzero(ml_); stats(P[:, :, iyl, ixl].reshape(-1, len(iyl)), lat1[iyl], 'GPCP 陸 (資料の違いの目安。CPC陸は 31.7/35.8, 16.2/57.1, 19.1/45.7, 27.3/32.2, 24.5/32.4)', n)
     pm = np.array([Pe[:, MO[m]:MO[m + 1]].sum(1).mean(0) for m in range(12)]); wm = np.array([(Pe[:, MO[m]:MO[m + 1]] >= 1).mean((0, 1)) for m in range(12)]); x = pm.ravel(); y = wm.ravel()
     bins = np.array([0, 3, 8, 15, 30, 60, 100, 150, 220, 320, 450, 700, 1500]); xb, yb = [], []
     for i in range(len(bins) - 1):
