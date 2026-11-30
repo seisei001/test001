@@ -8,6 +8,7 @@ import numpy as np, json, os
 from scipy.ndimage import distance_transform_edt, uniform_filter1d
 from ocean_lat import ocean_daily_lat, ANCHOR, ANCHOR_LAND
 from land_couple import _msmooth, COEF, L_KM, SM
+from ocean_flow import coast_factor
 def _geom(lat, cell_deg):
     up = np.where((np.abs(lat) >= 30) & (np.abs(lat) < 60), -1, 1)                 # 風上の向き(-1=西が風上)
     km = np.maximum(111.0 * cell_deg * np.cos(np.deg2rad(lat)), 20.0); return up, np.exp(-km / L_KM)
@@ -29,7 +30,7 @@ def carry_decay(A, land, lat, cell_deg):
     return _sweep(X, land, up, lambda prev, r, j: prev * d[r])
 def world_rain(lat, land, T=365, seed=0, level=True):
     H, W = land.shape; cell = 180.0 / H
-    Ro, Zo = ocean_daily_lat(lat, W, T, seed, return_latent=True)
+    Ro, Zo = ocean_daily_lat(lat, W, T, seed, ann_map=coast_factor(land, lat, cell), return_latent=True)   # 岸に近い海ほど雨が多い(地球で測った)
     r = carry_decay(np.ones((H, W), np.float32), land, lat, cell); r = np.where(land, r, 1.0)     # 海の場が残る割合
     Zc = carry_decay(Zo, land, lat, cell)                                                          # 風下へ運んだ海の場(減らし済み)
     Rl = ocean_daily_lat(lat, W, T, seed + 1, A=ANCHOR_LAND, hook=lambda t, Z: Zc[t] + np.sqrt(np.maximum(1 - r ** 2, 0)) * Z)
