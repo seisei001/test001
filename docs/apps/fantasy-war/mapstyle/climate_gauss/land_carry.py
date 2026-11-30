@@ -1,0 +1,44 @@
+"""陸の毎日の雨(作り直し 11-30 ユーザー「根本を見直して」・採用中の案=確定ではない)。
+旧方式は「同じ行を風上へ最大60マス探して海に当たったマスだけ結びつける」で、内陸の約3分の2(この世界地図)が未結合のまま縞になった。
+新方式: 海の影響を『風下へ運ぶ』。各マスは風上の隣のマスの値を受け取り、距離で減らす。探さない・上限なし・全マスが同じ仕組み。
+  ①降りやすさの場(日々): 海の場を風下へ運んで減らした値(=海の場×r。r=exp(-距離/1300km))に、そのマス自身の独立な場を sqrt(1-r²) 倍して足す(分散1のまま)。
+    ※最初は運びながら自分の場も混ぜたが、隣り合う自分の場は相関しているため分散が1を超え、雨の日が増えすぎた。海の場だけを運ぶのが正しい。
+ ②雨の水準(前後9日の平均): 海の雨の水準を運んで減らし、地球で出した式(land_level_coef.json)に入れる。"""
+import numpy as np, json, os
+from scipy.ndimage import distance_transform_edt, uniform_filter1d
+from ocean_lat import ocean_daily_lat, ANCHOR, ANCHOR_LAND
+from land_couple import _msmooth, COEF, L_KM, SM
+def _geom(lat, cell_deg):
+    up = np.where((np.abs(lat) >= 30) & (np.abs(lat) < 60), -1, 1)                 # 風上の向き(-1=西が風上)
+    km = np.maximum(111.0 * cell_deg * np.cos(np.deg2rad(lat)), 20.0); return up, np.exp(-km / L_KM)
+def _sweep(X, land, up, upd_fn):
+    """風下へ1マスずつ渡す。向きごとに行をまとめ、世界は東西につながっているので2周する。"""
+    H, W = land.shape
+    for ud in (-1, 1):
+        rows = np.where(up == ud)[0]
+        if len(rows) == 0: continue
+        order = range(W) if ud == -1 else range(W - 1, -1, -1)
+        for _ in range(2):
+            for j in order:
+                jl = (j + ud) % W; m = land[rows, j]
+                if m.any(): X[..., rows[m], j] = upd_fn(X[..., rows[m], jl], rows[m], j)
+    return X
+def carry_decay(A, land, lat, cell_deg):
+    """海の値Aを風下へ運び、1マスごとに d 倍に減らす(陸の値=海の値×距離の減り)。"""
+    up, d = _geom(lat, cell_deg); X = np.where(land, 0, A).astype(np.float32)
+    return _sweep(X, land, up, lambda prev, r, j: prev * d[r])
+def world_rain(lat, land, T=365, seed=0, level=True):
+    H, W = land.shape; cell = 180.0 / H
+    Ro, Zo = ocean_daily_lat(lat, W, T, seed, return_latent=True)
+    r = carry_decay(np.ones((H, W), np.float32), land, lat, cell); r = np.where(land, r, 1.0)     # 海の場が残る割合
+    Zc = carry_decay(Zo, land, lat, cell)                                                          # 風下へ運んだ海の場(減らし済み)
+    Rl = ocean_daily_lat(lat, W, T, seed + 1, A=ANCHOR_LAND, hook=lambda t, Z: Zc[t] + np.sqrt(np.maximum(1 - r ** 2, 0)) * Z)
+    if level:
+        Om = _msmooth(np.log1p(uniform_filter1d(Ro, 19, axis=0, mode='wrap')), ~land, SM)          # 海の雨の水準(対数)
+        upd = _msmooth(carry_decay(Om, land, lat, cell), land, SM)                                  # 風下へ運んだ海の雨×距離の減り
+        dec = _msmooth(carry_decay(np.ones((H, W), np.float32), land, lat, cell), land, SM)
+        ix = distance_transform_edt(land, return_indices=True)[1]; near = _msmooth(Om[:, ix[0], ix[1]], land, 2 * SM)       # 一番近い海(区画ごとに一定になる境目を消すため、陸の中でなめらかに)
+        pred = COEF['切片'] + COEF['近い海の雨'] * near + COEF['風上の海の雨×距離の減り'] * upd + COEF['近い海の雨×距離の減り'] * near * dec[None] + COEF['海からの距離の減り'] * dec[None]
+        Tt = np.expm1(np.clip(pred, 0, 4)); cur = uniform_filter1d(Rl, 19, axis=0, mode='wrap')
+        f = np.clip(Tt / np.maximum(cur, 0.05), 0.1, 10.0); Rl = np.where(land[None], Rl * f, Rl)
+    return np.where(land[None], Rl, Ro).astype(np.float32), dict(Ro=Ro)

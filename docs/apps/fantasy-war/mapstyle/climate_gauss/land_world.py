@@ -4,7 +4,8 @@ import sys, os, numpy as np
 from PIL import Image
 from scipy.ndimage import uniform_filter1d
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from land_couple import world_rain, upwind
+from land_couple import upwind
+from land_carry import world_rain
 def main(path, out, seed=1):
     os.makedirs(out, exist_ok=True); R = np.array(Image.open(path))[..., 0].astype(np.float32)
     h, w = R.shape[0] // 2, R.shape[1] // 2; land = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)) >= 51
