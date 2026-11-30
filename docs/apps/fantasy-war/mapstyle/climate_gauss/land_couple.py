@@ -10,14 +10,11 @@ def upwind(lat, land, cell_deg):
     """各陸マスから風上へたどって最初の海マス(列を回る)。東風(<30度・>60度)の風上=東、西風(30〜60度)の風上=西。"""
     H, W = land.shape; up_dir = np.where((np.abs(lat) >= 30) & (np.abs(lat) < 60), -1, 1)
     kmx = 111.0 * cell_deg * np.cos(np.deg2rad(lat)); ii, jj, ui, uj, dist = [], [], [], [], []
-    NI, NJ = distance_transform_edt(land, return_indices=True)[1]
     for i in range(H):
         for j in np.where(land[i])[0]:
             for k in range(1, MAX_STEPS + 1):
                 j2 = (j + up_dir[i] * k) % W
                 if not land[i, j2]: ii.append(i); jj.append(j); ui.append(i); uj.append(j2); dist.append(k * max(kmx[i], 20.0)); break
-            else:    # 風上に海が遠く見つからない内陸: 一番近い海を使い、距離は上限(結びつきはほぼ切れる)。これを落とすと内陸の行だけ補正されず横縞になる
-                ii.append(i); jj.append(j); ui.append(NI[i, j]); uj.append(NJ[i, j]); dist.append(MAX_STEPS * max(kmx[i], 20.0))
     return [np.array(a) for a in (ii, jj, ui, uj, dist)]
 # 陸の雨の水準(前後9日の平均)=地球の答えとデータの対応から出した簡単な式(land_level_coef.json・定数4個+切片)。
 # 地球の陸で、緯度・季節・近い海の雨・風上の海の雨・海からの距離・標高を試し、効いたのはこの4項だけ(経度ブロックを外して検証 R2=0.65)。
