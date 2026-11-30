@@ -9,7 +9,15 @@ from land_carry import world_rain
 def main(path, out, seed=1):
     os.makedirs(out, exist_ok=True); R = np.array(Image.open(path))[..., 0].astype(np.float32)
     h, w = R.shape[0] // 2, R.shape[1] // 2; land = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)) >= 51
-    lat = 90 - 180 * (np.arange(h) + 0.5) / h; rain, info = world_rain(lat, land, 365, seed)
+    lat = 90 - 180 * (np.arange(h) + 0.5) / h; annual = None
+    if os.environ.get('LEVEL') == 'curtain':    # 雨の水準=湿気の幕(地形から)を地球の年降水の分布へ寄せたもの
+        import curtain as cu
+        Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); hm = np.where(land, (Rm - 51) / 204 * 7000, 0)
+        rc, _, _ = cu.curtain_rain(land, hm, lat, 180 / h, c0=0.0008, a=1.0, sig_cells=1.0)
+        d = np.load('/home/claude/earthdata/earth05.npz'); P = d['P'].astype(np.float32)
+        annual = cu.to_earth_quantiles(rc, land, lat, np.nansum(P, axis=1).mean(0), 90 - (np.arange(360) + .5) * .5, ~np.isnan(P[0, 0]))
+        np.save(os.path.join(out, 'annual_curtain.npy'), annual)
+    rain, info = world_rain(lat, land, 365, seed, annual=annual)
     np.savez_compressed(os.path.join(out, 'world_rain.npz'), rain=rain.astype(np.float16), land=land)
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     plt.rcParams['font.family'] = ['Noto Sans CJK JP', 'IPAGothic', 'sans-serif']

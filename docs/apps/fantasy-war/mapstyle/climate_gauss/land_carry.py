@@ -9,6 +9,7 @@ from scipy.ndimage import distance_transform_edt, uniform_filter1d
 from ocean_lat import ocean_daily_lat, ANCHOR, ANCHOR_LAND
 from land_couple import _msmooth, COEF, L_KM, SM
 from ocean_flow import coast_factor
+import curtain as _cu
 def _geom(lat, cell_deg):
     up = np.where((np.abs(lat) >= 30) & (np.abs(lat) < 60), -1, 1)                 # 風上の向き(-1=西が風上)
     km = np.maximum(111.0 * cell_deg * np.cos(np.deg2rad(lat)), 20.0); return up, np.exp(-km / L_KM)
@@ -28,18 +29,27 @@ def carry_decay(A, land, lat, cell_deg):
     """海の値Aを風下へ運び、1マスごとに d 倍に減らす(陸の値=海の値×距離の減り)。"""
     up, d = _geom(lat, cell_deg); X = np.where(land, 0, A).astype(np.float32)
     return _sweep(X, land, up, lambda prev, r, j: prev * d[r])
-def world_rain(lat, land, T=365, seed=0, level=True):
+def world_rain(lat, land, T=365, seed=0, level=True, annual=None):
+    """annual: (H,W)の年降水(mm)を渡すと、雨の水準はそれに従う(幕の方式)。None なら地球で当てた式(海の雨+距離)。"""
     H, W = land.shape; cell = 180.0 / H
     Ro, Zo = ocean_daily_lat(lat, W, T, seed, ann_map=coast_factor(land, lat, cell), return_latent=True)   # 岸に近い海ほど雨が多い(地球で測った)
     r = carry_decay(np.ones((H, W), np.float32), land, lat, cell); r = np.where(land, r, 1.0)     # 海の場が残る割合
     Zc = carry_decay(Zo, land, lat, cell)                                                          # 風下へ運んだ海の場(減らし済み)
     Rl = ocean_daily_lat(lat, W, T, seed + 1, A=ANCHOR_LAND, hook=lambda t, Z: Zc[t] + np.sqrt(np.maximum(1 - r ** 2, 0)) * Z)
     if level:
-        Om = _msmooth(np.log1p(uniform_filter1d(Ro, 19, axis=0, mode='wrap')), ~land, SM)          # 海の雨の水準(対数)
-        upd = _msmooth(carry_decay(Om, land, lat, cell), land, SM)                                  # 風下へ運んだ海の雨×距離の減り
-        dec = _msmooth(carry_decay(np.ones((H, W), np.float32), land, lat, cell), land, SM)
-        ix = distance_transform_edt(land, return_indices=True)[1]; near = _msmooth(Om[:, ix[0], ix[1]], land, 2 * SM)       # 一番近い海(区画ごとに一定になる境目を消すため、陸の中でなめらかに)
-        pred = COEF['切片'] + COEF['近い海の雨'] * near + COEF['風上の海の雨×距離の減り'] * upd + COEF['近い海の雨×距離の減り'] * near * dec[None] + COEF['海からの距離の減り'] * dec[None]
-        Tt = np.expm1(np.clip(pred, 0, 4)); cur = uniform_filter1d(Rl, 19, axis=0, mode='wrap')
-        f = np.clip(Tt / np.maximum(cur, 0.05), 0.1, 10.0); Rl = np.where(land[None], Rl * f, Rl)
+        if annual is not None:     # 雨の水準=年降水(幕の方式)÷365。時間では一定(季節は未実装)
+            Tt = (annual / 365.0).astype(np.float32)[None]
+        else:
+            Om = _msmooth(np.log1p(uniform_filter1d(Ro, 19, axis=0, mode='wrap')), ~land, SM)          # 海の雨の水準(対数)
+            upd = _msmooth(carry_decay(Om, land, lat, cell), land, SM)                                  # 風下へ運んだ海の雨×距離の減り
+            dec = _msmooth(carry_decay(np.ones((H, W), np.float32), land, lat, cell), land, SM)
+            ix = distance_transform_edt(land, return_indices=True)[1]; near = _msmooth(Om[:, ix[0], ix[1]], land, 2 * SM)       # 一番近い海(区画ごとに一定になる境目を消すため、陸の中でなめらかに)
+            pred = COEF['切片'] + COEF['近い海の雨'] * near + COEF['風上の海の雨×距離の減り'] * upd + COEF['近い海の雨×距離の減り'] * near * dec[None] + COEF['海からの距離の減り'] * dec[None]
+            Tt = np.expm1(np.clip(pred, 0, 4))
+        if annual is not None:     # 年の平均を目標に合わせる(19日ごとに合わせると、乾いた所で目標に届かず雨の日も減る)
+            f = np.clip(Tt[0] / np.maximum(Rl.mean(0), 0.01), 0.02, 50.0).astype(np.float32)[None]
+        else:
+            cur = uniform_filter1d(Rl, 19, axis=0, mode='wrap')
+            f = np.clip(Tt / np.maximum(cur, 0.05), 0.1, 10.0).astype(np.float32)
+        Rl = np.where(land[None], Rl * f, Rl)
     return np.where(land[None], Rl, Ro).astype(np.float32), dict(Ro=Ro)

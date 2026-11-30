@@ -26,3 +26,16 @@ def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0):
     taken = np.maximum(Mp - M, 0).reshape(H, W); ref = 1.0 - np.exp(-c0 * cell_km)
     S = np.interp(np.abs(lat), *SUP_LAT)[:, None]
     return np.where(land, S * taken / ref, 0.0), M.reshape(H, W), G
+
+# ---- 地球の値へ寄せる(ユーザー方針 12-01「定数は最後には地球の値に無理矢理寄せる」)
+def to_earth_quantiles(rain, land, lat, earth_annual, earth_lat, earth_land, win_deg=7.5, nq=101):
+    """各緯度で、±win_deg の窓の中の陸の順位を、地球の同じ緯度窓(南北を合わせる)の年降水の分位点へ写す。順位(どこが相対的に多雨か)は幕の結果のまま。"""
+    H, W = rain.shape; out = np.zeros_like(rain); qs = np.linspace(0, 100, nq); al_e = np.abs(earth_lat)[:, None] * np.ones_like(earth_annual)
+    for i in range(H):
+        a = abs(lat[i]); lo, hi = max(a - win_deg, 0), a + win_deg
+        mw = (np.abs(lat) >= lo) & (np.abs(lat) <= hi); vals = rain[mw][land[mw]]
+        me = earth_land & (al_e >= lo) & (al_e <= hi) & np.isfinite(earth_annual); ev = earth_annual[me]
+        if len(vals) < 10 or len(ev) < 10: out[i] = rain[i]; continue
+        sv = np.sort(vals); r = np.searchsorted(sv, rain[i], side='right') / len(sv) * 100.0
+        out[i] = np.interp(r, qs, np.percentile(ev, qs))
+    return np.where(land, out, 0.0)
