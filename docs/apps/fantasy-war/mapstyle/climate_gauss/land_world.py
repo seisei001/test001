@@ -1,0 +1,36 @@
+# 世界地図の雨(海+陸・陸は風上の海と結合)。使い方: python3 -I land_world.py <world-data.png> <出力dir> [seed]
+# 出力: 年降水の絵 land_world.png と、確認の表(緯度帯別の統計・風上の海との結びつき)
+import sys, os, numpy as np
+from PIL import Image
+from scipy.ndimage import uniform_filter1d
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from land_couple import world_rain, upwind
+def main(path, out, seed=1):
+    os.makedirs(out, exist_ok=True); R = np.array(Image.open(path))[..., 0].astype(np.float32)
+    h, w = R.shape[0] // 2, R.shape[1] // 2; land = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)) >= 51
+    lat = 90 - 180 * (np.arange(h) + 0.5) / h; rain, info = world_rain(lat, land, 365, seed)
+    np.savez_compressed(os.path.join(out, 'world_rain.npz'), rain=rain.astype(np.float16), land=land)
+    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+    plt.rcParams['font.family'] = ['Noto Sans CJK JP', 'IPAGothic', 'sans-serif']
+    fig, ax = plt.subplots(1, 3, figsize=(18, 4.6)); cm = plt.get_cmap('YlGnBu')
+    ax[0].imshow(rain.sum(0), cmap=cm, vmin=0, vmax=2500); ax[0].set_title('年降水(mm)・海+陸'); ax[1].imshow(rain[100], cmap=cm, vmin=0, vmax=40); ax[1].set_title('日々の雨 4月11日'); ax[2].imshow(rain[280], cmap=cm, vmin=0, vmax=40); ax[2].set_title('日々の雨 10月8日')
+    for x in ax: x.axis('off')
+    plt.tight_layout(); plt.savefig(os.path.join(out, 'land_world.png'), dpi=75)
+    al = np.abs(lat); print('陸の緯度帯別: 年降水mm / 雨の日% / 上位10日% (地球の陸CPC: 0〜15 1222/34/34・15〜30 579/17/56・30〜45 554/20/44・45〜60 541/28/31・60〜75 337/20/36)')
+    for lo, hi in ((0, 15), (15, 30), (30, 45), (45, 60), (60, 75)):
+        m = ((al >= lo) & (al < hi))[:, None] & land; X = rain[:, m]; top = np.mean(np.sort(X[:, ::max(1, X.shape[1] // 800)], 0)[-10:].sum(0) / np.maximum(X[:, ::max(1, X.shape[1] // 800)].sum(0), 1e-6))
+        print(f'  {lo}〜{hi}度  {X.sum(0).mean():5.0f}mm  {100*(X >= 1).mean():4.1f}%  {100*top:4.1f}%')
+    # 風上の海との結びつき(5×5ブロックの平均=約2.5度で地球の表と比べる)
+    b = 5; Hb, Wb = h // b, w // b; blk = rain[:, :Hb*b, :Wb*b].reshape(365, Hb, b, Wb, b).mean((2, 4)); lf = land[:Hb*b, :Wb*b].reshape(Hb, b, Wb, b).mean((1, 3)); lb = lat[:Hb*b].reshape(Hb, b).mean(1)
+    L = np.log1p(blk); L = L - uniform_filter1d(L, 31, axis=0, mode='wrap'); lnd = lf >= 0.8; ocn = lf <= 0.1
+    ii, jj, ui, uj, dist = upwind(lb, np.where(lnd, True, np.where(ocn, False, True)) & ~(~lnd & ~ocn), 180.0 / Hb)
+    keep = lnd[ii, jj] & ocn[ui, uj]; ii, jj, ui, uj, dist = ii[keep], jj[keep], ui[keep], uj[keep], dist[keep]
+    def cc(a, bb): a = a - a.mean(0); bb = bb - bb.mean(0); return ((a * bb).sum(0) / np.sqrt((a**2).sum(0) * (bb**2).sum(0) + 1e-9))
+    print('\n陸の毎日の雨と、風上の海の雨(最大の遅れ0〜3日)の相関  生成 (地球2014/15・2.5度: 熱帯 0.81/0.44/0.13・中緯度 0.65/0.44/0.24)')
+    for zone, (lo, hi) in {'熱帯0〜25度': (0, 25), '中緯度30〜60度': (30, 60)}.items():
+        m = (np.abs(lb[ii]) >= lo) & (np.abs(lb[ii]) < hi); row = []
+        for dl, dh in ((0, 500), (500, 1000), (1000, 1800)):
+            s = m & (dist >= dl) & (dist < dh)
+            row.append('%.2f(n=%d)' % (max(cc(L[t:][:, ii[s], jj[s]], L[:365-t][:, ui[s], uj[s]]).mean() for t in range(4)) if s.sum() > 5 else float('nan'), s.sum()))
+        print('  %-12s' % zone, ' / '.join(row))
+if __name__ == '__main__': main(sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 1)

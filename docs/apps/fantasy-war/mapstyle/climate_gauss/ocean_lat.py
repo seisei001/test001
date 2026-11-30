@@ -29,7 +29,7 @@ ANCHOR_LAND = dict(
 )
 SIGS = [2.0, 3.0, 4.0, 6.0, 9.0, 12.0]; SLOW_SIG = 30.0
 def _interp(al, key, A=ANCHOR): return np.interp(al, A['lat'], A[key])
-def ocean_daily_lat(lat, W=360, T=365, seed=0, ann_map=None, A=ANCHOR):
+def ocean_daily_lat(lat, W=360, T=365, seed=0, ann_map=None, A=ANCHOR, hook=None, return_latent=False):
     lat = np.asarray(lat, float); H = len(lat); al = np.abs(lat)[:, None]; rng = np.random.default_rng(seed)
     P = {k: _interp(al[:, 0], k, A)[:, None] for k in ('wet', 'ann', 'sig', 'rho', 'a', 'b', 'drift')}
     def sm(s):
@@ -38,11 +38,13 @@ def ocean_daily_lat(lat, W=360, T=365, seed=0, ann_map=None, A=ANCHOR):
     sg = P['sig']; wts = np.array([np.interp(sg, SIGS, np.eye(len(SIGS))[k]) for k in range(len(SIGS))]); wts = wts / np.sqrt((wts ** 2).sum(0))
     cols = np.arange(W)[None, :]
     def shift(F, d): return np.take_along_axis(F, (cols - np.round(d).astype(int)) % W, axis=1)
-    rho = P['rho']; Zs = [sm(s) for s in SIGS]; Z2 = sm(3.0); S = sm(SLOW_SIG); wet = P['wet']; thr0 = norm.ppf(1 - wet)
+    rho = P['rho']; Zs = [sm(s) for s in SIGS]; Z2 = sm(3.0); S = sm(SLOW_SIG); lat_series = []; wet = P['wet']; thr0 = norm.ppf(1 - wet)
     m = P['ann'] / (365 * wet) - 1.0; rs = 0.95; out = []
     for t in range(T + 60):
         Zs = [rho * shift(Z, P['drift']) + np.sqrt(1 - rho ** 2) * sm(s) for Z, s in zip(Zs, SIGS)]
         Z = sum(w * z for w, z in zip(wts, Zs))
+        if hook is not None: Z = hook(t, Z)          # 陸: 風上の海の場と混ぜる(land_couple.py)
+        lat_series.append(Z.astype(np.float32)) if return_latent else None
         Z2 = 0.5 * shift(Z2, P['drift']) + np.sqrt(0.75) * sm(3.0)
         S = rs * shift(S, P['drift']) + np.sqrt(1 - rs ** 2) * sm(SLOW_SIG)
         thr = thr0 - P['a'] * S
@@ -54,4 +56,4 @@ def ocean_daily_lat(lat, W=360, T=365, seed=0, ann_map=None, A=ANCHOR):
     R *= (np.broadcast_to(P['ann'], (H, 1)) / np.maximum(row_mean, 1e-6))[None]
     if ann_map is not None:
         R *= (ann_map / np.maximum(ann_map.mean(1, keepdims=True), 1e-6))[None]   # 地域差(列ごとの違い)を乗せる
-    return R
+    return (R, np.array(lat_series)) if return_latent else R
