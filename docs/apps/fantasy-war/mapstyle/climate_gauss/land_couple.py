@@ -3,7 +3,7 @@
 使い方: from land_couple import world_rain ; rain,info = world_rain(lat, land, T, seed)   # land=陸のTrue/False(行×列)
 数字は手決め(地球の毎日のデータで結びつきを見て置いた): L_KM=1300, LAG_KM=900。陸の中の場=ocean_lat.ANCHOR_LAND。"""
 import numpy as np, json, os
-from scipy.ndimage import distance_transform_edt, uniform_filter1d
+from scipy.ndimage import distance_transform_edt, uniform_filter1d, gaussian_filter
 from ocean_lat import ocean_daily_lat, ANCHOR, ANCHOR_LAND
 L_KM, LAG_KM, MAX_STEPS = 1300.0, 900.0, 60
 def upwind(lat, land, cell_deg):
@@ -38,5 +38,11 @@ def world_rain(lat, land, T=365, seed=0, level=True):
     Rl = ocean_daily_lat(lat, W, T, seed + 1, A=ANCHOR_LAND, hook=hook)           # 陸: 混ぜた場で雨の日を決める
     if level:    # 陸の雨の高さ(水準)を、式で出した値に合わせる(日々の形はそのまま)
         Tt = level_target(Ro, land, ii, jj, ui, uj, dist); cur = uniform_filter1d(Rl, 19, axis=0, mode='wrap')[:, ii, jj]
-        f = np.clip(Tt / np.maximum(cur, 0.05), 0.1, 10.0); Rl = Rl.copy(); Rl[:, ii, jj] *= f
+        f = np.clip(Tt / np.maximum(cur, 0.05), 0.1, 10.0)
+        # 風上の海を行ごとにたどるので、海岸の凹凸で横縞が出る→陸の中で空間的になめらかにする(重み付き平均・約150km)
+        F = np.zeros(land.shape + (0,), np.float32); Ff = np.zeros((f.shape[0],) + land.shape, np.float32); Mk = np.zeros(land.shape, np.float32)
+        Ff[:, ii, jj] = np.log(f); Mk[ii, jj] = 1.0
+        num = gaussian_filter(Ff, (0, 2.5, 2.5), mode=('nearest', 'wrap')) if False else np.stack([gaussian_filter(a, 2.5, mode=('nearest', 'wrap')) for a in Ff])
+        den = gaussian_filter(Mk, 2.5, mode=('nearest', 'wrap')); fs = np.exp(num[:, ii, jj] / np.maximum(den[ii, jj], 1e-3)[None])
+        Rl = Rl.copy(); Rl[:, ii, jj] *= fs
     return np.where(land[None], Rl, Ro).astype(np.float32), dict(ii=ii, jj=jj, ui=ui, uj=uj, dist=dist, Ro=Ro)
