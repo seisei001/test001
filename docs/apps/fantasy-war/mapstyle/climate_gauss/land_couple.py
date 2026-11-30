@@ -10,20 +10,32 @@ def upwind(lat, land, cell_deg):
     """各陸マスから風上へたどって最初の海マス(列を回る)。東風(<30度・>60度)の風上=東、西風(30〜60度)の風上=西。"""
     H, W = land.shape; up_dir = np.where((np.abs(lat) >= 30) & (np.abs(lat) < 60), -1, 1)
     kmx = 111.0 * cell_deg * np.cos(np.deg2rad(lat)); ii, jj, ui, uj, dist = [], [], [], [], []
+    NI, NJ = distance_transform_edt(land, return_indices=True)[1]
     for i in range(H):
         for j in np.where(land[i])[0]:
             for k in range(1, MAX_STEPS + 1):
                 j2 = (j + up_dir[i] * k) % W
                 if not land[i, j2]: ii.append(i); jj.append(j); ui.append(i); uj.append(j2); dist.append(k * max(kmx[i], 20.0)); break
+            else:    # 風上に海が遠く見つからない内陸: 一番近い海を使い、距離は上限(結びつきはほぼ切れる)。これを落とすと内陸の行だけ補正されず横縞になる
+                ii.append(i); jj.append(j); ui.append(NI[i, j]); uj.append(NJ[i, j]); dist.append(MAX_STEPS * max(kmx[i], 20.0))
     return [np.array(a) for a in (ii, jj, ui, uj, dist)]
 # 陸の雨の水準(前後9日の平均)=地球の答えとデータの対応から出した簡単な式(land_level_coef.json・定数4個+切片)。
 # 地球の陸で、緯度・季節・近い海の雨・風上の海の雨・海からの距離・標高を試し、効いたのはこの4項だけ(経度ブロックを外して検証 R2=0.65)。
 COEF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'land_level_coef.json')))
+def _msmooth(A, mask, sig):
+    """mask=Trueの所だけで重み付き平均してなめらかにする(A: (H,W)または(T,H,W))。島や海岸で値を分けない。"""
+    w = gaussian_filter(mask.astype(np.float32), sig, mode=('nearest', 'wrap')); w = np.maximum(w, 1e-3)
+    if A.ndim == 2: return gaussian_filter(np.where(mask, A, 0).astype(np.float32), sig, mode=('nearest', 'wrap')) / w
+    return np.stack([gaussian_filter(np.where(mask, a, 0).astype(np.float32), sig, mode=('nearest', 'wrap')) / w for a in A])
+SM = 3.0    # 渡す値のなめらか化(マス。約170km)
 def level_target(Ro, land, ii, jj, ui, uj, dist):
-    """陸の雨の水準(mm/日・前後9日の平均)を、海の雨(同じ世界の海のシミュレーター)と距離から出す。"""
-    Om = np.log1p(uniform_filter1d(Ro, 19, axis=0, mode='wrap'))                           # 海の雨の水準(対数)
+    """陸の雨の水準(mm/日・前後9日の平均)を、海の雨(同じ世界の海のシミュレーター)と距離から出す。
+    海の雨・距離の減りは、先に空間でなめらかにしてから渡す(行ごと・島ごとに値が飛んで横縞になるのを防ぐ)。"""
+    Om = _msmooth(np.log1p(uniform_filter1d(Ro, 19, axis=0, mode='wrap')), ~land, SM)       # 海の雨の水準(対数)=海だけでなめらか
     ix = distance_transform_edt(land, return_indices=True)[1]; ni, nj = ix[0][ii, jj], ix[1][ii, jj]  # 一番近い海
-    near = Om[:, ni, nj]; up = Om[:, ui, uj]; dec = np.exp(-np.minimum(dist, 4000.0) / L_KM)[None]
+    decF = np.zeros(land.shape, np.float32); decF[ii, jj] = np.exp(-np.minimum(dist, 4000.0) / L_KM)
+    mk = np.zeros(land.shape, bool); mk[ii, jj] = True; decF = _msmooth(decF, mk, SM)         # 距離の減りも陸の中でなめらか
+    near = Om[:, ni, nj]; up = Om[:, ui, uj]; dec = decF[ii, jj][None]
     pred = COEF['切片'] + COEF['近い海の雨'] * near + COEF['風上の海の雨×距離の減り'] * up * dec + COEF['近い海の雨×距離の減り'] * near * dec + COEF['海からの距離の減り'] * dec
     return np.expm1(np.clip(pred, 0, 4))
 def world_rain(lat, land, T=365, seed=0, level=True):
@@ -39,10 +51,6 @@ def world_rain(lat, land, T=365, seed=0, level=True):
     if level:    # 陸の雨の高さ(水準)を、式で出した値に合わせる(日々の形はそのまま)
         Tt = level_target(Ro, land, ii, jj, ui, uj, dist); cur = uniform_filter1d(Rl, 19, axis=0, mode='wrap')[:, ii, jj]
         f = np.clip(Tt / np.maximum(cur, 0.05), 0.1, 10.0)
-        # 風上の海を行ごとにたどるので、海岸の凹凸で横縞が出る→陸の中で空間的になめらかにする(重み付き平均・約150km)
-        F = np.zeros(land.shape + (0,), np.float32); Ff = np.zeros((f.shape[0],) + land.shape, np.float32); Mk = np.zeros(land.shape, np.float32)
-        Ff[:, ii, jj] = np.log(f); Mk[ii, jj] = 1.0
-        num = gaussian_filter(Ff, (0, 2.5, 2.5), mode=('nearest', 'wrap')) if False else np.stack([gaussian_filter(a, 2.5, mode=('nearest', 'wrap')) for a in Ff])
-        den = gaussian_filter(Mk, 2.5, mode=('nearest', 'wrap')); fs = np.exp(num[:, ii, jj] / np.maximum(den[ii, jj], 1e-3)[None])
-        Rl = Rl.copy(); Rl[:, ii, jj] *= fs
+        # 入力(海の雨・距離の減り)は level_target でなめらかにしてあるので、水準の合わせは各マスで直接行う(平滑で補正を鈍らせない)
+        Rl = Rl.copy(); Rl[:, ii, jj] *= f
     return np.where(land[None], Rl, Ro).astype(np.float32), dict(ii=ii, jj=jj, ui=ui, uj=uj, dist=dist, Ro=Ro)
