@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ファンタジー地図メーカー</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛰️</text></svg>">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; background: #2e2a26; color: #eee; }
+  #app { display: flex; flex-direction: column; height: 100%; }
+  header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: #3b352f; border-bottom: 1px solid #191613; }
+  header h1 { font-size: 16px; margin: 0 10px 0 0; }
+  header .group { display: flex; gap: 4px; align-items: center; margin-right: 10px; }
+  header label { font-size: 12px; color: #cbb; }
+  button, select { font-size: 13px; padding: 5px 9px; border-radius: 6px; border: 1px solid #6b6156; background: #574e44; color: #f3ead9; cursor: pointer; }
+  button:hover { background: #6a5f52; }
+  button.on { background: #a33b2e; border-color: #d98; }
+  button:disabled { opacity: .45; cursor: default; }
+  #main { display: flex; flex: 1; min-height: 0; }
+  #paletteCol { width: 168px; background: #38322c; display: flex; flex-direction: column; }
+  #palTabs { display: flex; gap: 4px; padding: 8px 8px 0; }
+  #palTabs button { flex: 1; }
+  #palette { flex: 1; overflow-y: auto; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; }
+  #palette .pal { background: #e9d9a8; border: 2px solid transparent; border-radius: 6px; padding: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; min-height: 52px; }
+  #palette .pal .thumb { pointer-events: none; background-repeat: no-repeat; }
+  #palette .pal.sel { border-color: #e2543e; background: #f4e5bb; }
+  #stage { flex: 1; position: relative; overflow: hidden; background: #241f1b; }
+  #world { position: absolute; left: 0; top: 0; width: 2400px; height: 1600px; transform-origin: 0 0; box-shadow: 0 0 24px rgba(0,0,0,.6); }
+  #world.grid { background-image: linear-gradient(rgba(90,60,20,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(90,60,20,.18) 1px, transparent 1px); background-size: 100px 100px; }
+  #world .item { position: absolute; user-select: none; -webkit-user-drag: none; }
+  #world .item.sel { outline: 3px dashed #e2543e; outline-offset: 2px; }
+  #world.stamping { cursor: crosshair; }
+  #inspector { width: 196px; background: #38322c; padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  #inspector h2 { font-size: 13px; margin: 0; color: #e8d9b0; }
+  #inspector input[type=range] { width: 100%; }
+  #inspector .row { display: flex; gap: 4px; }
+  #inspector .row button { flex: 1; }
+  #status { padding: 5px 10px; font-size: 12px; background: #2a2521; color: #d8c9a3; border-top: 1px solid #191613; min-height: 24px; }
+  .hint { font-size: 11px; color: #b7a888; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🗺️ ファンタジー地図メーカー</h1>
+    <div class="group">
+      <label>背景</label>
+      <select id="bgSel">
+        <option value="#ead9a8">羊皮紙</option>
+        <option value="#f5efe0">白紙</option>
+        <option value="#b9cf8f">草原</option>
+        <option value="#a8c8e0">海</option>
+        <option value="#e3c188">砂漠</option>
+      </select>
+      <button id="gridBtn">方眼</button>
+    </div>
+    <div class="group">
+      <button id="zoomOut">−</button>
+      <button id="zoomFit">全体</button>
+      <button id="zoom100">100%</button>
+      <button id="zoomIn">＋</button>
+    </div>
+    <div class="group">
+      <button id="undoBtn">↩ 戻す</button>
+      <button id="redoBtn">↪ やり直し</button>
+    </div>
+    <div class="group">
+      <button id="genBtn" style="background:#a33b2e;border-color:#d98;font-weight:bold">🎲 自動生成</button>
+      <label>山の量</label>
+      <select id="densitySel">
+        <option value="few">少なめ</option>
+        <option value="normal" selected>ふつう</option>
+        <option value="many">多め</option>
+      </select>
+      <button id="clearBtn">全消去</button>
+    </div>
+    <div class="group">
+      <button id="saveBtn">地図を保存(JSON)</button>
+      <button id="loadBtn">読み込み</button>
+      <input type="file" id="loadFile" accept=".json,application/json" style="display:none">
+      <button id="exportBtn">PNG書き出し</button>
+    </div>
+  </header>
+  <div id="main">
+    <div id="paletteCol">
+      <div id="palTabs">
+        <button id="tabInk" class="on">インク 52</button>
+        <button id="tabRed">カラー 142</button>
+      </div>
+      <div id="palette"></div>
+    </div>
+    <div id="stage"><div id="world"></div></div>
+    <div id="inspector">
+      <h2>選択中の部品</h2>
+      <div id="inspNone" class="hint">部品が選ばれていません。<br>左のパレットで部品を選んで地図をクリックすると置けます。置いた部品をクリックすると選択できます。</div>
+      <div id="inspBody" style="display:none">
+        <div>大きさ <span id="scaleVal"></span></div>
+        <input type="range" id="scaleRange" min="10" max="300" value="100">
+        <div>傾き <span id="rotVal"></span></div>
+        <input type="range" id="rotRange" min="-45" max="45" value="0">
+        <div class="row">
+          <button id="flipBtn">左右反転</button>
+          <button id="dupBtn">複製</button>
+        </div>
+        <div class="row">
+          <button id="upBtn">前へ</button>
+          <button id="downBtn">後ろへ</button>
+        </div>
+        <div class="row">
+          <button id="delBtn">削除</button>
+        </div>
+      </div>
+      <h2>使い方</h2>
+      <div class="hint">
+        ・「🎲 自動生成」を押すたびに、新しい地図が自動で作られます（開いた時も1枚自動生成されます）<br>
+        ・自動生成のあと、手で直すこともできます：パレットの部品を選ぶ → 地図をクリックで配置（続けて置けます）<br>
+        ・部品をドラッグで移動、空白をドラッグで画面移動<br>
+        ・ホイールで拡大縮小<br>
+        ・Esc: 配置モード解除 / 選択解除<br>
+        ・Delete: 選択中の部品を削除<br>
+        ・山脈は両端が裾野になっている部品同士を横に並べると繋がります
+      </div>
+    </div>
+  </div>
+  <div id="status">読み込み中…</div>
+</div>
+
+<script src="parts.js"></script>
+<script>
+"use strict";
+const WORLD_W = 2400, WORLD_H = 1600;
+const world = document.getElementById('world');
+const stage = document.getElementById('stage');
+const paletteEl = document.getElementById('palette');
+const statusEl = document.getElementById('status');
+
+let items = [];           // {p, x, y, s, r, f}  x,y = bottom-center anchor in world coords
+let bg = '#ead9a8';
+let armed = -1;           // palette index being stamped, -1 = none
+let selected = -1;        // index into items
+let view = { x: 20, y: 20, z: 0.35 };
+let undoStack = [], redoStack = [];
+let lastSeed = null;
+
+const sheetImgs = SHEETS.map(sh => { const i = new Image(); i.src = sh.file; return i; });
+function partBg(el, p, dispW, dispH, s) {
+  // show part p of its sprite sheet inside el, scaled by s
+  const sh = SHEETS[p.s];
+  el.style.backgroundImage = `url(${sh.file})`;
+  el.style.backgroundSize = `${sh.w * s}px ${sh.h * s}px`;
+  el.style.backgroundPosition = `${-p.x * s}px ${-p.y * s}px`;
+  el.style.width = dispW + 'px';
+  el.style.height = dispH + 'px';
+}
+
+// ---------- palette ----------
+let palSheet = 0;  // 0 = ink, 1 = colour
+function showPalSheet(s) {
+  palSheet = s;
+  document.getElementById('tabInk').classList.toggle('on', s === 0);
+  document.getElementById('tabRed').classList.toggle('on', s === 1);
+  document.querySelectorAll('#palette .pal').forEach(el => {
+    el.style.display = Number(el.dataset.sheet) === s ? '' : 'none';
+  });
+}
+document.getElementById('tabInk').onclick = () => showPalSheet(0);
+document.getElementById('tabRed').onclick = () => showPalSheet(1);
+PARTS.forEach((p, i) => {
+  const d = document.createElement('div');
+  d.className = 'pal'; d.title = p.n; d.dataset.sheet = p.s;
+  const th = document.createElement('div');
+  th.className = 'thumb';
+  const k = Math.min(66 / p.w, 54 / p.h);
+  partBg(th, p, p.w * k, p.h * k, k);
+  d.appendChild(th);
+  d.addEventListener('click', () => {
+    armed = (armed === i) ? -1 : i;
+    selected = -1;
+    refresh();
+  });
+  paletteEl.appendChild(d);
+});
+
+// ---------- view ----------
+function applyView() {
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.z})`;
+}
+function fitView() {
+  const r = stage.getBoundingClientRect();
+  view.z = Math.min((r.width - 24) / WORLD_W, (r.height - 24) / WORLD_H);
+  view.x = (r.width - WORLD_W * view.z) / 2;
+  view.y = (r.height - WORLD_H * view.z) / 2;
+  applyView();
+}
+function toWorld(cx, cy) {
+  const r = stage.getBoundingClientRect();
+  return { x: (cx - r.left - view.x) / view.z, y: (cy - r.top - view.y) / view.z };
+}
+
+// ---------- render ----------
+function render() {
+  world.style.backgroundColor = bg;
+  world.innerHTML = '';
+  items.forEach((it, idx) => {
+    const p = PARTS[it.p];
+    const im = document.createElement('div');
+    im.className = 'item' + (idx === selected ? ' sel' : '');
+    const w = p.w * it.s, h = p.h * it.s;
+    partBg(im, p, w, h, it.s);
+    im.style.left = (it.x - w / 2) + 'px';
+    im.style.top = (it.y - h) + 'px';
+    im.style.transformOrigin = '50% 100%';
+    im.style.transform = `rotate(${it.r}deg) scaleX(${it.f ? -1 : 1})`;
+    im.dataset.idx = idx;
+    world.appendChild(im);
+  });
+  document.querySelectorAll('#palette .pal').forEach((el, i) => el.classList.toggle('sel', i === armed));
+  world.classList.toggle('stamping', armed >= 0);
+  updateInspector();
+  statusEl.textContent = `部品 ${items.length} 個 ／ ズーム ${Math.round(view.z * 100)}%` +
+    (lastSeed !== null ? ` ／ 生成の種: ${lastSeed}` : '') +
+    (armed >= 0 ? ` ／ 配置モード: ${PARTS[armed].n}（Escで解除）` : '') +
+    (selected >= 0 ? ` ／ 選択中: ${PARTS[items[selected].p].n}` : '');
+}
+function refresh() { render(); }
+
+// ---------- history ----------
+function snapshot() { return JSON.stringify({ bg, items }); }
+function pushHistory() {
+  undoStack.push(snapshot());
+  if (undoStack.length > 100) undoStack.shift();
+  redoStack = [];
+  syncHistoryBtns();
+}
+function restore(s) {
+  const d = JSON.parse(s);
+  bg = d.bg; items = d.items; selected = -1;
+  document.getElementById('bgSel').value = bg;
+  render(); syncHistoryBtns();
+}
+function syncHistoryBtns() {
+  document.getElementById('undoBtn').disabled = !undoStack.length;
+  document.getElementById('redoBtn').disabled = !redoStack.length;
+}
+document.getElementById('undoBtn').onclick = () => { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); };
+document.getElementById('redoBtn').onclick = () => { if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); };
+
+// ---------- pointer interaction ----------
+let drag = null;
+stage.addEventListener('pointerdown', e => {
+  const w = toWorld(e.clientX, e.clientY);
+  if (armed >= 0) {
+    if (w.x < 0 || w.x > WORLD_W || w.y < 0 || w.y > WORLD_H) return;
+    pushHistory();
+    items.push({ p: armed, x: Math.round(w.x), y: Math.round(w.y), s: 1, r: 0, f: false });
+    selected = items.length - 1;
+    render();
+    return;
+  }
+  const t = e.target;
+  if (t.classList && t.classList.contains('item')) {
+    selected = Number(t.dataset.idx);
+    drag = { mode: 'move', idx: selected, sx: w.x, sy: w.y, ox: items[selected].x, oy: items[selected].y, moved: false };
+    render();
+  } else {
+    selected = -1;
+    drag = { mode: 'pan', sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y };
+    render();
+  }
+  stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (drag.mode === 'pan') {
+    view.x = drag.ox + (e.clientX - drag.sx);
+    view.y = drag.oy + (e.clientY - drag.sy);
+    applyView();
+  } else if (drag.mode === 'move') {
+    const w = toWorld(e.clientX, e.clientY);
+    const it = items[drag.idx];
+    it.x = Math.round(drag.ox + (w.x - drag.sx));
+    it.y = Math.round(drag.oy + (w.y - drag.sy));
+    if (!drag.moved && (Math.abs(w.x - drag.sx) > 2 || Math.abs(w.y - drag.sy) > 2)) {
+      pushHistoryBeforeMove();
+      drag.moved = true;
+    }
+    render();
+  }
+});
+let moveSnapshot = null;
+function pushHistoryBeforeMove() {
+  // snapshot must reflect state BEFORE the move; items already mutated is a
+  // problem, so we keep a pre-drag copy instead.
+  if (moveSnapshot) { undoStack.push(moveSnapshot); if (undoStack.length > 100) undoStack.shift(); redoStack = []; moveSnapshot = null; syncHistoryBtns(); }
+}
+stage.addEventListener('pointerdown', () => { moveSnapshot = snapshot(); }, true);
+stage.addEventListener('pointerup', () => { drag = null; });
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = stage.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  const old = view.z;
+  view.z = Math.min(3, Math.max(0.05, view.z * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+  view.x = mx - (mx - view.x) * (view.z / old);
+  view.y = my - (my - view.y) * (view.z / old);
+  applyView(); render();
+}, { passive: false });
+
+// ---------- inspector ----------
+const inspNone = document.getElementById('inspNone'), inspBody = document.getElementById('inspBody');
+const scaleRange = document.getElementById('scaleRange'), rotRange = document.getElementById('rotRange');
+function updateInspector() {
+  const has = selected >= 0 && items[selected];
+  inspNone.style.display = has ? 'none' : '';
+  inspBody.style.display = has ? '' : 'none';
+  if (has) {
+    const it = items[selected];
+    scaleRange.value = Math.round(it.s * 100);
+    rotRange.value = it.r;
+    document.getElementById('scaleVal').textContent = Math.round(it.s * 100) + '%';
+    document.getElementById('rotVal').textContent = it.r + '°';
+  }
+}
+scaleRange.addEventListener('input', () => { if (selected < 0) return; items[selected].s = scaleRange.value / 100; render(); });
+scaleRange.addEventListener('change', () => { /* history pushed on next snapshot ops */ });
+rotRange.addEventListener('input', () => { if (selected < 0) return; items[selected].r = Number(rotRange.value); render(); });
+document.getElementById('flipBtn').onclick = () => { if (selected < 0) return; pushHistory(); items[selected].f = !items[selected].f; render(); };
+document.getElementById('dupBtn').onclick = () => { if (selected < 0) return; pushHistory(); const c = { ...items[selected], x: items[selected].x + 40, y: items[selected].y + 20 }; items.push(c); selected = items.length - 1; render(); };
+document.getElementById('delBtn').onclick = () => { if (selected < 0) return; pushHistory(); items.splice(selected, 1); selected = -1; render(); };
+document.getElementById('upBtn').onclick = () => { if (selected < 0 || selected >= items.length - 1) return; pushHistory(); const [it] = items.splice(selected, 1); items.push(it); selected = items.length - 1; render(); };
+document.getElementById('downBtn').onclick = () => { if (selected <= 0) return; pushHistory(); const [it] = items.splice(selected, 1); items.unshift(it); selected = 0; render(); };
+
+// ---------- header controls ----------
+document.getElementById('bgSel').onchange = e => { pushHistory(); bg = e.target.value; render(); };
+document.getElementById('gridBtn').onclick = e => { world.classList.toggle('grid'); e.target.classList.toggle('on'); };
+document.getElementById('zoomIn').onclick = () => { view.z = Math.min(3, view.z * 1.25); applyView(); render(); };
+document.getElementById('zoomOut').onclick = () => { view.z = Math.max(0.05, view.z / 1.25); applyView(); render(); };
+document.getElementById('zoom100').onclick = () => { view.z = 1; applyView(); render(); };
+document.getElementById('zoomFit').onclick = () => { fitView(); render(); };
+document.getElementById('clearBtn').onclick = () => { if (!items.length) return; if (!confirm('置いた部品を全部消しますか？')) return; pushHistory(); items = []; selected = -1; render(); };
+// ---------- automatic map generation ----------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function generate(pushHist = true) {
+  if (pushHist) pushHistory();
+  lastSeed = (Math.random() * 1e9) | 0;
+  const rnd = mulberry32(lastSeed);
+  const density = document.getElementById('densitySel').value;
+  const mult = density === 'few' ? 0.5 : density === 'many' ? 1.8 : 1;
+  const wide = PARTS.map((p, i) => i).filter(i => PARTS[i].s === 0 && PARTS[i].w > 700);
+  const mid = PARTS.map((p, i) => i).filter(i => PARTS[i].s === 0 && PARTS[i].w >= 420 && PARTS[i].w <= 700);
+  const tall = PARTS.map((p, i) => i).filter(i => PARTS[i].s === 0 && PARTS[i].h / PARTS[i].w > 0.75 && PARTS[i].w < 420);
+  const small = PARTS.map((p, i) => i).filter(i => PARTS[i].s === 0 && PARTS[i].w < 420 && PARTS[i].h / PARTS[i].w <= 0.75);
+  const pick = arr => arr[(rnd() * arr.length) | 0];
+  const out = [];
+
+  // mountain ranges: chain segments along a wandering baseline so the
+  // foothills line up and the range reads as one connected picture
+  const chainCount = density === 'few' ? 1 + (rnd() < 0.5 ? 1 : 0)
+    : density === 'many' ? 3 + (rnd() < 0.6 ? 1 : 0)
+    : 2 + (rnd() < 0.6 ? 1 : 0);
+  const baseYs = [430, 760, 1090, 1330];
+  for (let c = 0; c < chainCount; c++) {
+    let y = baseYs[c % baseYs.length] + (rnd() * 120 - 60);
+    const drift = (rnd() * 50 - 25);
+    let x = 40 + rnd() * 120;
+    while (x < WORLD_W - 160) {
+      const useWide = rnd() < 0.55;
+      const p = pick(useWide && wide.length ? wide : (mid.length ? mid : wide));
+      if (p === undefined) break;
+      const s = 0.8 + rnd() * 0.35;
+      const w = PARTS[p].w * s;
+      out.push({ p, x: Math.round(x + w / 2), y: Math.round(y), s, r: Math.round(rnd() * 4 - 2), f: rnd() < 0.3 });
+      x += w * (0.78 + rnd() * 0.1);
+      y = Math.max(320, Math.min(1480, y + drift + (rnd() * 36 - 18)));
+    }
+  }
+
+  // lone peaks / spires / cliffs standing apart from the ranges
+  const tallN = Math.round((2 + rnd() * 3) * mult);
+  for (let i = 0; i < tallN && tall.length; i++) {
+    out.push({ p: pick(tall), x: Math.round(160 + rnd() * (WORLD_W - 320)), y: Math.round(380 + rnd() * 1080), s: 0.7 + rnd() * 0.6, r: 0, f: rnd() < 0.5 });
+  }
+  // gentle hills and small rocky mounds scattered over the lowland
+  const scatN = Math.round((6 + rnd() * 6) * mult);
+  const scatPool = [...small, ...small, ...mid];
+  for (let i = 0; i < scatN && scatPool.length; i++) {
+    out.push({ p: pick(scatPool), x: Math.round(150 + rnd() * (WORLD_W - 300)), y: Math.round(400 + rnd() * 1080), s: 0.5 + rnd() * 0.65, r: 0, f: rnd() < 0.5 });
+  }
+  // coloured small parts from the red sheet, as little coloured hills/rocks
+  // (only the larger ones, so they read as landmarks rather than specks)
+  const red = PARTS.map((p, i) => i).filter(i => PARTS[i].s === 1 && PARTS[i].w >= 60);
+  const redN = Math.round((3 + rnd() * 4) * mult);
+  for (let i = 0; i < redN && red.length; i++) {
+    out.push({ p: pick(red), x: Math.round(150 + rnd() * (WORLD_W - 300)), y: Math.round(400 + rnd() * 1080), s: 1.1 + rnd() * 0.8, r: 0, f: rnd() < 0.5 });
+  }
+
+  out.sort((a, b) => a.y - b.y);   // lower on the map = drawn in front
+  items = out;
+  selected = -1;
+  render();
+}
+document.getElementById('genBtn').onclick = () => generate(true);
+document.getElementById('densitySel').addEventListener('change', () => generate(true));
+
+// ---------- save / load / export ----------
+document.getElementById('saveBtn').onclick = () => {
+  const data = { app: 'fantasy-map-maker', version: 1, bg, items };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  a.download = 'fantasy-map.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+document.getElementById('loadBtn').onclick = () => document.getElementById('loadFile').click();
+document.getElementById('loadFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (!Array.isArray(d.items)) throw new Error('bad file');
+      pushHistory();
+      bg = d.bg || '#ead9a8'; items = d.items; selected = -1;
+      document.getElementById('bgSel').value = bg;
+      render();
+    } catch { alert('読み込めませんでした。地図メーカーのJSONファイルを選んでください。'); }
+  };
+  rd.readAsText(f);
+  e.target.value = '';
+});
+document.getElementById('exportBtn').onclick = () => {
+  const cv = document.createElement('canvas');
+  cv.width = WORLD_W; cv.height = WORLD_H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  try {
+    for (const it of items) {
+      const p = PARTS[it.p];
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(it.r * Math.PI / 180);
+      ctx.scale((it.f ? -1 : 1) * it.s, it.s);
+      ctx.drawImage(sheetImgs[p.s], p.x, p.y, p.w, p.h, -p.w / 2, -p.h, p.w, p.h);
+      ctx.restore();
+    }
+    cv.toBlob(b => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'fantasy-map.png';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+  } catch (err) {
+    alert('この開き方（ファイルを直接開いた状態）ではPNG書き出しが制限されます。GitHub Pagesなどに置くか、ローカルサーバー経由で開くと書き出せます。JSON保存はそのまま使えます。');
+  }
+};
+
+// ---------- keyboard ----------
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { armed = -1; selected = -1; render(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0) { pushHistory(); items.splice(selected, 1); selected = -1; render(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); document.getElementById('undoBtn').click(); }
+  if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); document.getElementById('redoBtn').click(); }
+});
+
+window.addEventListener('resize', applyView);
+fitView();
+syncHistoryBtns();
+showPalSheet(0);
+generate(false);   // open with a ready-made map
+</script>
+</body>
+</html>
