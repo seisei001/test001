@@ -15,7 +15,7 @@ def wind_toward(lat):
     ux = -0.90 * (1 - t1) + 0.93 * t1 * (1 - t2) + -0.90 * t2
     vy = (-0.43 * (1 - t1) + 0.36 * t1 * (1 - t2) + -0.43 * t2) * sg
     n = np.maximum(np.hypot(ux, vy), 0.3); return ux / np.hypot(ux, vy), vy / np.hypot(ux, vy), n
-def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind_k=0.0):
+def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind_k=0.0, wind=None):
     H, W = land.shape; N = H * W; cell_km = 111.0 * cell_deg
     G = gaussian_filter(np.where(land, h_m, 0) / 1000.0, sig_cells, mode=('nearest', 'wrap')) if sig_cells > 0 else np.where(land, h_m, 0) / 1000.0
     ii, jj = np.mgrid[0:H, 0:W]; kmx = np.maximum(111.0 * cell_deg * np.cos(np.deg2rad(lat)), 5.0)
@@ -24,8 +24,10 @@ def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind
         i2 = ii + di; j2 = (jj + dj) % W; ok = (i2 >= 0) & (i2 < H) & land[np.clip(i2, 0, H - 1), j2]        # 行き先は陸だけ
         i2c = np.clip(i2, 0, H - 1); dist = np.sqrt((di * cell_km) ** 2 + (dj * kmx[ii]) ** 2)
         if wind_k:
-            wx, wy, _ = wind_toward(lat); ex = dj * kmx[ii]; ey = -di * cell_km        # 進む向き(東・北)
-            cosv = (ex * wx[ii] + ey * wy[ii]) / np.maximum(dist, 1e-9)                # +1=風下へ進む
+            if wind is None: wx, wy, _ = wind_toward(lat); wxg, wyg = wx[ii], wy[ii]
+            else: wxg, wyg = wind                                                      # 各マスの風(地球の実測など。単位=向きのみ or 強さ込み)
+            ex = dj * kmx[ii]; ey = -di * cell_km        # 進む向き(東・北)
+            cosv = (ex * wxg + ey * wyg) / np.maximum(dist, 1e-9)                      # +1=風下へ進む
             fac = np.clip(1.0 - wind_k * cosv, 0.15, 3.0)
         else: fac = 1.0
         w = c0 * dist * fac + a * np.maximum(G[i2c, j2] - G, 0)
