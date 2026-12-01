@@ -361,52 +361,114 @@ function generate(pushHist = true) {
   const rnd = mulberry32(lastSeed);
   const density = document.getElementById('densitySel').value;
   const mult = density === 'few' ? 0.5 : density === 'many' ? 1.8 : 1;
-  const wide = PARTS.map((p, i) => i).filter(i => PARTS[i].s === 0 && PARTS[i].w > 700);
-  const mid = PARTS.map((p, i) => i).filter(i => PARTS[i].s === 0 && PARTS[i].w >= 420 && PARTS[i].w <= 700);
-  const tall = PARTS.map((p, i) => i).filter(i => PARTS[i].s === 0 && PARTS[i].h / PARTS[i].w > 0.75 && PARTS[i].w < 420);
-  const small = PARTS.map((p, i) => i).filter(i => PARTS[i].s === 0 && PARTS[i].w < 420 && PARTS[i].h / PARTS[i].w <= 0.75);
   const pick = arr => arr[(rnd() * arr.length) | 0];
   const out = [];
 
-  // mountain ranges: chain segments along a wandering baseline so the
-  // foothills line up and the range reads as one connected picture
-  const chainCount = density === 'few' ? 1 + (rnd() < 0.5 ? 1 : 0)
-    : density === 'many' ? 3 + (rnd() < 0.6 ? 1 : 0)
-    : 2 + (rnd() < 0.6 ? 1 : 0);
-  const baseYs = [430, 760, 1090, 1330];
-  for (let c = 0; c < chainCount; c++) {
-    let y = baseYs[c % baseYs.length] + (rnd() * 120 - 60);
-    const drift = (rnd() * 50 - 25);
-    let x = 40 + rnd() * 120;
-    while (x < WORLD_W - 160) {
-      const useWide = rnd() < 0.55;
-      const p = pick(useWide && wide.length ? wide : (mid.length ? mid : wide));
-      if (p === undefined) break;
-      const s = 0.8 + rnd() * 0.35;
-      const w = PARTS[p].w * s;
-      out.push({ p, x: Math.round(x + w / 2), y: Math.round(y), s, r: Math.round(rnd() * 4 - 2), f: rnd() < 0.3 });
-      x += w * (0.78 + rnd() * 0.1);
-      y = Math.max(320, Math.min(1480, y + drift + (rnd() * 36 - 18)));
+  // Part pools, classified by eye from the sprite sheet: only parts that
+  // read as terrain take part in generation. Excluded (palette only):
+  // multi-fragment cuts with floating pieces (#4 #8 #15), the wavy dune
+  // lines (#14), the near-empty cut (#21), and the cylindrical mesas and
+  // thin spires (#10 #11 #12 #16 #24 #27 #28 #29 #30 #31 #40 #44 #45)
+  // that read as towers or stumps instead of mountains. #5 is also
+  // excluded: it carries a detached fragment that floats on its own.
+  const STRIPS = [17, 19, 32, 33, 34, 35, 36, 39, 42, 43, 47, 48, 49, 50, 51]; // whole ranges in one part
+  const SEGMENTS = [1, 2, 3, 9, 22, 23, 25, 26, 37, 38, 46];                  // massifs chained into ranges
+  const FOOTHILLS = [13, 18, 25, 41];                                          // gentle hills for range ends
+  const LANDMARKS = [0, 6, 7, 20];                                             // lone peaks and volcanoes
+  const HILLS = [13, 18, 41];                                               // low hills scattered near ranges
+
+  const centres = [];
+  function spreadPoint(marginX = 260, top = 430, bottom = WORLD_H - 190) {
+    let x = 0, y = 0;
+    for (let tries = 0; tries < 12; tries++) {
+      x = marginX + rnd() * (WORLD_W - marginX * 2);
+      y = top + rnd() * (bottom - top);
+      if (centres.every(([px, py]) => (px - x) ** 2 + (py - y) ** 2 > 430 ** 2)) break;
     }
+    centres.push([x, y]);
+    return [x, y];
   }
 
-  // lone peaks / spires / cliffs standing apart from the ranges
-  const tallN = Math.round((2 + rnd() * 3) * mult);
-  for (let i = 0; i < tallN && tall.length; i++) {
-    out.push({ p: pick(tall), x: Math.round(160 + rnd() * (WORLD_W - 320)), y: Math.round(380 + rnd() * 1080), s: 0.7 + rnd() * 0.6, r: 0, f: rnd() < 0.5 });
+  // whole-range strips: already a finished range, just place them well
+  function placeStrip() {
+    const p = pick(STRIPS);
+    const s = 0.85 + rnd() * 0.35;
+    const half = PARTS[p].w * s / 2;
+    let cx = 0, by = 0;
+    for (let tries = 0; tries < 12; tries++) {
+      cx = half + 40 + rnd() * Math.max(10, WORLD_W - 2 * half - 80);
+      by = 520 + rnd() * (WORLD_H - 640);
+      if (centres.every(([px, py]) => (px - cx) ** 2 + (py - by) ** 2 > 430 ** 2)) break;
+    }
+    centres.push([cx, by]);
+    out.push({ p, x: Math.round(cx), y: Math.round(by), s: Math.round(s * 100) / 100, r: 0, f: rnd() < 0.3 });
   }
-  // gentle hills and small rocky mounds scattered over the lowland
-  const scatN = Math.round((6 + rnd() * 6) * mult);
-  const scatPool = [...small, ...small, ...mid];
-  for (let i = 0; i < scatN && scatPool.length; i++) {
-    out.push({ p: pick(scatPool), x: Math.round(150 + rnd() * (WORLD_W - 300)), y: Math.round(400 + rnd() * 1080), s: 0.5 + rnd() * 0.65, r: 0, f: rnd() < 0.5 });
+
+  // chained ranges: a walk, not a row — the heading turns smoothly,
+  // segments overlap, and the scale swells toward the middle and tapers
+  // to foothills at both ends, so the parts read as one massif
+  function walkRange(x, y, heading, segs, peakScale) {
+    const pts = [];
+    let cx = x, cy = y, h = heading;
+    for (let i = 0; i < segs; i++) {
+      const t = segs === 1 ? 0.5 : i / (segs - 1);
+      const hump = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t))), 0.75);
+      const s = peakScale * (0.38 + 0.72 * hump) * (0.92 + rnd() * 0.16);
+      const p = pick((t < 0.18 || t > 0.82) ? FOOTHILLS : SEGMENTS);
+      const w = PARTS[p].w * s;
+      const px = Math.max(w / 2 + 10, Math.min(WORLD_W - w / 2 - 10, cx));
+      pts.push({ p, x: Math.round(px), y: Math.round(cy), s, r: Math.round(rnd() * 3 - 1.5), f: rnd() < 0.35, hump });
+      const step = w * (0.62 + rnd() * 0.12);
+      h += (rnd() * 0.22 - 0.11);
+      cx += Math.cos(h) * step;
+      cy += Math.sin(h) * step * 0.62;
+      if (cx < 60 || cx > WORLD_W - 60 || cy < 200 || cy > WORLD_H - 40) break;
+    }
+    return pts;
   }
-  // coloured small parts from the red sheet, as little coloured hills/rocks
-  // (only the larger ones, so they read as landmarks rather than specks)
+
+  const stripN = density === 'few' ? 1 : density === 'many' ? 2 : 1 + (rnd() < 0.6 ? 1 : 0);
+  for (let i = 0; i < stripN; i++) placeStrip();
+
+  const walkN = density === 'few' ? 1 : density === 'many' ? 2 + (rnd() < 0.5 ? 1 : 0) : 2;
+  let tallestPeak = null;
+  for (let c = 0; c < walkN; c++) {
+    const [sx, sy] = spreadPoint();
+    const heading = (sx < WORLD_W / 2 ? 0 : Math.PI) + (rnd() * 0.9 - 0.45);
+    const segs = Math.round((5 + rnd() * 3) * (density === 'many' ? 1.25 : 1));
+    const pts = walkRange(sx, sy, heading, segs, 0.95 + rnd() * 0.25);
+    out.push(...pts);
+    for (const pt of pts) if (!tallestPeak || pt.hump > tallestPeak.hump) tallestPeak = pt;
+    if (pts.length) {  // low hills hugging the range
+      const hn = 2 + (rnd() * 3 | 0);
+      for (let i = 0; i < hn; i++) {
+        const base = pick(pts);
+        out.push({ p: pick(HILLS), x: Math.round(base.x + (rnd() * 320 - 160)), y: Math.round(base.y + 26 + rnd() * 90), s: 0.5 + rnd() * 0.45, r: 0, f: rnd() < 0.5 });
+      }
+    }
+  }
+  // one landmark: a lone peak or volcano on the highest swell, or standing alone
+  if (rnd() < 0.75) {
+    const p = pick(LANDMARKS);
+    if (tallestPeak && rnd() < 0.55) {
+      out.push({ p, x: tallestPeak.x, y: tallestPeak.y, s: 0.8 + rnd() * 0.2, r: 0, f: rnd() < 0.5 });
+    } else {
+      const [lx, ly] = spreadPoint(220, 460, WORLD_H - 220);
+      out.push({ p, x: Math.round(lx), y: Math.round(ly), s: 0.8 + rnd() * 0.2, r: 0, f: rnd() < 0.5 });
+    }
+  }
+  // a few lone hills away from the ranges
+  const loneN = Math.round((2 + rnd() * 3) * mult);
+  for (let i = 0; i < loneN; i++) {
+    out.push({ p: pick([18, 41]), x: Math.round(150 + rnd() * (WORLD_W - 300)), y: Math.round(430 + rnd() * (WORLD_H - 560)), s: 0.5 + rnd() * 0.5, r: 0, f: rnd() < 0.5 });
+  }
+  // coloured parts from the red sheet, scaled to a readable landmark size
   const red = PARTS.map((p, i) => i).filter(i => PARTS[i].s === 1 && PARTS[i].w >= 60);
-  const redN = Math.round((3 + rnd() * 4) * mult);
+  const redN = Math.round((3 + rnd() * 3) * mult);
   for (let i = 0; i < redN && red.length; i++) {
-    out.push({ p: pick(red), x: Math.round(150 + rnd() * (WORLD_W - 300)), y: Math.round(400 + rnd() * 1080), s: 1.1 + rnd() * 0.8, r: 0, f: rnd() < 0.5 });
+    const p = pick(red);
+    const s = (130 + rnd() * 80) / PARTS[p].w;
+    out.push({ p, x: Math.round(150 + rnd() * (WORLD_W - 300)), y: Math.round(430 + rnd() * (WORLD_H - 560)), s: Math.round(s * 100) / 100, r: 0, f: rnd() < 0.5 });
   }
 
   out.sort((a, b) => a.y - b.y);   // lower on the map = drawn in front
