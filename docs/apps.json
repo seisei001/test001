@@ -7,6 +7,13 @@
     "icon": "🌐"
   },
   {
+    "id": "fantasy-map-maker",
+    "name": "ファンタジー地図メーカー",
+    "description": "山の絵の部品を自動で並べてファンタジー地図を作る。開くと1枚自動生成され、ボタンで何度でも作り直せる。山脈は連なりで描かれ、生成後は手で直したりJSON保存・PNG書き出しもできる",
+    "path": "apps/fantasy-map-maker/",
+    "icon": "⛰️"
+  },
+  {
     "id": "hello",
     "name": "ひとことメモ",
     "description": "思いついたことをサッと記録できるシンプルなメモ帳",
