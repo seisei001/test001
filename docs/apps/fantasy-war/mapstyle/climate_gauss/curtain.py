@@ -15,7 +15,8 @@ def wind_toward(lat):
     ux = -0.90 * (1 - t1) + 0.93 * t1 * (1 - t2) + -0.90 * t2
     vy = (-0.43 * (1 - t1) + 0.36 * t1 * (1 - t2) + -0.43 * t2) * sg
     n = np.maximum(np.hypot(ux, vy), 0.3); return ux / np.hypot(ux, vy), vy / np.hypot(ux, vy), n
-def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind_k=0.0, wind=None):
+def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind_k=0.0, wind=None, vapor=None):
+    # vapor: 陸の各マスの水蒸気の元の強さ(0〜1。海=1との比。湖・蒸発する土地)。None=従来(海だけが元)
     H, W = land.shape; N = H * W; cell_km = 111.0 * cell_deg
     G = gaussian_filter(np.where(land, h_m, 0) / 1000.0, sig_cells, mode=('nearest', 'wrap')) if sig_cells > 0 else np.where(land, h_m, 0) / 1000.0
     ii, jj = np.mgrid[0:H, 0:W]; kmx = np.maximum(111.0 * cell_deg * np.cos(np.deg2rad(lat)), 5.0)
@@ -34,11 +35,15 @@ def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind
         rows.append((ii * W + jj)[ok]); cols.append((i2c * W + j2)[ok]); wts.append(w[ok])
     ocean = np.where(~land.ravel())[0]
     rows.append(np.full(len(ocean), N)); cols.append(ocean); wts.append(np.full(len(ocean), 1e-12))        # 全部の海を出発点にする
+    vsrc = np.zeros(N, bool)
+    if vapor is not None:                                                                  # 陸の水蒸気の元: 強さsなら、出発点からの距離 -ln(s) で参加(海からの湿気がsを下回る内陸では、この元が優先される)
+        v = np.clip(np.asarray(vapor, float).ravel(), 0, 1) * land.ravel(); idx = np.where(v > 0.02)[0]; vsrc[idx] = True
+        rows.append(np.full(len(idx), N)); cols.append(idx); wts.append(-np.log(v[idx]) + 1e-12)
     g = coo_matrix((np.concatenate(wts) + 1e-15, (np.concatenate(rows), np.concatenate(cols))), shape=(N + 1, N + 1)).tocsr()
     D, pred = dijkstra(g, directed=True, indices=N, return_predecessors=True)
     D = D[:N]; pred = pred[:N]; M = np.exp(-np.where(np.isfinite(D), D, 50.0))
     Mp = np.where(pred >= 0, np.exp(-np.where(np.isfinite(D[np.clip(pred, 0, N - 1)]) & (pred < N), D[np.clip(pred, 0, N - 1)], 0.0)), 1.0)
-    taken = np.maximum(Mp - M, 0).reshape(H, W); ref = 1.0 - np.exp(-c0 * cell_km)
+    taken = np.maximum(Mp - M, 0); taken[vsrc & (pred == N)] = 0.0; taken = taken.reshape(H, W); ref = 1.0 - np.exp(-c0 * cell_km)
     S = np.interp(np.abs(lat), *SUP_LAT)[:, None]
     return np.where(land, S * taken / ref, 0.0), M.reshape(H, W), G
 
