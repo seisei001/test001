@@ -672,3 +672,9 @@ node .claude/skills/pdf-app/scripts/test-ocr-receipt.js    # 実写真(レシー
 - フォントを埋め込む箇所(全部): editor.html の commit(通常の枠・元のフォントとの混在)と commitFree(自由編集の1文字)=embedJp に統一/index.html の addInvisibleText(パスワード付きPDFを画像にした見えない文字データ。subset:true + 修正)。元のフォントを使う書き込み(drawOrigText)は、PDFにあるフォントを使うだけで、増えない。
 - 確認ダイアログの「約2MB」は、「数KB」に直した。
 - テスト: test-studio-save2.js(保存)/test-studio-fontsub.js(3フォント・見た目0画素差・数KB・文字として読める。window.pdfEditorDebug.fontTest)。
+
+## v159(PDFスタジオ 2.08 / 製本デスク 2.32 / ページ編集 3.20 / 整形 1.17 / 罫線編集 1.38): 日本語PDF(e-Taxなど)の表の文字が消える不具合
+- 原因: pdf.js の `getDocument` に `cMapUrl`(+`cMapPacked`)を渡していなかった。フォントを埋め込まず、CMap(90ms-RKSJ-H、UniJIS-UCS2-H など)で文字を指定するPDFは、CMapが無いと文字が空になる(罫線だけ残る)。e-Taxの帳票が該当。
+- 対応: index.html・forms/editor.html の `getDocument` 6か所すべてに `...PDFJS_OPT`(cMapUrl・cMapPacked:true・standardFontDataUrl、いずれも pdfjs-dist@3.11.174 の cmaps/・standard_fonts/)を付けた。旧版 pdf-editor は変更しない方針のため未対応。
+- テスト環境: harness.js の localPath に `pdfjs-dist@x/(cmaps|standard_fonts)/…` → npmの実体、を追加。`test-studio-cmap.js` は reportlab の HeiseiKakuGo-W5(非埋め込み+CMap)のPDFで、オプションなし=文字が空、あり=文字が出る、を比べる。
+- 実機未確認: iPhoneでの実際のe-Tax帳票。CMapはCDNから読むので、オフラインでは出ない(初回のみ数百KBを取得)。

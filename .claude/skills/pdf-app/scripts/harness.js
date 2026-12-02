@@ -23,6 +23,7 @@ const FIXED={
 function localPath(u){
   if(FIXED[u])return FIXED[u];
   let m;
+  if((m=u.match(/^pdfjs-dist@[^/]+\/(cmaps|standard_fonts)\/(.+)$/)))return 'pdfjs-dist/'+m[1]+'/'+m[2];   // 日本語PDFの文字(CMap)・標準フォント
   if((m=u.match(/^tesseract\.js@[^/]+\/dist\/(.+)$/)))return 'tesseract.js/dist/'+m[1];
   if((m=u.match(/^tesseract\.js-core@[^/]+\/(.+)$/)))return 'tesseract.js-core/'+m[1];
   if((m=u.match(/^@tesseract\.js-data\/(\w+)@[^/]+\/(.+)$/)))return '@tesseract.js-data/'+m[1]+'/'+m[2];

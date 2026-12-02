@@ -328,6 +328,8 @@ body.pt-touch .grip::after{inset:-12px;}
 "use strict";
 const {PDFDocument,degrees,rgb,StandardFonts}=PDFLib;
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+/* 日本語PDF(フォントを埋め込まない・CMapで文字を指定する形式。e-Taxなど)の文字を出すのに必要 */
+const PDFJS_OPT={cMapUrl:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",cMapPacked:true,standardFontDataUrl:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/"};
 const $=id=>document.getElementById(id);
 
 const FONT_URL="https://cdn.jsdelivr.net/npm/@expo-google-fonts/m-plus-1p@0.4.2/400Regular/MPLUS1p_400Regular.ttf";
@@ -392,7 +394,7 @@ async function refresh(keepCur){
 }
 async function refresh0(keepCur){
   if(pdfView){try{pdfView.destroy();}catch{}}
-  pdfView=await pdfjsLib.getDocument({data:bytes.slice()}).promise;
+  pdfView=await pdfjsLib.getDocument({data:bytes.slice(),...PDFJS_OPT}).promise;
   const n=pdfView.numPages;
   if(!keepCur||cur>=n)cur=Math.min(cur,n-1);
   if(cur<0)cur=0;
@@ -890,7 +892,7 @@ async function coverStripped(it){
   try{const x0=Math.min(...rects.map(r=>r.x)),y0=Math.min(...rects.map(r=>r.y)),x1=Math.max(...rects.map(r=>r.x+r.w)),y1=Math.max(...rects.map(r=>r.y+r.h));
     if(await rangeHasImage(x0,y0,x1-x0,y1-y0)){
       const doc2=await PDFDocument.load(bytes),per=await stripPageText(doc2,it.page,rects);
-      if(per.every(n=>n>0)){const b2=await doc2.save(),pj=await pdfjsLib.getDocument({data:b2.slice()}).promise,pg=await pj.getPage(it.page+1),S=2.5,vp=pg.getViewport({scale:S});list=[];
+      if(per.every(n=>n>0)){const b2=await doc2.save(),pj=await pdfjsLib.getDocument({data:b2.slice(),...PDFJS_OPT}).promise,pg=await pj.getPage(it.page+1),S=2.5,vp=pg.getViewport({scale:S});list=[];
         for(const r of rects){const cv=document.createElement("canvas");cv.width=Math.max(1,Math.ceil(r.w*S));cv.height=Math.max(1,Math.ceil(r.h*S));const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);
           await pg.render({canvasContext:cx,viewport:vp,transform:[1,0,0,1,-r.x*S,-r.y*S]}).promise;list.push({x:r.x,y:r.y,w:r.w,h:r.h,cv});}
         try{pj.destroy();}catch{}}
@@ -3592,7 +3594,7 @@ function pageContentBytes(doc,page){
   const len=bufs.reduce((a,b)=>a+b.length,0),out=new Uint8Array(len);let k=0;bufs.forEach(b=>{out.set(b,k);k+=b.length;});return out;
 }
 async function pageTextItems(u8,pageIndex){
-  const d=await pdfjsLib.getDocument({data:u8.slice()}).promise;
+  const d=await pdfjsLib.getDocument({data:u8.slice(),...PDFJS_OPT}).promise;
   try{const p=await d.getPage(pageIndex+1),tc=await p.getTextContent();return tc.items.filter(it=>it.str&&it.str.trim()).map(it=>({s:it.str,x:it.transform[4],y:it.transform[5]}));}
   finally{try{d.destroy();}catch{}}
 }
