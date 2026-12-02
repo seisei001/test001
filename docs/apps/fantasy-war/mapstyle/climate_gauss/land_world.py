@@ -17,7 +17,10 @@ def main(path, out, seed=1):
         d = np.load('/home/claude/earthdata/earth05.npz'); P = d['P'].astype(np.float32)
         annual = cu.to_earth_quantiles(rc, land, lat, np.nansum(P, axis=1).mean(0), 90 - (np.arange(360) + .5) * .5, ~np.isnan(P[0, 0]))
         np.save(os.path.join(out, 'annual_curtain.npy'), annual)
-    rain, info = world_rain(lat, land, 365, seed, annual=annual)
+    upm = None
+    if os.environ.get('WIND') == 'atm':     # 運ぶ向き=大気シミュレーターの基本風(月ごと)
+        from wind_base import up_table; upm = up_table(lat, int(os.environ.get('WLEV', 850)))
+    rain, info = world_rain(lat, land, 365, seed, annual=annual, up_month=upm)
     np.savez_compressed(os.path.join(out, 'world_rain.npz'), rain=rain.astype(np.float16), land=land)
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     plt.rcParams['font.family'] = ['Noto Sans CJK JP', 'IPAGothic', 'sans-serif']

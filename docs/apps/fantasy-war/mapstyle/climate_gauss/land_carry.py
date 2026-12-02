@@ -10,8 +10,8 @@ from ocean_lat import ocean_daily_lat, ANCHOR, ANCHOR_LAND
 from land_couple import _msmooth, COEF, L_KM, SM
 from ocean_flow import coast_factor
 import curtain as _cu
-def _geom(lat, cell_deg):
-    up = np.where((np.abs(lat) >= 30) & (np.abs(lat) < 60), -1, 1)                 # 風上の向き(-1=西が風上)
+def _geom(lat, cell_deg, up=None):
+    if up is None: up = np.where((np.abs(lat) >= 30) & (np.abs(lat) < 60), -1, 1)   # 風上の向き(-1=西が風上)。up を渡すと大気シミュレーターの基本風(wind_base.up_table)を使う
     km = np.maximum(111.0 * cell_deg * np.cos(np.deg2rad(lat)), 20.0); return up, np.exp(-km / L_KM)
 def _sweep(X, land, up, upd_fn):
     """風下へ1マスずつ渡す。向きごとに行をまとめ、世界は東西につながっているので2周する。"""
@@ -25,17 +25,27 @@ def _sweep(X, land, up, upd_fn):
                 jl = (j + ud) % W; m = land[rows, j]
                 if m.any(): X[..., rows[m], j] = upd_fn(X[..., rows[m], jl], rows[m], j)
     return X
-def carry_decay(A, land, lat, cell_deg):
+def carry_decay(A, land, lat, cell_deg, up=None):
     """海の値Aを風下へ運び、1マスごとに d 倍に減らす(陸の値=海の値×距離の減り)。"""
-    up, d = _geom(lat, cell_deg); X = np.where(land, 0, A).astype(np.float32)
+    up, d = _geom(lat, cell_deg, up); X = np.where(land, 0, A).astype(np.float32)
     return _sweep(X, land, up, lambda prev, r, j: prev * d[r])
-def world_rain(lat, land, T=365, seed=0, level=True, annual=None):
+def world_rain(lat, land, T=365, seed=0, level=True, annual=None, up_month=None):
     """annual: (H,W)の年降水(mm)を渡すと、雨の水準はそれに従う(幕の方式)。None なら地球で当てた式(海の雨+距離)。"""
     H, W = land.shape; cell = 180.0 / H
     Ro, Zo = ocean_daily_lat(lat, W, T, seed, ann_map=coast_factor(land, lat, cell), return_latent=True)   # 岸に近い海ほど雨が多い(地球で測った)
-    r = carry_decay(np.ones((H, W), np.float32), land, lat, cell); r = np.where(land, r, 1.0)     # 海の場が残る割合
-    Zc = carry_decay(Zo, land, lat, cell)                                                          # 風下へ運んだ海の場(減らし済み)
-    Rl = ocean_daily_lat(lat, W, T, seed + 1, A=ANCHOR_LAND, hook=lambda t, Z: Zc[t] + np.sqrt(np.maximum(1 - r ** 2, 0)) * Z)
+    if up_month is None:
+        r = carry_decay(np.ones((H, W), np.float32), land, lat, cell); r = np.where(land, r, 1.0)     # 海の場が残る割合
+        Zc = carry_decay(Zo, land, lat, cell)                                                          # 風下へ運んだ海の場(減らし済み)
+        Rl = ocean_daily_lat(lat, W, T, seed + 1, A=ANCHOR_LAND, hook=lambda t, Z: Zc[t] + np.sqrt(np.maximum(1 - r ** 2, 0)) * Z)
+    else:        # 月ごとに運ぶ向きが違う(大気シミュレーターの基本風)
+        mo = np.array([int(((t - 60) % 365) // 30.5) % 12 for t in range(Zo.shape[0])])
+        rm = [np.where(land, carry_decay(np.ones((H, W), np.float32), land, lat, cell, up_month[m]), 1.0) for m in range(12)]
+        Zc = np.zeros_like(Zo)
+        for m in range(12):
+            ix = np.where(mo == m)[0]
+            if len(ix): Zc[ix] = carry_decay(Zo[ix], land, lat, cell, up_month[m])
+        r = rm[0]
+        Rl = ocean_daily_lat(lat, W, T, seed + 1, A=ANCHOR_LAND, hook=lambda t, Z: Zc[t] + np.sqrt(np.maximum(1 - rm[mo[t]] ** 2, 0)) * Z)
     if level:
         if annual is not None:     # 雨の水準=年降水(幕の方式)÷365。時間では一定(季節は未実装)
             Tt = (annual / 365.0).astype(np.float32)[None]
