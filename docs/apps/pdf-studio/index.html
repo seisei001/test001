@@ -155,16 +155,18 @@ button:disabled{opacity:.4;cursor:default;}
 "use strict";
 // ===== 画面(フォーム)の名前とバージョン。変えたフォームだけ、バージョンを0.01上げる =====
 const FORMS={
-  splash:{name:"PDFスタジオ",ver:"2.07"},
-  desk:{name:"製本デスク",ver:"2.31"},
+  splash:{name:"PDFスタジオ",ver:"2.08"},
+  desk:{name:"製本デスク",ver:"2.32"},
   menu:{name:"機能メニュー",ver:"2.03"},
-  edit:{name:"ページ編集",ver:"3.19",src:"forms/editor.html?form=edit"},
-  shape:{name:"整形",ver:"1.16",src:"forms/editor.html?form=shape"},
-  rule:{name:"罫線編集",ver:"1.37",src:"forms/editor.html?form=rule"}
+  edit:{name:"ページ編集",ver:"3.20",src:"forms/editor.html?form=edit"},
+  shape:{name:"整形",ver:"1.17",src:"forms/editor.html?form=shape"},
+  rule:{name:"罫線編集",ver:"1.38",src:"forms/editor.html?form=rule"}
 };
 const $=id=>document.getElementById(id);
 const {PDFDocument}=PDFLib;
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+/* 日本語PDF(フォントを埋め込まない・CMapで文字を指定する形式。e-Taxなど)の文字を出すのに必要 */
+const PDFJS_OPT={cMapUrl:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",cMapPacked:true,standardFontDataUrl:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/"};
 $("spVer").textContent=FORMS.splash.ver;$("fnDesk").textContent=FORMS.desk.name;$("verDesk").textContent=FORMS.desk.ver;$("verMenu").textContent=FORMS.menu.ver;
 const MAXL=5;   // 束の重なり表示の最大枚数(左右それぞれ)
 
@@ -261,7 +263,7 @@ async function addInvisibleText(out,pages,textRuns,name){
 }
 // 暗号化されたPDFなど、PDFを編集する部品では開けないものを、各ページの画像にして、新しいPDFにする
 async function rasterize(bytes,name,keepText){
-  const task=pdfjsLib.getDocument({data:bytes.slice()});
+  const task=pdfjsLib.getDocument({data:bytes.slice(),...PDFJS_OPT});
   task.onPassword=(update,reason)=>{   // 開くのにパスワードが必要なPDF
     const pw=prompt(reason===pdfjsLib.PasswordResponses.INCORRECT_PASSWORD?`「${name}」のパスワードが違います。もう一度入力してください`:`「${name}」はパスワードで保護されています。パスワードを入力してください`);
     if(pw===null){task.destroy();return;}update(pw);};
@@ -295,7 +297,7 @@ async function addFiles(files){
   // 読み込みと、ページ数の確認(軽いpdf.js)は、数個ずつ先回りして並行で進める(多数のファイルで、1つずつ待つと遅い)。この文書はサムネイルにも使い回す
   const fails=[];   // 開けなかったファイルと、その理由(最後にまとめて、目立つ画面で知らせる)
   const prep=[],prepOne=async it=>{const f=it.f||it,bytes=new Uint8Array(await f.arrayBuffer());let pre=null,n=0,err=null;
-    try{pre=await pdfjsLib.getDocument({data:bytes.slice(0)}).promise;n=pre.numPages;}catch(e){err=e;if(pre){try{pre.destroy();}catch{}}pre=null;}
+    try{pre=await pdfjsLib.getDocument({data:bytes.slice(0),...PDFJS_OPT}).promise;n=pre.numPages;}catch(e){err=e;if(pre){try{pre.destroy();}catch{}}pre=null;}
     return{bytes,pre,n,err};};
   const BIG=30*1048576,AHEAD_N=i=>list.slice(i,i+4).some(x=>((x.f||x).size||0)>BIG)?1:4;   // 大きいファイルがあるときは、先回りをやめて1つずつ(メモリを使いすぎて、まとめて失敗するのを避ける)
   const kick=i=>{for(let k=i;k<Math.min(list.length,i+AHEAD_N(i));k++)if(!prep[k])prep[k]=prepOne(list[k]).catch(e=>({fail:e}));};
@@ -420,7 +422,7 @@ function thumb(b){
   rq=rq.then(async()=>{
     if(!b.card||b.key===key||!nearView(b.card))return;   // 遠いカードは、近づいたとき(IntersectionObserver)に描く
     try{
-      if(!b.doc)b.doc=await pdfjsLib.getDocument({data:b.bytes.slice(0)}).promise;
+      if(!b.doc)b.doc=await pdfjsLib.getDocument({data:b.bytes.slice(0),...PDFJS_OPT}).promise;
       const pg=await b.doc.getPage(b.cur+1),dpr=Math.min(2,window.devicePixelRatio||1),v0=pg.getViewport({scale:1}),sc=tw*dpr/v0.width,vp=pg.getViewport({scale:sc});
       const cv=b.card.querySelector("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
       const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);
