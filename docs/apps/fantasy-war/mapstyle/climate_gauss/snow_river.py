@@ -185,3 +185,20 @@ if os.environ.get('RAIN'):
             if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
         o15 = obs(c, '2015'); o16 = obs(c, '2016')
         print(names[c], '| 月最大÷最小 %.1f / 実測 %.1f→%.1f | 4〜6月最大%% %.0f / 実測 %.0f→%.0f | 枯れる川 %.0f%%' % (np.median(R), o15[0], o16[0], np.mean(P46) * 100, o15[1], o16[1], np.mean(dry) * 100))
+
+# ---- 低緯度・中緯度の川の確認(実測は米国北部のみなので、実測なしの『壊れないか』の確認): 川の大きさ1千km2超・湖の上を除く・緯度帯(南北とも)各40本
+#  枯れる川の割合(最小月が平均の2%未満) / 月最大÷最小(中央値と四分位) / 川の最大月が上流の雨の最大月からずれる月数(中央値・雪の影響のある30度以上は参考)
+if os.environ.get('RAIN'):
+    print('\n緯度帯別の川(南北とも・各40本)。実測なしの確認。f0.6・k240')
+    rng2 = np.random.default_rng(5)
+    for lo, hi in ((0, 15), (15, 30), (30, 44)):
+        cd = np.where(lf & (np.abs(np.repeat(lat, w)) >= lo) & (np.abs(np.repeat(lat, w)) < hi) & (area >= 1e3) & ~pf)[0]
+        if len(cd) == 0: continue
+        pk2 = rng2.choice(cd, min(40, len(cd)), replace=False); R = []; dry = []; lag = []; rr = []
+        for p in pk2:
+            S = upstream(p); A = area[p]; tau_ = 3 + np.sqrt(A) / 86.4; a = 1 - np.exp(-1 / tau_); q = Qd[:, p] / cellarea[S].sum()
+            y = route(q, a, 0.6, 240); pm, m = peakmonth(y); dry.append(m.min() < 0.02 * max(m.mean(), 1e-12))
+            if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
+            rain_up = (RF[:, S] * cellarea[S][None]).sum(1); rpm, _ = peakmonth(rain_up); d_ = (pm - rpm + 6) % 12 - 6; lag.append(d_)
+            rr.append(Qd[:, p].sum() / max((RF[:, S] * cellarea[S][None]).sum(), 1e-9))
+        print('%d〜%d度 (%d本) 枯れる川 %.0f%%・月最大÷最小 中央値 %.1f(四分位 %.1f〜%.1f)・川の最大月−雨の最大月 中央値 %+.0fか月・上流の雨のうち川に出る割合 中央値 %.2f' % (lo, hi, len(pk2), np.mean(dry) * 100, np.median(R), *np.percentile(R, [25, 75]), np.median(lag), np.median(rr)))
