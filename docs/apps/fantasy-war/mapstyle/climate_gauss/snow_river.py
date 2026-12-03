@@ -37,7 +37,7 @@ for p in pk:
     for X, H in ((RF, H0), (LF, H1)):
         ro = (X[:, S] * rt[S][None] * cellarea[S][None]).sum(1) / cellarea[S].sum()
         y = lfilter([a], [1, -(1 - a)], np.concatenate([ro] * 3))[T:2 * T]; pm, m = peakmonth(y); H[pm - 1] += 1
-        if X is LF: CACHE.append((ro, a))
+        if X is LF: CACHE.append((ro, a, S))
         if X is LF and m.max() > 0: Rr.append(m.max() / max(m.min(), 0.02 * m.max()))
 d = json.load(open('../usgs/usgs_dv.json')); sites = {}
 for f in glob.glob('../usgs/site_*.txt'):
@@ -67,7 +67,7 @@ cls = lambda A: 0 if A < 1e4 else (1 if A < 1e5 else 2)
 rivA = [area[p] for p in pk]
 def sim(c, f, k):
     R = []; P46 = []
-    for (ro, a), A in zip(CACHE, rivA):
+    for (ro, a, _S), A in zip(CACHE, rivA):
         if cls(A) != c: continue
         y = route(ro, a, f, k); pm, m = peakmonth(y); P46.append(3 <= pm - 1 <= 5)
         if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
@@ -86,3 +86,24 @@ for c in range(3):
             if best is None or e < best[0]: best = (e, f, k, r, p, n)
     _, f, k, r, p, n = best
     print(names[c], '生成%d本・実測2015 %d地点/2016 %d地点' % (n, o15[2], o16[2]), '| 選んだ f=%.1f k=%d' % (f, k), '| 月最大÷最小 生成%.1f 実測2015 %.1f→2016 %.1f' % (r, o15[0], o16[0]), '| 4〜6月最大%% 生成%.0f 実測2015 %.0f→2016 %.0f' % (p, o15[1], o16[1]), '| 探索の端: %s' % ('はい' if f in (FS[0], FS[-1]) or k in (KS[0], KS[-1]) else 'いいえ'))
+
+# ---- 湖(地理から自然に): 窪みの水位(lev)と地面(elev)の差=水が溜まる深さ。上流の窪みの総容量 ÷ 平均の流入 = 湖を通る滞在日数。
+# 湖は『平均の水位(つり合い)の上下に動く貯水』で、出口の高さ(lev)で頭打ち=容量まで。各川の流入を、この滞在日数の1段の貯水を通してから川へ。置き値の割合は無い。
+print('\n標高の単位の確認: 陸の標高 最大 %.0f・中央値 %.0f' % (elev[land].max(), np.median(elev[land])))
+depth = np.where(land, np.maximum(lev - elev, 0), 0).ravel(); pond = depth > 1.0      # 深さ1m超の窪み=湖・池(1mは数値の誤差を除く最小限)
+vol_cell = depth * pond * cellarea * 1e6 / 1.0     # m3(深さm × 面積km2→m2)
+print('湖・池のマス %d(陸の %.1f%%)・深さの中央値 %.0fm' % (pond.sum(), pond.sum() / lf.sum() * 100, np.median(depth[pond])))
+def lake_route(ro, a, S):
+    Vup = vol_cell[S].sum(); Q = ro.mean() / 1000 * 1e6 * cellarea[S].sum()      # 平均流入(m3/日)
+    tau = float(np.clip(Vup / max(Q, 1e-9), 0, 3650)); kk = 1 - np.exp(-1 / max(tau, 1e-3))
+    q = lfilter([kk], [1, -(1 - kk)], np.concatenate([ro] * 3))[T:2 * T] if tau > 0.5 else ro
+    return lfilter([a], [1, -(1 - a)], np.concatenate([q] * 3))[T:2 * T], tau
+print('\n湖の貯水だけ(基底流なし・割合の調整なし)。生成/実測2015→2016')
+for c in range(3):
+    R = []; P46 = []; TT = []
+    for (ro, a, S), A in zip(CACHE, rivA):
+        if cls(A) != c: continue
+        y, tau = lake_route(ro, a, S); pm, m = peakmonth(y); P46.append(3 <= pm - 1 <= 5); TT.append(tau)
+        if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
+    o15 = obs(c, '2015'); o16 = obs(c, '2016')
+    print(names[c], '| 滞在日数(中央値) %.0f日 | 月最大÷最小 %.1f / 実測 %.1f→%.1f | 4〜6月最大%% %.0f / 実測 %.0f→%.0f' % (np.median(TT), np.median(R), o15[0], o16[0], np.mean(P46) * 100, o15[1], o16[1]))
