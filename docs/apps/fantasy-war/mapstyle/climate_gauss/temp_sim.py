@@ -62,7 +62,13 @@ def simulate(T, land, h, lat, days=365, seed=0):
             r = sb == b; e[r] /= max(e[r].std(), 1e-9)
         return e
     base = np.zeros((H, W)); reg = np.zeros((H, W))
-    for k, v in T['ann'].items(): base[gl == k] = v; reg[gl == k] = T['reg'][k]
+    # 年平均・場所ごとのずれの表は、15度帯の中心の間を緯度で直線補間(帯の境目の段差=横縞を出さない)。陸と海は別々に補間
+    for li in (0, 1):
+        ks = sorted(k for k in T['ann'] if k % 2 == li)
+        if not ks: continue
+        cl = np.array([(k // 2) * 15 - 90 + 7.5 for k in ks]); av = np.array([T['ann'][k] for k in ks]); rv = np.array([T['reg'][k] for k in ks])
+        m = (land if li == 1 else ~land)
+        base[m] = np.broadcast_to(np.interp(lat, cl, av)[:, None], (H, W))[m]; reg[m] = np.broadcast_to(np.interp(lat, cl, rv)[:, None], (H, W))[m]
     base = base + reg * fld(4.0) + LAPSE * h / 1000                                          # 土台
     seas = np.zeros((12, H, W))
     for k, v in T['seas'].items(): seas[:, gs == k] = v[:, None]
