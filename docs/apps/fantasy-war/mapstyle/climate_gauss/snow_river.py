@@ -30,7 +30,7 @@ print('気温を生成(この世界の陸海・標高)…'); Tf, ice = tw.genera
 print('積雪・雪解け…'); sn, swe, liq = sw.snow_run(rain, Tf)
 LF = liq.reshape(T, -1); RF = rain.reshape(T, -1); rt = ratio.ravel()
 def peakmonth(y): m = np.array([y[int(k * 365 / 12):int((k + 1) * 365 / 12)].mean() for k in range(12)]); return int(np.argmax(m)) + 1, m
-cand = np.where(lf & (np.repeat(lat, w) >= 44) & (area >= 1e3))[0]; rng = np.random.default_rng(2); pk = rng.choice(cand, min(80, len(cand)), replace=False)
+cand = np.where(lf & (np.repeat(lat, w) >= 44) & (area >= 1e3))[0]; rng = np.random.default_rng(2); EDG = [1e3, 1e4, 1e5, 1e12]; pk = np.concatenate([rng.choice(c, min(40, len(c)), replace=False) for c in [cand[(area[cand] >= EDG[i]) & (area[cand] < EDG[i + 1])] for i in range(3)] if len(c)])
 H0 = np.zeros(12); H1 = np.zeros(12); Rr = []; CACHE = []
 for p in pk:
     S = upstream(p); A = area[p]; tau = 3 + np.sqrt(A) / 86.4; a = 1 - np.exp(-1 / tau)
@@ -46,34 +46,43 @@ for f in glob.glob('../usgs/site_*.txt'):
         v = dict(zip(hd, l.rstrip('\n').split('\t')))
         try: sites[v['site_no']] = (float(v['dec_lat_va']), float(v['drain_area_va']) * 2.59)
         except: pass
-U = np.zeros(12); n = 0; Rus = []
+U = np.zeros(12); n = 0; Rus = []; OBS = []
 for sid, v in d['data'].items():
     if sid not in sites or sites[sid][0] < 44 or sites[sid][1] < 1e3: continue
     for yr in ('2015', '2016'):
         x = [(int(t[5:7]), q) for t, q in v if t.startswith(yr)]
         if len(x) < 360: continue
-        m = np.array([np.mean([q for k, q in x if k == mm]) for mm in range(1, 13)]); U[np.argmax(m)] += 1; n += 1; Rus.append(m.max() / max(m.min(), 1e-6))
+        m = np.array([np.mean([q for k, q in x if k == mm]) for mm in range(1, 13)]); U[np.argmax(m)] += 1; n += 1; Rus.append(m.max() / max(m.min(), 1e-6)); OBS.append((sites[sid][1], yr, m.max() / max(m.min(), 1e-6), np.argmax(m) + 1))
 print('北の川 %d本から%d本' % (len(cand), len(pk))); print('最大月の分布(1〜12月・%)')
 for nm, H in (('雪なし   ', H0), ('雪あり(新・気温生成)', H1), ('USGS実測 ', U)): print(nm, (H / H.sum() * 100).round(0).astype(int))
 sp = lambda H: H[3:6].sum() / H.sum() * 100
 print('4〜6月が最大の川の割合: 雪なし %.0f%%・雪あり %.0f%%・実測 %.0f%%' % (sp(H0), sp(H1), sp(U))); print('月最大÷最小(中央値) 雪あり %.1f / 実測 %.1f' % (np.median(Rr), np.median(Rus)))
 
-# ---- 基底流(地下水・湖のゆっくりの流れ): 流出の一部fを、時定数k日の1段の貯め(線形の貯水)を通してから川へ。年の合計は変えない。
-# f・kは実測(USGS北部の月最大÷最小の中央値)に合わせて選ぶ(目安の置き値にしない)。選んだ後、最大月の分布が壊れないかを見る。
+# ---- 基底流(地下水・湖のゆっくりの流れ)を川の大きさ別に。流出の一部fを、時定数k日の1段の貯水を通してから川へ(年の合計は変えない)。
+# 指標は2つ(月最大÷最小の中央値・4〜6月が最大の川の割合)。fとkは実測の2015年で選び、見ていない2016年の実測で試験する(大きさ3段ごと)。
 def route(ro, a, f, k):
     kk = 1 - np.exp(-1 / k); slow = lfilter([kk], [1, -(1 - kk)], np.concatenate([ro] * 3))[T:2 * T] if f > 0 else 0
     q = (1 - f) * ro + f * slow; return lfilter([a], [1, -(1 - a)], np.concatenate([q] * 3))[T:2 * T]
-def stats(f, k):
-    H = np.zeros(12); R = []
-    for ro, a in CACHE:
-        y = route(ro, a, f, k); pm, m = peakmonth(y); H[pm - 1] += 1
+cls = lambda A: 0 if A < 1e4 else (1 if A < 1e5 else 2)
+rivA = [area[p] for p in pk]
+def sim(c, f, k):
+    R = []; P46 = []
+    for (ro, a), A in zip(CACHE, rivA):
+        if cls(A) != c: continue
+        y = route(ro, a, f, k); pm, m = peakmonth(y); P46.append(3 <= pm - 1 <= 5)
         if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
-    return H, np.median(R), np.percentile(R, [25, 75])
-print('\n基底流の探索(f=ゆっくり側の割合・k=時定数日)。実測の月最大÷最小(中央値) %.1f' % np.median(Rus))
-res = []
-for f in (0.2, 0.4, 0.6, 0.8):
-    for k in (30, 60, 120, 240):
-        H, r, q = stats(f, k); res.append((abs(np.log(r / np.median(Rus))), f, k, r, q, sp(H))); print('  f=%.1f k=%3d 月最大÷最小 %5.1f(四分位 %.1f〜%.1f) 4〜6月最大の割合 %.0f%%' % (f, k, r, q[0], q[1], sp(H)))
-_, f, k, r, q, s46 = min(res); H, r, q = stats(f, k)
-print('選んだ: f=%.1f k=%d → 月最大÷最小 %.1f(実測 %.1f・四分位 実測 %.1f〜%.1f)' % (f, k, r, np.median(Rus), *np.percentile(Rus, [25, 75])))
-print('最大月の分布(%)', (H / H.sum() * 100).round(0).astype(int), ' 実測', (U / U.sum() * 100).round(0).astype(int))
+    return np.median(R), np.mean(P46) * 100, len(R)
+def obs(c, yr):
+    o = [(r, pm) for A, y, r, pm in OBS if cls(A) == c and y == yr]
+    return np.median([r for r, _ in o]), np.mean([3 <= pm - 1 <= 5 for _, pm in o]) * 100, len(o)
+names = ['小(1千〜1万km2)', '中(1万〜10万km2)', '大(10万km2超)']; FS = (0.0, 0.2, 0.4, 0.6, 0.8); KS = (15, 30, 60, 120, 240, 480)
+print('\n基底流を大きさ別に(2015の実測で選び2016で試験)')
+for c in range(3):
+    o15 = obs(c, '2015'); o16 = obs(c, '2016'); best = None
+    for f in FS:
+        for k in KS:
+            r, p, n = sim(c, f, k)
+            e = abs(np.log(max(r, 1e-3) / o15[0])) + abs(p - o15[1]) / 100
+            if best is None or e < best[0]: best = (e, f, k, r, p, n)
+    _, f, k, r, p, n = best
+    print(names[c], '生成%d本・実測2015 %d地点/2016 %d地点' % (n, o15[2], o16[2]), '| 選んだ f=%.1f k=%d' % (f, k), '| 月最大÷最小 生成%.1f 実測2015 %.1f→2016 %.1f' % (r, o15[0], o16[0]), '| 4〜6月最大%% 生成%.0f 実測2015 %.0f→2016 %.0f' % (p, o15[1], o16[1]), '| 探索の端: %s' % ('はい' if f in (FS[0], FS[-1]) or k in (KS[0], KS[-1]) else 'いいえ'))
