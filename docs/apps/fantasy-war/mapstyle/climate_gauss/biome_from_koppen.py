@@ -6,7 +6,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import koppen as K
 BN = {0:'海',1:'暑い砂漠',2:'寒い砂漠',3:'サバンナ',4:'草原',5:'熱帯季節林',6:'温帯落葉樹林',7:'熱帯雨林',8:'温帯雨林',9:'タイガ',10:'ツンドラ',11:'氷河',12:'湿地'}
 def to_biome(n):
-    if n in ('Af','Am'): return 7
+    if n=='Af': return 7
+    if n=='Am': return 5  # 熱帯モンスーン=雨季と乾季のある熱帯の森
     if n=='Aw': return 3
     if n=='BWh': return 1
     if n=='BWk': return 2
@@ -29,6 +30,10 @@ def main(path,kp,out):
         print('  %-8s %5.1f → %5.1f'%(BN[b],a,c))
     ch=(wt*(use&(G!=new))).sum()/(wt*use).sum()*100; print('群系が変わる陸の面積 %.1f%%'%ch)
     np.save(os.path.join(out,'biome_koppen.npy'),new)
+    # 世界地図(700x1400)へ書き戻し: 元の陸(群系>0・湿地以外)のうち、ケッペンが付いた所だけGを差し替える。R・Bは変えない。元は上書きしない(別の場所へ)
+    im=np.array(Image.open(path)); n2=np.repeat(np.repeat(new,2,0),2,1); Gf=im[...,1].astype(int)
+    m=(Gf>0)&(Gf!=12)&(n2>0); print('全解像度で差し替えた画素 %.1f%%(元の陸のうち、残りは海岸の食い違いで元のまま)'%(m.sum()/((Gf>0)&(Gf!=12)).sum()*100))
+    im2=im.copy(); im2[...,1]=np.where(m,n2,Gf).astype(np.uint8); Image.fromarray(im2).save(os.path.join(out,'world-data.png'))
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     plt.rcParams['font.family']=['Noto Sans CJK JP','IPAGothic','sans-serif']
     col=['#9ecae1','#f2d48c','#c9c0a8','#d9b24c','#b9d46a','#7fb347','#4f9a3a','#0f6b2d','#2a8a74','#3b6b5a','#a8b8a0','#ffffff','#5aa6a0']
