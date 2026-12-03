@@ -6,10 +6,9 @@ from scipy.ndimage import zoom, uniform_filter, uniform_filter1d
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import temp_sim as ts
 S = '/tmp/claude-0/-home-claude/1cd05bc6-9ed2-5956-b484-3fece23bc169/scratchpad/wind/'
-def main(path, out, seed=1):
-    os.makedirs(out, exist_ok=True); R = np.array(Image.open(path))[..., 0].astype(np.float32)
-    h, w = R.shape[0] // 2, R.shape[1] // 2; Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); land = Rm >= 51
-    hm = np.where(land, (Rm - 51) / 204 * 7000, 0.0); lat = 90 - 180 * (np.arange(h) + 0.5) / h
+def generate(land, hm, lat, seed=1):
+    """陸海(land)・標高m(hm)・緯度から、365日の気温(日,H,W)と海氷を返す"""
+    h, w = land.shape
     W = np.load(S + 'w1.npz'); Z = np.load(S + 'temp1.npz'); T = ts.build_tables(W['land'], Z['h'], W['lat'])   # 表は地球から
     Hc, Wc = 73, 144; lc = 90 - np.arange(Hc) * 2.5                                                          # 粗い格子(地球と同じ)
     f = h // Hc if h % Hc == 0 else None
@@ -36,6 +35,12 @@ def main(path, out, seed=1):
     lf = uniform_filter(land.astype(float), size=(12, 12), mode=('nearest', 'wrap'))         # 周り約±6度(2.5度の5×5と同じ広がり)
     Ts = uniform_filter1d(Tf, 31, axis=0, mode='wrap')
     ice = (Ts <= (-1.0 + 10.0 * lf)[None]) & (~land)[None] & (np.abs(lat) >= 45)[None, :, None]
+    return Tf, ice
+def main(path, out, seed=1):
+    os.makedirs(out, exist_ok=True); R = np.array(Image.open(path))[..., 0].astype(np.float32)
+    h, w = R.shape[0] // 2, R.shape[1] // 2; Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); land = Rm >= 51
+    hm = np.where(land, (Rm - 51) / 204 * 7000, 0.0); lat = 90 - 180 * (np.arange(h) + 0.5) / h
+    Tf, ice = generate(land, hm, lat, seed)
     np.savez_compressed(os.path.join(out, 'world_temp.npz'), T=Tf.astype(np.float16), ice=ice, land=land)
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     plt.rcParams['font.family'] = ['Noto Sans CJK JP', 'IPAGothic', 'sans-serif']
