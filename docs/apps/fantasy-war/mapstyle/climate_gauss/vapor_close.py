@@ -82,7 +82,7 @@ for Lkm in (500, 1000, 2000):
         if mean(Pt) > mean(P0): hi = k
         else: lo = k
     k = (lo + hi) / 2; Pt, E, El, rec = run_k(Lkm, k)
-    pond_n = pond.sum(); wet = (pond & (El >= 0.98 * PET * CA)).sum()
+    np.save('Pt_L%d.npy' % Lkm, Pt.astype(np.float32)); pond_n = pond.sum(); wet = (pond & (El >= 0.98 * PET * CA)).sum()
     print('運ぶ長さ %d km: 海由来の取り分κ=%.2f・陸の蒸発由来 %.0f%%(陸の雨の平均 %.0f=元 %.0f)・陸の蒸発÷降水 %.2f' % (Lkm, k, rec.sum() / max(Pt[land].sum(), 1e-9) * 100, mean(Pt), mean(P0), mean(E * land) / mean(Pt)))
     print('  水面が保てる窪み %.0f%%・干上がる %.0f%%' % (wet / pond_n * 100, (1 - wet / pond_n) * 100))
     for lo_, hi_ in bands:
