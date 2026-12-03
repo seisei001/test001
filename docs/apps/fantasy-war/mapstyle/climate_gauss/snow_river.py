@@ -5,7 +5,8 @@ from scipy.signal import lfilter
 sys.path.insert(0, '/home/claude/test001/docs/apps/fantasy-war/mapstyle/climate_gauss')
 import temp_world as tw, snow_world as sw
 h, w, T = 350, 700, 365
-rain = np.load('rain16.npy').astype(np.float32); ratio = np.load('ratio.npy'); best = np.load('best.npy'); land = np.load('land.half.npy'); lev = np.load('lev.half.npy'); dxk = np.load('dxk.npy')
+import os
+rain = np.load(os.environ.get('RAIN', 'rain16.npy')).astype(np.float32); ratio = np.load('ratio.npy'); best = np.load('best.npy'); land = np.load('land.half.npy'); lev = np.load('lev.half.npy'); dxk = np.load('dxk.npy')
 b2 = lambda a: a.reshape(h, 2, w, 2).mean((1, 3)); elev = b2(np.fromfile('B_eq_elev.bin', np.float32).reshape(700, 1400)).astype(float)
 lat = 90 - 180 * (np.arange(h) + .5) / h
 N8 = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)]
@@ -25,6 +26,11 @@ def upstream(p):
         nxt = np.concatenate([ch[start[c]:start[c + 1]] for c in fr]); fr = nxt[nxt != -1]
         if len(fr): S.append(fr)
     return np.concatenate(S)
+if os.environ.get('RAIN'):      # 雨を差し替えたら、流出割合(降水と潜在蒸発の小さい方を蒸発とする)も作り直す
+    A_pet = np.fromfile('A_cl_pet.bin', np.float32); lat_c = np.fromfile('A_lat.bin', np.float32); lon_c = np.fromfile('A_lon.bin', np.float32)
+    iy = np.clip(((90 - lat_c) / 180 * h).astype(int), 0, h - 1); ix = np.clip((((lon_c + 180) % 360) / 360 * w).astype(int), 0, w - 1); pix = iy * w + ix; cnt = np.bincount(pix, minlength=h * w)
+    PET = np.where(cnt > 0, np.bincount(pix, A_pet, h * w) / np.maximum(cnt, 1), np.nan).reshape(h, w); PET = np.where(np.isfinite(PET), PET, np.nanmean(PET)); ann = rain.sum(0)
+    ratio = np.where(land & (ann > 0), np.maximum(ann - np.minimum(ann, PET), 0) / np.maximum(ann, 1e-6), 0).astype(np.float32); rt = ratio.ravel()
 hm = np.where(land, np.maximum(elev, 0), 0.0)
 print('気温を生成(この世界の陸海・標高)…'); Tf, ice = tw.generate(land, hm, lat, 1)
 print('積雪・雪解け…'); sn, swe, liq = sw.snow_run(rain, Tf)
@@ -107,3 +113,18 @@ for c in range(3):
         if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
     o15 = obs(c, '2015'); o16 = obs(c, '2016')
     print(names[c], '| 滞在日数(中央値) %.0f日 | 月最大÷最小 %.1f / 実測 %.1f→%.1f | 4〜6月最大%% %.0f / 実測 %.0f→%.0f' % (np.median(TT), np.median(R), o15[0], o16[0], np.mean(P46) * 100, o15[1], o16[1]))
+
+# ---- 2本立て: 湖の貯水(地理・滞在日数)+基底流(割合f・時定数k=川の大きさ別に選んだ値の中間 f0.6・k240。この比較では動かさない)。冬に枯れる川の割合も見る
+def both(ro, a, S, f=0.6, k=240):
+    Vup = vol_cell[S].sum(); Q = ro.mean() / 1000 * 1e6 * cellarea[S].sum(); tau = float(np.clip(Vup / max(Q, 1e-9), 0, 3650)); kk = 1 - np.exp(-1 / max(tau, 1e-3))
+    q = lfilter([kk], [1, -(1 - kk)], np.concatenate([ro] * 3))[T:2 * T] if tau > 0.5 else ro
+    return route(q, a, f, k)
+print('\n湖の貯水+基底流(f0.6・k240)の2本立て。川の大きさ別 生成/実測2015→2016')
+for c in range(3):
+    R = []; P46 = []; dry = []
+    for (ro, a, S), A in zip(CACHE, rivA):
+        if cls(A) != c: continue
+        y = both(ro, a, S); pm, m = peakmonth(y); P46.append(3 <= pm - 1 <= 5); dry.append(m.min() < 0.02 * m.mean())
+        if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
+    o15 = obs(c, '2015'); o16 = obs(c, '2016')
+    print(names[c], '| 月最大÷最小 %.1f / 実測 %.1f→%.1f | 4〜6月最大%% %.0f / 実測 %.0f→%.0f | 冬などに枯れる(最小月が平均の2%%未満)川 %.0f%%' % (np.median(R), o15[0], o16[0], np.mean(P46) * 100, o15[1], o16[1], np.mean(dry) * 100))

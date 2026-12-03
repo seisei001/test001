@@ -19,7 +19,7 @@ def stats(r):
     return out
 res = {}
 for nm, an in (('元(今の年降水)', P), ('新(還元つき)', new)):
-    rain, info = world_rain(lat, land, 365, 3, annual=an, up_month=upm); rain = np.asarray(rain, np.float32); res[nm] = stats(rain)
+    rain, info = world_rain(lat, land, 365, 3, annual=an, up_month=upm); rain = np.asarray(rain, np.float32); res[nm] = stats(rain); np.save('rain_old.npy' if an is P else 'rain_new.npy', rain.astype(np.float16))
     sea = ~land; print(nm, '海の年降水の平均 %.0f' % rain.sum(0)[sea].mean())
 print('緯度帯別(陸) 年降水mm / 雨の日% / 上位10日の割合% / 前日相関  (地球CPC 2015: 0〜15 1222/34/34/0.19・15〜30 579/17/56/0.24・30〜45 554/20/44/0.24・45〜60 541/28/31/0.24・60〜75 337/20/36/0.26)')
 for k in res['元(今の年降水)']:
