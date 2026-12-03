@@ -128,3 +128,60 @@ for c in range(3):
         if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
     o15 = obs(c, '2015'); o16 = obs(c, '2016')
     print(names[c], '| 月最大÷最小 %.1f / 実測 %.1f→%.1f | 4〜6月最大%% %.0f / 実測 %.0f→%.0f | 冬などに枯れる(最小月が平均の2%%未満)川 %.0f%%' % (np.median(R), o15[0], o16[0], np.mean(P46) * 100, o15[1], o16[1], np.mean(dry) * 100))
+
+# ---- 水を減らす(12-03 ユーザー「水を減らしなよ」): ①湖面は潜在蒸発まで蒸発する(陸の蒸発=降水と潜在蒸発の小さい方 より大きい分)を川の水から引く ②自分の雨+上流の流入で潜在蒸発をまかなえない窪みは干上がる=貯水に数えない。置き値の割合は使わない。
+if os.environ.get('RAIN'):
+    ann_ = rain.sum(0).ravel().astype(np.float64); PETf = PET.ravel().astype(np.float64); Ein = np.zeros(h * w); extra = np.zeros(h * w); wet = np.zeros(h * w, bool); pf = pond.ravel()
+    for p in order:
+        avail = ann_[p] * cellarea[p] + Ein[p]; e_land = min(ann_[p], PETf[p]) * cellarea[p]
+        if pf[p]:
+            e = min(PETf[p] * cellarea[p], avail); wet[p] = e >= 0.98 * PETf[p] * cellarea[p]; extra[p] = max(e - e_land, 0)   # 湖面が陸より余分に蒸発する量(mm・km2/年)
+        else: e = e_land
+        out = max(avail - e, 0.0)
+        if par[p] >= 0: Ein[par[p]] += out
+    print('\n窪み %d のうち水面が保てる %.0f%%・干上がる %.0f%%' % (pf.sum(), wet[pf].mean() * 100, (1 - wet[pf].mean()) * 100))
+    vol_wet = vol_cell * wet
+    def reduced(ro, a, S, f=0.6, k=240):
+        mean_in = (ro * ratio.ravel()[S][None] * cellarea[S][None]).sum(1).mean() if False else None
+        ex = extra[S].sum() / 365.0                                                     # 1日あたりの余分な蒸発(mm・km2/日)
+        base = (ro).mean() * cellarea[S].sum()                                           # 上流の1日あたりの平均の雨(同じ単位)
+        q = ro * max(1 - ex / max(base * ratio.ravel()[S].mean(), 1e-9), 0.05)           # 流量の形は保ち、蒸発の分だけ水量を減らす
+        Vup = vol_wet[S].sum(); Q = q.mean() / 1000 * 1e6 * cellarea[S].sum(); tau = float(np.clip(Vup / max(Q, 1e-9), 0, 3650)); kk = 1 - np.exp(-1 / max(tau, 1e-3))
+        q2 = lfilter([kk], [1, -(1 - kk)], np.concatenate([q] * 3))[T:2 * T] if tau > 0.5 else q
+        return route(q2, a, f, k), tau
+    print('水を減らした2本立て(湖面の蒸発を引く・干上がる窪みは貯水から外す)。川の大きさ別 生成/実測2015→2016')
+    for c in range(3):
+        R = []; P46 = []; dry = []; TT = []
+        for (ro, a, S), A in zip(CACHE, rivA):
+            if cls(A) != c: continue
+            y, tau = reduced(ro, a, S); pm, m = peakmonth(y); P46.append(3 <= pm - 1 <= 5); dry.append(m.min() < 0.02 * m.mean()); TT.append(tau)
+            if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
+        o15 = obs(c, '2015'); o16 = obs(c, '2016')
+        print(names[c], '| 滞在日数(中央値) %.0f | 月最大÷最小 %.1f / 実測 %.1f→%.1f | 4〜6月最大%% %.0f / 実測 %.0f→%.0f | 枯れる川 %.0f%%' % (np.median(TT), np.median(R), o15[0], o16[0], np.mean(P46) * 100, o15[1], o16[1], np.mean(dry) * 100))
+
+# ---- 湖を川の途中の1つずつの貯水として流す(上流から順に。12-03 ユーザー「水を減らしなよ」への答えの続き):
+# 前の『上流の湖の総容量÷全体の流量』は、湖を通らない支流の水も一緒に平らにしていた(通らない水=速い水が残るはず)。
+# 窪みのマスごとに、そのマスに来る水(自分の流出+上流から流れてくる水)を、そのマスの滞在日数(容量÷平均流入)の貯水に通し、湖面の蒸発を引いてから下流へ。
+if os.environ.get('RAIN'):
+    N = h * w; Qd = np.zeros((T, N), np.float32); Ro = (LF * rt[None] * cellarea[None]).astype(np.float32)        # 流出(mm・km2/日)
+    for p in order:
+        q = Qd[:, p] + Ro[:, p]
+        if pf[p] and wet[p]:
+            Qb = q.mean() / 1000 * 1e6; tau = float(np.clip(vol_cell[p] / max(Qb, 1e-9), 0, 3650)); kk = 1 - np.exp(-1 / max(tau, 1e-3))
+            if tau > 0.5: q = lfilter([kk], [1, -(1 - kk)], np.concatenate([q] * 3))[T:2 * T].astype(np.float32)
+            q = q * max(1 - extra[p] / max(q.sum(), 1e-9), 0.0)
+        elif pf[p] and not wet[p]: q = q * 0.0       # 干上がる窪み=流れが出ていかない
+        if par[p] >= 0: Qd[:, par[p]] += q
+        Qd[:, p] = q
+    print('\n湖を1つずつの貯水として上流から流した場合(基底流 f0.6・k240)。川の大きさ別 生成/実測2015→2016')
+    for c in range(3):
+        R = []; P46 = []; dry = []; nn = 0
+        for (ro_, a, S), A in zip(CACHE, rivA):
+            if cls(A) != c: continue
+            p = S[0]
+            if pf[p]: continue          # 川の観測点は湖・池の上でなく川の上
+            q = Qd[:, p] / cellarea[S].sum()
+            nn += 1; y = route(q, a, 0.6, 240); pm, m = peakmonth(y); P46.append(3 <= pm - 1 <= 5); dry.append(m.min() < 0.02 * max(m.mean(), 1e-12))
+            if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
+        o15 = obs(c, '2015'); o16 = obs(c, '2016')
+        print(names[c], '| 月最大÷最小 %.1f / 実測 %.1f→%.1f | 4〜6月最大%% %.0f / 実測 %.0f→%.0f | 枯れる川 %.0f%%' % (np.median(R), o15[0], o16[0], np.mean(P46) * 100, o15[1], o16[1], np.mean(dry) * 100))
