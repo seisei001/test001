@@ -31,12 +31,13 @@ print('積雪・雪解け…'); sn, swe, liq = sw.snow_run(rain, Tf)
 LF = liq.reshape(T, -1); RF = rain.reshape(T, -1); rt = ratio.ravel()
 def peakmonth(y): m = np.array([y[int(k * 365 / 12):int((k + 1) * 365 / 12)].mean() for k in range(12)]); return int(np.argmax(m)) + 1, m
 cand = np.where(lf & (np.repeat(lat, w) >= 44) & (area >= 1e3))[0]; rng = np.random.default_rng(2); pk = rng.choice(cand, min(80, len(cand)), replace=False)
-H0 = np.zeros(12); H1 = np.zeros(12); Rr = []
+H0 = np.zeros(12); H1 = np.zeros(12); Rr = []; CACHE = []
 for p in pk:
     S = upstream(p); A = area[p]; tau = 3 + np.sqrt(A) / 86.4; a = 1 - np.exp(-1 / tau)
     for X, H in ((RF, H0), (LF, H1)):
         ro = (X[:, S] * rt[S][None] * cellarea[S][None]).sum(1) / cellarea[S].sum()
         y = lfilter([a], [1, -(1 - a)], np.concatenate([ro] * 3))[T:2 * T]; pm, m = peakmonth(y); H[pm - 1] += 1
+        if X is LF: CACHE.append((ro, a))
         if X is LF and m.max() > 0: Rr.append(m.max() / max(m.min(), 0.02 * m.max()))
 d = json.load(open('../usgs/usgs_dv.json')); sites = {}
 for f in glob.glob('../usgs/site_*.txt'):
@@ -56,3 +57,23 @@ print('北の川 %d本から%d本' % (len(cand), len(pk))); print('最大月の�
 for nm, H in (('雪なし   ', H0), ('雪あり(新・気温生成)', H1), ('USGS実測 ', U)): print(nm, (H / H.sum() * 100).round(0).astype(int))
 sp = lambda H: H[3:6].sum() / H.sum() * 100
 print('4〜6月が最大の川の割合: 雪なし %.0f%%・雪あり %.0f%%・実測 %.0f%%' % (sp(H0), sp(H1), sp(U))); print('月最大÷最小(中央値) 雪あり %.1f / 実測 %.1f' % (np.median(Rr), np.median(Rus)))
+
+# ---- 基底流(地下水・湖のゆっくりの流れ): 流出の一部fを、時定数k日の1段の貯め(線形の貯水)を通してから川へ。年の合計は変えない。
+# f・kは実測(USGS北部の月最大÷最小の中央値)に合わせて選ぶ(目安の置き値にしない)。選んだ後、最大月の分布が壊れないかを見る。
+def route(ro, a, f, k):
+    kk = 1 - np.exp(-1 / k); slow = lfilter([kk], [1, -(1 - kk)], np.concatenate([ro] * 3))[T:2 * T] if f > 0 else 0
+    q = (1 - f) * ro + f * slow; return lfilter([a], [1, -(1 - a)], np.concatenate([q] * 3))[T:2 * T]
+def stats(f, k):
+    H = np.zeros(12); R = []
+    for ro, a in CACHE:
+        y = route(ro, a, f, k); pm, m = peakmonth(y); H[pm - 1] += 1
+        if m.max() > 0: R.append(m.max() / max(m.min(), 1e-6 * m.max()))
+    return H, np.median(R), np.percentile(R, [25, 75])
+print('\n基底流の探索(f=ゆっくり側の割合・k=時定数日)。実測の月最大÷最小(中央値) %.1f' % np.median(Rus))
+res = []
+for f in (0.2, 0.4, 0.6, 0.8):
+    for k in (30, 60, 120, 240):
+        H, r, q = stats(f, k); res.append((abs(np.log(r / np.median(Rus))), f, k, r, q, sp(H))); print('  f=%.1f k=%3d 月最大÷最小 %5.1f(四分位 %.1f〜%.1f) 4〜6月最大の割合 %.0f%%' % (f, k, r, q[0], q[1], sp(H)))
+_, f, k, r, q, s46 = min(res); H, r, q = stats(f, k)
+print('選んだ: f=%.1f k=%d → 月最大÷最小 %.1f(実測 %.1f・四分位 実測 %.1f〜%.1f)' % (f, k, r, np.median(Rus), *np.percentile(Rus, [25, 75])))
+print('最大月の分布(%)', (H / H.sum() * 100).round(0).astype(int), ' 実測', (U / U.sum() * 100).round(0).astype(int))
