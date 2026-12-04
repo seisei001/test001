@@ -14,6 +14,13 @@
     "icon": "⛰️"
   },
   {
+    "id": "fantasy-war-game",
+    "name": "ファンタジーウォー",
+    "description": "ターン制の対戦ゲーム試作。駒を動かして戦い、町を取ると金が入って兵を生産できる。相手の駒の全滅で勝ち",
+    "path": "apps/fantasy-war-game/",
+    "icon": "⚔️"
+  },
+  {
     "id": "hello",
     "name": "ひとことメモ",
     "description": "思いついたことをサッと記録できるシンプルなメモ帳",
