@@ -11,7 +11,7 @@ for y in range(2):
     for m in range(12): Pm[m] += P[mm == m].sum(0).reshape(72, 5, 144, 5).mean((1, 3)) / 2
 eland = valid.reshape(72, 5, 144, 5).mean((1, 3)) > 0.5
 ds = xr.open_dataset('/home/claude/earthdata/air.mon.mean.nc'); A = ds.air.values; yr = ds.time.values.astype('datetime64[Y]').astype(int) + 1970; mon = ds.time.values.astype('datetime64[M]').astype(int) % 12
-Tc = np.stack([A[(yr >= 1991) & (yr <= 2020) & (mon == m)].mean(0) for m in range(12)]); Te = 0.5 * (Tc[:, :72] + Tc[:, 1:73])
+Tc = np.stack([A[(yr >= 1991) & (yr <= 2020) & (mon == m)].mean(0) for m in range(12)]); Te = np.roll(0.5 * (Tc[:, :72] + Tc[:, 1:73]), -72, axis=2)   # 【訂正 12-04 18:5x】NCEP(経度0起点)を降水・陸(−180起点)へ揃える
 lat = 90 - 2.5 * (np.arange(72) + 0.5); w = np.cos(np.deg2rad(lat))[:, None] * np.ones((1, 144)) * eland
 # 生成(0.5度)→2.5度(陸の小マスだけの平均)
 t = np.load(S + '/tw/world_temp.npz'); r = np.load(S + '/lw/world_rain.npz'); land = t['land']; Tt = t['T'].astype(np.float32); Rr = r['rain'].astype(np.float32)

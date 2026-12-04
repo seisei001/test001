@@ -17,7 +17,7 @@ def obs():
         for m in range(12): Pm[m] += P[mo(365) == m].sum(0).reshape(72, 5, 144, 5).mean((1, 3)) / 2
     eland = valid.reshape(72, 5, 144, 5).mean((1, 3)) > 0.5
     ds = xr.open_dataset('/home/claude/earthdata/air.mon.mean.nc'); A = ds.air.values; yr = ds.time.values.astype('datetime64[Y]').astype(int) + 1970; mon = ds.time.values.astype('datetime64[M]').astype(int) % 12
-    Tc = np.stack([A[(yr >= 1991) & (yr <= 2020) & (mon == m)].mean(0) for m in range(12)]); Te = 0.5 * (Tc[:, :72] + Tc[:, 1:73])
+    Tc = np.stack([A[(yr >= 1991) & (yr <= 2020) & (mon == m)].mean(0) for m in range(12)]); Te = np.roll(0.5 * (Tc[:, :72] + Tc[:, 1:73]), -72, axis=2)   # 【訂正 12-04 18:5x】NCEPは経度0起点・降水と陸は−180起点=−72列回して揃える(以前は180度ずれていた)
     code = np.where(eland, K.classify(Te, Pm, lat), -1); so = _summer(np.nan_to_num(Pd[0][:365]))
     o = dict(Pm=Pm.astype(np.float32), Te=Te.astype(np.float32), eland=eland, code=code, valid=valid, summer=np.array([so[(np.abs(L) >= lo) & (np.abs(L) < hi) & valid].mean() for lo, hi in BANDS]))
     os.makedirs(CACHE, exist_ok=True); np.savez_compressed(f, **o); return o
