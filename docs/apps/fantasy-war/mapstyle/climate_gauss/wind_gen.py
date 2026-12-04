@@ -76,10 +76,11 @@ def train(U,V,land,elev,cols):
                 cs=np.array([1.0]+cs); j=np.argmax(cs<1/np.e) if (cs<1/np.e).any() else len(cs)-1
                 d=(j-1)+(cs[j-1]-1/np.e)/max(cs[j-1]-cs[j],1e-6) if j>0 else 0.5
                 L[k,b,ax]=max(d,0.5)*CELL*(np.cos(np.deg2rad(7.5+15*b)) if ax==0 else 1)
-    return dict(B=B,coef=coef,std=std,rho=rho,L=L)
+    return dict(B=B,base=base,coef=coef,std=std,rho=rho,L=L)
 def generate(tab,land,seed=0):
     """一年12か月の風 (2,12,H,W)=土台+陸海の向きの項+ガウス場"""
     H,W=land.shape; lat=grid_lat(H); rng=np.random.default_rng(seed); gx,gy=grads(smooth_land(land)); out=np.zeros((2,12,H,W))
+    if 'base' in tab: tab=dict(tab); tab['B']=np.stack([np.where(land[None],tab['base'][k][:,:,1][:,:,None],tab['base'][k][:,:,0][:,:,None]) for k in range(2)])   # 土台の表は緯度×月×陸海。世界の陸海に当てて展開
     for k in range(2):
         prev=None; rho=tab['rho'][k]
         for mth in range(12):
