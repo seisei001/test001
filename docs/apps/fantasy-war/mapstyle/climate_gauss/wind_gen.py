@@ -97,6 +97,37 @@ def generate(tab,land,seed=0):
             cf=tab['coef'][k,mth][bidx(lat)]; t=cf[:,0][:,None]*gx+cf[:,1][:,None]*gy
             out[k,mth]=tab['B'][k,mth]+t+sd*f
     return out
+
+# ---- 季節風(陸ごとの夏の低気圧を置いて合成)。係数は wind_monsoon_comp.py で地球から取り出した共通の値。大きさは地球の季節風の大きさ(標準偏差 u1.32/v1.09 m/s)に1回だけ揃える(探索はしない)
+MON_PAR=(1.0,-60.,0.60,0.,1.0)   # (a,θ度,c,δ度,p)  aは下の揃えで決める
+def monsoon_comp(land,gain=None):
+    from scipy import ndimage as ndi
+    H,W=land.shape; lat=grid_lat(H); lonw=(np.arange(W)*2.5+180)%360; cosl=np.maximum(np.cos(np.deg2rad(lat)),.05)[:,None]*np.ones((H,W))
+    area_cell=CELL*CELL*cosl; L=land.copy(); L[(lat>72)|(lat<-58)]=False; L[(lat[:,None]>58)&(lonw[None,:]>295)&(lonw[None,:]<345)]=False
+    er=ndi.binary_erosion(L,structure=np.ones((3,3)),iterations=2,border_value=0); lab,n=ndi.label(er)
+    for i in range(H):
+        if er[i,0] and er[i,-1] and lab[i,0]!=lab[i,-1]: lab[lab==lab[i,-1]]=lab[i,0]
+    big=[k for k in np.unique(lab) if k>0 and (area_cell*(lab==k)).sum()>1.5e6 and abs(lat[np.where(lab==k)[0]].mean())<65]
+    lms=[]
+    for k in big:
+        for hem in (1,-1):
+            mm=(lab==k)&((lat[:,None]*np.ones((H,W)))*hem>0); a=(area_cell*mm).sum()
+            if a<1.5e6: continue
+            ii,jj=np.where(mm); w=area_cell[ii,jj]; la=(lat[ii]*w).sum()/w.sum(); ang=np.deg2rad(lonw[jj]); lo=np.rad2deg(np.arctan2((np.sin(ang)*w).sum(),(np.cos(ang)*w).sum()))%360; lms.append((la,lo,a))
+    a_,th,c,dl,p=MON_PAR; out=np.zeros((2,H,W)); LAT=lat[:,None]*np.ones((H,W)); LON=lonw[None,:]*np.ones((H,W))
+    for la,lo,ar in lms:
+        h=1 if la>0 else -1; sig=c*np.sqrt(ar); dx=((LON-lo+180)%360-180)*111.*cosl; dy=(LAT-(la-h*dl))*111.
+        G=np.exp(-(dx**2+dy**2)/(2*sig**2)); gx=-G*dx/sig**2; gy=-G*dy/sig**2; t=np.deg2rad(th)*h
+        out[0]+=h*sig**p*(np.cos(t)*gx-np.sin(t)*gy)*1000; out[1]+=h*sig**p*(np.sin(t)*gx+np.cos(t)*gy)*1000
+    near=np.zeros((H,W),bool)
+    for la,lo,ar in lms: near|=np.hypot(((LON-lo+180)%360-180)*111.*cosl,(LAT-la)*111.)<4000
+    if gain is None:
+        tgt=(1.32,1.09); gain=np.array([tgt[k]/out[k][near&(np.abs(lat)<60)[:,None]].std() for k in range(2)])
+    return out*gain[:,None,None],gain
+def add_monsoon(wind,land,gain=None):
+    """wind=(2,12,H,W)に季節風を足す。7月(m=6)が+1・1月が−1の年周期"""
+    M,gain=monsoon_comp(land,gain); f=np.cos(2*np.pi*(np.arange(12)+.5-6.5)/12)
+    return wind+M[:,None]*f[None,:,None,None],gain
 if __name__=='__main__':
     from wind_thermal import load_earth
     o=np.load(os.path.join(HERE,'cache','obs.npz')); land=o['eland']; H,W=land.shape; lat=grid_lat(H)
