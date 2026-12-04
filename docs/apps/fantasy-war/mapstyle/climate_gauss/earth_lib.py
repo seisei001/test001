@@ -24,6 +24,8 @@ def obs():
 def run(S, O):
     """S=run dir(tw/world_temp.npz と lw/world_rain.npz)。戻り=(指標dict, 2.5度月ごとのT・P)"""
     t = np.load(S + '/tw/world_temp.npz'); r = np.load(S + '/lw/world_rain.npz'); land = t['land']; Tt = t['T'].astype(np.float32); Rr = r['rain'].astype(np.float32)
+    if os.path.exists(S + '/lw/temp_spring_delta.npy'):   # 項目7: 雪の反射による春の気温のずれを足す
+        import snow_feedback as sf; _lat = 90 - 180 * (np.arange(land.shape[0]) + .5) / land.shape[0]; Tt = Tt + sf.day_weight(_lat, Tt.shape[0])[:, :, None] * np.load(S + '/lw/temp_spring_delta.npy')[None]
     eland = O['eland']; w = np.cos(np.deg2rad(lat))[:, None] * np.ones((1, 144)) * eland; lw_ = land.astype(float).reshape(72, 5, 144, 5).sum((1, 3))
     Tm = np.stack([Tt[mo(365) == i].mean(0) for i in range(12)]); Pg = np.stack([Rr[mo(365) == i].sum(0) for i in range(12)])
     agg = lambda X: np.where(land, X, 0).reshape(12, 72, 5, 144, 5).sum((2, 4)) / np.maximum(lw_, 1)

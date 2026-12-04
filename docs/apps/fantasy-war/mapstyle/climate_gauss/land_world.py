@@ -50,6 +50,12 @@ def main(path, out, seed=1):
     _wa = os.environ.get('WINDAMT', '0.6'); wa = None if _wa in ('', 'off') else float(_wa)   # 風→雨の量(項目2・既定=統合済み 12-04): 海由来の取り分κ=0.6。WINDAMT=off で連動なし・WIND=atm で従来の帯平均の風
     rain, info = world_rain(lat, land, 365, seed, annual=annual, up_month=upm, season=season, wind_amount=wa)
     np.savez_compressed(os.path.join(out, 'world_rain.npz'), rain=rain.astype(np.float16), land=land)
+    if os.environ.get('SNOWFB', 'on') == 'on' and os.environ.get('TEMPNPZ'):   # 項目7: 冬の雪(冬の降水)が多い所ほど春が寒い(雪の反射)。春の気温のずれの地図を保存=気温を使う側が足す(earth_lib・ケッペン)
+        import snow_feedback as sf
+        mo = np.repeat(np.arange(12), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])[:rain.shape[0]]; _T = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32)
+        Tm = np.stack([_T[mo == m].mean(0) for m in range(12)]); Pm_ = np.stack([np.asarray(rain[mo == m], np.float32).sum(0) for m in range(12)]); del _T
+        dmap = sf.delta_map(Tm, Pm_, lat, land); np.save(os.path.join(out, 'temp_spring_delta.npy'), dmap.astype(np.float32))
+        print('雪の反射: 春の気温のずれ(陸) 平均 %.2f・範囲 %.1f〜%.1f℃・対象の陸 %.0f%%' % (dmap[land].mean(), dmap.min(), dmap.max(), 100 * (dmap[land] != 0).mean()))
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     plt.rcParams['font.family'] = ['Noto Sans CJK JP', 'IPAGothic', 'sans-serif']
     fig, ax = plt.subplots(1, 3, figsize=(18, 4.6)); cm = plt.get_cmap('YlGnBu')
