@@ -10,7 +10,7 @@ z=np.load('/home/claude/earthdata/earth05.npz')['z'].astype(float).reshape(72,5,
 T73,u73,v73,lat73=load_earth(850)
 def reg(a): # 73行→72行
     return np.stack([np.stack([np.interp(-lat,-lat73,a[m][:,j]) for j in range(W)],1) for m in range(12)])
-U=reg(u73); V=reg(v73)
+U=np.roll(reg(u73),-72,axis=2);V=np.roll(reg(v73),-72,axis=2)   # NCEPは経度0起点・陸と標高は−180起点なので揃える
 Gl=local_summer(12*P/np.maximum(P.sum(0,keepdims=True),1e-6),lat); Y=harmonics(Gl)
 names,X=features(eland,z,lat,Te,2.5*111.); ok=eland&(P.sum(0)>20)
 col=np.where(ok)[1]; blocks=col//36; w=(np.cos(np.deg2rad(lat))[:,None]*np.ones((1,W)))[ok]; obs_c=o['code'][ok]

@@ -3,11 +3,11 @@ import sys,os,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from wind_gen import *
 from wind_thermal import load_earth
-o=np.load(os.path.join(HERE,'cache','obs.npz')); land=o['eland']; H,W=land.shape; lat=grid_lat(H); lon=np.arange(W)
+o=np.load(os.path.join(HERE,'cache','obs.npz')); land=o['eland']; H,W=land.shape; lat=grid_lat(H); lon=((np.arange(W)*2.5+180)%360)/2.5   # 列→実際の経度(2.5度単位)
 z=np.load('/home/claude/earthdata/earth05.npz')['z'].astype(float).reshape(72,5,144,5).mean((1,3))
 T,u73,v73,lat73=load_earth(850)
 reg=lambda a: np.stack([np.stack([np.interp(-lat,-lat73,a[m][:,j]) for j in range(W)],1) for m in range(12)])
-U=reg(u73);V=reg(v73)
+U=np.roll(reg(u73),-72,axis=2);V=np.roll(reg(v73),-72,axis=2)   # NCEPは経度0起点・陸と標高は−180起点なので揃える
 SC=(1500.,3000.,5500.)
 def smooth_field(f,sig_km):
     out=np.zeros_like(f,dtype=float)

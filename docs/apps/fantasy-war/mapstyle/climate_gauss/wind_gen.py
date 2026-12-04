@@ -103,7 +103,7 @@ if __name__=='__main__':
     z=np.load('/home/claude/earthdata/earth05.npz')['z'].astype(float).reshape(72,5,144,5).mean((1,3))
     T,u73,v73,lat73=load_earth(850)
     reg=lambda a: np.stack([np.stack([np.interp(-lat,-lat73,a[m][:,j]) for j in range(W)],1) for m in range(12)])
-    U=reg(u73);V=reg(v73); lon=np.arange(W)
+    U=np.roll(reg(u73),-72,axis=2);V=np.roll(reg(v73),-72,axis=2); lon=((np.arange(W)*2.5+180)%360)/2.5   # NCEPは経度0起点・陸と標高は−180起点なので揃える
     for name,tr,te in (('西半分で学習→東半分で試験',lon<72,lon>=72),('東半分で学習→西半分で試験',lon>=72,lon<72)):
         tab=train(U,V,land,z,np.where(tr)[0]); ok=(z<1500)&(np.abs(lat)<75)[:,None]&te[None,:]
         gx,gy=grads(smooth_land(land)); Aobs=np.stack([U,V])-tab['B']
