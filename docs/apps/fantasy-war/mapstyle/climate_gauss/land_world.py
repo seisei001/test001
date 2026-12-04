@@ -9,7 +9,7 @@ from land_carry import world_rain
 def main(path, out, seed=1):
     os.makedirs(out, exist_ok=True); R = np.array(Image.open(path))[..., 0].astype(np.float32)
     h, w = R.shape[0] // 2, R.shape[1] // 2; land = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)) >= 51
-    lat = 90 - 180 * (np.arange(h) + 0.5) / h; annual = None
+    lat = 90 - 180 * (np.arange(h) + 0.5) / h; annual = None; requant = None
     if os.environ.get('LEVEL') == 'curtain':    # 雨の水準=湿気の幕(地形から)を地球の年降水の分布へ寄せたもの
         import curtain as cu
         Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); hm = np.where(land, (Rm - 51) / 204 * 7000, 0)
@@ -19,7 +19,9 @@ def main(path, out, seed=1):
             ssrc = np.exp(0.07 * (Ta - np.percentile(Ta[~land], 99))) * np.clip(1.0 - ice, 0.02, 1.0)
         rc, _, _ = cu.curtain_rain(land, hm, lat, 180 / h, c0=0.0008, a=1.0, sig_cells=1.0, sea_src=ssrc)
         d = np.load('/home/claude/earthdata/earth05.npz'); P = d['P'].astype(np.float32)
-        annual = cu.to_earth_quantiles(rc, land, lat, np.nansum(P, axis=1).mean(0), 90 - (np.arange(360) + .5) * .5, ~np.isnan(P[0, 0]))
+        _Pe, _me = np.nansum(P, axis=1).mean(0), ~np.isnan(P[0, 0]); del P
+        requant = lambda x: cu.to_earth_quantiles(x, land, lat, _Pe, 90 - (np.arange(360) + .5) * .5, _me)   # 最後に地球の年降水の分布へ寄せる(順位はそのまま)
+        annual = requant(rc)
         np.save(os.path.join(out, 'annual_curtain.npy'), annual)
     upm = None
     if os.environ.get('WIND', 'gen') == 'gen':     # 運ぶ向き=気候シミュレーターが作る月ごとの風の場(土台+季節風+ガウス・wind_world.make_wind)。マスごと・月ごと
@@ -30,6 +32,7 @@ def main(path, out, seed=1):
         from recycle_land import recycle; from pet_temp import pet_daily
         _T = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32); _pet = pet_daily(np.moveaxis(_T, 0, -1), lat[:, None] * np.ones((1, w)), np.arange(1, _T.shape[0] + 1), K=0.95).sum(-1).astype(np.float64); del _T
         annual, _k, _inf = recycle(annual.astype(np.float64), land, lat, upm, _pet, share=(None if os.environ.get('RECSHARE', '0.4') in ('', 'fit') else float(os.environ.get('RECSHARE', '0.4')))); print('蒸発の還元: 海由来の取り分κ %.2f・陸の蒸発÷降水 %.2f・還元が陸の雨に占める割合 %.2f・潜在蒸発の陸平均 %.0fmm' % (_k, _inf['E_over_P'], _inf['rec_share'], _inf['PET_mean']))
+        if requant is not None and os.environ.get('RECQ', 'on') == 'on': annual = requant(annual)   # 還元で変わるのは『どこが湿るか』の並びだけ・年降水の分布は地球のまま(幕の水準と同じ規則)
         np.save(os.path.join(out, 'annual_recycled.npy'), annual)
     season = None
     if os.environ.get('SEASON', 'temp') == 'terrain':   # 雨の月ごとの水準=地形と気温の季節から統計で(season_terrain.py・地球の観測で学習)。気温=TEMPNPZ
