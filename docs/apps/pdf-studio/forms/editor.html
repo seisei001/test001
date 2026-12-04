@@ -2,10 +2,10 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%84%3C/text%3E%3C/svg%3E">
-
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📄</text></svg>">
+
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -199,10 +199,10 @@ body.pt-touch .grip::after{inset:-12px;}
 </style>
 </head>
 <body>
-<div id="embHead"><span class="sub helptext" id="embMsg"></span><div id="embRow1"><span class="embL"><button class="sub-btn" id="embSet" title="設定">設定</button><button class="sub-btn" id="embPrint" title="いま見ているページを印刷">印刷</button><button class="sub-btn" id="embHelp" title="ヘルプ(キーボードは F1)">ヘルプ</button><span id="pz"><button class="sub-btn" id="pzM" title="ページを小さく">－</button><button class="sub-btn" id="pzR" title="ページの大きさを標準(100%)に戻す">100%</button><button class="sub-btn" id="pzF" title="ページ全体が見える大きさにします">全体</button><button class="sub-btn" id="pzP" title="ページを大きく">＋</button></span></span><span class="embR"><button id="embSave" title="編集した内容を、束に戻します(ファイルへの保存は、製本デスクの「保存」)">完了</button><button class="sub-btn" id="embCancel">戻る</button></span></div><div id="embRow2"></div><div id="embRow3"></div><div id="embRow4"></div></div>
+<div id="embHead"><span class="sub helptext" id="embMsg"></span><div id="embRow1"><span class="embL"><button class="sub-btn" id="embSet" title="設定">設定</button><button class="sub-btn" id="embPrint" title="いま見ているページを印刷">印刷</button><button class="sub-btn" id="embHelp" title="ヘルプ(キーボードは F1)">ヘルプ</button><span id="pz"><button class="sub-btn" id="pzM" title="ページを小さく">－</button><button class="sub-btn" id="pzR" title="ページの大きさを標準(100%)に戻す">100%</button><button class="sub-btn" id="pzF" title="ページ全体が見える大きさにします">全体</button><button class="sub-btn" id="pzP" title="ページを大きく">＋</button></span></span><span class="embR"><button id="embSave">保存</button><button class="sub-btn" id="embCancel">戻る</button></span></div><div id="embRow2"></div><div id="embRow3"></div><div id="embRow4"></div></div>
 <header>
 <div id="ver" title="バージョン">1.02</div>   <!-- バージョン: 公開のたびに 0.01 ずつ上げる(1.00 → 1.01 → …)。PDFアプリ スキル §4 -->
-<a class="back-link" href="../../">← ハブに戻る</a>
+<a class="back-link" href="../../">← ハブに戻る</a> <button class="sub-btn" id="bHelp" title="ヘルプ(キーボードは F1)">ヘルプ</button>
 <h1>📄 PDFエディタ</h1>
 <p class="sub">PDFの作成・結合・分割・並べ替え・回転・文字や画像の追加。すべて端末内で処理され、ファイルは外部に送信されません。</p>
 </header>
@@ -312,24 +312,37 @@ body.pt-touch .grip::after{inset:-12px;}
 </main>
 
 <div id="setBox" class="xhide" role="dialog"><div class="hbox"><div class="hbar"><span style="flex:1">設定</span><button class="sub-btn" id="setClose" style="min-height:36px;margin:0">閉じる</button></div><div class="hbody" id="setBody"></div></div></div>
+<script>
+/* ライブラリ読み込み失敗の検知: CDNから取得できないと、この後の処理が動かず画面も出ないため、
+   外部ライブラリに依存しない単独のスクリプトで、失敗を目に見える形で知らせる */
+(function(){
+  var NEED=["PDFLib","pdfjsLib","fontkit"];
+  function missing(){return NEED.filter(function(n){return typeof window[n]==="undefined";});}
+  function show(){
+    if(!missing().length||document.getElementById("libFail"))return;
+    var d=document.createElement("div");
+    d.id="libFail";
+    d.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box";
+    d.innerHTML='<div style="background:#fff;color:#222;max-width:440px;width:100%;border-radius:12px;padding:18px 20px;line-height:1.6">'
+      +'<div style="font-weight:700;font-size:1.05rem;margin-bottom:8px">\u26a0 \u8aad\u307f\u8fbc\u307f\u306b\u5931\u6557\u3057\u307e\u3057\u305f</div>'
+      +'<p style="margin:0 0 8px;font-size:.9rem">PDF\u51e6\u7406\u30e9\u30a4\u30d6\u30e9\u30ea\uff08'+missing().join(", ")+'\uff09\u3092CDN\u304b\u3089\u53d6\u5f97\u3067\u304d\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u901a\u4fe1\u74b0\u5883\u3092\u78ba\u8a8d\u3057\u3066\u3001\u518d\u8aad\u307f\u8fbc\u307f\u3057\u3066\u304f\u3060\u3055\u3044\u3002</p>'
+      +'<p style="margin:0 0 12px;font-size:.82rem;color:#555">\u3053\u306e\u30a2\u30d7\u30ea\u306f\u30aa\u30d5\u30e9\u30a4\u30f3\u3067\u306f\u5229\u7528\u3067\u304d\u307e\u305b\u3093\u3002\u96fb\u6ce2\u306e\u826f\u3044\u5834\u6240\u3067\u958b\u304d\u76f4\u3059\u304b\u3001\u3057\u3070\u3089\u304f\u5f85\u3063\u3066\u304b\u3089\u518d\u8a66\u884c\u3057\u3066\u304f\u3060\u3055\u3044\u3002</p>'
+      +'<button id="libFailReload" style="min-height:40px;padding:6px 18px;font-size:.95rem;cursor:pointer">\u518d\u8aad\u307f\u8fbc\u307f</button></div>';
+    document.body.appendChild(d);
+    document.getElementById("libFailReload").onclick=function(){location.reload();};
+  }
+  window.addEventListener("load",function(){setTimeout(show,3000);});
+  setTimeout(show,20000);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-<script>
-// 必要な部品(PDFを扱うライブラリ)をCDNから読み込めなかったとき: 何も出ずに止まらず、理由と再読み込みのボタンを出す
-(function(){const miss=[];if(typeof PDFLib==="undefined")miss.push("pdf-lib");if(typeof pdfjsLib==="undefined")miss.push("pdf.js");if(!miss.length)return;window.__libMissing=miss;
-  function show(){if(document.getElementById("libFail"))return;const d=document.createElement("div");d.id="libFail";d.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:sans-serif";
-    d.innerHTML='<div style="background:#fff;color:#111;border-radius:12px;padding:18px;max-width:440px;width:100%;line-height:1.7"><p style="margin:0 0 8px;font-weight:700">必要な部品を、読み込めませんでした</p><p style="margin:0 0 12px;font-size:.92rem">('+miss.join("・")+')インターネットの接続を確かめてから、「再読み込み」を押してください。直らないときは、少し待ってから、もう一度お試しください。</p><button id="libRetry" style="min-height:46px;width:100%;font-size:1rem;cursor:pointer">再読み込み</button></div>';
-    (document.body||document.documentElement).appendChild(d);d.querySelector("#libRetry").onclick=function(){location.reload();};}
-  if(document.body)show();else document.addEventListener("DOMContentLoaded",show);})();
-</script>
 <script>
 (function(){
 "use strict";
 const {PDFDocument,degrees,rgb,StandardFonts}=PDFLib;
 pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
-/* 日本語PDF(フォントを埋め込まない・CMapで文字を指定する形式。e-Taxなど)の文字を出すのに必要 */
-const PDFJS_OPT={cMapUrl:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",cMapPacked:true,standardFontDataUrl:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/"};
 const $=id=>document.getElementById(id);
 
 const FONT_URL="https://cdn.jsdelivr.net/npm/@expo-google-fonts/m-plus-1p@0.4.2/400Regular/MPLUS1p_400Regular.ttf";
@@ -394,7 +407,7 @@ async function refresh(keepCur){
 }
 async function refresh0(keepCur){
   if(pdfView){try{pdfView.destroy();}catch{}}
-  pdfView=await pdfjsLib.getDocument({data:bytes.slice(),...PDFJS_OPT}).promise;
+  pdfView=await pdfjsLib.getDocument({data:bytes.slice()}).promise;
   const n=pdfView.numPages;
   if(!keepCur||cur>=n)cur=Math.min(cur,n-1);
   if(cur<0)cur=0;
@@ -473,6 +486,8 @@ async function saveAs(b,name,keep){
   if(keep){saveHandle=h;fileName=h.name;$("bOverwrite").classList.remove("hidden");$("bOverwrite").disabled=false;}
   status(`「${h.name}」として保存しました。`);return true;
 }
+$("bHelp").onclick=()=>openHelp();
+if(new URLSearchParams(location.search).get("embed")!=="1")document.addEventListener("keydown",e=>{if(e.key==="F1"){e.preventDefault();openHelp();}});   // 単独起動でもヘルプを開けるように(埋め込み時は親側の仕組みで登録される)
 $("bSave").onclick=busy(async()=>{if((await commit())==="cancel")return;await saveAs(bytes,fileName,true);});
 $("bOverwrite").onclick=busy(async()=>{   // 保存したファイルに、そのまま上書き
   if(!saveHandle)return;if((await commit())==="cancel")return;
@@ -549,20 +564,6 @@ const FONTS={
   maru:{label:"丸ゴシック",fam:"PdfMaru",url:"https://cdn.jsdelivr.net/npm/@expo-google-fonts/m-plus-rounded-1c@0.4.1/400Regular/MPLUSRounded1c_400Regular.ttf",pic:'"Hiragino Maru Gothic ProN","Yu Gothic","Noto Sans CJK JP",sans-serif'}
 };
 const fontBytesBy={},webFontBy={};
-// fontkit 1.1.1 の切り出し(subset)の不具合を直す: 切り出したフォントが小さいと、字形の位置を「短い形式」(位置を半分にして持つ。2バイト)で書くが、
-// 字形のデータの長さを偶数にそろえない。このフォントの字形は約半分が奇数の長さなので、途中から位置が1バイトずつずれ、字形が空になったり別の字形になったりする
-// (以前は、これを避けるため、フォントをまるごと入れて、約1MB増えていた)。
-// 直し方: 「短い形式」は、2バイト小さくするだけの省略なので、使わない。字形の位置は、いつも「長い形式」(4バイト)で書く。
-function fixFontkitSubset(font){
-  const sub=font&&font.embedder&&font.embedder.subset,P=sub&&Object.getPrototypeOf(sub);
-  if(!P||P.__longLoca||typeof P._addGlyph!=="function")return;
-  const orig=P._addGlyph;
-  P._addGlyph=function(gid){const r=orig.call(this,gid);this.loca.version=1;return r;};   // 1=長い形式(書き出しのとき、位置を半分にしない)
-  P.__longLoca=true;
-}
-async function embedJp(doc,key){   // 日本語フォントを、使う文字だけに切り出して、PDFに入れる(数KB)
-  doc.registerFontkit(fontkit);const f=await doc.embedFont(await loadFontKey(key),{subset:true});fixFontkitSubset(f);return f;
-}
 async function loadFontKey(key){if(key==="gothic"){await loadFontBytes();return fontBytes;}
   if(!fontBytesBy[key]){const res=await fetch(FONTS[key].url);if(!res.ok)throw new Error("フォントを取得できませんでした");fontBytesBy[key]=await res.arrayBuffer();}return fontBytesBy[key];}
 async function ensureWebFontKey(key){
@@ -623,18 +624,18 @@ function openHelp(){
   const esc=t=>String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
   if(FORMKIND==="rule"||FORMKIND==="shape"){   // 罫線編集・整形は、それぞれの説明だけを出す(文字の編集の説明は出さない)
     const H=FORMKIND==="rule"?FORM_HELP_RULE:FORM_HELP_SHAPE;
-    o.innerHTML=`<div class="hbox"><div class="hbar"><span style="flex:1">ヘルプ</span><button class="sub-btn" id="helpClose" style="min-height:36px;margin:0">閉じる</button></div><div class="hbody">${H}</div></div>`;
+    o.innerHTML=`<div class="hbox"><div class="hbar"><span style="flex:1">ヘルプ</span><button class="sub-btn helpClose" style="min-height:36px;margin:0">閉じる</button></div><div class="hbody">${H}</div></div>`;
     o.addEventListener("pointerdown",e=>{if(e.target===o)closeHelp();});
-    document.body.appendChild(o);o.querySelector("#helpClose").onclick=closeHelp;return;
+    document.body.appendChild(o);o.querySelector(".helpClose").onclick=closeHelp;return;
   }
   let h=`<h3>いまのモード: ${names[mode]||""}</h3><p>${esc(HINTS[mode]||"")}</p><h3>ほかのモード</h3>`;
   Object.keys(HINTS).filter(k=>k!==mode&&names[k]&&HINTS[k]).forEach(k=>{h+=`<p><b>${names[k]}</b><br>${esc(HINTS[k])}</p>`;});
   h+="<h3>そのほか</h3>";
   document.querySelectorAll(".helptext").forEach(e=>{if(e.id==="modeHint"||!e.innerHTML.trim())return;h+=`<p>${e.innerHTML}</p>`;});
   h+="<p>画面を拡大・移動するには、ふつうに、ドラッグ・2本指の拡大縮小をしてください(枠や操作の上以外)。</p>";
-  o.innerHTML=`<div class="hbox"><div class="hbar"><span style="flex:1">ヘルプ</span><button class="sub-btn" id="helpCloseB" style="min-height:36px;margin:0">閉じる</button></div><div class="hbody">${h}</div></div>`;
+  o.innerHTML=`<div class="hbox"><div class="hbar"><span style="flex:1">ヘルプ</span><button class="sub-btn helpClose" style="min-height:36px;margin:0">閉じる</button></div><div class="hbody">${h}</div></div>`;
   o.addEventListener("pointerdown",e=>{if(e.target===o)closeHelp();});
-  document.body.appendChild(o);o.querySelector("#helpCloseB").onclick=closeHelp;
+  document.body.appendChild(o);o.querySelector(".helpClose").onclick=closeHelp;
 }
 const SPB={size:1,len:60};   // 行間・字間のバー: 大きさの倍率と、スライダーの長さ(px)。設定で変えて、ブラウザに覚えておく
 try{const o=JSON.parse(localStorage.getItem("pdfEditorSpBar")||"null");if(o){SPB.size=Math.min(3,Math.max(0.7,+o.size||1));SPB.len=Math.min(260,Math.max(40,+o.len||60));}}catch{}
@@ -892,7 +893,7 @@ async function coverStripped(it){
   try{const x0=Math.min(...rects.map(r=>r.x)),y0=Math.min(...rects.map(r=>r.y)),x1=Math.max(...rects.map(r=>r.x+r.w)),y1=Math.max(...rects.map(r=>r.y+r.h));
     if(await rangeHasImage(x0,y0,x1-x0,y1-y0)){
       const doc2=await PDFDocument.load(bytes),per=await stripPageText(doc2,it.page,rects);
-      if(per.every(n=>n>0)){const b2=await doc2.save(),pj=await pdfjsLib.getDocument({data:b2.slice(),...PDFJS_OPT}).promise,pg=await pj.getPage(it.page+1),S=2.5,vp=pg.getViewport({scale:S});list=[];
+      if(per.every(n=>n>0)){const b2=await doc2.save(),pj=await pdfjsLib.getDocument({data:b2.slice()}).promise,pg=await pj.getPage(it.page+1),S=2.5,vp=pg.getViewport({scale:S});list=[];
         for(const r of rects){const cv=document.createElement("canvas");cv.width=Math.max(1,Math.ceil(r.w*S));cv.height=Math.max(1,Math.ceil(r.h*S));const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cv.width,cv.height);
           await pg.render({canvasContext:cx,viewport:vp,transform:[1,0,0,1,-r.x*S,-r.y*S]}).promise;list.push({x:r.x,y:r.y,w:r.w,h:r.h,cv});}
         try{pj.destroy();}catch{}}
@@ -1479,29 +1480,29 @@ function showSizePop(it,anchor){
   const r=anchor.getBoundingClientRect(),d=document.createElement("div");d.id="sizePop";d._it=it;
   if(it.type==="img"){   // 画像の枠: コピー・消去だけ
     d.style.cssText="position:absolute;z-index:1200;background:var(--panel-bg);color:var(--text);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.3);padding:10px;display:flex;gap:6px;transform:scale(var(--zs,1));transform-origin:0 0;left:0;top:0";
-    d.innerHTML='<button id="spCopy" class="sub-btn" style="min-height:30px;margin:0;padding:2px 8px;font-size:.8rem">コピー</button><button id="spDel" class="sub-btn" style="min-height:30px;margin:0;padding:2px 8px;font-size:.8rem;color:#dc2626">消去</button><button id="spX" class="sub-btn" style="min-height:36px;margin:0">戻る</button>';
+    d.innerHTML='<button class="sub-btn spCopy" style="min-height:30px;margin:0;padding:2px 8px;font-size:.8rem">コピー</button><button class="sub-btn spDel" style="min-height:30px;margin:0;padding:2px 8px;font-size:.8rem;color:#dc2626">消去</button><button class="sub-btn spX" style="min-height:36px;margin:0">戻る</button>';
     document.body.appendChild(d);sizePop=d;sizePopRect=popAnchorRect(it,r);placeSizePop();
-    d.querySelector("#spCopy").onclick=()=>{hideSizePop();dupItem(it);};d.querySelector("#spDel").onclick=()=>{hideSizePop();deleteItem(it);};d.querySelector("#spX").onclick=hideSizePop;
+    d.querySelector(".spCopy").onclick=()=>{hideSizePop();dupItem(it);};d.querySelector(".spDel").onclick=()=>{hideSizePop();deleteItem(it);};d.querySelector(".spX").onclick=hideSizePop;
     d.addEventListener("pointerdown",e=>e.stopPropagation());return;
   }
 
   d.style.cssText=`position:absolute;z-index:1200;background:var(--panel-bg);color:var(--text);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.3);padding:6px 8px;display:grid;grid-template-columns:auto 1fr;gap:4px 6px;align-items:center;font-size:.76rem;line-height:1.2;width:max-content;max-width:calc(100vw - 16px);transform:scale(var(--zs,1));transform-origin:0 0;left:0;top:0`;
-  d.innerHTML=`<span>フォント</span><select id="spFont" style="min-height:30px;font-size:16px;max-width:8.5em;text-overflow:ellipsis"><option value="orig">元のフォント</option>${Object.keys(FONTS).map(k=>`<option value="${k}">${FONTS[k].label}</option>`).join("")}</select>
-<span>サイズ</span><span style="display:flex;gap:4px;align-items:center"><input id="spIn" type="text" inputmode="decimal" list="spList" size="4" autocomplete="off" style="min-height:30px;font-size:16px;width:4.2em"><datalist id="spList">${SIZE_LIST.map(v=>`<option value="${v}">`).join("")}</datalist><span>pt</span></span>
-<span>文字色</span><input id="spColor" type="color" style="min-height:30px;width:3em;padding:0">
-<span>背景</span><select id="spBg" style="min-height:30px;font-size:16px;max-width:8.5em"><option value="ink">文字だけ消す(罫線・図形・背景は残す)</option><option value="none">透明(何も消さない)</option><option value="text">文字のところを白抜き</option><option value="all">全体白抜き</option></select>
-<span>字間</span><span style="display:flex;gap:4px;align-items:center"><input id="spLs" type="number" step="0.1" min="-2" max="40" style="min-height:30px;font-size:16px;width:4.2em"><span>pt</span></span>
-${it.type==="fix"?'<span></span><button id="spErase" class="sub-btn" style="min-height:30px;margin:0;padding:2px 8px;font-size:.8rem;color:#dc2626">元のPDFの文字を消す</button>':""}
-<span>枠</span><span style="display:flex;gap:6px"><button id="spCopyB" class="sub-btn" style="min-height:30px;margin:0;padding:2px 8px;font-size:.8rem">コピー</button><button id="spDelB" class="sub-btn" style="min-height:30px;margin:0;padding:2px 8px;font-size:.8rem;color:#dc2626">消去</button></span>
-<span></span><span style="display:flex;gap:6px"><button id="spOk" style="min-height:30px;margin:0;padding:2px 10px;font-size:.8rem">決定</button><button id="spXB" class="sub-btn" style="min-height:30px;margin:0;padding:2px 10px;font-size:.8rem">戻る</button></span>`;
+  d.innerHTML=`<span>フォント</span><select class="spFont" style="min-height:30px;font-size:16px;max-width:8.5em;text-overflow:ellipsis"><option value="orig">元のフォント</option>${Object.keys(FONTS).map(k=>`<option value="${k}">${FONTS[k].label}</option>`).join("")}</select>
+<span>サイズ</span><span style="display:flex;gap:4px;align-items:center"><input class="spIn" type="text" inputmode="decimal" list="spList" size="4" autocomplete="off" style="min-height:30px;font-size:16px;width:4.2em"><datalist id="spList">${SIZE_LIST.map(v=>`<option value="${v}">`).join("")}</datalist><span>pt</span></span>
+<span>文字色</span><input class="spColor" type="color" style="min-height:30px;width:3em;padding:0">
+<span>背景</span><select class="spBg" style="min-height:30px;font-size:16px;max-width:8.5em"><option value="ink">文字だけ消す(罫線・図形・背景は残す)</option><option value="none">透明(何も消さない)</option><option value="text">文字のところを白抜き</option><option value="all">全体白抜き</option></select>
+<span>字間</span><span style="display:flex;gap:4px;align-items:center"><input class="spLs" type="number" step="0.1" min="-2" max="40" style="min-height:30px;font-size:16px;width:4.2em"><span>pt</span></span>
+${it.type==="fix"?'<span></span><button class="sub-btn spErase" style="min-height:30px;margin:0;padding:2px 8px;font-size:.8rem;color:#dc2626">元のPDFの文字を消す</button>':""}
+<span>枠</span><span style="display:flex;gap:6px"><button class="sub-btn spCopy" style="min-height:30px;margin:0;padding:2px 8px;font-size:.8rem">コピー</button><button class="sub-btn spDel" style="min-height:30px;margin:0;padding:2px 8px;font-size:.8rem;color:#dc2626">消去</button></span>
+<span></span><span style="display:flex;gap:6px"><button class="spOk" style="min-height:30px;margin:0;padding:2px 10px;font-size:.8rem">決定</button><button class="sub-btn spX" style="min-height:30px;margin:0;padding:2px 10px;font-size:.8rem">戻る</button></span>`;
   document.body.appendChild(d);sizePop=d;sizePopRect=popAnchorRect(it,r);placeSizePop();
-  const inp=d.querySelector("#spIn"),fsel=d.querySelector("#spFont"),col=d.querySelector("#spColor"),lsIn=d.querySelector("#spLs");lsIn.value=it.ls||0;
-  const er=d.querySelector("#spErase");if(er)er.onclick=()=>{hideSizePop();$("sErase").click();};   // 元のPDFの文字を消す(選んでいる枠)
+  const inp=d.querySelector(".spIn"),fsel=d.querySelector(".spFont"),col=d.querySelector(".spColor"),lsIn=d.querySelector(".spLs");lsIn.value=it.ls||0;
+  const er=d.querySelector(".spErase");if(er)er.onclick=()=>{hideSizePop();$("sErase").click();};   // 元のPDFの文字を消す(選んでいる枠)
   {const oo=fsel.querySelector('option[value="orig"]'),nice=n=>n.replace(/^[A-Z]{6}\+/,"");   // 元のフォントの名前(サブセットの印「ABCDEF+」は除く)
    if(oo){if(it.type==="fix"&&it.ofName)oo.textContent="元のフォント("+nice(it.ofName)+")";else if(it.type!=="img")pageDominantFont(it.page).then(n=>{if(n&&oo.isConnected)oo.textContent="元のフォント("+nice(n)+")";});}}
-  inp.value=Math.round(it.size*10)/10;fsel.value=FONTS[it.font]?it.font:"orig";d.querySelector("#spBg").value=bgModeOf(it);col.value=/^#[0-9a-f]{6}$/i.test(it.color||"")?it.color:"#000000";
+  inp.value=Math.round(it.size*10)/10;fsel.value=FONTS[it.font]?it.font:"orig";d.querySelector(".spBg").value=bgModeOf(it);col.value=/^#[0-9a-f]{6}$/i.test(it.color||"")?it.color:"#000000";
   const ok=async()=>{
-    const v=parseFloat(String(inp.value).replace(",",".")),fk=fsel.value,cl=col.value,bgm=d.querySelector("#spBg").value;hideSizePop();
+    const v=parseFloat(String(inp.value).replace(",",".")),fk=fsel.value,cl=col.value,bgm=d.querySelector(".spBg").value;hideSizePop();
     if(fk!=="orig"&&fk!==(it.font||"orig")&&!confirm("元のフォントとは別のフォントを使うと、フォントのデータがPDFに入り、ファイルが約2〜4MB大きくなります。\nよろしいですか？")){status("フォントは変えませんでした。");return;}
     try{await ensureWebFontKey(fk==="orig"?"gothic":fk);}catch(e){status("フォントを読み込めませんでした: "+e.message);return;}
     it.ls=Math.max(-2,Math.min(40,+lsIn.value||0))||0;
@@ -1509,8 +1510,8 @@ ${it.type==="fix"?'<span></span><button id="spErase" class="sub-btn" style="min-
     const el=itemEls.get(it.id);if(el){const t=el.querySelector(".t");if(t)buildText(it,t,K());growToFit(it);boxStyle(it,el);placeGrip(it,el);}
     syncPanel();
   };
-  d.querySelector("#spCopyB").onclick=()=>{hideSizePop();dupItem(it);};d.querySelector("#spDelB").onclick=()=>{hideSizePop();deleteItem(it);};
-  d.querySelector("#spOk").onclick=ok;d.querySelector("#spXB").onclick=hideSizePop;
+  d.querySelector(".spCopy").onclick=()=>{hideSizePop();dupItem(it);};d.querySelector(".spDel").onclick=()=>{hideSizePop();deleteItem(it);};
+  d.querySelector(".spOk").onclick=ok;d.querySelector(".spX").onclick=hideSizePop;
   inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ok();}else if(e.key==="Escape")hideSizePop();});
   d.addEventListener("pointerdown",e=>e.stopPropagation());
   if(!isTouch())setTimeout(()=>{inp.focus({preventScroll:true});inp.select();},0);   // 指では、キーボードを勝手に出さない(出ると、見えている範囲が狭くなって、窓が入らなくなる)
@@ -1643,7 +1644,7 @@ $("sSize").onchange=()=>{if(cs&&cs.type!=="img"){const v=+$("sSize").value;if(v>
 $("sLs").onchange=()=>{if(cs&&cs.type!=="img"){cs.ls=Math.max(-2,Math.min(40,+$("sLs").value||0))||0;growToFit(cs);renderOverlay();syncPanel();}};   // 字間: 文字と文字の間の空き(元の書式が均等割付などのとき、変換で自動でも入る)
 $("sSize").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("sSize").onchange();}};
 $("sColor").oninput=()=>{if(cs){cs.color=$("sColor").value;refreshSel();}};
-$("sFmtT").onclick=async()=>{if(cs){cs.fmt="text";syncPanel();await ensureWebFont().catch(fontWarn);refreshSel();}};
+$("sFmtT").onclick=async()=>{if(cs){cs.fmt="text";syncPanel();await ensureWebFont().catch(()=>{});refreshSel();}};
 ["L","C","R"].forEach((k,i)=>{$("sA"+k).onclick=()=>{if(cs&&cs.type!=="img"){cs.align=["left","center","right"][i];syncPanel();refreshSel();}};});
 $("sFmtP").onclick=()=>{if(cs){cs.fmt="pic";syncPanel();refreshSel();}};
 $("sErase").onclick=()=>{ // 元の文字を隠すだけにする(新しい文字は置かない)
@@ -1680,7 +1681,7 @@ function beginRange(e){
     const r=rub;rub=null;if(!r)return;r.d.remove();
     // iPhoneは、指を離した操作の流れの中でしか、キーボードを出せない。準備が済んでいれば、待たずに(awaitせずに)進む
     if(mode==="sel"&&!(runsFor===cur&&curBase===bytes))await loadRuns();
-    if(!webFontOK)await ensureWebFont().catch(fontWarn);
+    if(!webFontOK)await ensureWebFont().catch(()=>{});
     const x=Math.max(0,Math.min(r.sx,r.x)),y=Math.max(0,Math.min(r.sy,r.y));
     const w=Math.min(VW-x,Math.abs(r.x-r.sx)),h=Math.min(VH-y,Math.abs(r.y-r.sy));
     const tap=w<6&&h<6;let it=null;
@@ -3309,7 +3310,7 @@ async function doOcrBody(x,y,w,h){
   ocrDiag=`診断: 画像${cv.width}×${cv.height}・文字の塊${nSeg0}個(2回目の探索で追加${nGap})・読めた塊${res.length}個・${nl}行・捨てた行${dropped||0}・${Math.round((performance.now()-tOcr0)/1000)}秒${segThin?"・しきい値を"+segThin+"にして文字を細くした":""}・つながった行を分けた${ocrSplitCount}回・行${segStat.n}本(高さの中央${segStat.med}・最大${segStat.max}・中央の2.2倍超${segStat.tall}本・複数行の塊${segStat.multi})・読み取り${ocrStat.reads}回(白紙の画像${ocrStat.blank}・空の結果${ocrStat.empty}・自信なし${ocrStat.low})。`+engReport(res,engNote);
   return{ok:true,lines:nl,parts:made.length,ref:lastRefine};
 }
-$("bOcrPage").onclick=busy(async()=>{if(!bytes)return;if(cs){cs=null;}await ensureWebFont().catch(fontWarn);await doOcr(0,0,VW,VH);if(items.some(o=>o.ocrMade&&o.page===cur)){setMode("sel");if(lastOcrFirst&&items.includes(lastOcrFirst))select(lastOcrFirst,false);}});
+$("bOcrPage").onclick=busy(async()=>{if(!bytes)return;if(cs){cs=null;}await ensureWebFont().catch(()=>{});await doOcr(0,0,VW,VH);if(items.some(o=>o.ocrMade&&o.page===cur)){setMode("sel");if(lastOcrFirst&&items.includes(lastOcrFirst))select(lastOcrFirst,false);}});
 
 // ====== PDFへの反映(フォントは1回だけ埋め込む) ======
 // 入力中の枠と同じ折り返しで行に分ける(DOMで各文字の位置を測り、x座標が戻った所を行頭とする)
@@ -3594,7 +3595,7 @@ function pageContentBytes(doc,page){
   const len=bufs.reduce((a,b)=>a+b.length,0),out=new Uint8Array(len);let k=0;bufs.forEach(b=>{out.set(b,k);k+=b.length;});return out;
 }
 async function pageTextItems(u8,pageIndex){
-  const d=await pdfjsLib.getDocument({data:u8.slice(),...PDFJS_OPT}).promise;
+  const d=await pdfjsLib.getDocument({data:u8.slice()}).promise;
   try{const p=await d.getPage(pageIndex+1),tc=await p.getTextContent();return tc.items.filter(it=>it.str&&it.str.trim()).map(it=>({s:it.str,x:it.transform[4],y:it.transform[5]}));}
   finally{try{d.destroy();}catch{}}
 }
@@ -3847,7 +3848,7 @@ function freeFormShow(){
   $f("ffSize").onchange=()=>upd(c=>{const v=+$f("ffSize").value;if(v>=2)c.q.size=v;});
   $f("ffRot").onchange=()=>upd(c=>{c.q.rot=+$f("ffRot").value||0;});
   $f("ffCol").oninput=()=>upd(c=>{c.q.color=$f("ffCol").value;});
-  $f("ffFont").onchange=async()=>{const v=$f("ffFont").value;if(v!=="orig")await ensureWebFontKey(v).catch(fontWarn);upd(c=>{c.q.font=v;});};
+  $f("ffFont").onchange=async()=>{const v=$f("ffFont").value;if(v!=="orig")await ensureWebFontKey(v).catch(()=>{});upd(c=>{c.q.font=v;});};
   const fm=(id,fl)=>{$f(id).onchange=()=>upd(c=>{c.q.fm=($f(id).checked?(c.q.fm||0)|fl:(c.q.fm||0)&~fl);});};fm("ffB",FM_B);fm("ffUl",FM_U);fm("ffSt",FM_S);
   $f("ffChar").onchange=()=>upd(c=>{   // 文字を替える(2文字以上入れたら、2文字目からは、右に足す)
     const a=Array.from($f("ffChar").value.replace(/\s/g,""));
@@ -3886,7 +3887,7 @@ async function commitFree(frees){
       const col=hex2rgb(/^#[0-9a-f]{6}$/i.test(q.color)?q.color:"#000000"),th=((q.rot||0)*Math.PI)/180,rotPdf=r-(q.rot||0);
       let of=null;if(q.font==="orig"&&q.ofName){try{of=resolveOrigFont(doc,page,q.ofName);}catch{}}
       const useOrig=!!(of&&of.inv&&of.inv.has(q.c));let jp=null,w;
-      if(!useOrig){const fk=(q.font&&q.font!=="orig"&&FONTS[q.font])?q.font:"gothic";if(!pfCache[fk])pfCache[fk]=await embedJp(doc,fk);jp=pfCache[fk];w=jp.widthOfTextAtSize(q.c,q.size);}
+      if(!useOrig){const fk=(q.font&&q.font!=="orig"&&FONTS[q.font])?q.font:"gothic";if(!pfCache[fk]){doc.registerFontkit(fontkit);pfCache[fk]=await doc.embedFont(await loadFontKey(fk),{subset:false});}jp=pfCache[fk];w=jp.widthOfTextAtSize(q.c,q.size);}
       else w=(of.width(q.c)??0.25)*q.size;
       const [ax,ay]=toUser(q.x,q.y,W,H,r);
       withBold(page,q.fm||0,q.size,col,()=>{if(useOrig)drawOrigText(page,of,q.c,ax,ay,q.size,col,rotPdf,0);else page.drawText(q.c,{x:ax,y:ay,size:q.size,font:jp,color:col,rotate:degrees(rotPdf)});});
@@ -3917,7 +3918,7 @@ async function commit(only){
     const ok=of&&Array.from(it.txt).every(ch=>/\s/.test(ch)||of.inv.has(ch));
     it._mix=false;if(ok)it._of=of;else{needFallback.push(it);if(of){it._of=of;it._mix=true;}}   // 元のフォントにない文字だけ、別のフォントで書く(ほかの文字は、元のフォントのまま)
   }
-  if(needFallback.length&&!confirm(`元のフォントで書けない文字があります(${needFallback.length}個の枠)。\n別のフォント(ゴシック)を追加して書きます(ファイルは、数KBほど大きくなります)。\nよろしいですか？(いいえ: 取りやめて、フォントや文字を直します)`)){
+  if(needFallback.length&&!confirm(`元のフォントで書けない文字があります(${needFallback.length}個の枠)。\n別のフォント(ゴシック)を追加して書くと、ファイルが約1〜2MB大きくなります。\nよろしいですか？(いいえ: 取りやめて、フォントや文字を直します)`)){
     status("取りやめました。枠の✥を長押しして、フォントや文字を直してください。");{const er=new Error("フォントの追加を取りやめました");er.noHint=true;throw er;}}
   items=rest;if(!only)cs=null;
   status("PDFに反映中…");
@@ -4003,7 +4004,7 @@ if(ans==="back"){status("確定せずに、編集に戻りました。");return"
     if(it.fmt==="text"&&it._of){   // 元のフォントで書く(フォントのデータは増えない)。元のフォントにない文字があるときだけ、その文字を別のフォントで書く
       const of=it._of,rot=r;let jp=null;
       if(it._mix){const fkey=FONTS[it.font]?it.font:"gothic";
-        if(!pfCache[fkey]){status(`日本語フォント(${FONTS[fkey].label})を読み込み中…(初回のみ・数MB)`);pfCache[fkey]=await embedJp(doc,fkey);}
+        if(!pfCache[fkey]){doc.registerFontkit(fontkit);status(`日本語フォント(${FONTS[fkey].label})を読み込み中…(初回のみ・数MB)`);pfCache[fkey]=await doc.embedFont(await loadFontKey(fkey),{subset:false});}
         jp=pfCache[fkey];}
       const has=c=>!jp||of.inv.has(c)||/\s/.test(c);
       const L=layoutOf(it,(c,sv)=>has(c)?(of.width(c)??0.25)*sv:jp.widthOfTextAtSize(c,sv));
@@ -4027,8 +4028,10 @@ if(ans==="back"){status("確定せずに、編集に戻りました。");return"
     }else if(it.fmt==="text"){
       const fkey=FONTS[it.font]?it.font:"gothic";
       if(!pfCache[fkey]){
+        doc.registerFontkit(fontkit);
         status(`日本語フォント(${FONTS[fkey].label})を読み込み中…(初回のみ・数MB)`);
-        pfCache[fkey]=await embedJp(doc,fkey);   // 使う文字だけに切り出して入れる(数KB)
+        const fb=await loadFontKey(fkey);
+        pfCache[fkey]=await doc.embedFont(fb,{subset:false});   // 使う文字だけにする(subset)と、先頭の文字が欠けることがあるため、全部を入れる
       }
       const jp=pfCache[fkey];
       const L=layoutOf(it,(c,sv)=>jp.widthOfTextAtSize(c,sv));
@@ -4108,8 +4111,6 @@ $("pzM").onclick=()=>setPZ(PZ/1.25);$("pzP").onclick=()=>setPZ(PZ*1.25);$("pzR")
 $("bCommit").onclick=busy(commit);
 // 動作確認用(テストが部品の中身を読む)
 // 超拡大で、枠の上端・左端が画面の外に出たときも、行間・字間のバーが見える位置に寄せる
-let fontFailShown=false;
-const fontWarn=e=>{console.warn("日本語フォントを読み込めませんでした",e);if(fontFailShown)return;fontFailShown=true;status("日本語フォントを読み込めませんでした。ネットワークを確かめてください(文字の見た目・保存が、標準のフォントになることがあります)。");};
 let barRaf=0;
 function barKeepSoon(){if(barRaf)return;barRaf=requestAnimationFrame(()=>{barRaf=0;barKeep();});}
 function barKeep(){
@@ -4979,7 +4980,7 @@ if(EMBED){
   }
   const send=m=>parent.postMessage(m,"*");
   ["touchstart","touchend","touchcancel"].forEach(n=>document.addEventListener(n,e=>send({type:"touch",n:e.touches.length}),{capture:true,passive:true}));   // 指の数を親に伝える(親が、拡大・位置の勝手な変化を見分けるため)
-  $("embMsg").textContent=FORMKIND==="warp"?"歪みを直して「補正する」を押すと、束に戻ります":FORMKIND==="shape"?"ページの形を整えて、「完了」を押すと、束に戻ります":FORMKIND==="rule"?"消したい罫線をタップして選び、「選んだ罫線を消す」を押してください。保存すると束に戻ります":"このページを編集して「完了」を押すと、束のサムネイルも変わります";
+  $("embMsg").textContent=FORMKIND==="warp"?"歪みを直して「補正する」を押すと、束に戻ります":FORMKIND==="shape"?"ページの形を整えて、「保存」を押すと、束に戻ります":FORMKIND==="rule"?"消したい罫線をタップして選び、「選んだ罫線を消す」を押してください。保存すると束に戻ります":"このページを編集して「保存して束に戻す」を押すと、束のサムネイルも変わります";
   window.addEventListener("message",e=>{const m=e.data;if(m&&m.type==="panres"){panRes=m.t;return;}
     if(m&&m.type==="zoom"){GEO.set(m);applyZoom();clearTimeout(jobPlT);jobPlT=setTimeout(placeJob,300);onGeoChange();}});   // 拡大率は、処理中でも必ず受け取る
   window.addEventListener("message",busy(async e=>{
@@ -4991,7 +4992,6 @@ if(EMBED){
   }));
   $("embHelp").onclick=openHelp;
   document.addEventListener("keydown",e=>{if(e.key==="F1"){e.preventDefault();openHelp();}});   // パソコン: F1 でヘルプ
-  document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==="s"||e.key==="S")){e.preventDefault();$("embSave").click();}});   // Ctrl+S: 完了(束に戻す)
   $("embSave").onclick=busy(async()=>{if(!bytes)return;if((await commit())==="cancel")return;send({type:"result",bytes:bytes.slice()});});
   $("embPrint").onclick=busy(async()=>{if(!bytes)return;if((await commit())==="cancel")return;send({type:"print",bytes:bytes.slice()});});   // 親の画面(製本デスク)から印刷する
   $("embCancel").onclick=()=>{const changed=hist.length>0||RULE.ovals.length>0||items.some(it=>it.free||((it.type==="img"||it.txt.trim()||it.type==="fix")&&fixChanged(it)));if(changed&&!confirm("編集した内容は束に戻りません。破棄して閉じますか?"))return;send({type:"close"});};   // 変更があるときは確認する
@@ -5000,7 +5000,7 @@ if(EMBED){
   setInterval(()=>send({type:"needzoom"}),1500);   // 拡大率を、ときどき親に問い合わせる(通知が届かなかったときの保険)
 }
 setTimeout(()=>{ensureWebFont().catch(()=>{});},1500);   // 文字の枠の見た目に使うフォントを、先に読んでおく(長押しの準備で待たされないように)
-window.pdfEditorDebug={fontTest:async(key,str,full)=>{const doc=await PDFDocument.create(),f=full?(doc.registerFontkit(fontkit),await doc.embedFont(await loadFontKey(key),{subset:false})):await embedJp(doc,key),pg=doc.addPage([1400,120]);pg.drawText(str,{x:10,y:40,size:28,font:f});return Array.from(await doc.save());},underAll:u=>{items.forEach(it=>{if(it.type==='text'||it.type==='fix')setUnder(it,u);});},lock:()=>navLock(),freeQ:()=>warp&&warp.kind==='free'?{Q:warp.Q.map(q=>q.map(v=>Math.round(v*10)/10)),off:freeMoved(warp),vi:warp.vi.length}:null,shapeHome:()=>shapeStage(null),detect:async(r,m)=>{const S=Math.min(3,700/Math.max(r.w,r.h)),cv=await renderRegion(r.x,r.y,r.w,r.h,S),mask=detectMask(cv,m);if(!mask)return{w:cv.width,h:cv.height,mask:null};let sum=0;for(const v of mask)sum+=v;return{w:cv.width,h:cv.height,sum,raw:traceOuter(mask,cv.width,cv.height).length};},outState:()=>({on:OUT.on,leaf:OUT.leaf,n:OUT.pts.length,pts:OUT.pts.map(q=>q.map(v=>Math.round(v*10)/10)),curved:OUT.c.filter(Boolean).length,sel:OUT.sel,hist:OUT.hist.length,confirmed:OUT.confirmed,method:OUT.method,rect:OUT.rect}),navPath:()=>navPath.slice(),freeState:()=>warp&&warp.kind==='free'?{n:warp.poly.length,inner:warp.inner.length,vi:warp.vi.length,Q:warp.Q.map(q=>q.map(v=>Math.round(v*10)/10)),off:freeMoved(warp)}:null,warpSetDg:(r,c,u,v)=>{if(!warp)return;if(!warp.Dg)warp.Dg=Array.from({length:GN},(_,rr)=>Array.from({length:GN},(_,cc)=>[cc/(GN-1),rr/(GN-1)]));warp.Dg[r][c]=[u,v];updateWarpSvg();warpPreviewSoon();},warpSetG:(r,c,x,y)=>{if(!warp)return;warp.G[r][c]=[x,y];warp.curved=true;updateWarpSvg();warpPreviewSoon();},warpDgOn:()=>!!(warp&&warp.Dg),junkNum:(str,size,ref,jp,med)=>ocrJunkNum({str,size,refScore:ref},jp,med),bgModes:()=>items.filter(x=>x.type==="text").map(x=>bgModeOf(x)),ovals:()=>RULE.ovals.map(o=>({...o})),fmOf:()=>{const i=items.find(x=>x.type==="fix"||x.type==="text");return i&&i.fm;},warpSetCorners:q=>{if(!warp)return;warp.curved=false;warp.G[0][0]=q[0];warp.G[0][GN-1]=q[1];warp.G[GN-1][GN-1]=q[2];warp.G[GN-1][0]=q[3];gridFromQuad(warp);if(!warp.dstTouched)warpInitDst(warp);renderWarp();},warpState:()=>warp&&{kind:warp.kind,whole:!!warp.whole,G:warp.G,dst:warp.dst,fix:warpOpt.fix,around:warpOpt.around},inkWhy:()=>items.filter(it=>it._ink).map(it=>it._ink.why),inkAll:()=>Promise.all(items.filter(it=>it.type==="fix"||it.type==="text").map(it=>inkCompute(it))),addFix:b=>{const run={str:b.s,x:b.x,base:b.y+b.h*0.82,w:b.w,size:b.size,ocr:true,box:{x:b.x,y:b.y,w:b.w,h:b.h}},it=newFix([run]);it.ocrMade=true;it.bgMode=b.mode||"ink";it.txt=b.txt==null?".":b.txt;it.ocrSig=ocrSigOf(it);items.push(it);renderOverlay();return it.id;},inkDump:i=>{const it=items.filter(o=>o.type==="fix")[i];return it&&it._ink?{txt:it.txt.slice(0,10),covers:(it.covers||[it.cover]),patches:it._ink.patches.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,url:p.cv.toDataURL("image/png")}))}:null;},setBg:m=>{items.forEach(it=>{if(it.type==="fix"){it.bgMode=m;it._ink=null;renderCovers(it);}});},inkState:()=>items.filter(it=>it.type==="fix"||it.type==="text").map(it=>({type:it.type,mode:bgModeOf(it),ink:it._ink?{why:it._ink.why,failed:it._ink.failed,busy:it._ink.busy,n:it._ink.patches.length}:null})),tables:()=>RULE.tables.map(T=>({ys:T.ys.map(v=>Math.round(v*10)/10),xs:T.xs.map(v=>Math.round(v*10)/10),rows:T.rows,cols:T.cols})),tableOp:op=>tableApply(bytes,op).then(nb=>setBytes(nb,true)),warpDst:()=>warp&&warp.dst?warp.dst.map(q=>q.map(v=>Math.round(v*10)/10)):null,ruleDo:(m,o)=>ruleApply(bytes,{...o,mode:m}).then(nb=>setBytes(nb,true)),rules:()=>RULE.for===bytes?RULE.els.map((r,i)=>({i,kind:r.kind,x0:r.x0,y0:r.y0,x1:r.x1,y1:r.y1,diag:!!r.diag,v:r.v.map(x=>Math.round(x*100)/100),t:r.t,on:RULE.sel.has(i)})):null,ocrDiag:()=>lastOcrDiagText,geo:()=>({form:GEO.form(),screen:GEO.screen(),shown:GEO.shown(),scale:GEO.scale(),inv:GEO.inv(),app:GEO.app()}),jobShow:t=>job.done(t,60000),bytes:()=>Array.from(bytes),pending:()=>items.length,strip:(u8,pg,rects)=>PDFDocument.load(u8).then(async d=>{const per=await stripPageText(d,pg,rects);return d.save().then(b=>({per,bytes:Array.from(b)}));}),blocks:()=>[...new Set(blockOf.values())].map(g=>g.map(r=>r.str)),warpG:()=>warp&&warp.G.map(r=>r.map(p=>p.slice())),pz:()=>PZ,jobFail:t=>job.fail(t),textBoxes:(x,y,w,h)=>textLayerBoxes(x,y,w,h),ocrDropped:()=>lastOcrDropped.map(r=>({s:r.str,sc:r.refScore,size:r.size,gh:r.gh,conf:r.conf,w:r.w,x:r.x,base:r.base})),ocrScore:async(str,x,base,size,w)=>{const S=3,cv=await renderRegion(0,0,VW,VH,S),ink=makeInk(cv,S),r={str,x,base,w,size,gh:size,ocr:true};const k=refineRun(r,ink,0,0,famOf("text"));return{k,sc:r.refScore,size:r.size,str:r.str};},ocrRuns:()=>lastOcrRuns.map(r=>({s:r.str,sc:r.refScore,ref:!!r.refined,size:r.size,gh:r.gh,conf:r.conf,w:r.w})),selId:()=>cs?cs.id:null,page:()=>({VW,VH}),ocr:{paddle:async cv=>(await paddleRec(cv)).map(c=>c.ch).join(""),lang:l=>getOcr(l),lines:(...a)=>ocrLines(...a),renderRegion:(...a)=>renderRegion(...a),flatten:cv=>flattenForOcr(cv),segment:(cv,S,r,t,dl)=>ocrSegment(cv,S,r,t,dl),fillGaps:(a,b)=>fillGaps(a,b)},items:()=>items.map(it=>({ed:!!it._editing,erase:it.erase!==false,covers:(it.covers||[]).map(c=>[Math.round(c.x),Math.round(c.y),Math.round(c.w),Math.round(c.h)]),ls:it.ls||0,id:it.id,type:it.type,txt:it.txt,size:it.size,vx:it.vx,vy:it.vy,vw:it.vw,vh:it.vh,lh:it.lh,align:it.align||"left"}))};
+window.pdfEditorDebug={underAll:u=>{items.forEach(it=>{if(it.type==='text'||it.type==='fix')setUnder(it,u);});},lock:()=>navLock(),freeQ:()=>warp&&warp.kind==='free'?{Q:warp.Q.map(q=>q.map(v=>Math.round(v*10)/10)),off:freeMoved(warp),vi:warp.vi.length}:null,shapeHome:()=>shapeStage(null),detect:async(r,m)=>{const S=Math.min(3,700/Math.max(r.w,r.h)),cv=await renderRegion(r.x,r.y,r.w,r.h,S),mask=detectMask(cv,m);if(!mask)return{w:cv.width,h:cv.height,mask:null};let sum=0;for(const v of mask)sum+=v;return{w:cv.width,h:cv.height,sum,raw:traceOuter(mask,cv.width,cv.height).length};},outState:()=>({on:OUT.on,leaf:OUT.leaf,n:OUT.pts.length,pts:OUT.pts.map(q=>q.map(v=>Math.round(v*10)/10)),curved:OUT.c.filter(Boolean).length,sel:OUT.sel,hist:OUT.hist.length,confirmed:OUT.confirmed,method:OUT.method,rect:OUT.rect}),navPath:()=>navPath.slice(),freeState:()=>warp&&warp.kind==='free'?{n:warp.poly.length,inner:warp.inner.length,vi:warp.vi.length,Q:warp.Q.map(q=>q.map(v=>Math.round(v*10)/10)),off:freeMoved(warp)}:null,warpSetDg:(r,c,u,v)=>{if(!warp)return;if(!warp.Dg)warp.Dg=Array.from({length:GN},(_,rr)=>Array.from({length:GN},(_,cc)=>[cc/(GN-1),rr/(GN-1)]));warp.Dg[r][c]=[u,v];updateWarpSvg();warpPreviewSoon();},warpSetG:(r,c,x,y)=>{if(!warp)return;warp.G[r][c]=[x,y];warp.curved=true;updateWarpSvg();warpPreviewSoon();},warpDgOn:()=>!!(warp&&warp.Dg),junkNum:(str,size,ref,jp,med)=>ocrJunkNum({str,size,refScore:ref},jp,med),bgModes:()=>items.filter(x=>x.type==="text").map(x=>bgModeOf(x)),ovals:()=>RULE.ovals.map(o=>({...o})),fmOf:()=>{const i=items.find(x=>x.type==="fix"||x.type==="text");return i&&i.fm;},warpSetCorners:q=>{if(!warp)return;warp.curved=false;warp.G[0][0]=q[0];warp.G[0][GN-1]=q[1];warp.G[GN-1][GN-1]=q[2];warp.G[GN-1][0]=q[3];gridFromQuad(warp);if(!warp.dstTouched)warpInitDst(warp);renderWarp();},warpState:()=>warp&&{kind:warp.kind,whole:!!warp.whole,G:warp.G,dst:warp.dst,fix:warpOpt.fix,around:warpOpt.around},inkWhy:()=>items.filter(it=>it._ink).map(it=>it._ink.why),inkAll:()=>Promise.all(items.filter(it=>it.type==="fix"||it.type==="text").map(it=>inkCompute(it))),addFix:b=>{const run={str:b.s,x:b.x,base:b.y+b.h*0.82,w:b.w,size:b.size,ocr:true,box:{x:b.x,y:b.y,w:b.w,h:b.h}},it=newFix([run]);it.ocrMade=true;it.bgMode=b.mode||"ink";it.txt=b.txt==null?".":b.txt;it.ocrSig=ocrSigOf(it);items.push(it);renderOverlay();return it.id;},inkDump:i=>{const it=items.filter(o=>o.type==="fix")[i];return it&&it._ink?{txt:it.txt.slice(0,10),covers:(it.covers||[it.cover]),patches:it._ink.patches.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,url:p.cv.toDataURL("image/png")}))}:null;},setBg:m=>{items.forEach(it=>{if(it.type==="fix"){it.bgMode=m;it._ink=null;renderCovers(it);}});},inkState:()=>items.filter(it=>it.type==="fix"||it.type==="text").map(it=>({type:it.type,mode:bgModeOf(it),ink:it._ink?{why:it._ink.why,failed:it._ink.failed,busy:it._ink.busy,n:it._ink.patches.length}:null})),tables:()=>RULE.tables.map(T=>({ys:T.ys.map(v=>Math.round(v*10)/10),xs:T.xs.map(v=>Math.round(v*10)/10),rows:T.rows,cols:T.cols})),tableOp:op=>tableApply(bytes,op).then(nb=>setBytes(nb,true)),warpDst:()=>warp&&warp.dst?warp.dst.map(q=>q.map(v=>Math.round(v*10)/10)):null,ruleDo:(m,o)=>ruleApply(bytes,{...o,mode:m}).then(nb=>setBytes(nb,true)),rules:()=>RULE.for===bytes?RULE.els.map((r,i)=>({i,kind:r.kind,x0:r.x0,y0:r.y0,x1:r.x1,y1:r.y1,diag:!!r.diag,v:r.v.map(x=>Math.round(x*100)/100),t:r.t,on:RULE.sel.has(i)})):null,ocrDiag:()=>lastOcrDiagText,geo:()=>({form:GEO.form(),screen:GEO.screen(),shown:GEO.shown(),scale:GEO.scale(),inv:GEO.inv(),app:GEO.app()}),jobShow:t=>job.done(t,60000),bytes:()=>Array.from(bytes),pending:()=>items.length,strip:(u8,pg,rects)=>PDFDocument.load(u8).then(async d=>{const per=await stripPageText(d,pg,rects);return d.save().then(b=>({per,bytes:Array.from(b)}));}),blocks:()=>[...new Set(blockOf.values())].map(g=>g.map(r=>r.str)),warpG:()=>warp&&warp.G.map(r=>r.map(p=>p.slice())),pz:()=>PZ,jobFail:t=>job.fail(t),textBoxes:(x,y,w,h)=>textLayerBoxes(x,y,w,h),ocrDropped:()=>lastOcrDropped.map(r=>({s:r.str,sc:r.refScore,size:r.size,gh:r.gh,conf:r.conf,w:r.w,x:r.x,base:r.base})),ocrScore:async(str,x,base,size,w)=>{const S=3,cv=await renderRegion(0,0,VW,VH,S),ink=makeInk(cv,S),r={str,x,base,w,size,gh:size,ocr:true};const k=refineRun(r,ink,0,0,famOf("text"));return{k,sc:r.refScore,size:r.size,str:r.str};},ocrRuns:()=>lastOcrRuns.map(r=>({s:r.str,sc:r.refScore,ref:!!r.refined,size:r.size,gh:r.gh,conf:r.conf,w:r.w})),selId:()=>cs?cs.id:null,page:()=>({VW,VH}),ocr:{paddle:async cv=>(await paddleRec(cv)).map(c=>c.ch).join(""),lang:l=>getOcr(l),lines:(...a)=>ocrLines(...a),renderRegion:(...a)=>renderRegion(...a),flatten:cv=>flattenForOcr(cv),segment:(cv,S,r,t,dl)=>ocrSegment(cv,S,r,t,dl),fillGaps:(a,b)=>fillGaps(a,b)},items:()=>items.map(it=>({ed:!!it._editing,erase:it.erase!==false,covers:(it.covers||[]).map(c=>[Math.round(c.x),Math.round(c.y),Math.round(c.w),Math.round(c.h)]),ls:it.ls||0,id:it.id,type:it.type,txt:it.txt,size:it.size,vx:it.vx,vy:it.vy,vw:it.vw,vh:it.vh,lh:it.lh,align:it.align||"left"}))};
 $("fxGap").onchange=()=>{if(runsFor===cur){recomputeBlocks();renderOverlay();}};
 setMode("sel");
 })();
