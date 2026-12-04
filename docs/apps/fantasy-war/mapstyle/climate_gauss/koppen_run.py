@@ -16,7 +16,10 @@ Tc = np.stack([A[(yr >= 1991) & (yr <= 2020) & (mon == m)].mean(0) for m in rang
 elat = 90 - 2.5 * (np.arange(72) + 0.5); ecode = K.classify(Te, Pm, elat); ecode = np.where(eland, ecode, -1)
 ew = np.cos(np.deg2rad(elat))[:, None] * np.ones((1, 144)) * eland
 # 世界地図
-r = np.load(os.environ.get('RAINNPZ', S + 'lw/atm/world_rain.npz')); t = np.load(S + 'tw/world_temp.npz'); land = t['land']; Rr = r['rain'].astype(np.float32); Tt = t['T'].astype(np.float32); mm = mo(365)
+r = np.load(os.environ.get('RAINNPZ', S + 'lw/atm/world_rain.npz')); t = np.load(os.environ.get('TEMPNPZ', S + 'tw/world_temp.npz')); land = t['land']; Rr = r['rain'].astype(np.float32); Tt = t['T'].astype(np.float32); mm = mo(365)
+_rp = os.environ.get('RAINNPZ', S + 'lw/atm/world_rain.npz'); _dp = os.path.join(os.path.dirname(_rp), 'temp_spring_delta.npy')
+if os.path.exists(_dp):   # 項目7: 雪の反射による春の気温のずれ
+    import snow_feedback as sf; _wl = 90 - 180 * (np.arange(land.shape[0]) + .5) / land.shape[0]; Tt = Tt + sf.day_weight(_wl, Tt.shape[0])[:, :, None] * np.load(_dp)[None]; print('春の気温のずれを足した')
 Pw = np.stack([Rr[mm == m].sum(0) for m in range(12)]); Tw = np.stack([Tt[mm == m].mean(0) for m in range(12)]); h, w = land.shape
 wlat = 90 - 180 * (np.arange(h) + .5) / h; wcode = K.classify(Tw, Pw, wlat); wcode = np.where(land, wcode, -1); ww = np.cos(np.deg2rad(wlat))[:, None] * np.ones((1, w)) * land
 print('主分類の面積割合(陸・%)  A熱帯/B乾燥/C温帯/D冷帯/E極')
