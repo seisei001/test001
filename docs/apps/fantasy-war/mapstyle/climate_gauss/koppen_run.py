@@ -16,7 +16,7 @@ Tc = np.stack([A[(yr >= 1991) & (yr <= 2020) & (mon == m)].mean(0) for m in rang
 elat = 90 - 2.5 * (np.arange(72) + 0.5); ecode = K.classify(Te, Pm, elat); ecode = np.where(eland, ecode, -1)
 ew = np.cos(np.deg2rad(elat))[:, None] * np.ones((1, 144)) * eland
 # 世界地図
-r = np.load(S + 'lw/atm/world_rain.npz'); t = np.load(S + 'tw/world_temp.npz'); land = t['land']; Rr = r['rain'].astype(np.float32); Tt = t['T'].astype(np.float32); mm = mo(365)
+r = np.load(os.environ.get('RAINNPZ', S + 'lw/atm/world_rain.npz')); t = np.load(S + 'tw/world_temp.npz'); land = t['land']; Rr = r['rain'].astype(np.float32); Tt = t['T'].astype(np.float32); mm = mo(365)
 Pw = np.stack([Rr[mm == m].sum(0) for m in range(12)]); Tw = np.stack([Tt[mm == m].mean(0) for m in range(12)]); h, w = land.shape
 wlat = 90 - 180 * (np.arange(h) + .5) / h; wcode = K.classify(Tw, Pw, wlat); wcode = np.where(land, wcode, -1); ww = np.cos(np.deg2rad(wlat))[:, None] * np.ones((1, w)) * land
 print('主分類の面積割合(陸・%)  A熱帯/B乾燥/C温帯/D冷帯/E極')
