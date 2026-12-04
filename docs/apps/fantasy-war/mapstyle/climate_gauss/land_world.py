@@ -34,6 +34,8 @@ def main(path, out, seed=1):
         annual, _k, _inf = recycle(annual.astype(np.float64), land, lat, upm, _pet, share=(None if os.environ.get('RECSHARE', '0.4') in ('', 'fit') else float(os.environ.get('RECSHARE', '0.4')))); print('蒸発の還元: 海由来の取り分κ %.2f・陸の蒸発÷降水 %.2f・還元が陸の雨に占める割合 %.2f・潜在蒸発の陸平均 %.0fmm' % (_k, _inf['E_over_P'], _inf['rec_share'], _inf['PET_mean']))
         if requant is not None and os.environ.get('RECQ', 'on') == 'on': annual = requant(annual)   # 還元で変わるのは『どこが湿るか』の並びだけ・年降水の分布は地球のまま(幕の水準と同じ規則)
         np.save(os.path.join(out, 'annual_recycled.npy'), annual)
+    if os.environ.get('ANNUAL_ONLY') == '1':   # 簡易の検証用: 年降水の水準だけ作って終わる(毎日の雨は作らない・earth_quick.py で月の形は基準の実行から借りる)
+        np.save(os.path.join(out, 'annual_final.npy'), annual); return
     season = None
     if os.environ.get('SEASON', 'temp') == 'terrain':   # 雨の月ごとの水準=地形と気温の季節から統計で(season_terrain.py・地球の観測で学習)。気温=TEMPNPZ
         assert os.environ.get('TEMPNPZ'); from season_terrain import daily_season
