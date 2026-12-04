@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>地球検証の結果表</title>
+<style>
+:root{--bg:#fff;--fg:#1d2733;--mut:#667;--line:#d8dde3;--ok:#1a7f37;--ng:#b42318;--card:#f5f7fa}
+@media(prefers-color-scheme:dark){:root{--bg:#10151b;--fg:#e6ebf0;--mut:#98a3ad;--line:#2b343d;--ok:#4cc38a;--ng:#ff8a80;--card:#1a212a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"Hiragino Sans",sans-serif;padding:16px;max-width:900px;margin:auto}
+h1{font-size:20px;margin:.2em 0}h2{font-size:16px;margin:1.4em 0 .4em}p,li{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600}.g{background:var(--card);font-weight:700}.ok{color:var(--ok)}.ng{color:var(--ng)}
+</style></head><body>
+<h1>地球検証の結果表</h1>
+<p>地球の標高でアプリ一式(気温生成+雨生成→ケッペン)を回し、観測から作った地球と比べた結果の一覧です。走らせた結果は小さく保存してあり、同じ条件はやり直しません。</p>
+<div id="app" class="card">読み込み中…</div>
+<h2>見方</h2>
+<ul>
+<li>主分類一致・30クラス一致: 同じマスで観測のケッペンと一致する割合(%・高いほど良い)</li>
+<li>面積割合の差: 主分類A〜Eの面積割合の観測との差の合計(小さいほど良い)</li>
+<li>夏の雨の差: 暖かい半年の雨の割合の観測との差(緯度帯の平均・小さいほど良い)</li>
+<li>雨の日%・上位37日・前日相関: 45〜60度の日々の雨の統計(変えすぎないことが基準。±10%以内)</li>
+</ul>
+<p>基準は事前に決めたもの: ①〜③は乱数3通りのベースラインの幅を超えて悪化したら「悪くなった」。④は±10%超で要注意。⑤年降水の分位は不変。</p>
+<script>
+fetch('cache/runs.json?'+Date.now()).then(r=>r.json()).then(J=>{
+  const f=(x,d=1)=>x==null?'':Number(x).toFixed(d), by={};
+  J.runs.forEach(r=>{(by[r.change]=by[r.change]||[]).push(r)});
+  const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+  let h='<table><tr><th>条件・乱数</th><th>主分類一致</th><th>30クラス</th><th>面積差</th><th>夏の雨の差</th><th>雨の日%(45〜60)</th><th>上位37日(45〜60)</th><th>前日相関(45〜60)</th></tr>';
+  h+='<tr class="g"><td>観測の地球</td><td>—</td><td>—</td><td>—</td><td>夏の雨 '+J.obs.summer.map(v=>f(v,2)).join(' / ')+'</td><td colspan=3>面積A〜E '+J.obs.shares.map(v=>f(v)).join(' / ')+'</td></tr>';
+  Object.keys(by).forEach(k=>{const g=by[k];
+    h+='<tr class="g"><td>'+k+'(平均)</td><td>'+f(mean(g.map(r=>r.main_agree)))+'</td><td>'+f(mean(g.map(r=>r.class30_agree)))+'</td><td>'+f(mean(g.map(r=>r.share_diff)))+'</td><td>'+f(mean(g.map(r=>r.summer_err)),3)+'</td><td>'+f(mean(g.map(r=>r.rain_day[3])))+'</td><td>'+f(mean(g.map(r=>r.top37[3])))+'</td><td>'+f(mean(g.map(r=>r.lag1[3])),2)+'</td></tr>';
+    g.forEach(r=>{h+='<tr><td>　乱数'+r.seed+'('+r.date+')</td><td>'+f(r.main_agree)+'</td><td>'+f(r.class30_agree)+'</td><td>'+f(r.share_diff)+'</td><td>'+f(r.summer_err,3)+'</td><td>'+f(r.rain_day[3])+'</td><td>'+f(r.top37[3])+'</td><td>'+f(r.lag1[3],2)+'</td></tr>'});
+  });
+  document.getElementById('app').innerHTML=h+'</table>';
+}).catch(e=>{document.getElementById('app').textContent='読み込めませんでした: '+e});
+</script></body></html>

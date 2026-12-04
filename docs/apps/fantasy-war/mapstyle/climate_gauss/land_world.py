@@ -25,7 +25,8 @@ def main(path, out, seed=1):
         assert os.environ.get('TEMPNPZ'), '雨の月の水準は気温に連動する: TEMPNPZ=<temp_world の world_temp.npz> を渡す(連動を外すなら SEASON=off)'
         Tg = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32); Ts = uniform_filter1d(Tg, 31, axis=0, mode='wrap'); del Tg
         season = np.exp(0.07 * (Ts - Ts.mean(0, keepdims=True))); season /= season.mean(0, keepdims=True); del Ts
-    rain, info = world_rain(lat, land, 365, seed, annual=annual, up_month=upm, season=season)
+    wa = float(os.environ['WINDAMT']) if os.environ.get('WINDAMT') else None   # 風→雨の量(項目2): 海由来の取り分κ。未指定=連動なし
+    rain, info = world_rain(lat, land, 365, seed, annual=annual, up_month=upm, season=season, wind_amount=wa)
     np.savez_compressed(os.path.join(out, 'world_rain.npz'), rain=rain.astype(np.float16), land=land)
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     plt.rcParams['font.family'] = ['Noto Sans CJK JP', 'IPAGothic', 'sans-serif']

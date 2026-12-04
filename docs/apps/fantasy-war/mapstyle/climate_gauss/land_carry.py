@@ -29,7 +29,7 @@ def carry_decay(A, land, lat, cell_deg, up=None):
     """海の値Aを風下へ運び、1マスごとに d 倍に減らす(陸の値=海の値×距離の減り)。"""
     up, d = _geom(lat, cell_deg, up); X = np.where(land, 0, A).astype(np.float32)
     return _sweep(X, land, up, lambda prev, r, j: prev * d[r])
-def world_rain(lat, land, T=365, seed=0, level=True, annual=None, up_month=None, season=None):
+def world_rain(lat, land, T=365, seed=0, level=True, annual=None, up_month=None, season=None, wind_amount=None):
     """annual: (H,W)の年降水(mm)を渡すと、雨の水準はそれに従う(幕の方式)。None なら地球で当てた式(海の雨+距離)。"""
     H, W = land.shape; cell = 180.0 / H
     Ro, Zo = ocean_daily_lat(lat, W, T, seed, ann_map=coast_factor(land, lat, cell), return_latent=True)   # 岸に近い海ほど雨が多い(地球で測った)
@@ -46,6 +46,11 @@ def world_rain(lat, land, T=365, seed=0, level=True, annual=None, up_month=None,
             if len(ix): Zc[ix] = carry_decay(Zo[ix], land, lat, cell, up_month[m])
         r = rm[0]
         Rl = ocean_daily_lat(lat, W, T, seed + 1, A=ANCHOR_LAND, hook=lambda t, Z: Zc[t] + np.sqrt(np.maximum(1 - rm[mo[t]] ** 2, 0)) * Z)
+        if wind_amount is not None:   # 月ごとの風で、海から運ばれる雨の量が変わる(wind_amount=雨のうち海由来の取り分κ。残り1−κは陸の蒸発の還元で風向きに依らない)
+            RM = np.stack(rm); mean = RM.mean(0, keepdims=True); WM = np.where(mean > 1e-3, (1 - wind_amount) + wind_amount * RM / np.maximum(mean, 1e-3), 1.0).astype(np.float32)
+            md = np.array([int((d % 365) // 30.5) % 12 for d in range(T)]); wd = WM[md]
+            season = wd if season is None else season * wd
+            season = season / np.maximum(season.mean(0, keepdims=True), 1e-6)
     if level:
         if annual is not None:     # 雨の水準=年降水(幕の方式)÷365。時間では一定(季節は未実装)
             Tt = (annual / 365.0).astype(np.float32)[None]
