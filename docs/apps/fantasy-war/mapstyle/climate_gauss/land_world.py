@@ -48,6 +48,12 @@ def main(path, out, seed=1):
         Tg = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32); Ts = uniform_filter1d(Tg, 31, axis=0, mode='wrap'); del Tg
         season = np.exp(0.07 * (Ts - Ts.mean(0, keepdims=True))); season /= season.mean(0, keepdims=True); del Ts
     _wa = os.environ.get('WINDAMT', '0.6'); wa = None if _wa in ('', 'off') else float(_wa)   # 風→雨の量(項目2・既定=統合済み 12-04): 海由来の取り分κ=0.6。WINDAMT=off で連動なし・WIND=atm で従来の帯平均の風
+    _azp = os.path.join(os.path.dirname(os.environ.get('TEMPNPZ', '')), 'world_temp_az.npy')
+    if os.environ.get('RAINANOM', 'on') == 'on' and os.environ.get('TEMPNPZ') and os.path.exists(_azp):   # 項目8: 気温の月の異常→雨の月の異常(夏の陸は暖かい月ほど乾く等・地球の表)
+        import rain_anom as ra
+        _F = ra.monthly_factor(np.load(_azp).astype(np.float32), land, lat, seed); _Fd = ra.daily_from_monthly(_F, 365).astype(np.float32)
+        season = _Fd if season is None else season * _Fd; del _Fd
+        print('雨の月の異常: 倍率の標準偏差(陸) %.2f' % np.log(_F[:, land]).std())
     rain, info = world_rain(lat, land, 365, seed, annual=annual, up_month=upm, season=season, wind_amount=wa)
     np.savez_compressed(os.path.join(out, 'world_rain.npz'), rain=rain.astype(np.float16), land=land)
     if os.environ.get('SNOWFB', 'on') == 'on' and os.environ.get('TEMPNPZ'):   # 項目7: 冬の雪(冬の降水)が多い所ほど春が寒い(雪の反射)。春の気温のずれの地図を保存=気温を使う側が足す(earth_lib・ケッペン)

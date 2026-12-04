@@ -35,13 +35,15 @@ def generate(land, hm, lat, seed=1):
     lf = uniform_filter(land.astype(float), size=(12, 12), mode=('nearest', 'wrap'))         # 周り約±6度(2.5度の5×5と同じ広がり)
     Ts = uniform_filter1d(Tf, 31, axis=0, mode='wrap')
     ice = (Ts <= (-1.0 + 10.0 * lf)[None]) & (~land)[None] & (np.abs(lat) >= 45)[None, :, None]
+    Ap = np.concatenate([ts.LAST_AZ[:12, :, -1:], ts.LAST_AZ[:12], ts.LAST_AZ[:12, :, :1]], 2)   # 月ごとの気温の異常(標準化)を細かい格子へ(項目8)
+    generate.last_az = np.stack([map_coordinates(Ap[m], [Y, X], order=1, mode='nearest') for m in range(12)]).astype(np.float32)
     return Tf, ice
 def main(path, out, seed=1):
     os.makedirs(out, exist_ok=True); R = np.array(Image.open(path))[..., 0].astype(np.float32)
     h, w = R.shape[0] // 2, R.shape[1] // 2; Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); land = Rm >= 51
     hm = np.where(land, (Rm - 51) / 204 * 7000, 0.0); lat = 90 - 180 * (np.arange(h) + 0.5) / h
     Tf, ice = generate(land, hm, lat, seed)
-    np.savez_compressed(os.path.join(out, 'world_temp.npz'), T=Tf.astype(np.float16), ice=ice, land=land)
+    np.savez_compressed(os.path.join(out, 'world_temp.npz'), T=Tf.astype(np.float16), ice=ice, land=land); np.save(os.path.join(out, 'world_temp_az.npy'), generate.last_az.astype(np.float16))
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     plt.rcParams['font.family'] = ['Noto Sans CJK JP', 'IPAGothic', 'sans-serif']
     fig, ax = plt.subplots(2, 3, figsize=(18, 7.6))

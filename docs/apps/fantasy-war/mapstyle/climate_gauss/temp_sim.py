@@ -78,11 +78,12 @@ def simulate(T, land, h, lat, days=365, seed=0):
     for (b, li), v in T['asd'].items():
         k = (sb == b)[:, None] & (land if li == 0 else ~land); SD[:, k] = v[:, None]; R[k] = T['rho'][(b, li)]; SGb[(b, li)] = k
     SGS = [1.5, 2, 3, 4, 5, 6, 8]; Z = {sg: fld(sg) for sg in SGS}; an = np.zeros((nm, H, W))
+    AZ = []
     for i in range(nm):
         row = np.zeros((H, W))
         for sg in SGS: Z[sg] = R * Z[sg] + np.sqrt(1 - R ** 2) * fld(sg)
         for key, k in SGb.items(): row[k] = Z[min(SGS, key=lambda g: abs(g - T['asg'][key]))][k]
-        an[i] = SD[i % 12] * row
+        an[i] = SD[i % 12] * row; AZ.append(row.copy())   # AZ=月ごとの異常の標準化した場(項目8で雨の異常へ渡す)
     x = (np.arange(days) + 0.5) / 30.4; i0 = np.floor(x).astype(int); f = x - i0; anom = an[i0] * (1 - f[:, None, None]) + an[i0 + 1] * f[:, None, None]
     # 日々の揺らぎ(ガウス・1日相関・季節倍率)
     dsd = np.zeros((12, H, W))
@@ -93,4 +94,5 @@ def simulate(T, land, h, lat, days=365, seed=0):
     # 海の凍結: 気温の31日平均 ≤ −1℃ + 周りの陸の割合×10℃
     lf = uniform_filter(land.astype(float), size=(5, 5), mode=('nearest', 'wrap')); Ts = uniform_filter1d(Tm, 31, axis=0, mode='wrap')
     ice = (Ts <= (-1.0 + 10.0 * lf)[None]) & (~land)[None] & (np.abs(lat) >= 45)[None, :, None]
+    globals()['LAST_AZ'] = np.stack(AZ).astype(np.float32)
     return Tm.astype(np.float32), ice
