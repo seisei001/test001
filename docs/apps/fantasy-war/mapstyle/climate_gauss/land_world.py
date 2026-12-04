@@ -18,7 +18,9 @@ def main(path, out, seed=1):
         annual = cu.to_earth_quantiles(rc, land, lat, np.nansum(P, axis=1).mean(0), 90 - (np.arange(360) + .5) * .5, ~np.isnan(P[0, 0]))
         np.save(os.path.join(out, 'annual_curtain.npy'), annual)
     upm = None
-    if os.environ.get('WIND') == 'atm':     # 運ぶ向き=大気シミュレーターの基本風(月ごと)
+    if os.environ.get('WIND') == 'gen':     # 運ぶ向き=気候シミュレーターが作る月ごとの風の場(土台+季節風+ガウス・wind_world.make_wind)。マスごと・月ごと
+        from wind_world import make_wind, up_from_wind; _wd, _lc, _g = make_wind(land, seed); upm = up_from_wind(_wd, h, w); np.savez_compressed(os.path.join(out, 'world_wind.npz'), u=_wd[0].astype(np.float16), v=_wd[1].astype(np.float16), land=_lc)
+    elif os.environ.get('WIND') == 'atm':     # 運ぶ向き=大気シミュレーターの基本風(月ごと)
         from wind_base import up_table; upm = up_table(lat, int(os.environ.get('WLEV', 850)))
     season = None
     if os.environ.get('SEASON', 'temp') == 'terrain':   # 雨の月ごとの水準=地形と気温の季節から統計で(season_terrain.py・地球の観測で学習)。気温=TEMPNPZ

@@ -14,16 +14,22 @@ def _geom(lat, cell_deg, up=None):
     if up is None: up = np.where((np.abs(lat) >= 30) & (np.abs(lat) < 60), -1, 1)   # 風上の向き(-1=西が風上)。up を渡すと大気シミュレーターの基本風(wind_base.up_table)を使う
     km = np.maximum(111.0 * cell_deg * np.cos(np.deg2rad(lat)), 20.0); return up, np.exp(-km / L_KM)
 def _sweep(X, land, up, upd_fn):
-    """風下へ1マスずつ渡す。向きごとに行をまとめ、世界は東西につながっているので2周する。"""
-    H, W = land.shape
+    """風下へ1マスずつ渡す。向きごとに行をまとめ、世界は東西につながっているので2周する。up=(H,)の行ごとの向き、または(H,W)のマスごとの向き(月ごとの風の場=12-04 風の統合)。"""
+    H, W = land.shape; cellwise = (np.ndim(up) == 2)
     for ud in (-1, 1):
-        rows = np.where(up == ud)[0]
-        if len(rows) == 0: continue
+        if not cellwise:
+            rows = np.where(up == ud)[0]
+            if len(rows) == 0: continue
         order = range(W) if ud == -1 else range(W - 1, -1, -1)
         for _ in range(2):
             for j in order:
-                jl = (j + ud) % W; m = land[rows, j]
-                if m.any(): X[..., rows[m], j] = upd_fn(X[..., rows[m], jl], rows[m], j)
+                jl = (j + ud) % W
+                if cellwise:
+                    rr = np.where(land[:, j] & (up[:, j] == ud))[0]
+                    if len(rr): X[..., rr, j] = upd_fn(X[..., rr, jl], rr, j)
+                else:
+                    m = land[rows, j]
+                    if m.any(): X[..., rows[m], j] = upd_fn(X[..., rows[m], jl], rows[m], j)
     return X
 def carry_decay(A, land, lat, cell_deg, up=None):
     """海の値Aを風下へ運び、1マスごとに d 倍に減らす(陸の値=海の値×距離の減り)。"""
