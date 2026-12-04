@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ファンタジーウォー — 戦闘・生産・金 (Option C)</title>
+<style>
+:root{--bg:#1b1f24;--panel:#262b31;--line:#3a424b;--fg:#e8e2d5;--acc:#c9a227}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,"Hiragino Sans",sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:15px;margin:0}header .sub{font-size:12px;opacity:.7}
+button,select,textarea{background:#333a42;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:13px;cursor:pointer}
+button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#1b1f24}
+#wrap{display:flex;height:calc(100% - 49px)}
+#palette{width:250px;overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:8px}
+#palette h2{font-size:12px;margin:10px 0 6px;opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tile{border:2px solid transparent;border-radius:8px;background:#31373f;padding:3px;cursor:pointer;text-align:center}
+.tile.on{border-color:var(--acc)}.tile img{width:100%;height:52px;object-fit:contain;background:repeating-conic-gradient(#3a3f46 0 25%,#2c3138 0 50%) 0/14px 14px;border-radius:5px}
+.tile span{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:16px;background:
+ radial-gradient(circle at 30% 20%,#2a313a,#171b20 70%)}
+#map{position:relative;box-shadow:0 10px 40px #0008;border:1px solid var(--line)}
+#bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.cell{position:absolute;outline:1px solid #ffffff14}
+.obj{position:absolute;pointer-events:none;object-fit:contain;filter:drop-shadow(0 3px 3px #0006)}
+.unit{position:absolute;pointer-events:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;border:2px solid #fff9;box-shadow:0 2px 6px #0008}
+.unit.sel{border-color:#ffd34d;box-shadow:0 0 0 3px #ffd34d88,0 2px 6px #0008}
+.unit.done{opacity:.45}
+.range{position:absolute;pointer-events:none;background:#ffd34d38;outline:1px solid #ffd34d99}
+.range.atk{background:#e2543e33;outline:1px solid #e2543e}
+.range.prod{background:#7fc95e33;outline:1px solid #7fc95e}
+.unit .hpbar{position:absolute;left:8%;right:8%;bottom:9%;height:14%;background:#000a;border-radius:2px;overflow:hidden}
+.unit .hpbar i{display:block;height:100%;background:#8be06e}
+.unit .hpnum{position:absolute;top:-2px;right:-2px;font-size:9px;background:#000a;border-radius:6px;padding:0 3px;line-height:1.5}
+#side{width:260px;background:var(--panel);border-left:1px solid var(--line);padding:10px;overflow:auto}
+#side h2{font-size:13px}textarea{width:100%;height:150px;font-size:11px}
+.small{font-size:12px;opacity:.75;line-height:1.6}
+</style></head><body>
+<header>
+ <h1>ファンタジーウォー試作</h1><span class="sub">Option C: 戦闘・生産・金（Bの上にCを載せた別コピー）</span>
+ <button id="modeTile" class="on">地形を塗る</button><button id="modeObj">素材を置く</button><button id="modeUnit">ユニット</button><button id="erase">消しゴム</button>
+ <select id="unitType"><option value="infantry">歩兵（移動3／金3）</option><option value="cavalry">騎兵（移動5／金5）</option><option value="archer">弓兵（移動3／金4）</option></select>
+ <span id="turnLbl" class="sub">青のターン</span><span id="goldLbl" class="sub"></span><button id="endTurn">ターン終了</button>
+ <button id="zoomOut">−</button><span id="zoomLbl">100%</span><button id="zoomIn">＋</button>
+ <button id="sample">サンプル配置</button><button id="clear">全消去</button>
+</header>
+<div id="wrap">
+ <aside id="palette"></aside>
+ <main id="stage"><div id="map"><img id="bgimg" alt=""><div id="cells"></div><div id="range"></div><div id="objs"></div><div id="units"></div></div></main>
+ <aside id="side">
+  <h2>背景（bg_*）</h2><select id="bgSel"><option value="">なし（水タイル面）</option></select>
+  <h2>戦況</h2><div id="warStatus" class="small"></div>
+ <h2>マップJSON</h2>
+  <button id="exp">書き出し</button><button id="imp">読み込み</button><button id="dl">JSON保存</button>
+  <textarea id="json" placeholder="ここにJSONが出ます／貼り付けて読み込み"></textarea>
+  <p class="small">使い方：左パレットで地形か素材を選ぶ → マップ上をクリック。素材モードではセル中央に配置、もう一度クリックでそのセルを消去。ホイール/＋−でズーム。20×15セル、1セル64px基準。<br>
+  ユニット（C）：自分の駒を選ぶと移動範囲（淡黄）と攻撃できる敵（赤枠）が表示される。1ターンに移動1回＋攻撃1回（順番は自由、反撃なし）。歩兵HP10・攻4・隣接／騎兵HP8・攻5・隣接／弓兵HP6・攻3・1〜2マス。相手の駒を全滅させた側の勝ち。<br>
+  町と金：家は「町」。自軍の駒を隣接させると自軍の町になり、ターン開始時に町1つにつき金+2。自軍の町をクリックして隣の空マスをクリックすると、選んだ兵種を生産できる（歩兵 金3／弓兵 金4／騎兵 金5、1ターンに町1つにつき1体、生産した駒はそのターン動けない）。空セルへの直接クリック配置は設置用の補助機能（金は不要）。<br>
+  注意：これは選択肢Cの実装（BのコピーにCを載せたもの。Aは fantasy-war-game-app/、Bは fantasy-war-game-app-b/ のまま）。表示は軽量化サムネイル。<br>
+  既知の制約：ユニット素材はまだ無いので色付きの仮駒（歩/騎/弓）。数値（HP・攻撃力・金・生産コスト）は 2026-11-14 ドラフトの仮の数字で未検証。地形タイルは water_* のみで平地タイルはまだ無い。</p>
+ </aside>
+</div>
+<script>
+(function(){
+const ASSETS=[{"name":"bg_autumn.png","cat":"背景"},{"name":"bg_bamboo.png","cat":"背景"},{"name":"bg_canyon.png","cat":"背景"},{"name":"bg_conifer.png","cat":"背景"},{"name":"bg_crystal.png","cat":"背景"},{"name":"bg_cursed_forest.png","cat":"背景"},{"name":"bg_dunes.png","cat":"背景"},{"name":"bg_dungeon.png","cat":"背景"},{"name":"bg_floating_island.png","cat":"背景"},{"name":"bg_forest.png","cat":"背景"},{"name":"bg_fortress.png","cat":"背景"},{"name":"bg_grassland.png","cat":"背景"},{"name":"bg_lake.png","cat":"背景"},{"name":"bg_lighthouse.png","cat":"背景"},{"name":"bg_marsh.png","cat":"背景"},{"name":"bg_meander.png","cat":"背景"},{"name":"bg_menhir.png","cat":"背景"},{"name":"bg_mountains.png","cat":"背景"},{"name":"bg_oasis.png","cat":"背景"},{"name":"bg_port.png","cat":"背景"},{"name":"bg_ruins.png","cat":"背景"},{"name":"bg_sakura.png","cat":"背景"},{"name":"bg_shipwreck.png","cat":"背景"},{"name":"bg_snowfield.png","cat":"背景"},{"name":"bg_volcano.png","cat":"背景"},{"name":"bg_waterfall.png","cat":"背景"},{"name":"bg_windmill.png","cat":"背景"},{"name":"bg_wizard_tower.png","cat":"背景"},{"name":"bridge_stone.png","cat":"城壁・門等"},{"name":"coast_rock.png","cat":"海岸・道"},{"name":"coast_sand.png","cat":"海岸・道"},{"name":"gate_city.png","cat":"城壁・門等"},{"name":"house_africa.png","cat":"家"},{"name":"house_arab.png","cat":"家"},{"name":"house_china.png","cat":"家"},{"name":"house_china_gray.png","cat":"家"},{"name":"house_china_gray2.png","cat":"家"},{"name":"house_ger.png","cat":"家"},{"name":"house_greek.png","cat":"家"},{"name":"house_hanseatic.png","cat":"家"},{"name":"house_igloo.png","cat":"家"},{"name":"house_inca.png","cat":"家"},{"name":"house_japan.png","cat":"家"},{"name":"house_medieval.png","cat":"家"},{"name":"house_nordic.png","cat":"家"},{"name":"house_roman.png","cat":"家"},{"name":"house_stilt.png","cat":"家"},{"name":"house_tibet.png","cat":"家"},{"name":"mountain_treeroot.png","cat":"その他"},{"name":"p2048_autumn.png","cat":"2048部品"},{"name":"p2048_bamboo.png","cat":"2048部品"},{"name":"p2048_canyon.png","cat":"2048部品"},{"name":"p2048_conifer.png","cat":"2048部品"},{"name":"p2048_crystal.png","cat":"2048部品"},{"name":"p2048_cursed_forest.png","cat":"2048部品"},{"name":"p2048_dragon_nest.png","cat":"2048部品"},{"name":"p2048_dunes.png","cat":"2048部品"},{"name":"p2048_dungeon.png","cat":"2048部品"},{"name":"p2048_floating_island.png","cat":"2048部品"},{"name":"p2048_floating_rock.png","cat":"2048部品"},{"name":"p2048_forest.png","cat":"2048部品"},{"name":"p2048_fortress.png","cat":"2048部品"},{"name":"p2048_grassland.png","cat":"2048部品"},{"name":"p2048_hotspring.png","cat":"2048部品"},{"name":"p2048_jungle.png","cat":"2048部品"},{"name":"p2048_lake.png","cat":"2048部品"},{"name":"p2048_lighthouse.png","cat":"2048部品"},{"name":"p2048_marsh.png","cat":"2048部品"},{"name":"p2048_meander.png","cat":"2048部品"},{"name":"p2048_menhir.png","cat":"2048部品"},{"name":"p2048_mountains.png","cat":"2048部品"},{"name":"p2048_mushrooms.png","cat":"2048部品"},{"name":"p2048_oasis.png","cat":"2048部品"},{"name":"p2048_observatory.png","cat":"2048部品"},{"name":"p2048_port.png","cat":"2048部品"},{"name":"p2048_portal.png","cat":"2048部品"},{"name":"p2048_ruins.png","cat":"2048部品"},{"name":"p2048_sakura.png","cat":"2048部品"},{"name":"p2048_shipwreck.png","cat":"2048部品"},{"name":"p2048_snowfield.png","cat":"2048部品"},{"name":"p2048_stalactite_cave.png","cat":"2048部品"},{"name":"p2048_volcano.png","cat":"2048部品"},{"name":"p2048_waterfall.png","cat":"2048部品"},{"name":"p2048_windmill.png","cat":"2048部品"},{"name":"p2048_wizard_tower.png","cat":"2048部品"},{"name":"palace_ice.png","cat":"その他"},{"name":"palisade.png","cat":"城壁・門等"},{"name":"strip_river_large.png","cat":"海岸・道"},{"name":"strip_river_small.png","cat":"海岸・道"},{"name":"strip_road_desert.png","cat":"海岸・道"},{"name":"strip_road_dirt.png","cat":"海岸・道"},{"name":"strip_road_snow.png","cat":"海岸・道"},{"name":"strip_road_stone.png","cat":"海岸・道"},{"name":"tower_watch.png","cat":"城壁・門等"},{"name":"tree_giant.png","cat":"その他"},{"name":"wall_corner_tower.png","cat":"城壁・門等"},{"name":"wall_straight.png","cat":"城壁・門等"},{"name":"water_deep.png","cat":"地形タイル"},{"name":"water_ice.png","cat":"地形タイル"},{"name":"water_lake.png","cat":"地形タイル"},{"name":"water_river.png","cat":"地形タイル"},{"name":"water_shallow.png","cat":"地形タイル"},{"name":"water_swamp.png","cat":"地形タイル"}];
+const W=20,H=15,CELL=64;let zoom=1,mode='tile',sel={cat:'地形タイル',name:'water_shallow.png'},erase=false;
+let tiles=Array.from({length:H},()=>Array(W).fill('water_shallow.png'));
+let objs={}; // "x,y" -> name
+// --- Option C: units, combat, towns, gold ---
+const UTYPES={infantry:{label:'歩',move:3,hp:10,atk:4,rmin:1,rmax:1,cost:3},
+ cavalry:{label:'騎',move:5,hp:8,atk:5,rmin:1,rmax:1,cost:5},
+ archer:{label:'弓',move:3,hp:6,atk:3,rmin:1,rmax:2,cost:4}};
+const TNAME={infantry:'歩兵',cavalry:'騎兵',archer:'弓兵'};
+const FCOLOR={blue:'#4a7fd4',red:'#c94a4a'};
+const FNAME={blue:'青',red:'赤'};
+let units=[]; // {x,y,faction,type,hp,moved,acted}
+let turn='blue',turnNo=1,selUnit=null,rangeCells=new Set(),atkCells=new Set(),prodCells=new Set();
+let gold={blue:0,red:0},townOwner={},townProduced={},selTown=null,winner=null,lastEvent='';
+function mkUnit(x,y,faction,type){return {x,y,faction,type,hp:UTYPES[type].hp,moved:false,acted:false};}
+function isTown(name){return !!name&&name.startsWith('house_');}
+function townKeys(){return Object.keys(objs).filter(k=>isTown(objs[k]));}
+function townsOf(f){return townKeys().filter(k=>townOwner[k]===f).length;}
+function recomputeOwners(){const keys=new Set(townKeys());
+ Object.keys(townOwner).forEach(k=>{if(!keys.has(k))delete townOwner[k];});
+ townKeys().forEach(k=>{const [tx,ty]=k.split(',').map(Number);const fs=new Set();
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const u=units.find(v=>v.x===tx+dx&&v.y===ty+dy);if(u)fs.add(u.faction);});
+  if(fs.size===1)townOwner[k]=[...fs][0];});}
+function attackCells(u){const t=UTYPES[u.type],s=new Set();
+ units.forEach(v=>{if(v.faction!==u.faction){const d=Math.abs(v.x-u.x)+Math.abs(v.y-u.y);
+  if(d>=t.rmin&&d<=t.rmax)s.add(v.x+','+v.y);}});return s;}
+function prodCellsFor(k){const [tx,ty]=k.split(',').map(Number),s=new Set();
+ [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=tx+dx,ny=ty+dy;
+  if(nx<0||ny<0||nx>=W||ny>=H)return;if(objs[nx+','+ny])return;
+  if(units.some(u=>u.x===nx&&u.y===ny))return;s.add(nx+','+ny);});return s;}
+function refreshSel(){rangeCells=(selUnit&&!selUnit.moved)?computeRange(selUnit):new Set();
+ atkCells=(selUnit&&!selUnit.acted)?attackCells(selUnit):new Set();
+ prodCells=selTown?prodCellsFor(selTown):new Set();}
+function clearSel(){selUnit=null;selTown=null;rangeCells=new Set();atkCells=new Set();prodCells=new Set();}
+const mapEl=document.getElementById('map'),cellsEl=document.getElementById('cells'),objsEl=document.getElementById('objs'),unitsEl=document.getElementById('units'),rangeEl=document.getElementById('range');
+function tileCost(t){return (t==='water_deep.png'||t==='water_lake.png')?2:1;}
+function blocked(x,y){return !!objs[x+','+y]||units.some(u=>u.x===x&&u.y===y);}
+function computeRange(u){
+ const budget=UTYPES[u.type].move,dist=new Map();dist.set(u.x+','+u.y,0);
+ const q=[[u.x,u.y,0]];
+ while(q.length){const [x,y,d]=q.shift();
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;
+   if(nx<0||ny<0||nx>=W||ny>=H)continue;const k=nx+','+ny;
+   if(blocked(nx,ny))continue;const nd=d+tileCost(tiles[ny][nx]);
+   if(nd<=budget&&(!dist.has(k)||nd<dist.get(k))){dist.set(k,nd);q.push([nx,ny,nd]);}}}
+ dist.delete(u.x+','+u.y);return new Set(dist.keys());}
+function sizeMap(){mapEl.style.width=(W*CELL*zoom)+'px';mapEl.style.height=(H*CELL*zoom)+'px';
+ mapEl.style.background='#2e6f8e';}
+function render(){
+ sizeMap();cellsEl.innerHTML='';objsEl.innerHTML='';unitsEl.innerHTML='';rangeEl.innerHTML='';
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const d=document.createElement('div');d.className='cell';
+  d.style.left=(x*CELL*zoom)+'px';d.style.top=(y*CELL*zoom)+'px';d.style.width=(CELL*zoom)+'px';d.style.height=(CELL*zoom)+'px';
+  d.style.backgroundImage=`url(assets/thumbs/${tiles[y][x]})`;d.style.backgroundSize='cover';
+  d.dataset.x=x;d.dataset.y=y;cellsEl.appendChild(d);
+  const o=objs[x+','+y];if(o){const im=document.createElement('img');im.className='obj';im.src='assets/thumbs/'+o;
+   im.style.left=(x*CELL*zoom)+'px';im.style.top=(y*CELL*zoom- CELL*0.4*zoom)+'px';im.style.width=(CELL*zoom)+'px';im.style.height=(CELL*1.4*zoom)+'px';objsEl.appendChild(im);}
+ }
+ const drawHL=(set,cls)=>set.forEach(k=>{const [x,y]=k.split(',').map(Number);const d=document.createElement('div');d.className='range '+cls;
+  d.style.left=(x*CELL*zoom)+'px';d.style.top=(y*CELL*zoom)+'px';d.style.width=(CELL*zoom)+'px';d.style.height=(CELL*zoom)+'px';rangeEl.appendChild(d);});
+ drawHL(rangeCells,'');drawHL(atkCells,'atk');drawHL(prodCells,'prod');
+ townKeys().forEach(k=>{const o=townOwner[k];if(!o)return;const [x,y]=k.split(',').map(Number);
+  const d=document.createElement('div');d.style.position='absolute';d.style.pointerEvents='none';
+  d.style.left=(x*CELL*zoom+2)+'px';d.style.top=(y*CELL*zoom+2)+'px';d.style.width='10px';d.style.height='10px';
+  d.style.borderRadius='50%';d.style.background=FCOLOR[o];d.style.border='2px solid #fff';rangeEl.appendChild(d);});
+ units.forEach(u=>{const d=document.createElement('div');d.className='unit'+(u===selUnit?' sel':'')+((u.moved&&u.acted)?' done':'');
+  const s=CELL*0.62*zoom;d.style.width=s+'px';d.style.height=s+'px';
+  d.style.left=(u.x*CELL*zoom+(CELL*zoom-s)/2)+'px';d.style.top=(u.y*CELL*zoom+(CELL*zoom-s)/2)+'px';
+  d.style.background=FCOLOR[u.faction];d.style.fontSize=(s*0.42)+'px';d.textContent=UTYPES[u.type].label;
+  const bar=document.createElement('div');bar.className='hpbar';const fill=document.createElement('i');
+  const ratio=Math.max(0,u.hp/UTYPES[u.type].hp);fill.style.width=(ratio*100)+'%';
+  fill.style.background=ratio>0.5?'#8be06e':(ratio>0.25?'#e0c56e':'#e06e6e');bar.appendChild(fill);d.appendChild(bar);
+  const hn=document.createElement('span');hn.className='hpnum';hn.textContent=u.hp;d.appendChild(hn);
+  unitsEl.appendChild(d);});
+ document.getElementById('zoomLbl').textContent=Math.round(zoom*100)+'%';
+ document.getElementById('turnLbl').textContent=FNAME[turn]+'のターン（'+turnNo+'ターン目）';
+ document.getElementById('goldLbl').textContent='金： 青 '+gold.blue+'（町'+townsOf('blue')+'）／赤 '+gold.red+'（町'+townsOf('red')+'）';
+ const ws=document.getElementById('warStatus');let h='';
+ if(winner)h+='<b>🏆 '+FNAME[winner]+'の勝利！</b><br>';
+ if(lastEvent)h+=lastEvent+'<br>';
+ if(selUnit){const t=UTYPES[selUnit.type];
+  h+=FNAME[selUnit.faction]+'の'+TNAME[selUnit.type]+'： HP '+selUnit.hp+'/'+t.hp+'、攻'+t.atk+'、射程'+(t.rmin===t.rmax?t.rmax:t.rmin+'〜'+t.rmax)+'、移動'+(selUnit.moved?'済':'可')+'・攻撃'+(selUnit.acted?'済':'可')+'<br>';}
+ if(selTown){const type=document.getElementById('unitType').value,t=UTYPES[type];
+  h+='町（'+selTown.replace(',',' , ')+'）から'+TNAME[type]+'を生産： 金'+t.cost+'（所持金 '+gold[turn]+'）。緑のマスをクリック。<br>';}
+ ws.innerHTML=h||'（駒を選ぶと情報が出ます）';
+}
+mapEl.addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)return;const x=+c.dataset.x,y=+c.dataset.y;
+ if(erase){delete objs[x+','+y];units=units.filter(u=>!(u.x===x&&u.y===y));clearSel();recomputeOwners();}
+ else if(mode==='tile'){tiles[y][x]=sel.name;}
+ else if(mode==='obj'){const k=x+','+y; if(objs[k]===sel.name) delete objs[k]; else objs[k]=sel.name; recomputeOwners();}
+ else{ // unit mode
+  const k=x+','+y,u=units.find(v=>v.x===x&&v.y===y);
+  if(selTown&&prodCells.has(k)){
+   const type=document.getElementById('unitType').value,t=UTYPES[type];
+   if(gold[turn]>=t.cost){gold[turn]-=t.cost;const nu=mkUnit(x,y,turn,type);nu.moved=true;nu.acted=true;
+    units.push(nu);townProduced[selTown]=true;lastEvent=FNAME[turn]+'が町で'+TNAME[type]+'を生産（金-'+t.cost+'）';recomputeOwners();}
+   else lastEvent='金が足りない（'+TNAME[type]+'は金'+t.cost+'）';
+   clearSel();}
+  else if(u){
+   if(selUnit&&u.faction!==turn&&atkCells.has(k)){
+    const a=selUnit,t=UTYPES[a.type];u.hp-=t.atk;a.acted=true;
+    lastEvent=FNAME[a.faction]+'の'+TNAME[a.type]+'が'+FNAME[u.faction]+'の'+TNAME[u.type]+'に'+t.atk+'ダメージ';
+    if(u.hp<=0){units=units.filter(v=>v!==u);lastEvent+='、撃破！';
+     if(!units.some(v=>v.faction===u.faction)&&units.some(v=>v.faction===a.faction))winner=a.faction;}
+    recomputeOwners();
+    if(a.moved)clearSel();else refreshSel();}
+   else if(u===selUnit)clearSel();
+   else if(u.faction===turn&&(!u.moved||!u.acted)){selUnit=u;selTown=null;refreshSel();}
+   else clearSel();}
+  else if(isTown(objs[k])){
+   if(townOwner[k]===turn&&!townProduced[k]){selTown=k;selUnit=null;refreshSel();lastEvent='';}
+   else{clearSel();lastEvent=townOwner[k]?(townOwner[k]===turn?'この町は今ターン生産済み':'その町は'+FNAME[townOwner[k]]+'の町'):'町は自軍の駒を隣接させると自軍になる';}}
+  else if(selUnit&&rangeCells.has(k)){selUnit.x=x;selUnit.y=y;selUnit.moved=true;recomputeOwners();
+   if(selUnit.acted)clearSel();else refreshSel();}
+  else if(!selUnit&&!selTown&&!objs[k]){units.push(mkUnit(x,y,turn,document.getElementById('unitType').value));recomputeOwners();}
+  else clearSel();}
+ render();});
+document.getElementById('endTurn').onclick=()=>{turn=turn==='blue'?'red':'blue';if(turn==='blue')turnNo++;
+ recomputeOwners();const inc=townsOf(turn)*2;gold[turn]+=inc;townProduced={};
+ units.forEach(u=>{if(u.faction===turn){u.moved=false;u.acted=false;}});clearSel();
+ lastEvent=FNAME[turn]+'のターン開始'+(inc?'： 町から金+'+inc:'');render();};
+document.getElementById('stage').addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(2.5,Math.max(.4,zoom+(e.deltaY<0?.1:-.1)));render();},{passive:false});
+document.getElementById('zoomIn').onclick=()=>{zoom=Math.min(2.5,zoom+.15);render()};
+document.getElementById('zoomOut').onclick=()=>{zoom=Math.max(.4,zoom-.15);render()};
+function setMode(m){mode=m;erase=false;clearSel();
+ document.getElementById('modeTile').classList.toggle('on',m==='tile');
+ document.getElementById('modeObj').classList.toggle('on',m==='obj');
+ document.getElementById('modeUnit').classList.toggle('on',m==='unit');
+ document.getElementById('erase').classList.remove('on');render();}
+document.getElementById('modeTile').onclick=()=>setMode('tile');
+document.getElementById('modeObj').onclick=()=>setMode('obj');
+document.getElementById('modeUnit').onclick=()=>setMode('unit');
+document.getElementById('unitType').onchange=()=>render();
+document.getElementById('erase').onclick=()=>{erase=!erase;document.getElementById('erase').classList.toggle('on',erase)};
+document.getElementById('clear').onclick=()=>{objs={};units=[];gold={blue:0,red:0};townOwner={};townProduced={};winner=null;lastEvent='';clearSel();tiles=tiles.map(r=>r.map(()=>'water_shallow.png'));render()};
+document.getElementById('sample').onclick=()=>{document.getElementById('bgSel').value='bg_grassland.png';applyBg();
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)tiles[y][x]=(x+y)%7<2?'water_lake.png':(x>15?'water_deep.png':'water_shallow.png');
+ objs={"3,4":"house_medieval.png","5,4":"house_japan.png","4,5":"wall_straight.png","6,5":"house_nordic.png","10,7":"p2048_mountains.png","14,9":"tower_watch.png","8,10":"house_arab.png","12,3":"tree_giant.png"};
+ units=[mkUnit(2,4,'blue','infantry'),mkUnit(2,6,'blue','cavalry'),mkUnit(3,8,'blue','archer'),
+        mkUnit(17,10,'red','infantry'),mkUnit(17,12,'red','cavalry'),mkUnit(16,8,'red','archer')];
+ gold={blue:6,red:6};townProduced={};winner=null;lastEvent='サンプル配置： 青は左の町に隣接済み（町1つ所有）、赤は町から遠い。金は両軍6から。';
+ turn='blue';turnNo=1;clearSel();recomputeOwners();render();};
+// palette
+const pal=document.getElementById('palette');
+['地形タイル','家','城壁・門等','2048部品','海岸・道','背景','その他'].forEach(cat=>{
+ const h=document.createElement('h2');h.textContent=cat;pal.appendChild(h);const g=document.createElement('div');g.className='grid';
+ ASSETS.filter(a=>a.cat===cat).forEach(a=>{const b=document.createElement('div');b.className='tile'+(a.name===sel.name?' on':'');
+  b.innerHTML=`<img loading="lazy" src="assets/thumbs/${a.name}"><span>${a.name.replace(/^(bg_|p2048_|house_|water_)/,'').replace('.png','')}</span>`;
+  b.onclick=()=>{sel=a;erase=false;document.querySelectorAll('.tile').forEach(t=>t.classList.remove('on'));b.classList.add('on');
+   if(cat==='地形タイル')setMode('tile');else setMode('obj');};g.appendChild(b);});pal.appendChild(g);});
+// bg selector
+const bgSel=document.getElementById('bgSel');
+ASSETS.filter(a=>a.cat==='背景').forEach(a=>{const o=document.createElement('option');o.value=a.name;o.textContent=a.name;bgSel.appendChild(o);});
+function applyBg(){const v=bgSel.value,im=document.getElementById('bgimg');if(v){im.src='assets/thumbs/'+v;im.style.display='block';}else im.style.display='none';}
+bgSel.onchange=applyBg;
+// JSON
+function pack(){return {game:'fantasy-war',version:3,w:W,h:H,cell:CELL,bg:bgSel.value||null,tiles,objs,units,gold,townOwner,turn,turnNo};}
+document.getElementById('exp').onclick=()=>{document.getElementById('json').value=JSON.stringify(pack(),null,1)};
+document.getElementById('imp').onclick=()=>{try{const d=JSON.parse(document.getElementById('json').value);tiles=d.tiles;objs=d.objs||{};
+ units=(d.units||[]).map(u=>({x:u.x,y:u.y,faction:u.faction,type:u.type,hp:(u.hp==null?UTYPES[u.type].hp:u.hp),moved:!!u.moved,acted:!!u.acted}));
+ gold=d.gold||{blue:0,red:0};townOwner=d.townOwner||{};townProduced={};winner=null;lastEvent='';
+ turn=d.turn||'blue';turnNo=d.turnNo||1;clearSel();bgSel.value=d.bg||'';applyBg();recomputeOwners();render();}catch(e){alert('JSON読込失敗: '+e.message)}};
+document.getElementById('dl').onclick=()=>{const blob=new Blob([JSON.stringify(pack(),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fantasy-war-map.json';a.click();};
+render();
+})();
+</script></body></html>
