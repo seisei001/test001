@@ -20,7 +20,11 @@ def main(path, out, seed=1):
     upm = None
     if os.environ.get('WIND') == 'atm':     # 運ぶ向き=大気シミュレーターの基本風(月ごと)
         from wind_base import up_table; upm = up_table(lat, int(os.environ.get('WLEV', 850)))
-    rain, info = world_rain(lat, land, 365, seed, annual=annual, up_month=upm)
+    season = None
+    if os.environ.get('SEASON') == 'temp':   # 雨の月ごとの水準を気温に連動(空気が含める水蒸気の量は1℃で約7%増える)。気温=TEMPNPZ(temp_world の出力)。日々の天気の暖かさとは連動させず、31日平均の季節だけ(意図的に外す=記録済み)
+        Tg = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32); Ts = uniform_filter1d(Tg, 31, axis=0, mode='wrap'); del Tg
+        season = np.exp(0.07 * (Ts - Ts.mean(0, keepdims=True))); season /= season.mean(0, keepdims=True); del Ts
+    rain, info = world_rain(lat, land, 365, seed, annual=annual, up_month=upm, season=season)
     np.savez_compressed(os.path.join(out, 'world_rain.npz'), rain=rain.astype(np.float16), land=land)
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
     plt.rcParams['font.family'] = ['Noto Sans CJK JP', 'IPAGothic', 'sans-serif']
