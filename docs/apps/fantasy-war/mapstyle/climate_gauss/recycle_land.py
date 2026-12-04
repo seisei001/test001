@@ -5,7 +5,7 @@
 湖の蒸発・上流からの流入は使わない(水の層=water_close は別。ここは流れの向きを持たない世界でも動く簡易版)。"""
 import numpy as np
 from scipy.signal import lfilter
-def recycle(P0, land, lat, upm, PET, Lkm=1000.0, iters=6):
+def recycle(P0, land, lat, upm, PET, Lkm=1000.0, iters=6, share=None):
     h, w = P0.shape; deg = 180.0 / h; dxk = np.maximum(111.32 * np.cos(np.deg2rad(lat)) * deg, 1e-3); A = (dxk * 111.32 * deg)[:, None]
     a = np.exp(-1 / np.maximum(Lkm / dxk, 0.5)); dirs = -np.asarray(upm); lf = land.astype(np.float64); Am = (A * lf).sum()
     mean = lambda x: float((x * A * lf).sum() / Am)
@@ -23,6 +23,9 @@ def recycle(P0, land, lat, upm, PET, Lkm=1000.0, iters=6):
         for _ in range(iters):
             E = np.minimum(Pt, PET); rec = carry(E); Pt = np.where(land, k * P0 + rec, P0)
         return Pt, rec
+    if share is not None:      # 量=地球の目安(陸の雨の約4割が陸の蒸発由来)に固定し、還元の『形』だけを蒸発の輸送から作る。κ=1−share(項目2のκ=0.6と同じ)
+        E = np.minimum(P0, PET); rec = carry(E); Pt = np.where(land, (1 - share) * P0 + share * mean(P0) * rec / max(mean(rec), 1e-9), P0)
+        return Pt, 1 - share, dict(kappa=1 - share, E_over_P=mean(E) / mean(P0), rec_share=share, PET_mean=mean(PET), P_mean=mean(Pt))
     lo, hi = 0.2, 1.0
     for _ in range(9):
         k = (lo + hi) / 2; Pt, rec = run(k)

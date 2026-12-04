@@ -29,7 +29,7 @@ def main(path, out, seed=1):
     if annual is not None and os.environ.get('RECYCLE', 'on') == 'on' and os.environ.get('TEMPNPZ') and upm is not None:   # 項目5: 陸の蒸発(潜在蒸発=気温から)を月ごとの風の向きに運んで雨に戻す。RECYCLE=off で従来
         from recycle_land import recycle; from pet_temp import pet_daily
         _T = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32); _pet = pet_daily(np.moveaxis(_T, 0, -1), lat[:, None] * np.ones((1, w)), np.arange(1, _T.shape[0] + 1), K=0.95).sum(-1).astype(np.float64); del _T
-        annual, _k, _inf = recycle(annual.astype(np.float64), land, lat, upm, _pet); print('蒸発の還元: 海由来の取り分κ %.2f・陸の蒸発÷降水 %.2f・還元が陸の雨に占める割合 %.2f・潜在蒸発の陸平均 %.0fmm' % (_k, _inf['E_over_P'], _inf['rec_share'], _inf['PET_mean']))
+        annual, _k, _inf = recycle(annual.astype(np.float64), land, lat, upm, _pet, share=(None if os.environ.get('RECSHARE', '0.4') in ('', 'fit') else float(os.environ.get('RECSHARE', '0.4')))); print('蒸発の還元: 海由来の取り分κ %.2f・陸の蒸発÷降水 %.2f・還元が陸の雨に占める割合 %.2f・潜在蒸発の陸平均 %.0fmm' % (_k, _inf['E_over_P'], _inf['rec_share'], _inf['PET_mean']))
         np.save(os.path.join(out, 'annual_recycled.npy'), annual)
     season = None
     if os.environ.get('SEASON', 'temp') == 'terrain':   # 雨の月ごとの水準=地形と気温の季節から統計で(season_terrain.py・地球の観測で学習)。気温=TEMPNPZ
