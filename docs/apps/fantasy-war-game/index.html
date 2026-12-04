@@ -33,6 +33,18 @@ button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#1b1f
 #side{width:260px;background:var(--panel);border-left:1px solid var(--line);padding:10px;overflow:auto}
 #side h2{font-size:13px}textarea{width:100%;height:150px;font-size:11px}
 .small{font-size:12px;opacity:.75;line-height:1.6}
+@media (max-width:820px){
+ html,body{height:auto}
+ header{gap:6px;padding:6px 8px}
+ header h1{font-size:14px}
+ #wrap{flex-direction:column;height:auto}
+ #stage{order:-1;height:46vh;padding:8px}
+ #palette{width:100%;height:104px;border-right:none;border-top:1px solid var(--line);display:flex;gap:8px;overflow-x:auto;overflow-y:hidden}
+ #palette h2{writing-mode:vertical-rl;font-size:11px;margin:0;white-space:nowrap;flex:none}
+ #palette .grid{display:flex;gap:6px}
+ #palette .tile{width:78px;flex:none}
+ #side{width:100%;border-left:none;border-top:1px solid var(--line);max-height:38vh}
+}
 </style></head><body>
 <header>
  <h1>ファンタジーウォー試作</h1><span class="sub">Option C: 戦闘・生産・金（Bの上にCを載せた別コピー）</span>
