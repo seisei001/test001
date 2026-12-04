@@ -21,7 +21,11 @@ def main(path, out, seed=1):
     if os.environ.get('WIND') == 'atm':     # 運ぶ向き=大気シミュレーターの基本風(月ごと)
         from wind_base import up_table; upm = up_table(lat, int(os.environ.get('WLEV', 850)))
     season = None
-    if os.environ.get('SEASON', 'temp') == 'temp':   # 雨の月ごとの水準を気温に連動(空気が含める水蒸気の量は1℃で約7%増える)。気温=TEMPNPZ(temp_world の出力)。日々の天気の暖かさとは連動させず、31日平均の季節だけ(意図的に外す=記録済み)
+    if os.environ.get('SEASON', 'temp') == 'terrain':   # 雨の月ごとの水準=地形と気温の季節から統計で(season_terrain.py・地球の観測で学習)。気温=TEMPNPZ
+        assert os.environ.get('TEMPNPZ'); from season_terrain import daily_season
+        hm0 = np.where(land, (R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)) - 51) / 204 * 7000, 0); Tg = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32)
+        season = daily_season(land, hm0, lat, Tg); del Tg
+    elif os.environ.get('SEASON', 'temp') == 'temp':   # 雨の月ごとの水準を気温に連動(空気が含める水蒸気の量は1℃で約7%増える)。気温=TEMPNPZ(temp_world の出力)。日々の天気の暖かさとは連動させず、31日平均の季節だけ(意図的に外す=記録済み)
         assert os.environ.get('TEMPNPZ'), '雨の月の水準は気温に連動する: TEMPNPZ=<temp_world の world_temp.npz> を渡す(連動を外すなら SEASON=off)'
         Tg = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32); Ts = uniform_filter1d(Tg, 31, axis=0, mode='wrap'); del Tg
         season = np.exp(0.07 * (Ts - Ts.mean(0, keepdims=True))); season /= season.mean(0, keepdims=True); del Ts
