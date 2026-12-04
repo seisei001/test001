@@ -18,7 +18,7 @@ def main(path, out, seed=1):
         annual = cu.to_earth_quantiles(rc, land, lat, np.nansum(P, axis=1).mean(0), 90 - (np.arange(360) + .5) * .5, ~np.isnan(P[0, 0]))
         np.save(os.path.join(out, 'annual_curtain.npy'), annual)
     upm = None
-    if os.environ.get('WIND') == 'gen':     # 運ぶ向き=気候シミュレーターが作る月ごとの風の場(土台+季節風+ガウス・wind_world.make_wind)。マスごと・月ごと
+    if os.environ.get('WIND', 'gen') == 'gen':     # 運ぶ向き=気候シミュレーターが作る月ごとの風の場(土台+季節風+ガウス・wind_world.make_wind)。マスごと・月ごと
         from wind_world import make_wind, up_from_wind; _wd, _lc, _g = make_wind(land, seed); upm = up_from_wind(_wd, h, w); np.savez_compressed(os.path.join(out, 'world_wind.npz'), u=_wd[0].astype(np.float16), v=_wd[1].astype(np.float16), land=_lc)
     elif os.environ.get('WIND') == 'atm':     # 運ぶ向き=大気シミュレーターの基本風(月ごと)
         from wind_base import up_table; upm = up_table(lat, int(os.environ.get('WLEV', 850)))
@@ -31,7 +31,7 @@ def main(path, out, seed=1):
         assert os.environ.get('TEMPNPZ'), '雨の月の水準は気温に連動する: TEMPNPZ=<temp_world の world_temp.npz> を渡す(連動を外すなら SEASON=off)'
         Tg = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32); Ts = uniform_filter1d(Tg, 31, axis=0, mode='wrap'); del Tg
         season = np.exp(0.07 * (Ts - Ts.mean(0, keepdims=True))); season /= season.mean(0, keepdims=True); del Ts
-    wa = float(os.environ['WINDAMT']) if os.environ.get('WINDAMT') else None   # 風→雨の量(項目2): 海由来の取り分κ。未指定=連動なし
+    _wa = os.environ.get('WINDAMT', '0.6'); wa = None if _wa in ('', 'off') else float(_wa)   # 風→雨の量(項目2・既定=統合済み 12-04): 海由来の取り分κ=0.6。WINDAMT=off で連動なし・WIND=atm で従来の帯平均の風
     rain, info = world_rain(lat, land, 365, seed, annual=annual, up_month=upm, season=season, wind_amount=wa)
     np.savez_compressed(os.path.join(out, 'world_rain.npz'), rain=rain.astype(np.float16), land=land)
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
