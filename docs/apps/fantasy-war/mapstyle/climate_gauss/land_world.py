@@ -14,7 +14,7 @@ def main(path, out, seed=1):
         import curtain as cu
         Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); hm = np.where(land, (Rm - 51) / 204 * 7000, 0)
         ssrc = None
-        if os.environ.get('SEASRC', 'off') == 'temp' and os.environ.get('TEMPNPZ'):   # 項目3: 海の湿気の元の強さ=海面水温(空気が含める水蒸気の量は1℃で約7%増える)×(1−海氷)。最も暖かい海=1。気温=TEMPNPZ
+        if os.environ.get('SEASRC', 'temp') == 'temp' and os.environ.get('TEMPNPZ'):   # 項目3: 海の湿気の元の強さ=海面水温(空気が含める水蒸気の量は1℃で約7%増える)×(1−海氷)。最も暖かい海=1。気温=TEMPNPZ
             _z = np.load(os.environ['TEMPNPZ']); Ta = _z['T'].astype(np.float32).mean(0); ice = _z['ice'].astype(np.float32).mean(0) if 'ice' in _z.files else 0.0; del _z
             ssrc = np.exp(0.07 * (Ta - np.percentile(Ta[~land], 99))) * np.clip(1.0 - ice, 0.02, 1.0)
         rc, _, _ = cu.curtain_rain(land, hm, lat, 180 / h, c0=0.0008, a=1.0, sig_cells=1.0, sea_src=ssrc)
