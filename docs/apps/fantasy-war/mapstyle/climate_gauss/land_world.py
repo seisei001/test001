@@ -6,6 +6,7 @@ from scipy.ndimage import uniform_filter1d
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from land_couple import upwind
 from land_carry import world_rain
+from stage_cache import cached
 def main(path, out, seed=1):
     os.makedirs(out, exist_ok=True); R = np.array(Image.open(path))[..., 0].astype(np.float32)
     h, w = R.shape[0] // 2, R.shape[1] // 2; land = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)) >= 51
@@ -15,22 +16,23 @@ def main(path, out, seed=1):
         Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); hm = np.where(land, (Rm - 51) / 204 * 7000, 0)
         ssrc = None
         if os.environ.get('SEASRC', 'temp') == 'temp' and os.environ.get('TEMPNPZ'):   # 項目3: 海の湿気の元の強さ=海面水温(空気が含める水蒸気の量は1℃で約7%増える)×(1−海氷)。最も暖かい海=1。気温=TEMPNPZ
-            _z = np.load(os.environ['TEMPNPZ']); Ta = _z['T'].astype(np.float32).mean(0); ice = _z['ice'].astype(np.float32).mean(0) if 'ice' in _z.files else 0.0; del _z
+            Ta, ice = cached('t_mean', [os.environ['TEMPNPZ']], lambda: (lambda _z: (_z['T'].astype(np.float32).mean(0), _z['ice'].astype(np.float32).mean(0) if 'ice' in _z.files else np.zeros(_z['T'].shape[1:], np.float32)))(np.load(os.environ['TEMPNPZ'])))
             ssrc = np.exp(0.07 * (Ta - np.percentile(Ta[~land], 99))) * np.clip(1.0 - ice, 0.02, 1.0)
-        rc, _, _ = cu.curtain_rain(land, hm, lat, 180 / h, c0=0.0008, a=1.0, sig_cells=1.0, sea_src=ssrc)
-        d = np.load('/home/claude/earthdata/earth05.npz'); P = d['P'].astype(np.float32)
-        _Pe, _me = np.nansum(P, axis=1).mean(0), ~np.isnan(P[0, 0]); del P
+        rc = cached('curtain', [path, os.environ.get('SEASRC', 'temp'), os.environ.get('TEMPNPZ', ''), 'c0=0.0008,a=1.0,sig=1.0', cu.__file__], lambda: cu.curtain_rain(land, hm, lat, 180 / h, c0=0.0008, a=1.0, sig_cells=1.0, sea_src=ssrc)[0])
+        _Pe, _me = cached('earth_ref', ['/home/claude/earthdata/earth05.npz'], lambda: (lambda P: (np.nansum(P, axis=1).mean(0), ~np.isnan(P[0, 0])))(np.load('/home/claude/earthdata/earth05.npz')['P'].astype(np.float32)))
         requant = lambda x: cu.to_earth_quantiles(x, land, lat, _Pe, 90 - (np.arange(360) + .5) * .5, _me)   # 最後に地球の年降水の分布へ寄せる(順位はそのまま)
         annual = requant(rc)
         np.save(os.path.join(out, 'annual_curtain.npy'), annual)
     upm = None
     if os.environ.get('WIND', 'gen') == 'gen':     # 運ぶ向き=気候シミュレーターが作る月ごとの風の場(土台+季節風+ガウス・wind_world.make_wind)。マスごと・月ごと
-        from wind_world import make_wind, up_from_wind; _wd, _lc, _g = make_wind(land, seed); upm = up_from_wind(_wd, h, w); np.savez_compressed(os.path.join(out, 'world_wind.npz'), u=_wd[0].astype(np.float16), v=_wd[1].astype(np.float16), land=_lc)
+        from wind_world import make_wind, up_from_wind
+        _u, _v, _lc, upm = cached('wind', [path, seed, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wind_world.py'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wind_gen.py'), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache', 'wind_gen_tab.npz')], lambda: (lambda r: (r[0][0], r[0][1], r[1], up_from_wind(r[0], h, w)))(make_wind(land, seed)))
+        np.savez_compressed(os.path.join(out, 'world_wind.npz'), u=_u.astype(np.float16), v=_v.astype(np.float16), land=_lc)
     elif os.environ.get('WIND') == 'atm':     # 運ぶ向き=大気シミュレーターの基本風(月ごと)
         from wind_base import up_table; upm = up_table(lat, int(os.environ.get('WLEV', 850)))
     if annual is not None and os.environ.get('RECYCLE', 'on') == 'on' and os.environ.get('TEMPNPZ') and upm is not None:   # 項目5: 陸の蒸発(潜在蒸発=気温から)を月ごとの風の向きに運んで雨に戻す。RECYCLE=off で従来
         from recycle_land import recycle; from pet_temp import pet_daily
-        _T = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32); _pet = pet_daily(np.moveaxis(_T, 0, -1), lat[:, None] * np.ones((1, w)), np.arange(1, _T.shape[0] + 1), K=0.95).sum(-1).astype(np.float64); del _T
+        _pet = cached('pet', [os.environ['TEMPNPZ'], 'K=0.95', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pet_temp.py')], lambda: (lambda _T: pet_daily(np.moveaxis(_T, 0, -1), lat[:, None] * np.ones((1, w)), np.arange(1, _T.shape[0] + 1), K=0.95).sum(-1).astype(np.float64))(np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32)))
         annual, _k, _inf = recycle(annual.astype(np.float64), land, lat, upm, _pet, share=(None if os.environ.get('RECSHARE', '0.4') in ('', 'fit') else float(os.environ.get('RECSHARE', '0.4')))); print('蒸発の還元: 海由来の取り分κ %.2f・陸の蒸発÷降水 %.2f・還元が陸の雨に占める割合 %.2f・潜在蒸発の陸平均 %.0fmm' % (_k, _inf['E_over_P'], _inf['rec_share'], _inf['PET_mean']))
         if requant is not None and os.environ.get('RECQ', 'on') == 'on': annual = requant(annual)   # 還元で変わるのは『どこが湿るか』の並びだけ・年降水の分布は地球のまま(幕の水準と同じ規則)
         np.save(os.path.join(out, 'annual_recycled.npy'), annual)
