@@ -15,7 +15,8 @@ def wind_toward(lat):
     ux = -0.90 * (1 - t1) + 0.93 * t1 * (1 - t2) + -0.90 * t2
     vy = (-0.43 * (1 - t1) + 0.36 * t1 * (1 - t2) + -0.43 * t2) * sg
     n = np.maximum(np.hypot(ux, vy), 0.3); return ux / np.hypot(ux, vy), vy / np.hypot(ux, vy), n
-def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind_k=0.0, wind=None, vapor=None):
+def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind_k=0.0, wind=None, vapor=None, sea_src=None):
+    # sea_src: 海の各マスの湿気の元の強さ(0〜1・最大の海=1との比。海面水温と海氷から=項目3 12-04)。None=全部の海が同じ強さ(従来)
     # vapor: 陸の各マスの水蒸気の元の強さ(0〜1。海=1との比。湖・蒸発する土地)。None=従来(海だけが元)
     H, W = land.shape; N = H * W; cell_km = 111.0 * cell_deg
     G = gaussian_filter(np.where(land, h_m, 0) / 1000.0, sig_cells, mode=('nearest', 'wrap')) if sig_cells > 0 else np.where(land, h_m, 0) / 1000.0
@@ -34,7 +35,7 @@ def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind
         w = c0 * dist * fac + a * np.maximum(G[i2c, j2] - G, 0)
         rows.append((ii * W + jj)[ok]); cols.append((i2c * W + j2)[ok]); wts.append(w[ok])
     ocean = np.where(~land.ravel())[0]
-    rows.append(np.full(len(ocean), N)); cols.append(ocean); wts.append(np.full(len(ocean), 1e-12))        # 全部の海を出発点にする
+    rows.append(np.full(len(ocean), N)); cols.append(ocean); wts.append(np.full(len(ocean), 1e-12) if sea_src is None else -np.log(np.clip(np.asarray(sea_src, float).ravel()[ocean], 1e-3, 1.0)) + 1e-12)        # 全部の海を出発点にする(強さsなら出発の距離 -ln(s))
     vsrc = np.zeros(N, bool)
     if vapor is not None:                                                                  # 陸の水蒸気の元: 強さsなら、出発点からの距離 -ln(s) で参加(海からの湿気がsを下回る内陸では、この元が優先される)
         v = np.clip(np.asarray(vapor, float).ravel(), 0, 1) * land.ravel(); idx = np.where(v > 0.02)[0]; vsrc[idx] = True
