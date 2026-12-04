@@ -56,6 +56,14 @@ def main(path, out, seed=1):
         print('雨の月の異常: 倍率の標準偏差(陸) %.2f' % np.log(_F[:, land]).std())
     rain, info = world_rain(lat, land, 365, seed, annual=annual, up_month=upm, season=season, wind_amount=wa)
     np.savez_compressed(os.path.join(out, 'world_rain.npz'), rain=rain.astype(np.float16), land=land)
+    if os.environ.get('WINDDAILY', 'on') == 'on' and os.environ.get('WIND', 'gen') == 'gen':   # 項目9: 日々の風の揺らぎ(月ごとの風+ガウス・雨の日々の揺らぎとわずかに連動)→ world_wind_daily.npz(2.5度)
+        import wind_daily as wdl
+        _r2 = np.asarray(rain, np.float32)[:, :h // 72 * 72, :w // 144 * 144].reshape(rain.shape[0], 72, h // 72, 144, w // 144).mean((2, 4)) if h % 72 == 0 and w % 144 == 0 else None
+        if _r2 is None:
+            from scipy.ndimage import zoom as _zoom; _r2 = np.stack([_zoom(np.asarray(rain[d], np.float32), (72 / h, 144 / w), order=1) for d in range(rain.shape[0])])
+        _ud, _vd = wdl.generate(_u.astype(np.float32), _v.astype(np.float32), _r2, seed)
+        np.savez_compressed(os.path.join(out, 'world_wind_daily.npz'), u=_ud.astype(np.float16), v=_vd.astype(np.float16)); del _r2, _ud, _vd
+        print('日々の風: 保存 world_wind_daily.npz (365,72,144)')
     if os.environ.get('SNOWFB', 'on') == 'on' and os.environ.get('TEMPNPZ'):   # 項目7: 冬の雪(冬の降水)が多い所ほど春が寒い(雪の反射)。春の気温のずれの地図を保存=気温を使う側が足す(earth_lib・ケッペン)
         import snow_feedback as sf
         mo = np.repeat(np.arange(12), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])[:rain.shape[0]]; _T = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32)
