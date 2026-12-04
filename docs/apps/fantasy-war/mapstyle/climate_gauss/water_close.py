@@ -19,7 +19,7 @@ def load_world():
     iy = np.clip(((90 - lat_c) / 180 * h).astype(int), 0, h - 1); ix = np.clip((((lon_c + 180) % 360) / 360 * w).astype(int), 0, w - 1); pix = iy * w + ix; cnt = np.bincount(pix, minlength=h * w)
     PET = np.where(cnt > 0, np.bincount(pix, A_pet, h * w) / np.maximum(cnt, 1), np.nan).reshape(h, w); W['PET'] = np.where(np.isfinite(PET), PET, np.nanmean(PET)).astype(np.float64)
     import os
-    if os.environ.get('PETSRC', 'temp') == 'temp' and os.environ.get('TEMPNPZ'):    # 項目4: 潜在蒸発を気温から(pet_temp.py・K=0.95は地球の陸の蒸発÷降水≒0.66に合わせた)。PETSRC=pwg で従来のPWGの値
+    if os.environ.get('PETSRC', 'pwg') == 'temp' and os.environ.get('TEMPNPZ'):    # 項目4: 潜在蒸発を気温から(pet_temp.py・K=0.95は地球の陸の蒸発÷降水≒0.66に合わせた)。既定=従来のPWGの値・PETSRC=temp で気温から(ユーザー判断待ち)
         from pet_temp import pet_daily
         _T = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32); W['PET'] = pet_daily(np.moveaxis(_T, 0, -1), W['lat'][:, None] * np.ones((1, w)), np.arange(1, _T.shape[0] + 1), K=0.95).sum(-1).astype(np.float64); del _T
     dyk = 40075 / 2 / h; W['A'] = (W['dxk'] * np.ones((1, w))).astype(np.float64) * dyk                    # 各マスの面積 km2
