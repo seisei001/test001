@@ -77,6 +77,12 @@ def main(wpath, rpath, tpath, bpath, out):
             kind[ci[sel], cj[sel]] = 2 if a_km >= 100 else 3; wsurf[ci[sel], cj[sel]] = levk
             lakes.append((a_km, full, levk))
     river = land & (kind == 0) & (Q >= 10.0); kind[river] = 4
+    # 川の幅と深さ(12-05 ユーザー「交通シミュレーターの関係から幅、深さが必要」): 水量から簡単な経験則で(川幅は水量の0.5乗・深さは約0.4乗に比例して大きくなる。
+    # 係数は地球の川の全体の当てはめの目安 幅≒7.2×水量^0.5 m・深さ≒0.27×水量^0.39 m(Andreadis ら 2013 の形・係数は記憶による=要確認))。
+    # 1m3/秒以上の流れ(小川を含む)に持たせる。川の底=水面(=もとの地面)−深さ。画素(約5.85km)の中の細い溝として数値で持つ(画素の地面は下げない)
+    flow = land & (kind != 2) & (kind != 3) & (Q >= 1.0)
+    rwidth = np.where(flow, 7.2 * np.sqrt(np.maximum(Q, 0)), 0.0).astype(np.float32); rdepth = np.where(flow, 0.27 * np.maximum(Q, 0) ** 0.39, 0.0).astype(np.float32)
+    rbed = np.where(flow, ground - rdepth, np.nan).astype(np.float32)
     # ── 雪氷
     glacier = land & (swe_min > 10.0)
     # 氷河の厚さ(12-05 微調整): 氷は自分の重さで流れて広がるので、縁からの距離の平方根に比例して厚くなる(氷床の簡単な形・Nyeの塑性の近似: 厚さ≒√(22.7m×縁からの距離))。
@@ -87,9 +93,10 @@ def main(wpath, rpath, tpath, bpath, out):
     seasonal_snow = np.where(land & ~glacier, swe_max / 1000.0, 0.0).astype(np.float32)                         # 季節の雪の最大(水量 m)
     bio = np.array(Image.open(bpath))[..., 1].astype(np.uint8)
     np.savez_compressed(os.path.join(out, 'world-layers.npz'), ground_m=ground.astype(np.float32), water_surface_m=wsurf, water_kind=kind, river_q=Q.astype(np.float32),
-                        ice_m=snow_ice, snow_swe_m=seasonal_snow, sea_ice=np.clip(seaice, 0, 1).astype(np.float16), biome=bio, km_per_px=np.float32(km))
+                        ice_m=snow_ice, snow_swe_m=seasonal_snow, river_width_m=rwidth, river_depth_m=rdepth, river_bed_m=rbed, sea_ice=np.clip(seaice, 0, 1).astype(np.float16), biome=bio, km_per_px=np.float32(km))
     la = np.array(lakes) if lakes else np.zeros((0, 3))
     tot = area[land].sum()
+    fr = flow; print('川(1m3/秒以上) 幅(m) 中央値 %.0f・90%%点 %.0f・最大 %.0f | 深さ(m) 中央値 %.2f・90%%点 %.2f・最大 %.1f | 歩いて渡れそうな浅さ(深さ1m未満)の割合 %.0f%%' % (np.median(rwidth[fr]), np.percentile(rwidth[fr], 90), rwidth.max(), np.median(rdepth[fr]), np.percentile(rdepth[fr], 90), rdepth.max(), (rdepth[fr] < 1).mean() * 100))
     print('氷河の厚さ(m) 中央値 %.0f・最大 %.0f' % (np.median(snow_ice[glacier]) if glacier.any() else 0, snow_ice.max()))
     print('湖 %d個(面積 %.1f%%・出口のない湖 %d個)・池 %d個(%.2f%%)・川のマス %.1f%%(陸)・最大の川 %.0f m3/秒・氷河 %.1f%%(陸)・合計 %.1f秒' % (
         (la[:, 0] >= 100).sum(), area[kind == 2].sum() / tot * 100, ((la[:, 0] >= 100) & (la[:, 1] == 0)).sum(), (la[:, 0] < 100).sum(), area[kind == 3].sum() / tot * 100,
