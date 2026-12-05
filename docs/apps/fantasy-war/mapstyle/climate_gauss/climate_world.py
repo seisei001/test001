@@ -5,7 +5,7 @@
 出力(出力dir): world-data.png(群系を気候から決め直した地図データ)・world-layers.npz(地面・水面・水の種類・川の水量・幅・深さ・川底・氷の厚さ・季節の雪・海氷・群系)
       ・world_temp.npz/world_rain.npz/world_wind.npz/world_wind_daily.npz(気候)・koppen.npz・絵(koppen.png・land_world.png・world_water.png)・timing.json。
 必要なファイル(リポジトリにある): cache/temp_tables.pkl・earth_ref.npz・season_rf_all.joblib・wind_gen_tab.npz・tp_anom_tab.npz・wind_daily_tab.npy・snow_fb_norm.npy。地球の観測データは要らない。
-使い方: python3 -I climate_world.py <world-data.png> <出力dir> [--planet-km 8192] [--seed 1]"""
+使い方: python3 -I climate_world.py <world-data.png> <出力dir> [--planet-km 8192] [--seed 1] [--elev <PWGの *_elev.bin>](元の地形の高さ: 陸の高さm・海底の深さ。無ければ R から直線で0〜7000m・海底は−200m)"""
 import sys, os, json, time, subprocess, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 def run(args, env, log):
@@ -37,6 +37,14 @@ def main():
     if '--planet-km' in a: pkm = a[a.index('--planet-km') + 1]
     if '--seed' in a: seed = a[a.index('--seed') + 1]
     os.makedirs(out, exist_ok=True); env = dict(os.environ, PLANET_KM=pkm, LEVEL='curtain', TEMPNPZ=os.path.join(out, 'world_temp.npz')); env.pop('TERRAIN_OOF', None)
+    if '--elev' in a:   # 元の地形の高さ(PWGの生データ *_elev.bin・m・陸は正・海底は負)。経度を地図データに合わせて回す
+        from PIL import Image
+        R = np.array(Image.open(wpath))[..., 0].astype(int); land = R >= 51; H, W = R.shape
+        e = np.fromfile(a[a.index('--elev') + 1], np.float32).reshape(H, W)
+        sc = [((np.roll(e > 0, s_, 1) == land).mean(), s_) for s_ in range(W)]; ok, s_ = max(sc); e = np.roll(e, s_, 1)
+        from scipy.ndimage import gaussian_filter; e = gaussian_filter(e, 0.8, mode=['nearest', 'wrap'])   # 地図データへ変換したときと同じ軽いぼかし(生データの細かい窪みが小さな池だらけになるのを防ぐ・12-05 試験: ぼかし無しは湖5.2%+池3.8%・有りは3.1%+1.1%)
+        np.save(os.path.join(out, 'elev_m.npy'), e.astype(np.float32)); env['ELEVNPY'] = os.path.join(out, 'elev_m.npy')
+        print('元の地形の高さ: 経度を%d画素回して陸海の一致 %.4f・陸の最高 %.0fm・海底の最深 %.0fm' % (s_, ok, e.max(), e.min()))
     tm = {}; t0 = time.time()
     # ①気温(temp_world は 出力dir/world_temp.npz と world_temp_az.npy を書く)
     tm['気温'], _ = run(['temp_world.py', wpath, out, seed], env, os.path.join(out, 'log_temp.txt'))

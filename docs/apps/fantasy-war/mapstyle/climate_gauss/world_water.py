@@ -18,7 +18,7 @@ from snow_world import snow_run
 def main(wpath, rpath, tpath, bpath, out):
     t0 = time.time(); os.makedirs(out, exist_ok=True)
     A = np.array(Image.open(wpath)).astype(np.int32); R = A[..., 0]; H, W = R.shape; land = R >= 51
-    ground = np.where(land, (R - 51) / 204.0 * 7000.0, -200.0).astype(np.float32)
+    from planet import height_m; _e = height_m(R, land); ground = np.where(land, np.maximum(_e, 0.0), np.where(_e < 0, _e, -200.0)).astype(np.float32)   # 陸=高さm・海=海底(元の地形があれば・無ければ−200m)
     lat = 90 - 180 * (np.arange(H) + .5) / H; km = 8192.0 / W; area = (km * km * np.cos(np.deg2rad(lat)))[:, None] * np.ones((1, W))   # km2
     # ── 気候(半分の解像度)→ 年降水・潜在蒸発・雪
     P = np.load(rpath)['rain'].astype(np.float32); Z = np.load(tpath); T = Z['T'].astype(np.float32); ice = Z['ice'] if 'ice' in Z.files else None

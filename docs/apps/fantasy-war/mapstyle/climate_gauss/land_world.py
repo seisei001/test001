@@ -13,7 +13,7 @@ def main(path, out, seed=1):
     lat = 90 - 180 * (np.arange(h) + 0.5) / h; annual = None; requant = None
     if os.environ.get('LEVEL') == 'curtain':    # 雨の水準=湿気の幕(地形から)を地球の年降水の分布へ寄せたもの
         import curtain as cu
-        Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); hm = np.where(land, (Rm - 51) / 204 * 7000, 0)
+        Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); from planet import height_m; hm = np.where(land, np.maximum(height_m(R, R >= 51, (h, w)), 0), 0)   # 高さm(元の地形があればそれ)
         ssrc = None
         if os.environ.get('SEASRC', 'temp') == 'temp' and os.environ.get('TEMPNPZ'):   # 項目3: 海の湿気の元の強さ=海面水温(空気が含める水蒸気の量は1℃で約7%増える)×(1−海氷)。最も暖かい海=1。気温=TEMPNPZ
             Ta, ice = cached('t_mean', [os.environ['TEMPNPZ']], lambda: (lambda _z: (_z['T'].astype(np.float32).mean(0), _z['ice'].astype(np.float32).mean(0) if 'ice' in _z.files else np.zeros(_z['T'].shape[1:], np.float32)))(np.load(os.environ['TEMPNPZ'])))
@@ -42,7 +42,7 @@ def main(path, out, seed=1):
     season = None
     if os.environ.get('SEASON', 'terrain') == 'terrain':   # 雨の月ごとの水準=地形と気温の季節から統計で(season_terrain.py・地球の観測で学習)。気温=TEMPNPZ
         assert os.environ.get('TEMPNPZ'); from season_terrain import daily_season
-        hm0 = np.where(land, (R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)) - 51) / 204 * 7000, 0); Tg = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32)
+        from planet import height_m; hm0 = np.where(land, np.maximum(height_m(R, R >= 51, (h, w)), 0), 0); Tg = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32)
         season = daily_season(land, hm0, lat, Tg); del Tg
     elif os.environ.get('SEASON', 'terrain') == 'temp':   # 雨の月ごとの水準を気温に連動(空気が含める水蒸気の量は1℃で約7%増える)。気温=TEMPNPZ(temp_world の出力)。日々の天気の暖かさとは連動させず、31日平均の季節だけ(意図的に外す=記録済み)
         assert os.environ.get('TEMPNPZ'), '雨の月の水準は気温に連動する: TEMPNPZ=<temp_world の world_temp.npz> を渡す(連動を外すなら SEASON=off)'

@@ -43,7 +43,7 @@ def generate(land, hm, lat, seed=1):
 def main(path, out, seed=1):
     os.makedirs(out, exist_ok=True); R = np.array(Image.open(path))[..., 0].astype(np.float32)
     h, w = R.shape[0] // 2, R.shape[1] // 2; Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); land = Rm >= 51
-    hm = np.where(land, (Rm - 51) / 204 * 7000, 0.0); lat = 90 - 180 * (np.arange(h) + 0.5) / h
+    from planet import height_m; hm = np.where(land, np.maximum(height_m(R, R >= 51, land.shape), 0), 0.0); lat = 90 - 180 * (np.arange(h) + 0.5) / h
     Tf, ice = generate(land, hm, lat, seed)
     np.savez_compressed(os.path.join(out, 'world_temp.npz'), T=Tf.astype(np.float16), ice=ice, land=land); np.save(os.path.join(out, 'world_temp_az.npy'), generate.last_az.astype(np.float16))
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
