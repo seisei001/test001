@@ -76,6 +76,8 @@ def build(seed, pkm, keep):
         build_world.build(raw, seed, os.path.join(d, 'draw'))
     w.stage('9_絵', [os.path.join(cd, 'world-data.png'), os.path.join(cd, 'water.npz'), os.path.join(cd, 'map.npz'), os.path.join(T, 'pwg_sphere_convert.py'), os.path.join(T, 'water_layer.py')],
             [os.path.join(d, 'draw', 'world-picture.png')], draw)
+    ov = os.path.join(d, 'magic_overlay.png')                                         # 魔力の層を3D表示へ(地脈と魔力だまり・重ねる層 12-06)
+    if os.path.exists(ov): shutil.copy(ov, os.path.join(os.path.dirname(os.path.dirname(T)), 'w3d', 'worldsp%d_magic.png' % seed))
     w.j['files'] = sorted(os.path.relpath(os.path.join(a, f), d) for a, _, fs in os.walk(d) for f in fs)
     json.dump(w.j, open(w.jp, 'w'), ensure_ascii=False, indent=1)
 def main(a):

@@ -58,6 +58,10 @@ def main(pre, mapnpz, out):
     for t, col in ((1, (215, 190, 235)), (2, (175, 120, 220)), (3, (120, 40, 170))): img[pmask == t] = col   # だまり: 弱=薄紫・中=紫・強=濃い紫
     for k, col in enumerate([(150, 100, 40), (40, 90, 200), (210, 50, 40), (60, 160, 90)]): img[veins[k] & land & (pmask == 0)] = col
     Image.fromarray(img).save(os.path.join(out, 'magic_veins.png'))
+    ov = np.zeros((H, W, 4), np.uint8)                                                 # 3D表示に重ねる透明な絵(地図の絵には塗らない=別の層 11-24確定)
+    for t, col in ((1, (215, 190, 235, 170)), (2, (175, 120, 220, 200)), (3, (120, 40, 170, 230))): ov[pmask == t] = col
+    for k, col in enumerate([(150, 100, 40, 230), (40, 90, 200, 230), (210, 50, 40, 230), (60, 160, 90, 230)]): ov[veins[k] & land & (pmask == 0)] = col
+    Image.fromarray(ov, 'RGBA').save(os.path.join(out, 'magic_overlay.png'))
     np.savez_compressed(os.path.join(out, 'magic.npz'), pools=pmask, elem=elem.astype(np.float16), mana=mana.astype(np.float16), thin=thin, veins=veins, order=np.array(['地', '水', '火', '風']),
                         note='魔力の層(地図データ)。elem=四元素の濃さ(平均0・標準偏差1)・mana=魔力量(標準化)・thin=魔力の薄い地(−1.5未満)・veins=元素ごとの地脈・だまりは pools.json')
     json.dump(dict(pools=j['pools'], elem_veins=j.get('elem_veins'), note='だまり: tier=強/中/弱・elem=元素ごとの濃さ・water_side=水辺(大都会の候補)'), open(os.path.join(out, 'pools.json'), 'w'), ensure_ascii=False, indent=1)
