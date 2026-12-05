@@ -13,6 +13,21 @@ def load_graph(pre):
     g = {k: np.fromfile(f'{pre}_{k}.bin', t) for k, t in [('rlon', np.float32), ('rlat', np.float32), ('rq', np.float32), ('rstr', np.uint8), ('rdown', np.int32)]}
     return g
 
+def graph_from_water(path):
+    """気候の水の層(water.npz)の流れの網を、PWGの川の網と同じ形(点の経度・緯度・流量・ストレーラー次数・下流の点)にする(12-05 一本化)。"""
+    z = np.load(path); H0, W0 = z['shape']; idx = z['river_idx'].astype(np.int64); q = z['river_q_year'].astype(np.float32); down = z['river_down'].astype(np.int64)
+    pos = -np.ones(H0 * W0, np.int64); pos[idx] = np.arange(len(idx)); dn = np.where(down >= 0, pos[np.maximum(down, 0)], -1)
+    n = len(idx)                                                                     # 点は上流から下流の順に並んでいる(world_water.py)
+    st = np.ones(n, np.int32); mx = np.zeros(n, np.int32); cnt = np.zeros(n, np.int32)
+    for i in range(n):                                                               # ストレーラー次数: 同じ次数が2本合流したら1つ上がる
+        j = dn[i]
+        if j < 0: continue
+        if st[i] > mx[j]: mx[j] = st[i]; cnt[j] = 1
+        elif st[i] == mx[j]: cnt[j] += 1
+        st[j] = max(st[j], mx[j] + (1 if cnt[j] >= 2 else 0))
+    y, x = np.divmod(idx, W0)
+    return {'rlon': ((x + 0.5) / W0 * 360 - 180).astype(np.float32), 'rlat': (90 - (y + 0.5) / H0 * 180).astype(np.float32), 'rq': q, 'rstr': np.clip(st, 0, 255).astype(np.uint8), 'rdown': dn.astype(np.int32)}
+
 def river_segs(g, W0, H0, shift, H, min_order=4, wet=None):
     """川の線分(x0,y0,x1,y1,幅)を返す。3Dでは帯(実寸の幅)にするために使う(伸びない川)。"""
     lon, lat, q, st, dn = g['rlon'], g['rlat'], g['rq'], g['rstr'], g['rdown']

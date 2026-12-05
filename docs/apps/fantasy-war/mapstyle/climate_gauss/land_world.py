@@ -19,9 +19,8 @@ def main(path, out, seed=1):
             Ta, ice = cached('t_mean', [os.environ['TEMPNPZ']], lambda: (lambda _z: (_z['T'].astype(np.float32).mean(0), _z['ice'].astype(np.float32).mean(0) if 'ice' in _z.files else np.zeros(_z['T'].shape[1:], np.float32)))(np.load(os.environ['TEMPNPZ'])))
             ssrc = np.exp(0.07 * (Ta - np.percentile(Ta[~land], 99))) * np.clip(1.0 - ice, 0.02, 1.0)
         rc = cached('curtain', [path, os.environ.get('SEASRC', 'temp'), os.environ.get('TEMPNPZ', ''), 'c0=0.0008,a=1.0,sig=1.0', cu.__file__], lambda: cu.curtain_rain(land, hm, lat, 180 / h, c0=0.0008, a=1.0, sig_cells=1.0, sea_src=ssrc)[0])
-        _ref = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache', 'earth_ref.npz')   # 地球の年降水の基準(保存済み・地球のデータが無くても動く)
-        _z = np.load(_ref); _Pe, _me = _z['Pe'], _z['me']
-        requant = lambda x: cu.to_earth_quantiles(x, land, lat, _Pe, 90 - (np.arange(360) + .5) * .5, _me)   # 最後に地球の年降水の分布へ寄せる(順位はそのまま)
+        _qt = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache', 'earth_quantile_tab.npz'))['q']   # 地球の年降水の分位点の表(12-05 地図 earth_ref から置き換え)
+        requant = lambda x: cu.to_earth_quantiles_tab(x, land, lat, _qt)   # 最後に地球の年降水の分布へ寄せる(順位はそのまま)
         annual = requant(rc)
         np.save(os.path.join(out, 'annual_curtain.npy'), annual)
     upm = None
@@ -40,11 +39,13 @@ def main(path, out, seed=1):
     if os.environ.get('ANNUAL_ONLY') == '1':   # 簡易の検証用: 年降水の水準だけ作って終わる(毎日の雨は作らない・earth_quick.py で月の形は基準の実行から借りる)
         np.save(os.path.join(out, 'annual_final.npy'), annual); return
     season = None
-    if os.environ.get('SEASON', 'terrain') == 'terrain':   # 雨の月ごとの水準=地形と気温の季節から統計で(season_terrain.py・地球の観測で学習)。気温=TEMPNPZ
-        assert os.environ.get('TEMPNPZ'); from season_terrain import daily_season
+    if os.environ.get('SEASON', 'table') in ('terrain', 'table'):   # 雨の月ごとの水準=地形と気温の季節から統計で。既定=簡易な表(season_table.py・12-05 確定「アプリは簡易な表だけ」)。terrain=学習済みの森(地球の検証用)
+        assert os.environ.get('TEMPNPZ')
+        if os.environ.get('SEASON', 'table') == 'table': from season_table import daily_season
+        else: from season_terrain import daily_season
         from planet import height_m; hm0 = np.where(land, np.maximum(height_m(R, R >= 51, (h, w)), 0), 0); Tg = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32)
         season = daily_season(land, hm0, lat, Tg); del Tg
-    elif os.environ.get('SEASON', 'terrain') == 'temp':   # 雨の月ごとの水準を気温に連動(空気が含める水蒸気の量は1℃で約7%増える)。気温=TEMPNPZ(temp_world の出力)。日々の天気の暖かさとは連動させず、31日平均の季節だけ(意図的に外す=記録済み)
+    elif os.environ.get('SEASON', 'table') == 'temp':   # 雨の月ごとの水準を気温に連動(空気が含める水蒸気の量は1℃で約7%増える)。気温=TEMPNPZ(temp_world の出力)。日々の天気の暖かさとは連動させず、31日平均の季節だけ(意図的に外す=記録済み)
         assert os.environ.get('TEMPNPZ'), '雨の月の水準は気温に連動する: TEMPNPZ=<temp_world の world_temp.npz> を渡す(連動を外すなら SEASON=off)'
         Tg = np.load(os.environ['TEMPNPZ'])['T'].astype(np.float32); Ts = uniform_filter1d(Tg, 31, axis=0, mode='wrap'); del Tg
         season = np.exp(0.07 * (Ts - Ts.mean(0, keepdims=True))); season /= season.mean(0, keepdims=True); del Ts

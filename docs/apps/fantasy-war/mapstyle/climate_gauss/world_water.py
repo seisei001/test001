@@ -25,10 +25,20 @@ def main(wpath, rpath, tpath, bpath, out):
     h, w = P.shape[1:]; lh = 90 - 180 * (np.arange(h) + .5) / h
     Pa = P.sum(0); PET = pet_daily(np.moveaxis(T, 0, -1), lh[:, None] * np.ones((1, w)), np.arange(1, T.shape[0] + 1), K=0.95).sum(-1)
     sn, swe, _ = snow_run(P, T, years=2); swe_max = swe.max(0); swe_min = swe.min(0); seaice = ice.mean(0) if ice is not None else np.zeros((h, w))
+    # 月ごと(12-05 詳細設計 段3「月ごとの流量」): 地面に届く水=降水−雪のたまりの増え(解けた月に流れる)。流れ出し=届く水−潜在蒸発(負は0)。年の合計は年の流れ出しに合わせる
+    nd = P.shape[0]; mo = np.repeat(np.arange(12), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])[:nd]; ends = np.array([np.nonzero(mo == m)[0][-1] for m in range(12)])
+    PETd = pet_daily(np.moveaxis(T, 0, -1), lh[:, None] * np.ones((1, w)), np.arange(1, nd + 1), K=0.95)
+    Pm = np.stack([P[mo == m].sum(0) for m in range(12)]); PETm = np.stack([PETd[..., mo == m].sum(-1) for m in range(12)]); del PETd
+    Se = swe[ends]; dS = Se - np.roll(Se, 1, 0); Im = np.maximum(Pm - dS, 0.0); rm = np.maximum(Im - PETm, 0.0)
+    swe_month = np.stack([swe[mo == m].mean(0) for m in range(12)])
     del P, T, swe
     up = lambda a: zoom(a, (H / h, W / w), order=1)
     Pa, PET, swe_max, swe_min, seaice = [up(x).astype(np.float32) for x in (Pa, PET, swe_max, swe_min, seaice.astype(np.float32))]
     runoff = np.where(land, np.maximum(Pa - np.minimum(Pa, PET), 0.0), 0.0)          # mm/年
+    rm = np.stack([up(x) for x in rm]).astype(np.float32); Im = np.stack([up(x) for x in Im]).astype(np.float32); swe_month = np.stack([up(x) for x in swe_month]).astype(np.float32)
+    srm = rm.sum(0); sIm = Im.sum(0)
+    share = np.where(srm > 0, rm / np.maximum(srm, 1e-9), np.where(sIm > 0, Im / np.maximum(sIm, 1e-9), 1.0 / 12))   # 年の流れ出しを月へ配る割合
+    runoff_m = share * runoff[None]                                                    # mm/月(合計=年)
     # ── 窪みを満たした水位(海から広げる)と流れの向き
     lev = np.full((H, W), np.inf, np.float32); done = np.zeros((H, W), bool); order = []; rec = -np.ones((H, W, 2), np.int32); hp = []
     sea = ~land
@@ -55,15 +65,17 @@ def main(wpath, rpath, tpath, bpath, out):
                 done[a, b] = True; lev[a, b] = max(ground[a, b], z + 1e-3); rec[a, b] = (i, j); heapq.heappush(hp, (float(lev[a, b]), a, b))
     print('水位の計算 %.1f秒' % (time.time() - t0), flush=True)
     # ── 上流から足す(水位の高い順=広げた順の逆)
-    q = runoff * area / 1000.0                                                         # 百万m3/年(mm×km2/1000)
-    acc = q.copy()
-    for i, j in reversed(order):
+    qm = (runoff_m * area[None] / 1000.0).reshape(12, -1).T.copy()                     # 百万m3/月(マス×12か月)
+    acc12 = qm; lin = rec[..., 0] * W + rec[..., 1]
+    for i, j in reversed(order):                                                       # 上流から足す(12か月まとめて)
         a, b = rec[i, j]
-        if a >= 0 and land[a, b]: acc[a, b] += acc[i, j]
-    Q = acc * 1e6 / (365 * 86400)                                                      # m3/秒
+        if a >= 0 and land[a, b]: acc12[a * W + b] += acc12[i * W + j]
+    dm = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], np.float32)
+    Q12 = acc12 * 1e6 / (dm[None] * 86400); acc = acc12.sum(1).reshape(H, W)          # 月ごとの流量 m3/秒・年の量(百万m3/年)
+    Q = acc * 1e6 / (365 * 86400)                                                      # m3/秒(年平均)
     # ── 湖: 窪みごとに水を張る広さを決める
     dep = land & (lev - ground > 1.0); lab, n = label(dep, structure=np.ones((3, 3))); kind = np.where(land, 0, 1).astype(np.uint8); wsurf = np.where(land, ground, 0.0).astype(np.float32)
-    lakes = []
+    lakes = []; lakelab = np.zeros((H, W), np.int32)
     if n:
         idx = np.argsort(lab.ravel(), kind='stable'); labs = lab.ravel()[idx]; starts = np.searchsorted(labs, np.arange(1, n + 1)); ends = np.searchsorted(labs, np.arange(1, n + 1), side='right')
         for k in range(n):
@@ -75,7 +87,7 @@ def main(wpath, rpath, tpath, bpath, out):
             levk = float(lev[ci, cj].max()) if full else float(ground[ci[sel], cj[sel]].max())
             a_km = float(area[ci[sel], cj[sel]].sum())
             kind[ci[sel], cj[sel]] = 2 if a_km >= 100 else 3; wsurf[ci[sel], cj[sel]] = levk
-            lakes.append((a_km, full, levk))
+            lakes.append((a_km, full, levk)); lakelab[ci[sel], cj[sel]] = len(lakes)
     river = land & (kind == 0) & (Q >= 10.0); kind[river] = 4
     # 川の幅と深さ(12-05 ユーザー「交通シミュレーターの関係から幅、深さが必要」): 水量から簡単な経験則で(川幅は水量の0.5乗・深さは約0.4乗に比例して大きくなる。
     # 係数は地球の川の全体の当てはめの目安 幅≒7.2×水量^0.5 m・深さ≒0.27×水量^0.39 m(Andreadis ら 2013 の形・係数は記憶による=要確認))。
@@ -91,9 +103,17 @@ def main(wpath, rpath, tpath, bpath, out):
     dm = distance_transform_edt(np.concatenate([glacier] * 3, 1), sampling=(km * 1000.0, km * 1000.0 * 0.5))[:, W:2 * W]
     snow_ice = np.where(glacier, np.sqrt(22.7 * dm), 0.0).astype(np.float32)
     seasonal_snow = np.where(land & ~glacier, swe_max / 1000.0, 0.0).astype(np.float32)                         # 季節の雪の最大(水量 m)
-    bio = np.array(Image.open(bpath))[..., 1].astype(np.uint8)
-    np.savez_compressed(os.path.join(out, 'world-layers.npz'), ground_m=ground.astype(np.float32), water_surface_m=wsurf, water_kind=kind, river_q=Q.astype(np.float32),
-                        ice_m=snow_ice, snow_swe_m=seasonal_snow, river_width_m=rwidth, river_depth_m=rdepth, river_bed_m=rbed, flow_to=(np.where(rec[..., 0] >= 0, rec[..., 0] * W + rec[..., 1], -1)).astype(np.int32), sea_ice=np.clip(seaice, 0, 1).astype(np.float16), biome=bio, km_per_px=np.float32(km))
+    # ── 保存(12-05 確定A: 水は地図と別に持つ)。water.npz=水の層(動かない流れの網+月ごとの基本値)。map.npz=地図に戻す「その場が何か」だけ
+    flow_to = np.where(rec[..., 0] >= 0, rec[..., 0] * W + rec[..., 1], -1).astype(np.int32)
+    ups = np.array([i * W + j for i, j in reversed(order)], np.int64); ridx = ups[flow.ravel()[ups]]   # 川の点(1m3/秒以上・湖を除く)を上流から下流の順に
+    la0 = np.array(lakes, np.float32).reshape(-1, 3)
+    np.savez_compressed(os.path.join(out, 'water.npz'), shape=np.array([H, W]), km_per_px=np.float32(km), flow_to=flow_to,
+                        river_idx=ridx.astype(np.int32), river_down=flow_to.ravel()[ridx], river_q_year=Q.ravel()[ridx].astype(np.float32), river_q_month=Q12[ridx].astype(np.float32),
+                        lake_label=lakelab, lake_area_km2=la0[:, 0], lake_full=la0[:, 1].astype(bool), lake_level_m=la0[:, 2],
+                        ice_m=snow_ice, snow_swe_month_m=(swe_month / 1000.0).astype(np.float16), sea_ice=np.clip(seaice, 0, 1).astype(np.float16),
+                        note='水の層(地図と別・確定12-05A)。川の幅・深さ・流れの速さは river_state() で流量から出す(持たない)。湖の水位は年の値(月ごとの水位は未実装)')
+    mk = kind.copy(); mk[glacier & (kind == 0)] = 5
+    np.savez_compressed(os.path.join(out, 'map.npz'), kind=mk, note='その場が何か: 0陸 1海 2湖 3池 4川 5氷河')
     la = np.array(lakes) if lakes else np.zeros((0, 3))
     tot = area[land].sum()
     fr = flow; print('川(1m3/秒以上) 幅(m) 中央値 %.0f・90%%点 %.0f・最大 %.0f | 深さ(m) 中央値 %.2f・90%%点 %.2f・最大 %.1f | 歩いて渡れそうな浅さ(深さ1m未満)の割合 %.0f%%' % (np.median(rwidth[fr]), np.percentile(rwidth[fr], 90), rwidth.max(), np.median(rdepth[fr]), np.percentile(rdepth[fr], 90), rdepth.max(), (rdepth[fr] < 1).mean() * 100))
@@ -107,5 +127,11 @@ def main(wpath, rpath, tpath, bpath, out):
     img[kind == 1] = (70, 110, 160); img[glacier] = (240, 245, 250); img[kind == 2] = (40, 90, 200); img[kind == 3] = (90, 150, 230)
     rv = (kind == 4); s = np.clip(np.log10(np.maximum(Q, 1)) / 4, 0, 1); img[rv] = (np.array([30, 80, 220])[None] * (0.5 + 0.5 * s[rv][:, None])).astype(np.uint8)
     Image.fromarray(img).save(os.path.join(out, 'world_water.png'))
+def river_state(z, month=None, q=None):
+    """川の点ごとの幅(m)・深さ(m)・流れの速さ(m/秒)を流量から出す(持たない・毎回計算)。month=0〜11(省略=年平均)。q を渡せば膜を足した流量で出す。
+    幅≒7.2×流量^0.5・深さ≒0.27×流量^0.39(地球の川の全体の当てはめの目安・係数は要確認)。速さ=流量÷(幅×深さ)。"""
+    if q is None: q = z['river_q_year'] if month is None else z['river_q_month'][:, month]
+    q = np.maximum(np.asarray(q, np.float32), 0); wd = 7.2 * np.sqrt(q); dp = 0.27 * q ** 0.39
+    return wd, dp, q / np.maximum(wd * dp, 1e-6)
 if __name__ == '__main__':
     main(*sys.argv[1:6])

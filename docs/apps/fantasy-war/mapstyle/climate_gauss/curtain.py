@@ -50,6 +50,16 @@ def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind
     return np.where(land, S * taken / ref, 0.0), M.reshape(H, W), G
 
 # ---- 地球の値へ寄せる(ユーザー方針 12-01「定数は最後には地球の値に無理矢理寄せる」)
+def to_earth_quantiles_tab(rain, land, lat, tab, win_deg=7.5):
+    """to_earth_quantiles と同じ写し方を、地球の地図でなく分位点の表(緯度の絶対値1度ごと×101点)で行う(12-05 確定: アプリは簡易な表だけ持つ)。"""
+    H, W = rain.shape; out = np.zeros_like(rain); qs = np.linspace(0, 100, tab.shape[1])
+    for i in range(H):
+        a = abs(lat[i]); lo, hi = max(a - win_deg, 0), a + win_deg
+        mw = (np.abs(lat) >= lo) & (np.abs(lat) <= hi); vals = rain[mw][land[mw]]
+        if len(vals) < 10: out[i] = rain[i]; continue
+        k = min(int(round(a)), tab.shape[0] - 1); sv = np.sort(vals); r = np.searchsorted(sv, rain[i], side='right') / len(sv) * 100.0
+        out[i] = np.interp(r, qs, tab[k])
+    return np.where(land, out, 0.0)
 def to_earth_quantiles(rain, land, lat, earth_annual, earth_lat, earth_land, win_deg=7.5, nq=101):
     """各緯度で、±win_deg の窓の中の陸の順位を、地球の同じ緯度窓(南北を合わせる)の年降水の分位点へ写す。順位(どこが相対的に多雨か)は幕の結果のまま。"""
     H, W = rain.shape; out = np.zeros_like(rain); qs = np.linspace(0, 100, nq); al_e = np.abs(earth_lat)[:, None] * np.ones_like(earth_annual)
