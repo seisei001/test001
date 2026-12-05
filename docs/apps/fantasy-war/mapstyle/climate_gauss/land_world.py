@@ -19,7 +19,8 @@ def main(path, out, seed=1):
             Ta, ice = cached('t_mean', [os.environ['TEMPNPZ']], lambda: (lambda _z: (_z['T'].astype(np.float32).mean(0), _z['ice'].astype(np.float32).mean(0) if 'ice' in _z.files else np.zeros(_z['T'].shape[1:], np.float32)))(np.load(os.environ['TEMPNPZ'])))
             ssrc = np.exp(0.07 * (Ta - np.percentile(Ta[~land], 99))) * np.clip(1.0 - ice, 0.02, 1.0)
         rc = cached('curtain', [path, os.environ.get('SEASRC', 'temp'), os.environ.get('TEMPNPZ', ''), 'c0=0.0008,a=1.0,sig=1.0', cu.__file__], lambda: cu.curtain_rain(land, hm, lat, 180 / h, c0=0.0008, a=1.0, sig_cells=1.0, sea_src=ssrc)[0])
-        _Pe, _me = cached('earth_ref', ['/home/claude/earthdata/earth05.npz'], lambda: (lambda P: (np.nansum(P, axis=1).mean(0), ~np.isnan(P[0, 0])))(np.load('/home/claude/earthdata/earth05.npz')['P'].astype(np.float32)))
+        _ref = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache', 'earth_ref.npz')   # 地球の年降水の基準(保存済み・地球のデータが無くても動く)
+        _z = np.load(_ref); _Pe, _me = _z['Pe'], _z['me']
         requant = lambda x: cu.to_earth_quantiles(x, land, lat, _Pe, 90 - (np.arange(360) + .5) * .5, _me)   # 最後に地球の年降水の分布へ寄せる(順位はそのまま)
         annual = requant(rc)
         np.save(os.path.join(out, 'annual_curtain.npy'), annual)

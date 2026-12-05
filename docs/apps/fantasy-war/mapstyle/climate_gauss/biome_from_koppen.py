@@ -19,7 +19,7 @@ def to_biome(n):
     if n=='EF': return 11
 def main(path,kp,out):
     os.makedirs(out,exist_ok=True)
-    G=np.array(Image.open(path))[::2,::2,1].astype(int)[:350,:700]; z=np.load(kp); code=z['code']; land=z['land']
+    z=np.load(kp); code=z['code']; land=z['land']; G=np.array(Image.open(path))[::2,::2,1].astype(int)[:code.shape[0],:code.shape[1]]   # 世界の大きさに合わせる
     h,w=code.shape; lat=90-180*(np.arange(h)+.5)/h; wt=np.cos(np.deg2rad(lat))[:,None]*np.ones((1,w))
     tab=np.array([to_biome(n) for n in K.NAMES]); new=np.where(land&(code>=0),tab[np.maximum(code,0)],0)
     new=np.where(G==12,12,new)  # 湿地は残す

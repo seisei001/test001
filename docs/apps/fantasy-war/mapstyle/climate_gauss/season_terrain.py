@@ -18,8 +18,12 @@ def train():
     joblib.dump(dict(models=models, all=allm), PKL, compress=3)
 def daily_season(land, hm, lat, Tg):
     """land(h,w)bool・hm(h,w)標高m・lat(h)・Tg(365,h,w)日の気温 → (365,h,w)の水準(日ごとの倍率・各マスの年平均1)"""
-    if not os.path.exists(PKL): train()
-    M = joblib.load(PKL); h, w = land.shape; ci = np.arange(h) * 72 // h; cj = np.arange(w) * 144 // w; idx = (ci[:, None] * 144 + cj[None, :]).ravel(); n = np.bincount(idx, minlength=72 * 144)
+    ALL = os.path.join(HERE, 'cache', 'season_rf_all.joblib')   # 全体のモデルだけ(4MB・gitに入れる)。経度ブロックを外すモデル(地球の検証用)は season_rf.pkl
+    if os.environ.get('TERRAIN_OOF') != '1' and not os.path.exists(PKL) and os.path.exists(ALL): M = joblib.load(ALL)
+    else:
+        if not os.path.exists(PKL): train()
+        M = joblib.load(PKL)
+    h, w = land.shape; ci = np.arange(h) * 72 // h; cj = np.arange(w) * 144 // w; idx = (ci[:, None] * 144 + cj[None, :]).ravel(); n = np.bincount(idx, minlength=72 * 144)
     cm = lambda a: (np.bincount(idx, weights=a.ravel().astype(float), minlength=72 * 144) / np.maximum(n, 1)).reshape(72, 144)
     landc = cm(land.astype(float)) >= 0.5; zc = cm(hm); latc = 90 - 2.5 * (np.arange(72) + .5); d0 = np.concatenate([[0], np.cumsum(MD)])
     Tc = np.stack([cm(Tg[d0[m]:d0[m + 1]].mean(0)) for m in range(12)])

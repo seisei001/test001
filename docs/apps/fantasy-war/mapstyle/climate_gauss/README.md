@@ -6,6 +6,14 @@
 定数は gauss_climate.py の先頭(すべて【仮】、目で見て手で直す)。
 旧版(../climate/)は複雑すぎたため使わない(残してあるだけ)。
 
+## 地形データから気候と川・池・湖・雪氷を作る一本の道具(12-05 ユーザー「地形データと気候シミュレーターから川等のデータを作れる仕組みを作ってね」)
+`python3 -I climate_world.py <world-data.png> <出力dir> [--planet-km 8192] [--seed 1]`
+- 入力: 2:1(経度一周×南北)の world-data.png(R=高さ×2.55・陸はR≥51)。星の周長(既定8192km=世界生成の確定)。
+- 流れ: 気温(temp_world)→ 雨(land_world)→ 気候区分(ケッペン)→ 群系(biome_from_koppen)→ 川・池・湖・雪氷(world_water)。
+- 出力: world-data.png(群系を気候から決め直した地図データ)・world-layers.npz(地面の高さ・水面の高さ・水の種類 0なし/1海/2湖/3池/4川・川の水量 m3/秒・川の幅 m・深さ m・川底の高さ・氷の厚さ m・季節の雪 m・海氷・群系)・気候(world_temp/world_rain/world_wind/world_wind_daily.npz)・koppen.npz・絵・timing.json。
+- 必要なファイル(リポジトリにある・地球の観測データは要らない): cache/temp_tables.pkl・earth_ref.npz・season_rf_all.joblib・wind_gen_tab.npz・tp_anom_tab.npz・wind_daily_tab.npy・snow_fb_norm.npy。
+- 地球での検証(earth_lib・earth_quick)は従来どおり地球の観測データ(/home/claude/earthdata)を使う。
+
 ## 海の毎日の雨(確定 11-30 ユーザー「海はこれで確定」)
 ocean_blob.py。しきい値超えのガウス乱数場(大きさ6マス・前日引き継ぎ3割・東へ5マス/日)+量は別の場の指数分布。手決めの数字のみ。
 

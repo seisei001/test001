@@ -2,3 +2,4 @@ node_modules/
 __pycache__/
 docs/apps/fantasy-war/mapstyle/climate_gauss/cache/season_rf.pkl
 docs/apps/fantasy-war/mapstyle/climate_gauss/cache/stage/
+docs/apps/fantasy-war/mapstyle/climate_gauss/cache/tp_anom.npz

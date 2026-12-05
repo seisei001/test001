@@ -1,6 +1,6 @@
 """世界地図(sp31)への気温+海氷の生成。使い方: python3 -I temp_world.py <world-data.png> <出力dir> [seed]
 粗い格子(地球と同じ2.5度)で temp_sim.simulate を動かし、細かい格子(約0.51度)へ補間。海氷は細かい陸海で判定し直す。"""
-import sys, os, numpy as np
+import os, sys, numpy as np
 from PIL import Image
 from scipy.ndimage import zoom, uniform_filter, uniform_filter1d
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,7 +9,9 @@ S = '/tmp/claude-0/-home-claude/1cd05bc6-9ed2-5956-b484-3fece23bc169/scratchpad/
 def generate(land, hm, lat, seed=1):
     """陸海(land)・標高m(hm)・緯度から、365日の気温(日,H,W)と海氷を返す"""
     h, w = land.shape
-    W = np.load(S + 'w1.npz'); Z = np.load(S + 'temp1.npz'); T = ts.build_tables(W['land'], Z['h'], W['lat'])   # 表は地球から
+    _tp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache', 'temp_tables.pkl')   # 表は地球から(保存済みを使う・無ければ地球のデータから作る)
+    if os.path.exists(_tp): import pickle; T = pickle.load(open(_tp, 'rb'))
+    else: W = np.load(S + 'w1.npz'); Z = np.load(S + 'temp1.npz'); T = ts.build_tables(W['land'], Z['h'], W['lat'])
     Hc, Wc = 73, 144; lc = 90 - np.arange(Hc) * 2.5                                                          # 粗い格子(地球と同じ)
     f = h // Hc if h % Hc == 0 else None
     ry = np.minimum((np.arange(Hc) * 2.5 + 1.25) / 180 * h, h - 1).astype(int); rx = (np.arange(Wc) * 2.5 + 1.25) / 360 * w
