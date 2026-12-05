@@ -32,6 +32,19 @@ def koppen_step(out):
         img[code == c] = col[n[0]]
     Image.fromarray(img).save(os.path.join(out, 'koppen.png'))
     return {k: round(float(v), 1) for k, v in sh.items()}
+def koppen_base(out):
+    """気候の基本値(climate_base.npz・月ごと)から気候区分(雪の反射は T_mean に込み)"""
+    sys.path.insert(0, HERE); import koppen as K
+    from PIL import Image
+    B = np.load(os.path.join(out, 'climate_base.npz')); Tm = B['T_mean'].astype(np.float32); Pm = B['P_sum'].astype(np.float32); land = B['land']
+    h, w = land.shape; lat = 90 - 180 * (np.arange(h) + .5) / h
+    code = np.where(land, K.classify(Tm, Pm, lat), -1); np.savez_compressed(os.path.join(out, 'koppen.npz'), code=code, land=land)
+    wt = np.cos(np.deg2rad(lat))[:, None] * np.ones((1, w)) * land; sh = K.shares(code, wt)
+    col = {'A': (30, 90, 220), 'B': (230, 60, 40), 'C': (60, 170, 60), 'D': (130, 80, 200), 'E': (200, 200, 200)}
+    img = np.zeros((h, w, 3), np.uint8); img[:] = (60, 100, 150)
+    for c, n in enumerate(K.NAMES): img[code == c] = col[n[0]]
+    Image.fromarray(img).save(os.path.join(out, 'koppen.png'))
+    return {k: round(float(v), 1) for k, v in sh.items()}
 def climate_base(out):
     """月ごとの中心(平均気温・雨量・風)と分散(日々の気温のばらつき・雨の日の割合・雨の続きやすさ・雨の日の量のばらつき)を climate_base.npz に保存する。"""
     t = np.load(os.path.join(out, 'world_temp.npz')); r = np.load(os.path.join(out, 'world_rain.npz')); wnd = np.load(os.path.join(out, 'world_wind.npz'))
@@ -68,21 +81,21 @@ def main():
         np.save(os.path.join(out, 'elev_m.npy'), e.astype(np.float32)); env['ELEVNPY'] = os.path.join(out, 'elev_m.npy')
         print('元の地形の高さ: 経度を%d画素回して陸海の一致 %.4f・陸の最高 %.0fm・海底の最深 %.0fm' % (s_, ok, e.max(), e.min()))
     tm = {}; t0 = time.time()
-    # ①気温(temp_world は 出力dir/world_temp.npz と world_temp_az.npy を書く)
-    tm['気温'], _ = run(['temp_world.py', wpath, out, seed], env, os.path.join(out, 'log_temp.txt'))
-    # ②雨
-    tm['雨'], so = run(['land_world.py', wpath, out, seed], env, os.path.join(out, 'log_rain.txt'))
-    # ③気候区分
-    t = time.time(); sh = koppen_step(out); tm['気候区分'] = time.time() - t
-    # ④群系
-    tm['群系'], _ = run(['biome_from_koppen.py', wpath, os.path.join(out, 'koppen.npz'), out], env, os.path.join(out, 'log_biome.txt'))
-    # ⑤川・池・湖・雪氷
-    tm['水と雪氷'], wo = run(['world_water.py', wpath, os.path.join(out, 'world_rain.npz'), os.path.join(out, 'world_temp.npz'), os.path.join(out, 'world-data.png'), out], env, os.path.join(out, 'log_water.txt'))
-    # ⑥気候の基本値(12-05 確定: 世界ごとに持つのは月ごとの中心と分散だけ。毎日の値は保存しない)
-    t = time.time(); base_summary = climate_base(out); tm['基本値'] = time.time() - t
-    if '--keep-daily' not in a:
-        for f in ('world_rain.npz', 'world_temp.npz', 'world_wind_daily.npz'):
-            if os.path.exists(os.path.join(out, f)): os.remove(os.path.join(out, f))
+    if '--daily' not in a:   # 既定(12-06): 毎日を作らず、月ごとの中心と分散から直接(climate_month.py)
+        tm['気温と雨(月ごと)'], so = run(['climate_month.py', wpath, out, seed], env, os.path.join(out, 'log_climate.txt'))
+        t = time.time(); sh = koppen_base(out); tm['気候区分'] = time.time() - t
+        tm['群系'], _ = run(['biome_from_koppen.py', wpath, os.path.join(out, 'koppen.npz'), out], env, os.path.join(out, 'log_biome.txt'))
+        tm['水と雪氷'], wo = run(['world_water.py', wpath, os.path.join(out, 'climate_base.npz'), '-', os.path.join(out, 'world-data.png'), out], env, os.path.join(out, 'log_water.txt'))
+    else:                    # 旧(地球の検証・比べる用): 365日分を作って月へ集める
+        tm['気温'], _ = run(['temp_world.py', wpath, out, seed], env, os.path.join(out, 'log_temp.txt'))
+        tm['雨'], so = run(['land_world.py', wpath, out, seed], env, os.path.join(out, 'log_rain.txt'))
+        t = time.time(); sh = koppen_step(out); tm['気候区分'] = time.time() - t
+        tm['群系'], _ = run(['biome_from_koppen.py', wpath, os.path.join(out, 'koppen.npz'), out], env, os.path.join(out, 'log_biome.txt'))
+        tm['水と雪氷'], wo = run(['world_water.py', wpath, os.path.join(out, 'world_rain.npz'), os.path.join(out, 'world_temp.npz'), os.path.join(out, 'world-data.png'), out], env, os.path.join(out, 'log_water.txt'))
+        t = time.time(); climate_base(out); tm['基本値'] = time.time() - t
+        if '--keep-daily' not in a:
+            for f in ('world_rain.npz', 'world_temp.npz', 'world_wind_daily.npz'):
+                if os.path.exists(os.path.join(out, f)): os.remove(os.path.join(out, f))
     tm['合計'] = time.time() - t0
     json.dump({k: round(v, 1) for k, v in tm.items()} | {'planet_km': float(pkm), 'seed': int(seed), 'koppen_main_share': sh}, open(os.path.join(out, 'timing.json'), 'w'), ensure_ascii=False, indent=1)
     print('時間(秒)', {k: round(v, 1) for k, v in tm.items()}); print('気候区分の陸の面積%', sh)

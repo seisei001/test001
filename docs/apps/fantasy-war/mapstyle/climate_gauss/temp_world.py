@@ -40,6 +40,33 @@ def generate(land, hm, lat, seed=1):
     Ap = np.concatenate([ts.LAST_AZ[:12, :, -1:], ts.LAST_AZ[:12], ts.LAST_AZ[:12, :, :1]], 2)   # 月ごとの気温の異常(標準化)を細かい格子へ(項目8)
     generate.last_az = np.stack([map_coordinates(Ap[m], [Y, X], order=1, mode='nearest') for m in range(12)]).astype(np.float32)
     return Tf, ice
+def generate_month(land, hm, lat, seed=1):
+    """generate と同じ格子の作り方で、月ごとの中心と分散だけを返す(毎日は作らない・12-06)。
+    戻り dict: T_mean(12,h,w)・T_sd_day(12,h,w)・T_sd_mon(12,h,w)・T_rho_mon(h,w)・sea_ice(12,h,w)"""
+    h, w = land.shape
+    import pickle; T = pickle.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache', 'temp_tables.pkl'), 'rb'))
+    Hc, Wc = 73, 144; lc = 90 - np.arange(Hc) * 2.5
+    yb = np.clip(np.round((90 - lc) / 180 * h - 0.5).astype(int), 0, h - 1)
+    def blk(a):
+        o = np.zeros((Hc, Wc), np.float32)
+        for i in range(Hc):
+            y0 = max(yb[i] - 2, 0); y1 = min(yb[i] + 3, h)
+            for j in range(Wc):
+                x0 = int(j * w / Wc); x1 = max(int((j + 1) * w / Wc), x0 + 1); o[i, j] = a[y0:y1, x0:x1].mean()
+        return o
+    lcoarse = blk(land.astype(np.float32)) >= 0.5; hcoarse = np.where(lcoarse, blk(hm * land) / np.maximum(blk(land.astype(np.float32)), 1e-3), 0.0)
+    C, DS, MS, MR = ts.monthly(T, lcoarse, hcoarse, lc, seed)
+    from scipy.ndimage import map_coordinates
+    yy = (90 - lat) / 2.5; xx = (np.arange(w) + 0.5) * Wc / w - 0.5 + 1
+    Y, X = np.meshgrid(np.clip(yy, 0, Hc - 1), xx, indexing='ij')
+    pad = lambda a: np.concatenate([a[..., -1:], a, a[..., :1]], -1)
+    up = lambda a: map_coordinates(pad(a), [Y, X], order=1, mode='nearest')
+    Tm = np.stack([up(C[m]) for m in range(12)]); Hup = up(hcoarse)
+    Tm += ts.LAPSE * (hm - Hup)[None] / 1000 * land[None]
+    lf = uniform_filter(land.astype(float), size=(12, 12), mode=('nearest', 'wrap'))
+    ice = (Tm <= (-1.0 + 10.0 * lf)[None]) & (~land)[None] & (np.abs(lat) >= 45)[None, :, None]   # 海の凍結(31日平均の代わりに月平均)
+    return dict(T_mean=Tm.astype(np.float32), T_sd_day=np.stack([up(DS[m]) for m in range(12)]).astype(np.float32), T_sd_mon=np.stack([up(MS[m]) for m in range(12)]).astype(np.float32),
+                T_rho_mon=up(MR).astype(np.float32), sea_ice=ice)
 def main(path, out, seed=1):
     os.makedirs(out, exist_ok=True); R = np.array(Image.open(path))[..., 0].astype(np.float32)
     h, w = R.shape[0] // 2, R.shape[1] // 2; Rm = R[:h*2, :w*2].reshape(h, 2, w, 2).mean((1, 3)); land = Rm >= 51

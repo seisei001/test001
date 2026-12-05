@@ -97,3 +97,28 @@ def simulate(T, land, h, lat, days=365, seed=0):
     ice = (Ts <= (-1.0 + 10.0 * lf)[None]) & (~land)[None] & (np.abs(lat) >= 45)[None, :, None]
     globals()['LAST_AZ'] = np.stack(AZ).astype(np.float32)
     return Tm.astype(np.float32), ice
+def monthly(T, land, h, lat, seed=0):
+    """毎日を作らずに、月ごとの中心と分散だけを返す(12-06 ユーザー「毎日の雨は必要な時だけ・そう作り直そう」)。
+    戻り: center(12,H,W)=土台+季節の波(異常を足さない平年)・day_sd(12,H,W)=日々の揺らぎの標準偏差・mon_sd(12,H,W)=月の異常の標準偏差・mon_rho(H,W)=月→翌月の持続。
+    土台の場所ごとのずれ(ガウス)は simulate と同じ乱数の順で作る=同じ seed なら同じ土台。"""
+    rng = np.random.default_rng(seed); H, W = land.shape; sb = _sb(lat); dist = _dist_km(land, lat); db = np.digitize(dist, [1, 500, 1200, 2500])
+    gl = sb[:, None] * 2 + land.astype(int); gs = sb[:, None] * 10 + db
+    e = gaussian_filter(rng.standard_normal((H, W)), 4.0, mode=('nearest', 'wrap'))
+    for b in range(12):
+        r = sb == b; e[r] /= max(e[r].std(), 1e-9)
+    base = np.zeros((H, W)); reg = np.zeros((H, W))
+    for li in (0, 1):
+        ks = sorted(k for k in T['ann'] if k % 2 == li)
+        if not ks: continue
+        cl = np.array([(k // 2) * 15 - 90 + 7.5 for k in ks]); av = np.array([T['ann'][k] for k in ks]); rv = np.array([T['reg'][k] for k in ks])
+        m = (land if li == 1 else ~land)
+        base[m] = np.broadcast_to(np.interp(lat, cl, av)[:, None], (H, W))[m]; reg[m] = np.broadcast_to(np.interp(lat, cl, rv)[:, None], (H, W))[m]
+    base = base + reg * e + LAPSE * h / 1000
+    seas = np.zeros((12, H, W))
+    for k, v in T['seas'].items(): seas[:, gs == k] = v[:, None]
+    SD = np.zeros((12, H, W)); R = np.zeros((H, W))
+    for (b, li), v in T['asd'].items():
+        k = (sb == b)[:, None] & (land if li == 0 else ~land); SD[:, k] = v[:, None]; R[k] = T['rho'][(b, li)]
+    dsd = np.zeros((12, H, W))
+    for k, v in T['dsd'].items(): dsd[:, (gl == (k[0] * 2 + (1 if k[1] == 0 else 0)))] = v[:, None]
+    return (base[None] + seas).astype(np.float32), dsd.astype(np.float32), SD.astype(np.float32), R.astype(np.float32)

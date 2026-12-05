@@ -20,6 +20,15 @@ def fit(Xs, Ys):
             s = al == k // 27; mu[k] = Ys[s].mean(0) if s.any() else 0; sd[k] = Ys[s].std(0) if s.any() else 0
     return mu.astype(np.float32), sd.astype(np.float32), n
 def predict(tab_mu, Xs): return tab_mu[bins(Xs.T)]
+def monthly_season(land, hm, lat, Tm):
+    """月ごとの雨の季節の倍率(12,h,w)・年平均1。Tm=(12,h,w) 月平均気温(毎日を作らない 12-06)"""
+    from planet import KM_PER_DEG; CELL = 2.5 * KM_PER_DEG
+    mu = np.load(TAB)['mu']; h, w = land.shape; ci = np.arange(h) * 72 // h; cj = np.arange(w) * 144 // w; idx = (ci[:, None] * 144 + cj[None, :]).ravel(); n = np.bincount(idx, minlength=72 * 144)
+    cm = lambda a: (np.bincount(idx, weights=a.ravel().astype(float), minlength=72 * 144) / np.maximum(n, 1)).reshape(72, 144)
+    landc = cm(land.astype(float)) >= 0.5; zc = cm(hm); latc = 90 - 2.5 * (np.arange(72) + .5); Tc = np.stack([cm(Tm[m]) for m in range(12)])
+    _, X = features(landc, zc, latc, Tc, CELL); ok = landc; pr = predict(mu, X[:, ok].T)
+    hh = np.zeros((4, 72, 144)); hh[:, ok] = pr.T; G = unlocal(recon(hh), latc); G[:, ~ok] = 1
+    Gf = np.maximum(G[:, ci][:, :, cj], 0.02); return (Gf / Gf.mean(0, keepdims=True)).astype(np.float32)
 def daily_season(land, hm, lat, Tg):
     """season_terrain.daily_season と同じ入出力(365日×マスの雨の倍率・年平均1)。森の代わりに表を引く"""
     from planet import KM_PER_DEG; CELL = 2.5 * KM_PER_DEG; MD = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
