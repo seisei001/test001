@@ -39,6 +39,12 @@ def main(wpath, rpath, tpath, bpath, out):
     srm = rm.sum(0); sIm = Im.sum(0)
     share = np.where(srm > 0, rm / np.maximum(srm, 1e-9), np.where(sIm > 0, Im / np.maximum(sIm, 1e-9), 1.0 / 12))   # 年の流れ出しを月へ配る割合
     runoff_m = share * runoff[None]                                                    # mm/月(合計=年)
+    # 流れの遅れ(地下にしみて少しずつ出る水と、川を下る時間): 各マスに水のたまりを1つ置き、毎月その半分を流す(たまり型の遅れ・係数0.5/月は目安=要確認)。
+    # 年を3回繰り返して落ち着かせる(年の合計は変わらない)。これが無いと雪どけの月に一度に流れ、翌月はほぼ0になる(12-05 sp31 の最大の川で 12月17774・1月183 m3/秒)
+    KREL = 0.5; S_ = np.zeros_like(runoff_m[0]); out_m = np.zeros_like(runoff_m)
+    for _ in range(3):
+        for m in range(12): S_ = S_ + runoff_m[m]; out_m[m] = KREL * S_; S_ = S_ - out_m[m]
+    runoff_m = out_m
     # ── 窪みを満たした水位(海から広げる)と流れの向き
     lev = np.full((H, W), np.inf, np.float32); done = np.zeros((H, W), bool); order = []; rec = -np.ones((H, W, 2), np.int32); hp = []
     sea = ~land
