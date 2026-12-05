@@ -31,6 +31,9 @@ def main(pre, mapnpz, out):
     # 魔力だまり(12-06 ユーザー「魔力ダマリも作って見せて」): 地脈と同じ場 F の高い所の塊(11-22確定「だまりと地脈は同じ場から出る」)。
     # 陸で F が上位3%の連結した塊を、F の超過分の合計(濃さ×広さ)の大きい順に 強12・中80・弱100(11-24確定)。元素の配合=塊の中の四元素の平均。
     j = json.load(open(pre + '_mana2.json'))
+    # だまりはガウスで少し散らす(12-06 05:55 ユーザー): だまり用の場 Fp = F + 別のガウス揺らぎ(ならし6・重み VEIN_POOL_SCATTER=1.0)
+    g2 = ndi.gaussian_filter(rng.standard_normal((H, W)), 6.0, mode=['nearest', 'wrap']); g2 = g2 / max(g2.std(), 1e-9)
+    F = F + float(os.environ.get('VEIN_POOL_SCATTER', '1.0')) * g2 * F[lnd].std()
     th = np.quantile(F[lnd], 0.97); hi = (F > th) & lnd; lab2, n2 = ndi.label(hi, structure=np.ones((3, 3)))
     if n2 < 192:   # 塊が192に足りない時は、塊の外の F の山の頂(小さな円・半径3マス)を弱いだまりとして足す(数は11-24確定)
         pk = (F == ndi.maximum_filter(F, size=15, mode='wrap')) & lnd & ~ndi.binary_dilation(hi, iterations=5)
