@@ -24,12 +24,12 @@ def main(wpath, rpath, tpath, bpath, out):
     P = np.load(rpath)['rain'].astype(np.float32); Z = np.load(tpath); T = Z['T'].astype(np.float32); ice = Z['ice'] if 'ice' in Z.files else None
     h, w = P.shape[1:]; lh = 90 - 180 * (np.arange(h) + .5) / h
     Pa = P.sum(0); PET = pet_daily(np.moveaxis(T, 0, -1), lh[:, None] * np.ones((1, w)), np.arange(1, T.shape[0] + 1), K=0.95).sum(-1)
-    sn, swe, _ = snow_run(P, T, years=2); swe_max = swe.max(0); swe_min = swe.min(0); seaice = ice.mean(0) if ice is not None else np.zeros((h, w))
-    # 月ごと(12-05 詳細設計 段3「月ごとの流量」): 地面に届く水=降水−雪のたまりの増え(解けた月に流れる)。流れ出し=届く水−潜在蒸発(負は0)。年の合計は年の流れ出しに合わせる
-    nd = P.shape[0]; mo = np.repeat(np.arange(12), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])[:nd]; ends = np.array([np.nonzero(mo == m)[0][-1] for m in range(12)])
+    sn, swe, liq = snow_run(P, T, years=2); swe_max = swe.max(0); swe_min = swe.min(0); seaice = ice.mean(0) if ice is not None else np.zeros((h, w))
+    # 月ごと(12-05 詳細設計 段3「月ごとの流量」): 地面に届く水=雨+雪どけ(解けた月に流れる)。流れ出し=届く水−潜在蒸発(負は0)。年の合計は年の流れ出しに合わせる
+    nd = P.shape[0]; mo = np.repeat(np.arange(12), [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])[:nd]
     PETd = pet_daily(np.moveaxis(T, 0, -1), lh[:, None] * np.ones((1, w)), np.arange(1, nd + 1), K=0.95)
     Pm = np.stack([P[mo == m].sum(0) for m in range(12)]); PETm = np.stack([PETd[..., mo == m].sum(-1) for m in range(12)]); del PETd
-    Se = swe[ends]; dS = Se - np.roll(Se, 1, 0); Im = np.maximum(Pm - dS, 0.0); rm = np.maximum(Im - PETm, 0.0)
+    Im = np.stack([liq[mo == m].sum(0) for m in range(12)]); rm = np.maximum(Im - PETm, 0.0); del liq   # 地面に届く水=雨+雪どけ(snow_run の日ごとの値。たまりの上限を超えた雪=氷河へは含めない)
     swe_month = np.stack([swe[mo == m].mean(0) for m in range(12)])
     del P, T, swe
     up = lambda a: zoom(a, (H / h, W / w), order=1)

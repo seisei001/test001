@@ -61,7 +61,7 @@ def main(pre, outdir, name, seed=1):
     datpic = dat.copy(); datpic[..., 1] = BIpic; layers.append(forest_world_layer.build(datpic, seed))                               # 森の塊(第10版)
     if D is not None:
         import water_layer
-        wo = outdir + '/water-only.png'; print(water_layer.make(G, lake, land0, H, wo, (shift_draw if CD else shift), seed, rivers_in_texture=True, min_order=int(os.environ.get('RIV_ORD_DRAW', '5'))))   # 川と湖も絵の中に描く
+        wo = outdir + '/water-only.png'; print(water_layer.make(G, lake, land0, H, wo, (shift_draw if CD else shift), seed, rivers_in_texture=True, min_order=int(os.environ.get('RIV_ORD_DRAW', '4' if CD else '5'))))   # 川と湖も絵の中に描く。大河だけ(11-22)。気候の水の層は約5.85kmの格子で次数が1つ低く出るので4(流量の中央値 PWGの5=約190m3/秒・水の層の4=約160m3/秒で同じ大きさの川)
         wl = cv2.imread(wo, cv2.IMREAD_UNCHANGED); layers.append(_I.fromarray(cv2.cvtColor(wl, cv2.COLOR_BGRA2RGBA)))
     pic = flat_picture.draw(H, land, BIpic, seed, layers)
     pp = outdir + '/world-picture.png'; cv2.imwrite(pp, cv2.cvtColor(pic, cv2.COLOR_RGB2BGR)); _I.fromarray(pic).save(name + '_sea.jpg', quality=92)   # 海の面にも同じ絵を貼る(陸は立体が覆う)
