@@ -15,7 +15,10 @@ def main(pre, mapnpz, out):
     tz = os.path.join(os.path.dirname(os.path.dirname(pre)), 'terrain.npz'); lnd = kind != 1
     ev = np.load(tz)['elev_m'].astype(np.float32); ez = (ev - ev[lnd].mean()) / max(ev[lnd].std(), 1.0)
     mzs = elem.sum(0) / 2.0
-    F = ndi.gaussian_filter(mzs - float(os.environ.get('VEIN_ELEV', '1.0')) * ez, 6.0, mode=['nearest', 'wrap'])
+    # ガウス揺らぎも使う(12-06 05:51 ユーザー「なんで地形だけに頼るのか。ガウス揺らぎも使いなよ」): 場=魔力の濃さ+大きなガウス揺らぎ−地形の高さ×0.5
+    rng = np.random.default_rng(int(json.load(open(pre + '_mana2.json'))['seed']) * 7 + 3)
+    g = ndi.gaussian_filter(rng.standard_normal((H, W)), 12.0, mode=['nearest', 'wrap']); g = g / max(g.std(), 1e-9)
+    F = ndi.gaussian_filter(mzs, 3.0, mode=['nearest', 'wrap']) + float(os.environ.get('VEIN_GAUSS', '1.0')) * g - float(os.environ.get('VEIN_ELEV', '0.5')) * ndi.gaussian_filter(ez, 3.0, mode=['nearest', 'wrap'])
     rid = skeletonize((F > np.quantile(F[lnd], 0.6)) & lnd) & lnd
     lab, n = ndi.label(rid, structure=np.ones((3, 3))); sz = ndi.sum(rid, lab, range(1, n + 1))
     keep = np.isin(lab, 1 + np.nonzero(sz >= int(os.environ.get('VEIN_MINLEN', '25')))[0])   # 25マス(約150km)より短い切れ端は捨てる
