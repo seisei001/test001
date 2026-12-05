@@ -9,18 +9,17 @@ def main(pre, mapnpz, out):
     f = z['fields'].astype(np.float32); h, w = f.shape[1:]
     up = lambda a, o: ndi.zoom(a, (H / a.shape[0], W / a.shape[1]), order=o)
     elem = np.stack([up(f[k], 1) for k in range(4)]); mana = elem.sum(0) / 2.0          # 独立な4枚の和は標準偏差2 → 標準化
-    # 地脈(12-06 ユーザー「地形とある程度合わせたらいい」・簡単なやり方): 地脈=山並みの背(尾根の線)。ならした地形で、どれかの向きで両隣より高いマスを尾根とし、
-    # 細線にして短い切れ端を捨てる。魔力の濃い尾根ほど太い(1〜3マス)。元素=その場所で一番濃い元素。
+    # 地脈(12-06 ユーザー「地形とある程度合わせたらいい」「地脈は通り道に近いはず」・簡単なやり方): 魔力の濃さから地形の高さを引いた場(低い土地ほど通り道=地脈が寄る)を
+    # 大きくならし、上の側の背骨(中心線)を地脈にする。短い切れ端を捨て、魔力の濃い所ほど太くする。元素=その場所で一番濃い元素。
     from skimage.morphology import skeletonize
-    tz = os.path.join(os.path.dirname(os.path.dirname(pre)), 'terrain.npz')
-    e = ndi.gaussian_filter(np.load(tz)['elev_m'].astype(np.float32), 3.0, mode=['nearest', 'wrap']); lnd = kind != 1
-    rid = np.zeros((H, W), bool)
-    for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
-        a = np.roll(np.roll(e, dy, 0), dx, 1); b = np.roll(np.roll(e, -dy, 0), -dx, 1); rid |= (e > a + 5) & (e > b + 5)
-    rid = skeletonize(ndi.binary_closing(rid & lnd, iterations=1)) & lnd
+    tz = os.path.join(os.path.dirname(os.path.dirname(pre)), 'terrain.npz'); lnd = kind != 1
+    ev = np.load(tz)['elev_m'].astype(np.float32); ez = (ev - ev[lnd].mean()) / max(ev[lnd].std(), 1.0)
+    mzs = elem.sum(0) / 2.0
+    F = ndi.gaussian_filter(mzs - float(os.environ.get('VEIN_ELEV', '1.0')) * ez, 6.0, mode=['nearest', 'wrap'])
+    rid = skeletonize((F > np.quantile(F[lnd], 0.6)) & lnd) & lnd
     lab, n = ndi.label(rid, structure=np.ones((3, 3))); sz = ndi.sum(rid, lab, range(1, n + 1))
     keep = np.isin(lab, 1 + np.nonzero(sz >= int(os.environ.get('VEIN_MINLEN', '25')))[0])   # 25マス(約150km)より短い切れ端は捨てる
-    mz = elem.sum(0) / 2.0
+    mz = mzs
     v = ndi.binary_dilation(keep, iterations=1) | ndi.binary_dilation(keep & (mz >= 1.0), iterations=2)   # 太さ: 基本3マス・魔力の濃い所は5マス
     v &= lnd; dom = np.argmax(elem, 0)
     veins = np.stack([v & (dom == k) for k in range(4)])
