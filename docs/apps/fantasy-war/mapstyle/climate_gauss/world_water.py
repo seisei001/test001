@@ -93,7 +93,7 @@ def main(wpath, rpath, tpath, bpath, out):
     seasonal_snow = np.where(land & ~glacier, swe_max / 1000.0, 0.0).astype(np.float32)                         # 季節の雪の最大(水量 m)
     bio = np.array(Image.open(bpath))[..., 1].astype(np.uint8)
     np.savez_compressed(os.path.join(out, 'world-layers.npz'), ground_m=ground.astype(np.float32), water_surface_m=wsurf, water_kind=kind, river_q=Q.astype(np.float32),
-                        ice_m=snow_ice, snow_swe_m=seasonal_snow, river_width_m=rwidth, river_depth_m=rdepth, river_bed_m=rbed, sea_ice=np.clip(seaice, 0, 1).astype(np.float16), biome=bio, km_per_px=np.float32(km))
+                        ice_m=snow_ice, snow_swe_m=seasonal_snow, river_width_m=rwidth, river_depth_m=rdepth, river_bed_m=rbed, flow_to=(np.where(rec[..., 0] >= 0, rec[..., 0] * W + rec[..., 1], -1)).astype(np.int32), sea_ice=np.clip(seaice, 0, 1).astype(np.float16), biome=bio, km_per_px=np.float32(km))
     la = np.array(lakes) if lakes else np.zeros((0, 3))
     tot = area[land].sum()
     fr = flow; print('川(1m3/秒以上) 幅(m) 中央値 %.0f・90%%点 %.0f・最大 %.0f | 深さ(m) 中央値 %.2f・90%%点 %.2f・最大 %.1f | 歩いて渡れそうな浅さ(深さ1m未満)の割合 %.0f%%' % (np.median(rwidth[fr]), np.percentile(rwidth[fr], 90), rwidth.max(), np.median(rdepth[fr]), np.percentile(rdepth[fr], 90), rdepth.max(), (rdepth[fr] < 1).mean() * 100))
