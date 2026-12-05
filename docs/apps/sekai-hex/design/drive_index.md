@@ -1,5 +1,5 @@
 # 保管庫の索引(Googleドライブ「ファンタジー世界戦争/世界データ」の入口)
-最終更新: 2026-12-05 22:1x(Claude)。保管庫に何かを足したら、必ずこの索引を更新する(ドライブの「00_索引」とリポジトリ docs/apps/sekai-hex/design/drive_index.md の両方)。
+最終更新: 2026-12-06 06:1x(Claude)。保管庫に何かを足したら、必ずこの索引を更新する(ドライブの「00_索引」とリポジトリ docs/apps/sekai-hex/design/drive_index.md の両方)。
 
 ## 戻し方(共通)
 - 分割ファイル(.part00, .part01 …)は番号順につなげてから展開する: cat 名前.tar.xz.part* > 名前.tar.xz → tar xJf 名前.tar.xz
@@ -16,6 +16,7 @@
 | 2026-12-05_気候と水 | 世界フォルダ_sp31_2026-12-05.tar.xz.part00〜18 | 一本のアプリ make_world.py の世界フォルダ sp31(PWGの生データと絵を除く): world.json(目次=段ごとの入力の印・秒数・ファイル一覧)/terrain.npz(実標高・海陸・切れ目)/terrain/world-data.png/climate/(climate_base.npz=気候の基本値 月ごとの中心と分散・water.npz=水の層・map.npz=その場が何か・koppen.npz・world-data.png=気候の群系・world_wind.npz・絵)/mana/(魔力の場・だまり・地脈) | 12-05 一本化後・毎日方式の気候(12-06 に月ごとの方式へ変更。最新は make_world.py で約70秒で作り直せる)。PWGの生データは make_world.py で作り直せる | 12-05 |
 | 2026-12-05_気候と水 | 世界フォルダ_sp32_2026-12-05.tar.xz.part00〜17 | 同 sp32 | 同上 | 12-05 |
 | 2026-12-05_気候と水 | wind_gen_tab_earthB.npz | 地球の風の場(風の表から外したB。地球の検証用だけ) | 地球の検証 | 12-05 |
+| 2026-12-06_世界sp31・sp32(一本化・魔力の層) | 世界フォルダ_sp31_sp32_2026-12-06.tar.xz.part00〜41 | 世界フォルダ sp31・sp32(PWGの生データと絵の作業ファイルを除く)。気候は月ごとの方式(12-06)・魔力の層(magic.npz・pools.json・magic_overlay.png=地脈と魔力だまり 12-06確定版)・3D表示のファイル(w3d/worldsp31・32 の json・jpg・_sea.jpg・_magic.png) | 3D表示から外した世界の控え(12-06 ユーザー「今の地図はドライブに保存して新たな地図に」)。make_world.py で seed から作り直しもできる | 12-06 |
 
 ## 入れていないもの(理由)
 - 毎日の雨・気温・風(world_rain/world_temp/world_wind_daily): 確定12-05 21:31「世界ごとに毎日の雨は持たない」。必要なら基本値+膜から作り直せる。
