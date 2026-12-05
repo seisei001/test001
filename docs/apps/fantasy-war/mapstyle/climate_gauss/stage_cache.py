@@ -10,7 +10,7 @@ def _tag(x):
 def cached(name, deps, fn):
     t0 = time.time()
     if DIR == 'off': out = fn(); print('[段] %s 作成 %.1f秒(保存なし)' % (name, time.time() - t0), file=sys.stderr); return out
-    key = hashlib.sha1('|'.join(_tag(d) for d in deps).encode()).hexdigest()[:16]; f = os.path.join(DIR, '%s_%s.npz' % (name, key))
+    key = hashlib.sha1('|'.join([_tag(d) for d in deps] + ['PLANET_KM=' + os.environ.get('PLANET_KM', '40075')]).encode()).hexdigest()[:16]   # 星の大きさも依存に入れる; f = os.path.join(DIR, '%s_%s.npz' % (name, key))
     if os.path.exists(f):
         z = np.load(f); out = tuple(z['a%d' % i] for i in range(len(z.files)))
         print('[段] %s 読込 %.1f秒' % (name, time.time() - t0), file=sys.stderr); return out if len(out) > 1 else out[0]

@@ -6,6 +6,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
+from planet import KM_PER_DEG   # 星の大きさ(地表の距離)
 SUP_LAT = ([7.5, 15, 22.5, 30, 38, 50, 65, 75], [1550, 1050, 480, 650, 1100, 1100, 450, 330])   # 海の年降水(手で置いた値)
 def wind_toward(lat):
     """緯度の帯の風向き(吹いていく向き。東=+x・北=+y)。0〜30度=北東風(貿易風)・30〜60度=南西風(偏西風)・60度以上=東風。南半球は南北を反転。帯の境は±5度でなめらか。PWG説明書(MIT)の帯の考え方と同じ。"""
@@ -18,9 +19,9 @@ def wind_toward(lat):
 def curtain_rain(land, h_m, lat, cell_deg, c0=0.0008, a=0.5, sig_cells=1.0, wind_k=0.0, wind=None, vapor=None, sea_src=None):
     # sea_src: 海の各マスの湿気の元の強さ(0〜1・最大の海=1との比。海面水温と海氷から=項目3 12-04)。None=全部の海が同じ強さ(従来)
     # vapor: 陸の各マスの水蒸気の元の強さ(0〜1。海=1との比。湖・蒸発する土地)。None=従来(海だけが元)
-    H, W = land.shape; N = H * W; cell_km = 111.0 * cell_deg
+    H, W = land.shape; N = H * W; cell_km = KM_PER_DEG * cell_deg
     G = gaussian_filter(np.where(land, h_m, 0) / 1000.0, sig_cells, mode=('nearest', 'wrap')) if sig_cells > 0 else np.where(land, h_m, 0) / 1000.0
-    ii, jj = np.mgrid[0:H, 0:W]; kmx = np.maximum(111.0 * cell_deg * np.cos(np.deg2rad(lat)), 5.0)
+    ii, jj = np.mgrid[0:H, 0:W]; kmx = np.maximum(KM_PER_DEG * cell_deg * np.cos(np.deg2rad(lat)), 5.0)
     rows, cols, wts = [], [], []
     for di, dj in ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)):
         i2 = ii + di; j2 = (jj + dj) % W; ok = (i2 >= 0) & (i2 < H) & land[np.clip(i2, 0, H - 1), j2]        # 行き先は陸だけ

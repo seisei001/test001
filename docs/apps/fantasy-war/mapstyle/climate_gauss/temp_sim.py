@@ -3,12 +3,13 @@
 入力: land(H,W)陸=True・h(H,W)標高m(陸のみ)・lat(H)緯度。出力: T(365,H,W)日平均気温℃・ice(365,H,W)海氷あり。格子は 2.5度(地球と同じ)を前提(幅は2.5度のセル数)。"""
 import numpy as np, xarray as xr
 from scipy.ndimage import gaussian_filter, uniform_filter, uniform_filter1d, distance_transform_edt
+from planet import KM_PER_DEG   # 星の大きさ(地表の距離)
 D = '/home/claude/earthdata/'
 LAPSE = -6.0            # ℃/km(地球で測定。緯度帯の中の標高の効き)
 def _sb(lat): return np.clip(((np.asarray(lat) + 90) // 15).astype(int), 0, 11)
 def _dist_km(land, lat):
     H, W = land.shape; lp = np.concatenate([land] * 3, 1); d = distance_transform_edt(lp)[:, W:2 * W]
-    return np.where(land, d * 277.5 * np.maximum(np.cos(np.deg2rad(lat)), 0.3)[:, None], 0.0)
+    return np.where(land, d * (2.5 * KM_PER_DEG) * np.maximum(np.cos(np.deg2rad(lat)), 0.3)[:, None], 0.0)
 def build_tables(land, h, lat):
     """地球の格子(73×144)で作る。戻り=表の辞書"""
     H, W = land.shape; sb = _sb(lat); ok = (np.abs(lat) <= 80)[:, None] * np.ones((1, W), bool)

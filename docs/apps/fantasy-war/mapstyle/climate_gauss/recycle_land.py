@@ -5,8 +5,9 @@
 湖の蒸発・上流からの流入は使わない(水の層=water_close は別。ここは流れの向きを持たない世界でも動く簡易版)。"""
 import numpy as np
 from scipy.signal import lfilter
+from planet import KM_PER_DEG   # 星の大きさ(地表の距離)
 def recycle(P0, land, lat, upm, PET, Lkm=1000.0, iters=6, share=None):
-    h, w = P0.shape; deg = 180.0 / h; dxk = np.maximum(111.32 * np.cos(np.deg2rad(lat)) * deg, 1e-3); A = (dxk * 111.32 * deg)[:, None]
+    h, w = P0.shape; deg = 180.0 / h; dxk = np.maximum(KM_PER_DEG * np.cos(np.deg2rad(lat)) * deg, 1e-3); A = (dxk * KM_PER_DEG * deg)[:, None]
     a = np.exp(-1 / np.maximum(Lkm / dxk, 0.5)); dirs = -np.asarray(upm); lf = land.astype(np.float64); Am = (A * lf).sum()
     mean = lambda x: float((x * A * lf).sum() / Am)
     def carry(E):

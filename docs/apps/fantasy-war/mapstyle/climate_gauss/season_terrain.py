@@ -4,7 +4,8 @@
 import os, sys, numpy as np, joblib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from season_from_terrain import features, local_summer, unlocal, harmonics, recon
-PKL = os.path.join(HERE, 'cache', 'season_rf.pkl'); CELL = 2.5 * 111.0
+from planet import KM_PER_DEG   # 星の大きさ(地表の距離)
+PKL = os.path.join(HERE, 'cache', 'season_rf.pkl'); CELL = 2.5 * KM_PER_DEG
 MD = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 def train():
     from sklearn.ensemble import RandomForestRegressor

@@ -10,9 +10,10 @@ from ocean_lat import ocean_daily_lat, ANCHOR, ANCHOR_LAND
 from land_couple import _msmooth, COEF, L_KM, SM
 from ocean_flow import coast_factor
 import curtain as _cu
+from planet import KM_PER_DEG   # 星の大きさ(地表の距離)
 def _geom(lat, cell_deg, up=None):
     if up is None: up = np.where((np.abs(lat) >= 30) & (np.abs(lat) < 60), -1, 1)   # 風上の向き(-1=西が風上)。up を渡すと大気シミュレーターの基本風(wind_base.up_table)を使う
-    km = np.maximum(111.0 * cell_deg * np.cos(np.deg2rad(lat)), 20.0); return up, np.exp(-km / L_KM)
+    km = np.maximum(KM_PER_DEG * cell_deg * np.cos(np.deg2rad(lat)), 20.0); return up, np.exp(-km / L_KM)
 def _sweep(X, land, up, upd_fn):
     """風下へ1マスずつ渡す。向きごとに行をまとめ、世界は東西につながっているので2周する。up=(H,)の行ごとの向き、または(H,W)のマスごとの向き(月ごとの風の場=12-04 風の統合)。"""
     H, W = land.shape; cellwise = (np.ndim(up) == 2)
