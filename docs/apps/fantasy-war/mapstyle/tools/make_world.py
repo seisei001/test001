@@ -2,7 +2,7 @@
 # 12-05 一本化(ユーザー「アプリとして統合して」・計画 docs/apps/sekai-hex/design/world_pipeline_plan.md):
 #   段1 地形(PWGの球体→2:1に展開・実標高を同じ切れ目で terrain.npz)
 #   段2 気候の基本値(月ごとの中心と分散 climate_base.npz)・段3 水の層(water.npz。地図と別)・段4 土地の種類(気候区分・群系)→ map.npz(その場が何か)
-#   段5 魔力・地脈(mana_vein2)・段6〜8 経済・人口動態・交通網(未設計のため、まだ無い)
+#   段5 魔力・地脈(mana_vein2)→ 魔力の層 magic.npz・pools.json(地図データ 12-06)・段6〜8 経済・人口動態・交通網(未設計のため、まだ無い)
 #   段9 絵(気候の群系・水の層の湖と川を読んで、平坦な絵→ローポリ→UV→3D表示 world3d.html 用ファイル)
 # 世界フォルダ: <作業場所>/sp<seed>/ に world.json(段ごとの入力の印・秒数・ファイル一覧)と各段の出力。
 # 使い方: python3 -I make_world.py <seed> [<seed> ...] [--planet-km 8192] [--keep](--keep=入力が変わっていない段は作り直さない。既定は毎回ゼロから)
@@ -66,6 +66,8 @@ def build(seed, pkm, keep):
     md = os.path.join(d, 'mana'); os.makedirs(md, exist_ok=True)
     w.stage('5_魔力と地脈', [os.path.join(cd, 'world-data.png'), os.path.join(T, 'mana_vein2.py')], [os.path.join(md, 'sp%d_mana2_fields.npz' % seed)],
             lambda: {'結果': sh(py + [os.path.join(T, 'mana_vein2.py'), cd, os.path.join(md, 'sp%d' % seed), str(seed)], cwd=T).strip().splitlines()[-1:]})
+    w.stage('5_魔力の層', [os.path.join(md, 'sp%d_mana2_fields.npz' % seed), os.path.join(cd, 'map.npz'), os.path.join(T, 'magic_layer.py')], [os.path.join(d, 'magic.npz'), os.path.join(d, 'pools.json')],
+            lambda: {'結果': sh(py + [os.path.join(T, 'magic_layer.py'), os.path.join(md, 'sp%d' % seed), os.path.join(cd, 'map.npz'), d], cwd=T).strip().splitlines()[-1:]})
     # 段6〜8 経済・人口動態・交通網: 未設計(計画書 §2)。ここでは作らない
     w.j['stages']['6-8_経済・人口・交通網'] = {'状態': '未設計(作らない)'}
     # 段9 絵(気候と水の層を読む)→ 3D表示のファイルとハブへの配置
