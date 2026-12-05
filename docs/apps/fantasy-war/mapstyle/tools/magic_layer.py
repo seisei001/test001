@@ -9,14 +9,21 @@ def main(pre, mapnpz, out):
     f = z['fields'].astype(np.float32); h, w = f.shape[1:]
     up = lambda a, o: ndi.zoom(a, (H / a.shape[0], W / a.shape[1]), order=o)
     elem = np.stack([up(f[k], 1) for k in range(4)]); mana = elem.sum(0) / 2.0          # 独立な4枚の和は標準偏差2 → 標準化
-    # 地脈の太さ(12-06 ユーザー「地脈は少し太く」): 中心線を1マス太らせ、濃い所(その元素の濃さ1以上)はさらに1マス太らせる(半分の解像度で)
-    vz = []
-    for k in range(4):
-        v = z['veins'][k] if 'veins' in z.files else np.zeros((h, w), bool)
-        TH = int(os.environ.get('VEIN_THICK', '0'))   # 太らせる量(半分の解像度のマス)。12-06: 1にすると網が細かすぎて陸がほぼ埋まった(陸の約9割)ので、網を粗くするまで0
-        v1 = ndi.binary_dilation(v, iterations=TH) if TH else v; v2 = (ndi.binary_dilation(v, iterations=TH + 1) & (f[k] >= 1.0)) if TH else v
-        vz.append(up((v1 | v2).astype(np.uint8), 0) > 0)
-    veins = np.stack(vz)
+    # 地脈(12-06 ユーザー「地形とある程度合わせたらいい」・簡単なやり方): 地脈=山並みの背(尾根の線)。ならした地形で、どれかの向きで両隣より高いマスを尾根とし、
+    # 細線にして短い切れ端を捨てる。魔力の濃い尾根ほど太い(1〜3マス)。元素=その場所で一番濃い元素。
+    from skimage.morphology import skeletonize
+    tz = os.path.join(os.path.dirname(os.path.dirname(pre)), 'terrain.npz')
+    e = ndi.gaussian_filter(np.load(tz)['elev_m'].astype(np.float32), 3.0, mode=['nearest', 'wrap']); lnd = kind != 1
+    rid = np.zeros((H, W), bool)
+    for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1)):
+        a = np.roll(np.roll(e, dy, 0), dx, 1); b = np.roll(np.roll(e, -dy, 0), -dx, 1); rid |= (e > a + 5) & (e > b + 5)
+    rid = skeletonize(ndi.binary_closing(rid & lnd, iterations=1)) & lnd
+    lab, n = ndi.label(rid, structure=np.ones((3, 3))); sz = ndi.sum(rid, lab, range(1, n + 1))
+    keep = np.isin(lab, 1 + np.nonzero(sz >= int(os.environ.get('VEIN_MINLEN', '25')))[0])   # 25マス(約150km)より短い切れ端は捨てる
+    mz = elem.sum(0) / 2.0
+    v = ndi.binary_dilation(keep, iterations=1) | ndi.binary_dilation(keep & (mz >= 1.0), iterations=2)   # 太さ: 基本3マス・魔力の濃い所は5マス
+    v &= lnd; dom = np.argmax(elem, 0)
+    veins = np.stack([v & (dom == k) for k in range(4)])
     land = (kind != 1); thin = (mana < -1.5) & land
     water = (kind == 1) | (kind == 2) | (kind == 4); near = ndi.binary_dilation(water, iterations=3)
     j = json.load(open(pre + '_mana2.json')); sx, sy = W / j['size'][0], H / j['size'][1]
