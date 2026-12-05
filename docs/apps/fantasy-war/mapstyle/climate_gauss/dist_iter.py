@@ -17,7 +17,7 @@ def ctx(cur):
         for s in (2, 5, 10):
             num = gaussian_filter(G, s, mode=['nearest', 'wrap']); den = gaussian_filter(M, s, mode=['nearest', 'wrap']); out.append((num / np.maximum(den, 1e-6))[cells])
     return np.stack(out, 1)
-R = 4
+R = int(os.environ.get('STAGES', '6')); ETA = float(os.environ.get('ETA', '0.5'))   # 割引(ユーザー 12-05「結果は割り引いて出さなきゃダメ」): 各段で足す答え×ETA
 cur_te = np.zeros((R + 1,) + Y.shape)
 for bk in range(4):
     tr = np.where(blocks != bk)[0]; te = np.where(blocks == bk)[0]
@@ -32,7 +32,7 @@ for bk in range(4):
         C = ctx(cur); Z = np.concatenate([Xf, C, cur], 1); res = Y - cur
         oof = np.zeros((len(tr), Y.shape[1]))
         for f in range(3): oof[inner == f] = RF().fit(Z[tr][inner != f], res[tr][inner != f]).predict(Z[tr][inner == f])
-        nxt = cur.copy(); nxt[tr] = cur[tr] + oof; nxt[te] = cur[te] + RF().fit(Z[tr], res[tr]).predict(Z[te]); cur = nxt; cur_te[k][te] = cur[te]
+        nxt = cur.copy(); nxt[tr] = cur[tr] + ETA * oof; nxt[te] = cur[te] + ETA * RF().fit(Z[tr], res[tr]).predict(Z[te]); cur = nxt; cur_te[k][te] = cur[te]
     print('ブロック%d 済み' % bk, flush=True)
 r2 = lambda pr: [1 - ((Y[:, s] - pr[:, s]) ** 2).sum() / ((Y[:, s] - Y[:, s].mean(0)) ** 2).sum() for s in (slice(0, 12), slice(12, 24), slice(24, 31), slice(31, 32), slice(32, 33))]
 import koppen as K
@@ -46,4 +46,4 @@ oa = np.log1p((pm * mw * dm[:, None]).sum(0))
 for k in range(R + 1):
     p_, w_, q7, r1, r2_ = unpack(cur_te[k]); Pm12 = p_ * w_ * dm[:, None] * fullQ(q7).mean(0)[None]
     cr = [np.corrcoef(oa[b_], np.log1p(Pm12.sum(0))[b_])[0, 1] for b_ in [(np.abs(lat[cells[0]]) >= lo) & (np.abs(lat[cells[0]]) < hi) for lo, hi in ((0, 15), (15, 30), (30, 45), (45, 60))]]
-    print('段%d 説明率(雨の日の確率/平均量/量の形/降るかのつながり/量のつながり) %s | 年降水の帯の中の相関 %s | ケッペン 主分類 %.1f・30クラス %.1f・面積割合の差 %.1f' % ((k, ' '.join('%.2f' % v for v in r2(cur_te[k])), ' '.join('%.2f' % v for v in cr)) + kop(Pm12)))
+    print('割引%.2f 段%d 説明率(雨の日の確率/平均量/量の形/降るかのつながり/量のつながり) %s | 年降水の帯の中の相関 %s | ケッペン 主分類 %.1f・30クラス %.1f・面積割合の差 %.1f' % ((ETA, k, ' '.join('%.2f' % v for v in r2(cur_te[k])), ' '.join('%.2f' % v for v in cr)) + kop(Pm12)))
