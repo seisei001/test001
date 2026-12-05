@@ -29,10 +29,10 @@ for bk in range(4):
     for f in range(3): oof[inner == f] = RF().fit(Xf[tr][inner != f], Y[tr][inner != f]).predict(Xf[tr][inner == f])
     cur[tr] = oof; cur[te] = RF().fit(Xf[tr], Y[tr]).predict(Xf[te]); cur_te[0][te] = cur[te]
     for k in range(1, R + 1):
-        C = ctx(cur); Z = np.concatenate([Xf, C, cur], 1); res = Y - cur
+        C = ctx(cur); Z = np.concatenate([Xf, C, cur], 1); res = Y   # 各段は答えそのものを予測し、今の答えと割合で混ぜる(重みの合計=1: 前の答え×(1−割引)+新しい答え×割引)
         oof = np.zeros((len(tr), Y.shape[1]))
         for f in range(3): oof[inner == f] = RF().fit(Z[tr][inner != f], res[tr][inner != f]).predict(Z[tr][inner == f])
-        nxt = cur.copy(); nxt[tr] = cur[tr] + ETA * oof; nxt[te] = cur[te] + ETA * RF().fit(Z[tr], res[tr]).predict(Z[te]); cur = nxt; cur_te[k][te] = cur[te]
+        nxt = cur.copy(); nxt[tr] = (1 - ETA) * cur[tr] + ETA * oof; nxt[te] = (1 - ETA) * cur[te] + ETA * RF().fit(Z[tr], res[tr]).predict(Z[te]); cur = nxt; cur_te[k][te] = cur[te]
 r2 = lambda pr: [1 - ((Y[:, s] - pr[:, s]) ** 2).sum() / ((Y[:, s] - Y[:, s].mean(0)) ** 2).sum() for s in (slice(0, 12), slice(12, 24), slice(24, 31), slice(31, 32), slice(32, 33))]
 import koppen as K
 w2 = np.cos(np.deg2rad(lat))[:, None] * np.ones((1, 144)) * eland
