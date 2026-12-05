@@ -25,6 +25,7 @@ def main(pre, outdir, name, seed=1):
     G = None
     if CD:                                      # 気候の水の層から: 湖・池=地図のその場の種類(map.npz)・川=流れ先と流量(water.npz)
         import water_layer; G = water_layer.graph_from_water(os.path.join(CD, 'water.npz')); shift_draw = 0
+        os.environ.setdefault('RIV_BASIN', '4')   # 描く川の系統=流域の最大次数4以上(PWGの6以上=38系統に対し、水の層の4以上=56系統で数が近い・sp31 12-05)
         mk = np.load(os.path.join(CD, 'map.npz'))['kind']; lake = (mk == 2) | (mk == 3); D = np.zeros((Hh, W), np.float32)
     elif os.path.exists(pre + '_rlon.bin'): import water_layer; G = water_layer.load_graph(pre)
     if not CD and os.path.exists(pre + '_disch.bin'):     # 川・湖(pwg_sphere_probe2.ts の出力。2800x1400で標本→2x2の最大値)

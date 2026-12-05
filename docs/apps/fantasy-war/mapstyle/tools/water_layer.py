@@ -16,7 +16,13 @@ def load_graph(pre):
 def graph_from_water(path):
     """気候の水の層(water.npz)の流れの網を、PWGの川の網と同じ形(点の経度・緯度・流量・ストレーラー次数・下流の点)にする(12-05 一本化)。"""
     z = np.load(path); H0, W0 = z['shape']; idx = z['river_idx'].astype(np.int64); q = z['river_q_year'].astype(np.float32); down = z['river_down'].astype(np.int64)
-    pos = -np.ones(H0 * W0, np.int64); pos[idx] = np.arange(len(idx)); dn = np.where(down >= 0, pos[np.maximum(down, 0)], -1)
+    pos = -np.ones(H0 * W0, np.int64); pos[idx] = np.arange(len(idx)); ft = z['flow_to'].ravel().astype(np.int64)
+    d = down.copy()                                                                  # 下流が湖・池のマスなら、湖を通り抜けて次の川の点へつなぐ(川が池で途切れないように)
+    for _ in range(200):
+        m = (d >= 0) & (pos[np.maximum(d, 0)] < 0)
+        if not m.any(): break
+        d[m] = ft[d[m]]
+    dn = np.where(d >= 0, pos[np.maximum(d, 0)], -1)
     n = len(idx)                                                                     # 点は上流から下流の順に並んでいる(world_water.py)
     st = np.ones(n, np.int32); mx = np.zeros(n, np.int32); cnt = np.zeros(n, np.int32)
     for i in range(n):                                                               # ストレーラー次数: 同じ次数が2本合流したら1つ上がる
