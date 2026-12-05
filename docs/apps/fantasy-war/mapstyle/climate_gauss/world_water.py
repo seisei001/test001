@@ -78,13 +78,19 @@ def main(wpath, rpath, tpath, bpath, out):
             lakes.append((a_km, full, levk))
     river = land & (kind == 0) & (Q >= 10.0); kind[river] = 4
     # ── 雪氷
-    glacier = land & (swe_min > 10.0); snow_ice = np.where(glacier, swe_max / 900.0, 0.0).astype(np.float32)   # 氷の厚さ(m)=水量(mm)÷0.9÷1000
+    glacier = land & (swe_min > 10.0)
+    # 氷河の厚さ(12-05 微調整): 氷は自分の重さで流れて広がるので、縁からの距離の平方根に比例して厚くなる(氷床の簡単な形・Nyeの塑性の近似: 厚さ≒√(22.7m×縁からの距離))。
+    # 縁からの距離は地図の大きさで測る(横は高緯度の縮みを0.5として近似)。雪の量はつり合った氷床の面をのせる場所を決めるだけ
+    from scipy.ndimage import distance_transform_edt
+    dm = distance_transform_edt(np.concatenate([glacier] * 3, 1), sampling=(km * 1000.0, km * 1000.0 * 0.5))[:, W:2 * W]
+    snow_ice = np.where(glacier, np.sqrt(22.7 * dm), 0.0).astype(np.float32)
     seasonal_snow = np.where(land & ~glacier, swe_max / 1000.0, 0.0).astype(np.float32)                         # 季節の雪の最大(水量 m)
     bio = np.array(Image.open(bpath))[..., 1].astype(np.uint8)
     np.savez_compressed(os.path.join(out, 'world-layers.npz'), ground_m=ground.astype(np.float32), water_surface_m=wsurf, water_kind=kind, river_q=Q.astype(np.float32),
                         ice_m=snow_ice, snow_swe_m=seasonal_snow, sea_ice=np.clip(seaice, 0, 1).astype(np.float16), biome=bio, km_per_px=np.float32(km))
     la = np.array(lakes) if lakes else np.zeros((0, 3))
     tot = area[land].sum()
+    print('氷河の厚さ(m) 中央値 %.0f・最大 %.0f' % (np.median(snow_ice[glacier]) if glacier.any() else 0, snow_ice.max()))
     print('湖 %d個(面積 %.1f%%・出口のない湖 %d個)・池 %d個(%.2f%%)・川のマス %.1f%%(陸)・最大の川 %.0f m3/秒・氷河 %.1f%%(陸)・合計 %.1f秒' % (
         (la[:, 0] >= 100).sum(), area[kind == 2].sum() / tot * 100, ((la[:, 0] >= 100) & (la[:, 1] == 0)).sum(), (la[:, 0] < 100).sum(), area[kind == 3].sum() / tot * 100,
         area[kind == 4].sum() / tot * 100, Q[land].max(), area[glacier].sum() / tot * 100, time.time() - t0))
