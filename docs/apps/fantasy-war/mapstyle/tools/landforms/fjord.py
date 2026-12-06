@@ -54,12 +54,21 @@ def apply(ctx):
     # 大きい谷(集水面積が大きい河口)ほど先に選ばれやすくする(乱数のくじ)
     key = np.log(Af[idx]) + r.gumbel(size=idx.size) * 1.5
     sel = idx[np.argsort(-key)]
-    n_f = n_b = 0; mouths = []
+    n_f = n_b = 0; mouths = []; lens = []; cutm = np.zeros(H * W, bool)
+    def touches_far_sea(i, i0):            # i の隣の海が、入江の口から離れた別の海か
+        y, x = i // W, i % W; y0, x0 = i0 // W, i0 % W
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                yy = y + dy; xx = (x + dx) % W
+                if 0 <= yy < H and sea0[yy, xx] and not cutm[yy * W + xx]:
+                    ddx = min(abs(xx - x0), W - abs(xx - x0))
+                    if abs(yy - y0) > 2 or ddx > 2: return True
+        return False
     def carve(i, steps, d0):               # i から上流へ steps 画素たどって海にする
         nonlocal n_b
         path = []
         for k in range(steps):
-            if k >= 2 and nsea[i]: break      # 奥で別の海・湖に触れたら止める(島を切り離さない)
+            if k >= 2 and nsea[i] and touches_far_sea(i, path[0]): break   # 奥で別の海・湖に触れたら止める(島を切り離さない)
             path.append(i)
             u = ups(i)
             if u.size == 0: break
@@ -69,7 +78,8 @@ def apply(ctx):
                 n_b += 1
             i = u[0]
         for k, p in enumerate(path):
-            cut[p] = max(cut[p], min(1.0, d0 + (k + 1) / (len(path) + 1)))
+            cut[p] = max(cut[p], min(1.0, d0 + (k + 1) / (len(path) + 1))); cutm[p] = True
+        lens.append(len(path))
     for i in sel:
         y, x = i // W, i % W
         if taken[y, x] or r.random() > dens: continue
@@ -99,4 +109,4 @@ def apply(ctx):
 
     ctx['e'] = e; ctx['land'] = land
     return {'入江': n_f, '枝': n_b, '海にした画素': int(cm.sum()), '島': n_i,
-            '候補の河口': int(idx.size), '山の条件m': round(min_relief)}
+            '候補の河口': int(idx.size), '長さ画素(中央,最大)': [int(np.median(lens)) if lens else 0, max(lens, default=0)], '山の条件m': round(min_relief)}

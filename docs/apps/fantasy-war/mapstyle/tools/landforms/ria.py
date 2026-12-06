@@ -28,6 +28,9 @@ def apply(ctx):
     glac = ctx['glac']; T = ctx['T']; LA = ctx['LA']; pres = ctx['pres']; kmpx = ctx['kmpx']
     A, rec, order = common.flow(ctx)
     sea = ~land; w = common.wA(ctx); wsum = w.sum()
+    lab0, n0 = ndi.label(sea)                    # 大きな海(外洋)だけを海とみなす。湖や内海の岸は溺れ谷にしない
+    big = np.zeros(n0 + 1, bool); big[1:] = ndi.sum(np.ones_like(e), lab0, np.arange(1, n0 + 1)) > 3000
+    ocean = big[lab0]
 
     # 世界ごとの調子(すべて乱数で毎回変わる)
     t_min = r.uniform(0.0, 3.0)                  # これより寒い海岸はフィヨルドの持ち分
@@ -40,14 +43,14 @@ def apply(ctx):
 
     # 1. 候補の河口: 陸で、流れ先が海。暖かく氷河が無く、近くが丘〜山
     recf = rec.copy(); valid = recf >= 0
-    to_sea = np.zeros(H * W, bool); to_sea[valid] = sea.ravel()[recf[valid]]
+    to_sea = np.zeros(H * W, bool); to_sea[valid] = ocean.ravel()[recf[valid]]
     mouth = (to_sea.reshape(H, W) & land)
     hill = _maxf(np.where(land, e, 0.0), 3)
     gmax = _maxf(glac, 3)
     ok = (T > t_min) & (gmax < 0.08) & (np.abs(LA) < np.radians(68)) & (hill > hill_min)
     # 2. 沈んだ区間: ゆるい揺らぎの上位を選ぶ
     nz = common.noise(ctx, r, feat, 2)
-    coast_ok = ok & land & _nbr_any(sea)
+    coast_ok = ok & land & _nbr_any(ocean)
     thr = np.quantile(nz[coast_ok], 1 - share) if coast_ok.any() else np.inf
     zone = nz > thr
     strong = np.clip((nz - thr) / 1.0 + 0.5, 0.5, 1.5)   # 区間の中心ほど深く長く沈む
@@ -63,7 +66,7 @@ def apply(ctx):
     srt2 = srt[srt != main_d[recf[srt]]]
     second[recf[srt2]] = srt2
 
-    Af = A.ravel(); ef = e.ravel()
+    Af = A.ravel(); ef = e.ravel(); landf = land.ravel()
     flood = np.zeros(H * W, bool); depth = np.zeros(H * W)
     lost = 0.0; nvalley = 0; nbranch = 0
     wf = w.ravel(); lim = budget * wsum
@@ -86,7 +89,7 @@ def apply(ctx):
                     ii = i + di
                     if ii < 0 or ii >= H: continue
                     q = ii * W + (j + dj) % W
-                    if not land.ravel()[q]: continue
+                    if not landf[q]: continue
                     if q != p and ef[q] > ec + 120 + 80 * f: continue   # 谷の底だけ沈め、尾根は岬に残す
                     newf.append((q, -(20 + d0 * f * r.uniform(0.7, 1.1))))
             if branch and k < n - 2 and second[p] >= 0 and Af[second[p]] > 0.25 * Af[p]:
@@ -113,7 +116,7 @@ def apply(ctx):
     ndal = 0
     if dal_on:
         pb = common.blur(pres, 2.0)
-        dist = ndi.distance_transform_edt(land)            # 海からの距離(画素)
+        dist = ndi.distance_transform_edt(~ocean)            # 海からの距離(画素)
         band = land & (dist <= r.uniform(3.0, 5.0)) & zone & ok & (pb > r.uniform(0.25, 0.45))
         low = e < common.blur(e, 1.5) - r.uniform(40, 120)
         trough = band & low & (e < r.uniform(400, 900))
@@ -131,9 +134,9 @@ def apply(ctx):
             tf = np.flatnonzero(tm.ravel())
             np.minimum.at(depth, tf, dd); flood[tf] = True
 
-    # 元の海とつながる所だけを海にする(つながらない所は陸のまま)
+    # 外洋とつながる所だけを海にする(つながらない所は陸のまま)
     fl = flood.reshape(H, W)
-    con = _sea_connected(sea | fl, sea) & fl & land
+    con = _sea_connected(ocean | fl, ocean) & fl & land
     e_new = e.copy(); e_new[con] = np.minimum(depth.reshape(H, W)[con], -20.0)
     land_new = land & ~con
     # 小さな島のかけら(1画素の陸が海に囲まれた所)はそのまま残す=岬や島の名残り
