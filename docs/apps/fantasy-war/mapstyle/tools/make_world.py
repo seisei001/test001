@@ -1,4 +1,4 @@
-# 世界を「ゼロから」作る一本のアプリ(11-23 22:57 ユーザー指示:毎回PWGの起動から全ての実装を行い、データは塗り替え)
+# 世界を「ゼロから」作る一本のアプリ(11-23 22:57 ユーザー指示:毎回ゼロから全ての実装を行い、データは塗り替え。12-07 地形はPWGから自前の terra_gen.py へ)
 # 12-05 一本化(ユーザー「アプリとして統合して」・計画 docs/apps/sekai-hex/design/world_pipeline_plan.md):
 #   段1 地形(PWGの球体→2:1に展開・実標高を同じ切れ目で terrain.npz)
 #   段2 気候の基本値(月ごとの中心と分散 climate_base.npz)・段3 水の層(water.npz。地図と別)・段4 土地の種類(気候区分・群系)→ map.npz(その場が何か)
@@ -13,6 +13,11 @@ PWG = os.environ.get('FM_PWG_DIR', '/tmp/claude-0/pwg')                     # da
 WORK = os.environ.get('FM_WORK', '/tmp/claude-0/mkworld')
 PINS = os.environ.get('FM_PINS', '{"planetSize":8192,"landFraction":0.3,"continentCount":[5,7]}')   # PWGで形を作る時の細かさ(浸食が1マス2〜4km前提のため8192で作る)。陸約3割・大陸5〜7(12-06 22:18 ユーザー「地球に近い形に」・旧=陸5割・大陸3 11-17)。星の大きさは下の --planet-km
 # 星の大きさ=地球と同じ(周長40075km・11-20確定・11-22 03:43再確認)。12-06 ユーザー指摘で、私が8192kmにしていたのを戻した。PWGの形はそのまま地球の大きさに当てはめる
+# 12-07 05:49 ユーザー「最初から作ってみよう」: 地形はPWGをやめ、自前(terra_gen.py=パンゲアの分裂を真似てガウスで散らす+簡単な浸食)で作る。PWGは辞書として残す(FM_GEN=pwg で旧の作り方)
+GEN = os.environ.get('FM_GEN', 'terra'); LAND = float(os.environ.get('FM_LAND', '0.29'))   # 陸の割合(地球=約29%)
+def ensure_numba():
+    try: import numba
+    except ImportError: subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--break-system-packages', 'numba'])
 def sh(cmd, cwd=None, env=None, log=None):
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env)
     if log: open(log, 'w', encoding='utf-8').write(r.stdout + '\n' + r.stderr)
@@ -51,7 +56,9 @@ def build(seed, pkm, keep):
     w = World(seed, pkm, keep); d = w.dir; raw = os.path.join(d, 'pwg'); os.makedirs(raw, exist_ok=True); pre = os.path.join(raw, 'r%d' % seed)
     py = [sys.executable, '-I']; env = dict(os.environ, PLANET_KM=str(pkm))
     # 段1 地形
-    w.stage('1_PWG', [os.path.join(T, 'pwg_sphere_probe3.ts'), PINS], [pre + '_elev.bin'], lambda: gen(seed, raw))
+    if GEN == 'pwg': w.stage('1_PWG', [os.path.join(T, 'pwg_sphere_probe3.ts'), PINS], [pre + '_elev.bin'], lambda: gen(seed, raw))
+    else: w.stage('1_地形生成', [os.path.join(T, 'terra_gen.py'), os.path.join(T, 'erode_nb.py'), str(LAND)], [pre + '_elev.bin'],
+                  lambda: json.loads(sh(py + [os.path.join(T, 'terra_gen.py'), str(seed), pre, '--land', str(LAND), '--planet-km', str(pkm)]).strip().splitlines()[-1]))
     tz, td = os.path.join(d, 'terrain.npz'), os.path.join(d, 'terrain')
     def terrain():
         sh(py + [os.path.join(T, 'pwg_sphere_convert.py'), pre, td, 'worldsp%d' % seed, str(seed)], cwd=d, env=dict(env, FM_TERRAIN_ONLY='1', FM_TERRAIN_NPZ=tz))
@@ -84,7 +91,7 @@ def build(seed, pkm, keep):
 def main(a):
     pkm = float(a[a.index('--planet-km') + 1]) if '--planet-km' in a else 40075.0; keep = '--keep' in a
     seeds = [int(x) for i, x in enumerate(a) if x.lstrip('-').isdigit() and not (i and a[i - 1] == '--planet-km')] or [31, 32]
-    t0 = time.time(); ensure_pwg(); os.makedirs(WORK, exist_ok=True)
+    t0 = time.time(); ensure_pwg() if GEN == 'pwg' else ensure_numba(); os.makedirs(WORK, exist_ok=True)
     for s in seeds: build(s, pkm, keep)
     print('全体 %.0f秒。世界フォルダ: %s/sp<seed>/(world.json が目次)。3D: w3d/worldsp<seed>.*' % (time.time() - t0, WORK))
 if __name__ == '__main__':
