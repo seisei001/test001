@@ -39,7 +39,7 @@ def apply(ctx):
     share = r.uniform(0.35, 0.65)                # 条件に合う海岸のうち沈める区間の割合
     budget = r.uniform(0.0015, 0.0032)           # 陸の割合の減り方の上限
     feat = r.uniform(0.05, 0.09)                 # 沈んだ区間の大きさ(ラジアン。約300〜600km)
-    dal_on = r.uniform() < 2.0                   # ダルマチア型を入れる世界か
+    dal_on = r.uniform() < 0.7                   # ダルマチア型を入れる世界か
 
     # 1. 候補の河口: 陸で、流れ先が海。暖かく氷河が無く、近くが丘〜山
     recf = rec.copy(); valid = recf >= 0
@@ -96,9 +96,9 @@ def apply(ctx):
                 bl = max(1, (n - k) // 2)                  # 大きな支流には短い枝の入り江
                 carve(second[p], bl, rad * 0.6, d0 * 0.6, newf, False); nbranch += 1
 
-    # 4. ダルマチア型(先に行う。陸の減りの上限のうち一部をこちらに取っておく):
+    # 3. ダルマチア型(先に行う。陸の減りの上限のうち一部をこちらに取っておく):
     #    押し合いの強い(山並みが海岸に沿って走る)沈んだ区間を、世界ごとに数か所えらぶ。
-    #    海岸から2〜3画素内側に、海岸に平行な細い水路を通し(谷筋=まわりより低い所を優先)、
+    #    海岸から約2〜4画素内側(位置はゆるく揺らす)に、海岸に平行な細い水路を通し、
     #    外側の細い陸を所々で切って、海岸に平行な細長い島の列にする。
     ndal = 0; ndal_px = 0
     if dal_on:
@@ -110,22 +110,27 @@ def apply(ctx):
         if sel.any():
             q = np.quantile(nd[sel], r.uniform(0.4, 0.7))    # 条件に合う海岸の上位だけ
             dzone = area_ok & (nd > q)
-            k = r.uniform(2.0, 3.0)                          # 水路の海岸からの距離(画素)
-            n2 = common.noise(ctx, r, 0.012, 1)              # 島の切れ目の揺らぎ(約80km)
-            ring = dzone & (dist > k - 0.6) & (dist <= k + 0.7)
+            k = r.uniform(2.6, 3.4)                          # 水路の海岸からの距離(画素)
+            n2 = common.noise(ctx, r, 0.03, 1)               # 水路の位置の揺らぎ(約200km)
+            kv = k + 0.8 * np.clip(n2, -1.5, 1.5)            # 水路の位置を揺らし、海岸をなぞるだけの線にしない
+            ring = dzone & (dist > kv - 0.6) & (dist <= kv + 0.7)
             chan = ring                                      # 海岸に平行な細い水路
-            outer = dzone & (dist <= k - 0.6)
-            gq = np.quantile(n2[outer], r.uniform(0.8, 0.9)) if outer.any() else np.inf
-            gaps = outer & (n2 > gq)                         # 外側の細い陸を所々で切って島に分ける
+            outer = dzone & (dist <= kv - 0.6)
+            n3 = common.noise(ctx, r, 0.012, 1)              # 島の切れ目の揺らぎ(約80km)
+            gq = np.quantile(n3[outer], r.uniform(0.85, 0.93)) if outer.any() else np.inf
+            gaps = outer & (n3 > gq)                         # 外側の細い陸を所々で切って島に分ける
             trough = _sea_connected(ocean | chan | gaps, ocean) & (chan | gaps)
-            print("DBG", ring.sum(), chan.sum(), outer.sum(), gaps.sum(), trough.sum())
             lim_d = lim * r.uniform(0.2, 0.4)
             lab, nl = ndi.label(trough, structure=np.ones((3, 3)))
             ids = np.arange(1, nl + 1); r.shuffle(ids)
             sz = ndi.sum(w, lab, ids)
             keep = np.zeros(nl + 1, bool)
+            objs = ndi.find_objects(lab)
             for kk, s_ in zip(ids, sz):
                 if lost + s_ > lim_d: continue
+                sl = objs[kk - 1]; sl = (slice(max(sl[0].start - 2, 0), sl[0].stop + 2), slice(max(sl[1].start - 2, 0), sl[1].stop + 2))
+                cm = lab[sl] == kk; near = ndi.binary_dilation(cm, iterations=2) & outer[sl]
+                if near.sum() == 0 or (cm & outer[sl]).sum() > 0.4 * near.sum(): continue   # 外側の陸が島として残らないなら入れない
                 keep[kk] = True; lost += s_; ndal += 1
             tm = keep[lab]
             dd = -(20 + r.uniform(10, 50, size=tm.sum()))
@@ -133,7 +138,7 @@ def apply(ctx):
             np.minimum.at(depth, tf, dd); flood[tf] = True
 
 
-    # 3. 溺れ谷(上の残りの上限まで)
+    # 4. 溺れ谷(上の残りの上限まで)
     for p0 in cand:
         if lost > lim: break
         if flood[p0]: continue
