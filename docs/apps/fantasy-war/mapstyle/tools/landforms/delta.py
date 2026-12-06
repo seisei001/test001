@@ -125,27 +125,31 @@ def apply(ctx):
                 ay, ax = (t - 0.7) * uy, (t - 0.7) * ux; break
         r = np.hypot(DY - ay, DX - ax); th = np.arctan2(DY - ay, DX - ax) - ang0
         th = (th + np.pi) % (2 * np.pi) - np.pi
+        # 形: 沖へ向かう向き(縦)と海岸に沿う向き(横)で測る。q が1より小さい所が三角州の陸(1=縁)
+        along = r * np.cos(th); across = r * np.sin(th)
         kind = rg.choice(3, p=[0.5, 0.3, 0.2])                                  # 0=扇形(ナイル), 1=指状(ミシシッピ), 2=尖った形(テヴェレ)
-        if kind == 0:
-            spread = rg.uniform(1.0, 1.4); rr = Rd * np.clip(np.cos(th / spread * np.pi / 2), 0, 1) ** 0.5
-        elif kind == 1:
-            nf = rg.integers(2, 5); ph = rg.uniform(0, 2 * np.pi)
-            spread = rg.uniform(0.9, 1.3)
-            rr = Rd * 1.3 * np.clip(np.cos(th / spread * np.pi / 2), 0, 1) * (0.35 + 0.65 * np.abs(np.cos(nf * th + ph)) ** 3)
-        else:
-            spread = rg.uniform(0.5, 0.8); rr = Rd * np.clip(1 - np.abs(th) / spread, 0, 1)
-        rr = rr * (1.0 + 0.25 * nz[RI, CJ])
-        nl = sea & (r <= rr) & (np.abs(th) < np.pi / 2 + 0.3)
+        if kind == 0:                                                          # 扇形: 海岸に沿って広く、沖へは短い
+            q = np.hypot(along / (Rd * rg.uniform(0.6, 0.85)), across / (Rd * rg.uniform(1.1, 1.5)))
+        elif kind == 1:                                                        # 指状: 小さな土台から、細い砂州の指が数本沖へ伸びる
+            q = np.hypot(along / (Rd * 0.45), across / (Rd * 0.9))
+            nf = int(rg.integers(2, 5))
+            for ph in np.linspace(-0.65, 0.65, nf) + rg.uniform(-0.15, 0.15, nf):
+                ln = Rd * rg.uniform(1.0, 1.5); fa = r * np.cos(th - ph); fc = np.abs(r * np.sin(th - ph))
+                q = np.minimum(q, np.where((fa > 0) & (fa < ln), fc / 0.65 + 0.3 * fa / ln, 9.0))
+        else:                                                                  # 尖った形: 波で両脇が削られた三角
+            q = along / (Rd * rg.uniform(0.8, 1.1)) + np.abs(across) / (Rd * rg.uniform(0.7, 1.0))
+        q = q * (1.0 - 0.2 * nz[RI, CJ])
+        nl = sea & (q <= 1.0) & (along > -0.6)
         # 新しい陸が河口の陸とつながっている所だけ残す(飛び地を作らない)
         lab, _ = ndi.label(nl | land_new[RI, CJ], structure=np.ones((3, 3)))
         ci, cj = mi - ii[0], k
         nl &= lab == lab[ci, cj]
-        e_new[RI, CJ] = np.where(nl, 2.0 + 8.0 * np.clip(1 - r / np.maximum(rr, 0.5), 0, 1) * rg.uniform(0.5, 1.0), e_new[RI, CJ])
+        e_new[RI, CJ] = np.where(nl, 2.0 + 8.0 * np.clip(1 - q, 0, 1) * rg.uniform(0.5, 1.0), e_new[RI, CJ])
         land_new[RI, CJ] |= nl
         new_land += int(nl.sum())
         # 前の海を浅く(-20〜-60m)。三角州の先から外へ、半径の約2倍まで
-        shz = sea & ~nl & (r <= np.maximum(rr, 0.8) * 2.0 + 1.0) & (np.abs(th) < np.pi / 2 + 0.6)
-        depth = -20.0 - 40.0 * np.clip(r / (Rd * 2.0 + 1.0), 0, 1)
+        shz = sea & ~nl & (q <= 2.2) & (along > -1.0)
+        depth = -20.0 - 40.0 * np.clip((q - 1.0) / 1.2, 0, 1)
         cur = e_new[RI, CJ]
         e_new[RI, CJ] = np.where(shz, np.minimum(np.maximum(cur, depth), -20.0), e_new[RI, CJ])
         shallow_px += int(shz.sum())

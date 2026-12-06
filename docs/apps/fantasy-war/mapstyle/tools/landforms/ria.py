@@ -97,27 +97,39 @@ def apply(ctx):
                 carve(second[p], bl, rad * 0.6, d0 * 0.6, newf, False); nbranch += 1
 
     # 4. ダルマチア型(先に行う。陸の減りの上限のうち一部をこちらに取っておく):
-    #    押し合いの強い沈んだ区間で、海岸近くの低い谷筋のうち外洋とつながる所を海にし、海岸に平行な細長い島と水路を作る
-    ndal = 0
+    #    押し合いの強い(山並みが海岸に沿って走る)沈んだ区間を、世界ごとに数か所えらぶ。
+    #    海岸から2〜3画素内側に、海岸に平行な細い水路を通し(谷筋=まわりより低い所を優先)、
+    #    外側の細い陸を所々で切って、海岸に平行な細長い島の列にする。
+    ndal = 0; ndal_px = 0
     if dal_on:
         pb = common.blur(pres, 2.0)
         dist = ndi.distance_transform_edt(~ocean)            # 海からの距離(画素)
-        band = land & (dist <= r.uniform(3.0, 5.0)) & zone & ok & (pb > r.uniform(0.25, 0.45))
-        low = e < common.blur(e, 1.5) - r.uniform(40, 120)
-        trough = band & low & (e < r.uniform(1000, 1800))
-        trough = _sea_connected(ocean | trough, ocean) & trough    # 外洋とつながる谷筋だけ
-        lim_d = lim * r.uniform(0.2, 0.4)
-        if trough.any():
-            lab, nl = ndi.label(trough)
+        nd = common.noise(ctx, r, 0.04, 1)                   # ダルマチア型の区間の選び(約250kmの揺らぎ)
+        area_ok = ok & (pb > r.uniform(0.25, 0.4)) & land
+        sel = area_ok & (dist <= 6)
+        if sel.any():
+            q = np.quantile(nd[sel], r.uniform(0.4, 0.7))    # 条件に合う海岸の上位だけ
+            dzone = area_ok & (nd > q)
+            k = r.uniform(2.0, 3.0)                          # 水路の海岸からの距離(画素)
+            n2 = common.noise(ctx, r, 0.012, 1)              # 島の切れ目の揺らぎ(約80km)
+            ring = dzone & (dist > k - 0.6) & (dist <= k + 0.7)
+            chan = ring                                      # 海岸に平行な細い水路
+            outer = dzone & (dist <= k - 0.6)
+            gq = np.quantile(n2[outer], r.uniform(0.8, 0.9)) if outer.any() else np.inf
+            gaps = outer & (n2 > gq)                         # 外側の細い陸を所々で切って島に分ける
+            trough = _sea_connected(ocean | chan | gaps, ocean) & (chan | gaps)
+            print("DBG", ring.sum(), chan.sum(), outer.sum(), gaps.sum(), trough.sum())
+            lim_d = lim * r.uniform(0.2, 0.4)
+            lab, nl = ndi.label(trough, structure=np.ones((3, 3)))
             ids = np.arange(1, nl + 1); r.shuffle(ids)
             sz = ndi.sum(w, lab, ids)
             keep = np.zeros(nl + 1, bool)
-            for k, s_ in zip(ids, sz):
+            for kk, s_ in zip(ids, sz):
                 if lost + s_ > lim_d: continue
-                keep[k] = True; lost += s_; ndal += 1
+                keep[kk] = True; lost += s_; ndal += 1
             tm = keep[lab]
             dd = -(20 + r.uniform(10, 50, size=tm.sum()))
-            tf = np.flatnonzero(tm.ravel())
+            tf = np.flatnonzero(tm.ravel()); ndal_px = len(tf)
             np.minimum.at(depth, tf, dd); flood[tf] = True
 
 
@@ -145,5 +157,5 @@ def apply(ctx):
     land_new = land & ~con
     # 小さな島のかけら(1画素の陸が海に囲まれた所)はそのまま残す=岬や島の名残り
     ctx['e'][...] = e_new; ctx['land'][...] = land_new
-    return {'溺れ谷': nvalley, '枝の入り江': nbranch, 'ダルマチア型の水路': ndal,
+    return {'溺れ谷': nvalley, '枝の入り江': nbranch, 'ダルマチア型の水路': ndal, 'ダルマチア型の画素': int(ndal_px),
             '陸→海の画素': int(con.sum()), '候補の河口': int(len(cand)), '上限(陸の割合)': round(budget, 4)}

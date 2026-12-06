@@ -67,7 +67,7 @@ def flow_erode(h, land, dx, dy, area, kdt, m):
 @njit(cache=True)
 def flow_acc(h, land, dx, dy, area):
     """流れの道(部品の共通の道具 12-07): 窪みを埋めた面で一番急に下る隣を流れ先にし、集まる面積(km2)を足す。
-    返す: A(集水面積・平らな並び H*W)・rec(流れ先の番号・海へ出る/無いは-1)・order(低い順の陸の番号・no個)・no"""
+    返す: A(集水面積・平らな並び H*W)・rec(流れ先の番号。海岸では海の画素の番号が入る。流れ先が無い所は-1)・order(低い順の陸の番号・no個)・no"""
     H, W = h.shape; N = H * W
     fill = h.copy(); done = np.zeros(N, np.bool_)
     heap = [(0.0, np.int64(0))]; heap.pop()

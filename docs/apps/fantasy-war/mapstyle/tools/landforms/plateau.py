@@ -56,14 +56,15 @@ def apply(ctx):
         dB = _edt(~B, kmpx)                                    # 帯からの距離(帯の上は0)
         cand = land & ~used & (dB < reach) & (dcoast > 80 + 0.02 * level)
         if cand.sum() < 50: continue
-        # 中心: 帯の上かすぐ近くで、海から遠い所(=山脈の内陸側)。上位の中からランダムに1つ
-        cc = cand & (dB < 0.3 * reach)
+        # 中心: 帯(厚くなった大地)の上で、海から遠い所(=山脈の内陸側)。上位の中からランダムに1つ
+        cc = cand & B
+        if not cc.any(): cc = cand & (dB < 0.3 * reach)
         if not cc.any(): continue
         ys, xs = np.nonzero(cc); dv = dcoast[ys, xs]; top = np.nonzero(dv >= np.quantile(dv, 0.9))[0]
         j = top[r.integers(len(top))]; pc = ctx['P'][ys[j], xs[j]]
         dc = np.arccos(np.clip(ctx['P'] @ pc, -1, 1)) * common.km_per_rad(ctx)   # 中心からの距離km
         Rn = np.sqrt(target / np.pi)
-        sc = -dc / Rn + 0.35 * nz - 0.3 * dB / reach            # 中心に近いほど・帯に近いほど。揺らぎで形を崩す
+        sc = -dc / Rn + 0.35 * nz - 0.8 * dB / reach            # 中心に近いほど・帯に近いほど。揺らぎで形を崩す
         v = sc[cand]; a = pxa[cand]; o = np.argsort(-v); cum = np.cumsum(a[o])
         thr = v[o][min(np.searchsorted(cum, target), len(o) - 1)]
         m = (common.blur((cand & (sc >= thr)).astype(float), 1.5) > 0.5) & cand   # 丸める
@@ -73,8 +74,8 @@ def apply(ctx):
         ar = float(pxa[m].sum())
         if ar < 0.3 * target: continue
         used |= common.blur(m.astype(float), 2.0) > 0.05
-        mb = common.blur(m.astype(float), 1.0)
-        w = _ss((mb - 0.1) / 0.6) * land                       # 縁の重み: 中=1、外へ1〜3画素で0(急な崖)
+        mb = common.blur(m.astype(float), 1.8)
+        w = _ss((mb + 0.12 * np.clip(rn, -1, 1) * np.clip(mb * 4, 0, 1) - 0.05) / 0.6) * land         # 縁の重み: 中=1、外へ約2〜5画素(60〜140km)で0(急な崖。所々で出入り)
         # 中の高さ
         relief = r.uniform(0.04, 0.07) * level                 # ゆるい起伏=高さの4〜7%(チベットで約250m)
         bdep = r.uniform(0.06, 0.12) * level                   # 盆地の深さ
@@ -84,12 +85,17 @@ def apply(ctx):
         # 縁の山の壁: 縁の内側の細い帯。山脈側(押し合い強)ほど高い。所々途切れる
         ring = _ss((1.0 - common.blur(m.astype(float), 2.5)) / 0.25) * m   # 縁から内へ約2〜4画素
         side = np.clip((pb - 0.3) / 0.6, 0, 1)
-        rimh = r.uniform(500, 1500) * (0.25 + 0.75 * side) * np.clip(0.6 + 0.5 * rn, 0.2, 1.2)
+        rimh = r.uniform(500, 1500) * (0.08 + 0.92 * side) * np.clip(0.6 + 0.6 * rn, 0, 1.3)   # 反対側はほぼ縁なし(火口のような輪にしない)
         flat = flat + ring * rimh
         rimz = ring > 0.3
         flat = np.where(rimz, np.maximum(flat, e), flat)      # 縁の元の高い峰は削らない
         e[:] = np.where(w > 0, e * (1 - w) + flat * w, e)
-        bb = rimz & (side > 0.5)
+        # 高原に接する山脈(押し合いの帯)は、尾根と谷の凸凹を保ったまま底上げし、高原より高い壁にする(約300km以内)
+        near = np.clip(common.blur(m.astype(float), 5.0) * 3, 0, 1)
+        wr = common.blur(near * B, 1.0) * land * (1 - w)
+        lift = np.clip(level + rimh.mean() + 300 - common.blur(e, 2.0), 0, None)
+        e += wr * lift
+        bb = (rimz & (side > 0.5)) | (wr > 0.5)
         out.append({'強い': bool(strong), '狙いm': int(level), '広さ万km2': round(ar / 1e4, 1),
                     '平均m': int((e[m & ~rimz] * pxa[m & ~rimz]).sum() / max(pxa[m & ~rimz].sum(), 1)),
                     '中の高さのばらつきm': int(np.std(e[m & ~rimz])) if (m & ~rimz).any() else 0,

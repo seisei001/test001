@@ -128,7 +128,7 @@ def apply(ctx):
         want_sea = mature and k == 0
         if want_sea: cand = land & lat_ok & (cd >= 8) & (cd <= 30)
         else: cand = land & lat_ok & (cd >= 6)
-        wgt = cand * (1.0 + 30.0 * near_div) * np.cos(LA)
+        wgt = cand * (1.0 + 30.0 * near_div) * np.cos(LA) * np.exp(-3.0 * ctx['pres'])   # 押し合いの高い山脈の芯は避けがち(地溝は引っ張られる所)
         for q in used:                                # ほかの地溝から1500km以内は避ける
             wgt = wgt * ((P @ q) < np.cos(1500.0 / kmrad))
         if wgt.sum() <= 0: continue

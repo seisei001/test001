@@ -15,7 +15,7 @@ def noise(ctx, r, feat_rad, octs=1): return tg.noise3(ctx['P'], r, feat_rad, oct
 def plate_vel(ctx):                          # 各画素の板の動き(球面の接線方向・大きさ=動いた角度ラジアン)
     P = ctx['P']; pid = ctx['pid']; ax = ctx['axes'][pid]; th = ctx['ths'][pid][..., None]
     return th * np.cross(ax, P)
-def flow(ctx):                               # 川の道: A=集水面積km2(H,W)・rec=流れ先(H*Wの番号, -1=海/無し)・order=低い順の陸。地形が変わったら作り直す
+def flow(ctx):                               # 川の道: A=集水面積km2(H,W)・rec=流れ先(H*Wの番号。海岸では海の画素の番号・無しは-1)・order=低い順の陸。地形が変わったら作り直す
     if '_flow' not in ctx:
         from erode_nb import flow_acc
         kmpx = ctx['kmpx']; LA = ctx['LA']
