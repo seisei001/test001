@@ -3,9 +3,9 @@
 #  ①超大陸(パンゲア)を1つ置く。形は球の上のガウスの揺らぎで崩す。中には古い山(低い尾根)を揺らぎで置く。
 #  ②板(プレート)で割る。割れ目はガウスで揺らした境目。板の多くはパンゲアの中に種を置く(大陸が割れるように)。
 #  ③板ごとに、パンゲアの中心から離れる向き+少しの乱れで、球の上を回して動かす。一つは大きくあまり動かない(ユーラシア役)。
-#  ④山: 進む側の縁(アンデス役)・ぶつかった所(ヒマラヤ役)・古い尾根(ウラル役)。割れた後ろ側は平らな海岸。
+#  ④山=造山: 動いた後の板の境で押し合う強さを圧力とし、境から内側へ広げて高さにする(陸と陸=強・陸と海=中)。境に平行なしわ(尾根と谷)を足す。古い尾根(ウラル役)。
 #     海: 大陸のそばは浅い棚・離れると深い。割れ目の跡は海底の山脈、ぶつかる板の境は海溝と島の列(日本役)。
-#  ⑤海岸を細かいガウスで崩し、陸の割合を合わせる。⑥簡単な浸食(水が集まる所ほど深く削る)をくり返し、高さの分布は元に戻す。
+#  ⑤海岸を細かいガウスで崩し、陸の割合を合わせる。⑥高さの分布を地球の概数に合わせたあと、浸食で削る(川=どこでも・氷河=寒い所でU字に広く)。
 # 出力: PWGと同じ形の生データ <接頭辞>_elev.bin(m, float32 700x1400, 海<=0)・_water.bin(0)・_biome.bin(陸=8の仮の印)。
 #   群系と川・湖は気候と水の層が作るので、ここでは持たない。
 # 使い方: python3 -I terra_gen.py <seed> <接頭辞> [--land 0.29] [--planet-km 40075] [--png 確認の絵]
@@ -42,22 +42,23 @@ def wquant(v, w, q):                               # 面積の重みつきの分
 HYPSO = [(0, 2), (.15, 100), (.30, 200), (.50, 500), (.72, 1000), (.89, 2000), (.95, 3000), (.975, 4000), (.992, 5000), (.9995, 6500), (1, 8500)]   # 陸の高さの割合の目安(地球の概数・一般知識。実測表で未確認)
 def blur(a, s): return ndi.gaussian_filter(a, s, mode=['nearest', 'wrap'])
 
-def erode(h, land, kmpx, LA, iters=24):            # 簡単な浸食(水が集まる所ほど深く削る)。高さの分布は最後に元へ戻す
+def carve(h, land, kmpx, LA, iters=5):           # 浸食=山を作った後に削るだけ(どこが高いかは造山が決める)。川=どこでも・氷河=寒い所(12-07 ユーザー「まず山を作る。後に侵食によって削る」)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     try:
         from erode_nb import flow_erode
     except ImportError as ex:
-        print('浸食なし(numba が無い):', ex); return h, 0
-    tgt = h.copy(); cur = h * 0.3
-    dy = kmpx; dx = np.maximum(kmpx * np.cos(LA[:, 0]), kmpx * 0.05).astype(np.float64); area = (dx * dy)[:, None] * np.ones((1, W))
-    for it in range(iters):
-        cur = np.where(land, cur + tgt * 0.08, cur)
-        cur = flow_erode(cur.astype(np.float64), land, dx, dy, area.astype(np.float64), 0.12, 0.5)
-        if it % 6 == 5:                            # 斜面のなじみ(陸の中だけ軽くぼかす)
-            m = land.astype(float); cur = np.where(land, blur(cur * m, 0.6) / np.maximum(blur(m, 0.6), 1e-6), cur)
-    lv = cur[land]; o = np.argsort(lv); out = h.copy(); s = np.sort(tgt[land]); r = np.empty_like(o); r[o] = np.arange(len(o))
-    out[land] = s[r]                               # 削った形(谷筋)の順位で、元の高さの分布を割り当てる
-    return out, iters
+        print('浸食なし(numba が無い):', ex); return h, 0, np.zeros_like(h)
+    dy = kmpx; dx = np.maximum(kmpx * np.cos(LA[:, 0]), kmpx * 0.05).astype(np.float64); area = ((dx * dy)[:, None] * np.ones((1, W))).astype(np.float64)
+    cur = h.astype(np.float64)
+    for it in range(iters): cur = np.where(land, flow_erode(cur, land, dx, dy, area, 0.06, 0.5), cur)   # 川: 水が集まる所ほど深く(V字の谷)
+    river = np.clip(h - cur, 0, None)
+    # 寒さの見積もり(気候の段より前なので簡易): 海面の年平均気温を緯度から、高さ1000mで6.5度下げる(気候の段と同じ下がり方)
+    T = -20 + 47 * np.cos(LA) ** 1.5 - 6.5 * np.clip(h, 0, None) / 1000
+    g = np.clip((2 - T) / 10, 0, 1) * land                                     # 氷河の効き(0〜1): 年平均2度より寒いほど強い
+    glac = blur(river, 1.5) * 1.8                                              # 氷河: 谷を広く深く(U字の谷)
+    cut = (1 - g) * river + g * np.maximum(river, glac)
+    cut = np.minimum(cut, 0.45 * np.clip(h - 2, 0, None))                      # 削るのは高さの半分弱まで(山の場所は残す)
+    return h - cut, iters, g
 
 def make(seed, land_frac=0.29, kmpx=40075 / W):
     t0 = time.time(); rng = np.random.default_rng(seed); LA, P = grid(); wA = np.cos(LA)
@@ -100,15 +101,18 @@ def make(seed, land_frac=0.29, kmpx=40075 / W):
         sk = rot(axes[k], ths[k]) @ seeds[k]; r, c = idx(P @ rot(axes[k], ths[k])); Df[..., k] = np.arccos(np.clip(P @ sk, -1, 1)) + 0.22 * NZ[k][r, c]
     pid = np.where(fid >= 0, fid, Df.argmin(-1))
     V = np.stack([ths[k] * np.cross(axes[k], P) for k in range(K)], 0)  # 各板の動き(球面の接線方向)
-    conv = np.zeros((H, W)); div = np.zeros((H, W))
+    cont = cnt > 0                                                      # 大陸の上か(動いた後)
+    conv = np.zeros((H, W)); div = np.zeros((H, W)); src = np.zeros((H, W))
     for sh_ in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        q = np.roll(pid, sh_, (0, 1)); Pn = np.roll(P, sh_, (0, 1)); b = q != pid
+        q = np.roll(pid, sh_, (0, 1)); Pn = np.roll(P, sh_, (0, 1)); b = q != pid; cn = np.roll(cont, sh_, (0, 1))
         if sh_[0] == 1: b[0] = False
         if sh_[0] == -1: b[-1] = False
         n = P - Pn; n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)   # 隣からこちらへの向き
         vi = np.take_along_axis(V, pid[None, ..., None].repeat(3, -1), 0)[0]; vj = np.take_along_axis(V, q[None, ..., None].repeat(3, -1), 0)[0]
         rel = ((vj - vi) * n).sum(-1)                                   # 正=隣がこちらへ押してくる(ぶつかる)
         conv += b * np.clip(rel, 0, None); div += b * np.clip(-rel, 0, None)
+        src += b * np.clip(rel, 0, None) * np.where(cont & cn, 1.0, np.where(cont | cn, 0.6, 0.0))   # 圧力のもと: 陸と陸=強(ヒマラヤ役)・陸と海=中(アンデス役)
+    src = np.where(coll, np.maximum(src, src.max()), src)                # 重なった所=陸どうしが押し合った所(最も強い)
     conv = conv > np.deg2rad(4) * 0.05; div = div > np.deg2rad(4) * 0.05
     # ⑤ 陸の形: 動いた大陸+島の列(海のぶつかる境)+海岸の細かい揺らぎ → 陸の割合に合わせる
     landf = blur((cnt > 0).astype(float), 1.0)
@@ -124,23 +128,32 @@ def make(seed, land_frac=0.29, kmpx=40075 / W):
     ts = cKDTree(P[coast_l]); ds = ts.query(P[~land])[0] * 6371 * kmpx / (40075 / W)     # 海: 陸からの距離(km)
     e = np.zeros((H, W))
     base = 150 + 250 * np.clip(noise3(P, rng, 0.15, 2) + 0.3, 0, None)                    # 低地・台地
-    mtn = 1.0 * blur(front, 1.3) + 1.6 * blur(coll.astype(float), 1.6) + 0.35 * oldm + 0.5 * blur((conv & (cnt > 0)).astype(float), 1.2)
-    mtn = mtn * (0.55 + 0.45 * (1 - np.abs(noise3(P, rng, 0.02, 2))))
-    mtn = mtn / max(np.quantile(mtn[land], 0.999), 1e-6)
-    el_land = base[land] + np.minimum(dl, 600) * 0.4 + 6500 * np.clip(mtn[land], 0, 1.3) ** 1.6
+    # 造山(12-07 ユーザー「かかる圧力を簡易な計算で出して高さとしわを出す」): 板の境の押し合いの強さ=圧力。境から内側へ、強いほど広く弱まりながら届く
+    km = 6371 * kmpx / (40075 / W); sm = src > 0
+    pres = np.zeros((H, W)); dB = np.full((H, W), 1e4)
+    if sm.any():
+        sv = src[sm] / max(np.quantile(src[sm], 0.9), 1e-9); tB = cKDTree(P[sm]); dd, ii = tB.query(P[land], k=8)
+        dd = dd * km; s8 = np.clip(sv[ii], 0, 1.5); Lk = 120 + 380 * s8                    # 届く距離: 弱い境 約120km 〜 強い境 約500km
+        pres[land] = (s8 * np.exp(-dd / Lk)).max(1); dB[land] = dd[:, 0]
+    pres = blur(pres, 0.8)
+    fold = 0.5 + 0.5 * np.cos(2 * np.pi * dB / 140 + 2.5 * noise3(P, rng, 0.04, 2))       # しわ: 境に平行な尾根と谷(間隔 約140km・ガウスで曲げる)
+    fw = np.clip((pres - 0.2) / 0.5, 0, 1) * (0.6 + 0.4 * np.clip(noise3(P, rng, 0.06, 1) + 0.5, 0, 1))   # しわは圧力の強い所だけ(弱い所はなだらか)。尾根は所々で途切れる
+    upl = 6500 * np.clip(pres, 0, 1.4) ** 1.2 * (1 - 0.45 * fw * (1 - fold)) + 900 * oldm         # 造山の高さ+古い尾根(ウラル役)
+    el_land = base[land] + np.minimum(dl, 600) * 0.3 + upl[land]
     e[land] = np.maximum(el_land, 5)
     ridge = blur(div.astype(float), 2.5); trench = blur(conv.astype(float), 1.0)
     dep = -(120 + 3900 * np.clip((ds - 120) / 600, 0, 1) ** 0.8)                          # 棚(約120kmまで浅い)→深い海
     dep = dep + 1800 * np.clip(ridge[~land] * 3, 0, 1) * np.clip((ds - 300) / 400, 0, 1) - 3000 * np.clip(trench[~land] * 2, 0, 1)
     e[~land] = np.minimum(dep + 150 * noise3(P, rng, 0.05, 2)[~land], -20)
-    t1 = time.time(); e, it = erode(e, land, kmpx, LA); t2 = time.time()
     o = np.argsort(e[land]); r = np.empty(len(o)); r[o] = (np.arange(len(o)) + .5) / len(o)
-    e[land] = np.interp(r, *np.array(HYPSO).T)                                            # 高さの分布=地球の陸の分布(概数)。どこが高いかは板の動きと浸食で決まる
+    e[land] = np.interp(r, *np.array(HYPSO).T)                                            # 高さの分布=地球の陸の分布(概数)。どこが高いかは造山が決める
+    t1 = time.time(); e2, it, gl = carve(e, land, kmpx, LA); e = np.where(land, e2, e); t2 = time.time()
+    e[land] -= 60 * gl[land] * (e[land] < 600) * np.clip(noise3(P, rng, 0.015, 1)[land], 0, None)   # 氷河に削られた低地: 小さな窪み(湖の多い土地)
     e[land] += 25 * noise3(P, rng, 0.01, 1)[land] * (e[land] < 800)                      # 低地の小さな窪み(池・湖のもと)
     e[land] = np.maximum(e[land], 2)
     info = {'陸の割合': round(float((wA * land).sum() / wA.sum()), 3), '板': K, '動かさない板': big, '浸食の回数': it,
             '最高m': int(e.max()), '最深m': int(e.min()), '形を作る秒': round(t1 - t0, 1), '浸食の秒': round(t2 - t1, 1)}
-    return e.astype(np.float32), land, info, dict(front=front, coll=coll, conv=conv, div=div, cnt=cnt, pid=pid)
+    return e.astype(np.float32), land, info, dict(pres=pres, glac=gl, front=front, coll=coll, conv=conv, div=div, cnt=cnt, pid=pid)
 
 def main(a):
     seed, pre = int(a[0]), a[1]
