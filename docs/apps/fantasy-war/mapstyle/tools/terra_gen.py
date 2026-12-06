@@ -151,7 +151,17 @@ def make(seed, land_frac=0.29, kmpx=40075 / W):
     e[land] -= 60 * gl[land] * (e[land] < 600) * np.clip(noise3(P, rng, 0.015, 1)[land], 0, None)   # 氷河に削られた低地: 小さな窪み(湖の多い土地)
     e[land] += 25 * noise3(P, rng, 0.01, 1)[land] * (e[land] < 800)                      # 低地の小さな窪み(池・湖のもと)
     e[land] = np.maximum(e[land], 2)
-    info = {'陸の割合': round(float((wA * land).sum() / wA.sum()), 3), '板': K, '動かさない板': big, '浸食の回数': it,
+    # ⑦ 典型的な地形(12-07 06:35 ユーザー「全部を作るプロセスを組み込んで・それらしさを簡易で・作る度にランダム」): landforms/ の部品を順に当てる
+    ctx = dict(seed=seed, e=e, land=land, P=P, LA=LA, kmpx=kmpx, pid=pid, axes=np.array(axes), ths=np.array(ths), conv=conv, div=div, pres=pres, glac=gl,
+               T=-20 + 47 * np.cos(LA) ** 1.5 - 6.5 * np.clip(e, 0, None) / 1000, coll=coll, cnt=cnt)
+    if os.environ.get('FM_TG_CTX'): np.savez_compressed(os.environ['FM_TG_CTX'], **{k: v for k, v in ctx.items()})   # 部品の試験用(landforms/test_one.py)
+    t3 = time.time(); lfi = {}
+    if not os.environ.get('FM_TG_NOLF'):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import landforms
+        lfi = landforms.apply_all(ctx)
+    e, land = ctx['e'], ctx['land']; t4 = time.time()
+    e[land] = np.maximum(e[land], 2); e[~land] = np.minimum(e[~land], -20)
+    info = {'典型的な地形': lfi, '典型的な地形の秒': round(t4 - t3, 1), '陸の割合': round(float((wA * land).sum() / wA.sum()), 3), '板': K, '動かさない板': big, '浸食の回数': it,
             '最高m': int(e.max()), '最深m': int(e.min()), '形を作る秒': round(t1 - t0, 1), '浸食の秒': round(t2 - t1, 1)}
     return e.astype(np.float32), land, info, dict(pres=pres, glac=gl, front=front, coll=coll, conv=conv, div=div, cnt=cnt, pid=pid)
 
