@@ -11,7 +11,7 @@ import sys, os, shutil, subprocess, time, json, hashlib
 T = os.path.dirname(os.path.abspath(__file__)); CG = os.path.join(os.path.dirname(T), 'climate_gauss')
 PWG = os.environ.get('FM_PWG_DIR', '/tmp/claude-0/pwg')                     # davudk/procedural-world-generation
 WORK = os.environ.get('FM_WORK', '/tmp/claude-0/mkworld')
-PINS = os.environ.get('FM_PINS', '{"planetSize":8192,"landFraction":0.5,"continentCount":[3,3]}')   # PWGで形を作る時の細かさ(浸食が1マス2〜4km前提のため8192で作る)・陸5割・大陸3(11-17確定)。星の大きさは下の --planet-km
+PINS = os.environ.get('FM_PINS', '{"planetSize":8192,"landFraction":0.3,"continentCount":[5,7]}')   # PWGで形を作る時の細かさ(浸食が1マス2〜4km前提のため8192で作る)。陸約3割・大陸5〜7(12-06 22:18 ユーザー「地球に近い形に」・旧=陸5割・大陸3 11-17)。星の大きさは下の --planet-km
 # 星の大きさ=地球と同じ(周長40075km・11-20確定・11-22 03:43再確認)。12-06 ユーザー指摘で、私が8192kmにしていたのを戻した。PWGの形はそのまま地球の大きさに当てはめる
 def sh(cmd, cwd=None, env=None, log=None):
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env)
