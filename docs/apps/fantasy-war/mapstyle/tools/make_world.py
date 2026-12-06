@@ -5,13 +5,14 @@
 #   段5 魔力・地脈(mana_vein2)→ 魔力の層 magic.npz・pools.json(地図データ 12-06)・段6〜8 経済・人口動態・交通網(未設計のため、まだ無い)
 #   段9 絵(気候の群系・水の層の湖と川を読んで、平坦な絵→ローポリ→UV→3D表示 world3d.html 用ファイル)
 # 世界フォルダ: <作業場所>/sp<seed>/ に world.json(段ごとの入力の印・秒数・ファイル一覧)と各段の出力。
-# 使い方: python3 -I make_world.py <seed> [<seed> ...] [--planet-km 8192] [--keep](--keep=入力が変わっていない段は作り直さない。既定は毎回ゼロから)
+# 使い方: python3 -I make_world.py <seed> [<seed> ...] [--planet-km 40075] [--keep](--keep=入力が変わっていない段は作り直さない。既定は毎回ゼロから)
 #   環境変数 FM_PWG_DIR=PWGのリポジトリ, FM_WORK=作業場所, FM_PINS='{"planetSize":8192,...}'
 import sys, os, shutil, subprocess, time, json, hashlib
 T = os.path.dirname(os.path.abspath(__file__)); CG = os.path.join(os.path.dirname(T), 'climate_gauss')
 PWG = os.environ.get('FM_PWG_DIR', '/tmp/claude-0/pwg')                     # davudk/procedural-world-generation
 WORK = os.environ.get('FM_WORK', '/tmp/claude-0/mkworld')
-PINS = os.environ.get('FM_PINS', '{"planetSize":8192,"landFraction":0.5,"continentCount":[3,3]}')   # 周長8192km・陸5割・大陸3(球体PWG 2:1の基準)
+PINS = os.environ.get('FM_PINS', '{"planetSize":8192,"landFraction":0.5,"continentCount":[3,3]}')   # PWGで形を作る時の細かさ(浸食が1マス2〜4km前提のため8192で作る)・陸5割・大陸3(11-17確定)。星の大きさは下の --planet-km
+# 星の大きさ=地球と同じ(周長40075km・11-20確定・11-22 03:43再確認)。12-06 ユーザー指摘で、私が8192kmにしていたのを戻した。PWGの形はそのまま地球の大きさに当てはめる
 def sh(cmd, cwd=None, env=None, log=None):
     r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env)
     if log: open(log, 'w', encoding='utf-8').write(r.stdout + '\n' + r.stderr)
@@ -81,7 +82,7 @@ def build(seed, pkm, keep):
     w.j['files'] = sorted(os.path.relpath(os.path.join(a, f), d) for a, _, fs in os.walk(d) for f in fs)
     json.dump(w.j, open(w.jp, 'w'), ensure_ascii=False, indent=1)
 def main(a):
-    pkm = float(a[a.index('--planet-km') + 1]) if '--planet-km' in a else 8192.0; keep = '--keep' in a
+    pkm = float(a[a.index('--planet-km') + 1]) if '--planet-km' in a else 40075.0; keep = '--keep' in a
     seeds = [int(x) for i, x in enumerate(a) if x.lstrip('-').isdigit() and not (i and a[i - 1] == '--planet-km')] or [31, 32]
     t0 = time.time(); ensure_pwg(); os.makedirs(WORK, exist_ok=True)
     for s in seeds: build(s, pkm, keep)
