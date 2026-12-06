@@ -35,11 +35,11 @@ def apply(ctx):
     # 世界ごとの調子(すべて乱数で毎回変わる)
     t_min = r.uniform(0.0, 3.0)                  # これより寒い海岸はフィヨルドの持ち分
     hill_min = r.uniform(250, 500)               # 近くの陸の高さ(丘〜山)の下限 m
-    a_min = r.uniform(1500, 4000)                # 溺れ谷にする川の集水面積の下限 km2
+    a_min = r.uniform(1200, 3000)                # 溺れ谷にする川の集水面積の下限 km2
     share = r.uniform(0.35, 0.65)                # 条件に合う海岸のうち沈める区間の割合
     budget = r.uniform(0.0015, 0.0032)           # 陸の割合の減り方の上限
     feat = r.uniform(0.05, 0.09)                 # 沈んだ区間の大きさ(ラジアン。約300〜600km)
-    dal_on = r.uniform() < 0.8                   # ダルマチア型を入れる世界か
+    dal_on = r.uniform() < 2.0                   # ダルマチア型を入れる世界か
 
     # 1. 候補の河口: 陸で、流れ先が海。暖かく氷河が無く、近くが丘〜山
     recf = rec.copy(); valid = recf >= 0
@@ -96,6 +96,32 @@ def apply(ctx):
                 bl = max(1, (n - k) // 2)                  # 大きな支流には短い枝の入り江
                 carve(second[p], bl, rad * 0.6, d0 * 0.6, newf, False); nbranch += 1
 
+    # 4. ダルマチア型(先に行う。陸の減りの上限のうち一部をこちらに取っておく):
+    #    押し合いの強い沈んだ区間で、海岸近くの低い谷筋のうち外洋とつながる所を海にし、海岸に平行な細長い島と水路を作る
+    ndal = 0
+    if dal_on:
+        pb = common.blur(pres, 2.0)
+        dist = ndi.distance_transform_edt(~ocean)            # 海からの距離(画素)
+        band = land & (dist <= r.uniform(3.0, 5.0)) & zone & ok & (pb > r.uniform(0.25, 0.45))
+        low = e < common.blur(e, 1.5) - r.uniform(40, 120)
+        trough = band & low & (e < r.uniform(1000, 1800))
+        trough = _sea_connected(ocean | trough, ocean) & trough    # 外洋とつながる谷筋だけ
+        lim_d = lim * r.uniform(0.2, 0.4)
+        if trough.any():
+            lab, nl = ndi.label(trough)
+            ids = np.arange(1, nl + 1); r.shuffle(ids)
+            sz = ndi.sum(w, lab, ids)
+            keep = np.zeros(nl + 1, bool)
+            for k, s_ in zip(ids, sz):
+                if lost + s_ > lim_d: continue
+                keep[k] = True; lost += s_; ndal += 1
+            tm = keep[lab]
+            dd = -(20 + r.uniform(10, 50, size=tm.sum()))
+            tf = np.flatnonzero(tm.ravel())
+            np.minimum.at(depth, tf, dd); flood[tf] = True
+
+
+    # 3. 溺れ谷(上の残りの上限まで)
     for p0 in cand:
         if lost > lim: break
         if flood[p0]: continue
@@ -111,28 +137,6 @@ def apply(ctx):
         add = ~flood[qs]
         lost += wf[np.unique(qs[add])].sum()
         np.minimum.at(depth, qs, ds); flood[qs] = True; nvalley += 1
-
-    # 4. ダルマチア型: 押し合いの強い沈んだ区間で、海岸近くの低い谷筋を海にして細長い島を作る
-    ndal = 0
-    if dal_on:
-        pb = common.blur(pres, 2.0)
-        dist = ndi.distance_transform_edt(~ocean)            # 海からの距離(画素)
-        band = land & (dist <= r.uniform(3.0, 5.0)) & zone & ok & (pb > r.uniform(0.25, 0.45))
-        low = e < common.blur(e, 1.5) - r.uniform(40, 120)
-        trough = band & low & (e < r.uniform(400, 900))
-        cnt0 = int(trough.sum())
-        if cnt0 and lost < lim:
-            lab, nl = ndi.label(trough)
-            ids = np.arange(1, nl + 1); r.shuffle(ids)
-            sz = ndi.sum(w, lab, ids)
-            keep = np.zeros(nl + 1, bool)
-            for k, s_ in zip(ids, sz):
-                if lost + s_ > lim: continue
-                keep[k] = True; lost += s_; ndal += 1
-            tm = keep[lab]
-            dd = -(20 + r.uniform(10, 50, size=tm.sum()))
-            tf = np.flatnonzero(tm.ravel())
-            np.minimum.at(depth, tf, dd); flood[tf] = True
 
     # 外洋とつながる所だけを海にする(つながらない所は陸のまま)
     fl = flood.reshape(H, W)

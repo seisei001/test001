@@ -43,7 +43,7 @@ def apply(ctx):
     amin = rg.uniform(3.5e5, 6.0e5)                     # 三角州の候補になる川の大きさの下限(世界ごとに揺らす)
     cand = mouth[Aeff >= amin]; Ac = Aeff[Aeff >= amin]
     o = np.argsort(-Ac); cand = cand[o]; Ac = Ac[o]
-    p_make = rg.uniform(0.55, 0.8)                      # 大きな川のうち三角州を作る割合(潮や海流が強い所は作らない、の代わり)
+    p_make = rg.uniform(0.45, 0.7)                      # 大きな川のうち三角州を作る割合(潮や海流が強い所は作らない、の代わり)
 
     best = _upstream_best(A, rec, land)
     nz = common.noise(ctx, rg, 0.03, 1)                 # 平野の縁と三角州の形を揺らす
@@ -60,7 +60,7 @@ def apply(ctx):
         s = np.clip(np.sqrt(a / 1.0e6), 0.6, 3.0) * rg.lognormal(0.0, 0.25)   # 川の強さ(大きいほど長く広い平野・大きい三角州)
 
         # 2. 本流をたどる
-        L_km = np.clip(380.0 * s, 280.0, 1100.0) * rg.uniform(0.75, 1.25)
+        L_km = np.clip(450.0 * s, 300.0, 1400.0) * rg.uniform(0.75, 1.25)
         stem = [int(p)]; dist = [0.0]; q = int(p); dkm = 0.0
         while dkm < L_km:
             u = best[q]
@@ -73,7 +73,7 @@ def apply(ctx):
 
         # 3. 沖積平野: 本流のまわりの窓を切り出し、本流からの距離で寄せる
         si, sj = stem // W, stem % W
-        w0_km = np.clip(110.0 * s, 60.0, 320.0) * rg.uniform(0.7, 1.3)          # 河口付近の平野の半幅
+        w0_km = np.clip(150.0 * s, 80.0, 420.0) * rg.uniform(0.7, 1.3)          # 河口付近の平野の半幅
         h_top = rg.uniform(40.0, 180.0)                                        # 平野の上流の端の高さ
         mg = int(w0_km / kmpx / max(cosl[mi], 0.3)) + 4
         rows = np.arange(max(si.min() - mg, 0), min(si.max() + mg + 1, H))
@@ -88,8 +88,8 @@ def apply(ctx):
         sid = np.full((len(rows), len(cols)), 0.0); sid[li, lj] = dist
         dn = sid[ind[0], ind[1]]
         frac = dn / max(dist[-1], 1.0)                                         # 0=河口, 1=上流の端
-        half = w0_km * (1.0 - 0.6 * frac) * (1.0 + 0.35 * nz[R, C])           # 上流ほど細く、縁は揺らす
-        wt = np.clip(1.0 - dkm_w / np.maximum(half, 1.0), 0.0, 1.0)
+        half = w0_km * (1.0 - 0.45 * frac) * (1.0 + 0.35 * nz[R, C])           # 上流ほど細く、縁は揺らす
+        wt = np.clip((1.0 - dkm_w / np.maximum(half, 1.0)) * 1.8, 0.0, 1.0)     # 真ん中はしっかり平ら、縁だけなだらか
         wt = wt * wt * (3 - 2 * wt)                                            # なめらかに縁へ消える
         wt *= np.clip(1.2 - frac, 0.0, 1.0) / 1.0                              # 上流の端の先でも途切れ目が出ないよう弱める
         ec = e_new[R, C]; lc = land_new[R, C]
@@ -106,7 +106,7 @@ def apply(ctx):
         # 4. 三角州: 河口の海側の向きに、形を選んで新しい陸を足す
         if rg.random() < 0.15:                       # 潮や海流が強く三角州を作らない川(アマゾンのような例)
             n_plain_only += 1; continue
-        Rd = np.clip(1.2 * s, 1.0, 5.0) * rg.uniform(0.8, 1.25)               # 半径(画素)
+        Rd = np.clip(1.2 + 1.2 * s, 1.8, 5.5) * rg.uniform(0.8, 1.25)               # 半径(画素)
         k = int(np.ceil(Rd * 2.2)) + 2
         ii = np.arange(mi - k, mi + k + 1); jj = np.arange(mj - k, mj + k + 1) % W
         ok = (ii >= 0) & (ii < H); ii = ii[ok]
@@ -117,7 +117,13 @@ def apply(ctx):
         if not sea.any(): continue
         vy, vx = DY[sea].mean(), DX[sea].mean()                                 # 海の方向 = まわりの海の重心の向き
         if np.hypot(vy, vx) < 1e-6: continue
-        ang0 = np.arctan2(vy, vx); r = np.hypot(DY, DX); th = np.arctan2(DY, DX) - ang0
+        ang0 = np.arctan2(vy, vx); uy, ux = np.sin(ang0), np.cos(ang0)
+        cf = max(cosl[mi], 0.2); ay = ax = 0.0                                 # 扇の要を、河口から海の向きに進んで最初に海になる所(海岸線)へ置く
+        for t in np.arange(0.5, 4.01, 0.5):
+            yi = int(round(k + (mi - ii[0] - k) + t * uy)); xj = int(round(k + t * ux / cf))
+            if 0 <= yi < len(ii) and 0 <= xj < len(jj) and sea[yi, xj]:
+                ay, ax = (t - 0.7) * uy, (t - 0.7) * ux; break
+        r = np.hypot(DY - ay, DX - ax); th = np.arctan2(DY - ay, DX - ax) - ang0
         th = (th + np.pi) % (2 * np.pi) - np.pi
         kind = rg.choice(3, p=[0.5, 0.3, 0.2])                                  # 0=扇形(ナイル), 1=指状(ミシシッピ), 2=尖った形(テヴェレ)
         if kind == 0:
