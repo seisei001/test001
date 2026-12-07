@@ -20,6 +20,7 @@ H, W = 700, 1400
 SOIL = np.array([0, .7, .5, .6, 1.0, .7, .9, .35, .6, .4, .05, 0, .5])            # 土と耕しやすさ(簡易の目安・§10-1②)
 NPP = np.array([0, .04, .04, .41, .27, .73, .55, 1.0, .59, .36, .06, 0, .91])      # 自然の恵み(§10-1①)
 T_HA = 0.6                                                                           # 中世の麦: よく育つ所の1ヘクタールあたりトン(概数)
+SEASON_MIN, SEASON_CAP, TROP_A, TROP_T = 1.0, 1.4, 0.8, 14.0                     # 地球に合わせた値(12-08)
 BOOST = 0.2                                                                          # 地の魔力の押し上げの上限(+20%)
 
 def up2(a): return np.repeat(np.repeat(a, 2, -2), 2, -1)                             # 気候(半分の細かさ)→地図の細かさ
@@ -47,13 +48,15 @@ def main(d):
     irr = ndi.binary_dilation(river | lake, iterations=1)                           # 川・湖のすぐそば=水引き
     wat = np.clip(liq / np.maximum(pet, 1), 0, 1); wat = np.where(irr[None], np.maximum(wat, 0.8), wat)
     grow = warm * wat                                                               # 月ごとの育ち(0〜1)
-    season = np.clip(grow.sum(0) / 6, 0, 1.6)                                       # よい月6つで一度の収穫・それ以上は二度作り(最大1.6)
+    # 地球に合わせた式(12-08 ユーザー「地球に合わせた式を考案して」): 地球の観測の気候に当て、1500年の人口の緯度帯の割合に合うように決めた
+    season = np.clip((grow.sum(0) - SEASON_MIN) / (6 - SEASON_MIN), 0, SEASON_CAP)   # よい月が1つ分より短いと実らない・よい月6つで一度の収穫・それ以上は二度作り(最大1.4)
+    tcold = T.min(0); trop = 1 - TROP_A * np.clip((tcold - TROP_T) / 8, 0, 1)      # 冬の無い所の弱さ(やせた土・病気・害虫をまとめて): 一番寒い月14℃から弱まり、22℃以上で0.2倍
     dy = np.abs(np.roll(el, 1, 0) - el); dx = np.abs(np.roll(el, 1, 1) - el) / np.maximum(np.cos(LA), 0.05)
     slope = np.maximum(dy, dx) / kmpx                                               # m/km
     flat = 1 / (1 + (slope / 25) ** 2)
     earth = mg['elem'][0].astype(np.float32)                                         # 地の元素の濃さ(平均0・標準偏差1)
     boost = 1 + BOOST * np.clip(earth / 2, 0, 1)                                     # 濃さ+2で上限1.2倍。薄くても下げない(1.0〜1.2)
-    k = SOIL[bio] * flat * boost * land * (kind != 5)
+    k = SOIL[bio] * flat * boost * trop * land * (kind != 5)
     share = grow / np.maximum(grow.sum(0), 1e-6)                                    # 年の収穫を月に配る割合(育った月に採れる)
     food_year = T_HA * 100 * season * k                                             # トン/km2/年(耕せる土地を全部耕した時の上限の目安)
     food_month = (food_year[None] * share).astype(np.float16)
