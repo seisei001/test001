@@ -3,8 +3,10 @@
 # 作るもの(マスごと・生成で1回):
 #  1 食べ物の量(月ごと12枚と年): 暖かさ(月平均5℃を超える分)×水(地面に届く水+川や湖の近くの水引き÷潜在蒸発)×平らさ×群系の土と耕しやすさ×地の魔力の押し上げ
 #    中世の麦の目安=よく育つ所で1ヘクタールに約0.6トン(一般知識の概数)。暖かく湿った所は二度作り(最大1.6倍)。
-#  2 自然の恵み(植物の伸び): 群系ごとの純一次生産(Whittaker と Likens の表・熱帯雨林=1)。魔物の餌と狩りのもと(気候は掛けない=二重にしない)
-#  3 狩りの恵み: 魔力の薄い地 × 自然の恵み(弱い生き物と下級の魔物=狩人の稼ぎ)
+#  2 月の育ち(暖かさ×水・0〜1): 畑・野の恵み・魔物の餌が同じ値を使う(12-08 食糧の設計 §10-2。凶作の月は魔物の餌も減る=スタンピードとつながる)
+#  3 食べ物4種(穀物換算トン/km2/年): 畑・牧畜(畑に向かない草原など)・漁(海岸・湖・船の通れる川の岸)・狩り(魔力の薄い地)
+#  7 魔力の帯と人が使える割合: 薄い地0.2・中ほど1.0・豊か(地脈)0.7・だまり(巣)0・水辺のだまり(駆逐済みの大都会)1.2。
+#    養える人数=食べ物×使える割合×耕す割合÷1人1年0.25トン。耕す割合は人の総人口の目標(地球1500年の約85%=3.7億)に合うよう1つの係数で合わせる
 #  4 水運への近さ: 船の通れる川(深さ1.5m以上)・海岸・湖までの距離。約100kmで弱まる。船の通れる月の数も持つ(渇水期)
 #  5 要所の候補(nodes.json): 河口・大河の合流・渡り場・良い港・峠(峠は候補だけ。段8で道が通った所だけ残す)
 #  6 魔力の恵み: 魔力量(magic.npz の mana)・魔導石の出所(だまりからの距離)
@@ -18,7 +20,10 @@ from world_water import river_state
 H, W = 700, 1400
 # 群系(Azgaar番号) 0海 1暑い砂漠 2寒い砂漠 3サバンナ 4草原 5熱帯季節林 6温帯落葉樹林 7熱帯雨林 8温帯雨林 9タイガ 10ツンドラ 11氷河 12湿地
 SOIL = np.array([0, .7, .5, .6, 1.0, .7, .9, .35, .6, .4, .05, 0, .5])            # 土と耕しやすさ(簡易の目安・§10-1②)
-NPP = np.array([0, .04, .04, .41, .27, .73, .55, 1.0, .59, .36, .06, 0, .91])      # 自然の恵み(§10-1①)
+PASTURE = np.array([0, .05, .1, .2, .25, .05, .05, 0, .05, .05, .1, 0, .05])       # 牧畜(畑の上限に対する割合の目安・草原とサバンナが主・§10-2)
+FISH_T, HUNT_T = 6.0, 3.0                                                            # 漁(岸のマス)・狩り(薄い地)の穀物換算トン/km2/年(簡易の目安)
+USE = {'薄い地': 0.2, '中ほど': 1.0, '豊か': 0.7, '巣': 0.0, '大都会': 1.2}          # 魔力の帯ごとの人が使える割合(§10-2・調整可)
+PER_HEAD_T, TARGET_POP = 0.25, 3.7e8                                                 # 1人1年の穀物(約250kg)・人の総人口の目標(地球1500年 約4.4億の約85%)
 T_HA = 0.6                                                                           # 中世の麦: よく育つ所の1ヘクタールあたりトン(概数)
 SEASON_MIN, SEASON_CAP, TROP_A, TROP_T = 1.0, 1.4, 0.8, 14.0                     # 地球に合わせた値(12-08)
 BOOST = 0.2                                                                          # 地の魔力の押し上げの上限(+20%)
@@ -60,9 +65,23 @@ def main(d):
     share = grow / np.maximum(grow.sum(0), 1e-6)                                    # 年の収穫を月に配る割合(育った月に採れる)
     food_year = T_HA * 100 * season * k                                             # トン/km2/年(耕せる土地を全部耕した時の上限の目安)
     food_month = (food_year[None] * share).astype(np.float16)
-    # 2・3 自然の恵みと狩り
-    npp = (NPP[bio] * land).astype(np.float32)
-    hunt = (npp * mg['thin']).astype(np.float32)
+    # 2・3 月の育ちと食べ物4種
+    grow_y = np.clip(grow.sum(0) / 6, 0, 1)
+    pasture = T_HA * 100 * PASTURE[bio] * grow_y * flat * boost * land * (kind != 5)
+    shore = land & ndi.binary_dilation(sea | lake | river, iterations=1) & (kind != 5)
+    fish = FISH_T * shore * np.clip(T.mean(0) / 10 + 0.5, 0.2, 1.0)                 # 凍る海岸は少ない
+    # 7 魔力の帯と人が使える割合
+    pm_ = mg['pools'] > 0; plab, _n = ndi.label(pm_)                                 # magic.npz の pools はだまりの強さ(1〜3)なので、塊に番号を付けてだまりの記録と結ぶ
+    ws_lab = set()
+    for p_ in pools:
+        if not p_.get('water_side'): continue
+        for (yy, xx) in ((p_['y'], p_['x']), (p_['peak'][1], p_['peak'][0])):
+            l_ = plab[min(max(yy, 0), H - 1), min(max(xx, 0), W - 1)]
+            if l_: ws_lab.add(int(l_)); break
+    band = np.full((H, W), 1, np.int8); band[mg['mana'] < -1.5] = 0; band[(mg['mana'] >= 1) | mg['veins'].any(0)] = 2
+    band[pm_] = 3; band[np.isin(plab, list(ws_lab)) & pm_] = 4
+    usable = np.array([USE['薄い地'], USE['中ほど'], USE['豊か'], USE['巣'], USE['大都会']], np.float32)[band] * land
+    hunt = HUNT_T * grow_y * (band == 0) * land                                       # 狩人の稼ぎ(人は住まず出入りするだけ=養える人数には少しだけ入れる)
     # 4 水運への近さ
     ws = river_state(wz); depth_m = np.stack([river_state(wz, m)[1] for m in range(12)], 1)
     ri = wz['river_idx']; navi = ws[1] >= 1.5; nav_months = (depth_m >= 1.5).sum(1)
@@ -113,10 +132,14 @@ def main(d):
         a, b = divmod(int(p_), W)
         if taken[max(a - 3, 0):a + 4, max(b - 3, 0):b + 4].any(): continue
         taken[a, b] = True; add('峠の候補', a, b, 0.5, elev_m=int(el[a, b]))
-    np.savez_compressed(os.path.join(d, 'econ.npz'), food_month=food_month, food_year=food_year.astype(np.float16), npp=npp.astype(np.float16), hunt=hunt.astype(np.float16),
-                        water_dist_km=dist.astype(np.float16), water_access=access.astype(np.float16), nav_months=nav_mon, mana=mana.astype(np.float16), pool_dist_km=pdist.astype(np.float16),
+    area = (kmpx * kmpx) * np.cos(LA)                                                # マスの面積 km2
+    feed = (food_year + pasture + fish) * usable + 0.1 * hunt                        # 人の食べ物(穀物換算t/km2/年)
+    raw = feed * area / PER_HEAD_T; cult = TARGET_POP / max(raw.sum(), 1)            # 耕す割合(全体の係数1つ)
+    people = raw * cult
+    np.savez_compressed(os.path.join(d, 'econ.npz'), food_month=food_month, food_year=food_year.astype(np.float16), hunt=hunt.astype(np.float16),
+                        grow=grow.astype(np.float16), pasture=pasture.astype(np.float16), fish=fish.astype(np.float16), band=band, usable=usable.astype(np.float16), people=people.astype(np.float32), water_dist_km=dist.astype(np.float16), water_access=access.astype(np.float16), nav_months=nav_mon, mana=mana.astype(np.float16), pool_dist_km=pdist.astype(np.float16),
                         earth_boost=boost.astype(np.float16),
-                        note='経済の素(段6・12-07)。food=トン/km2/年(耕せる土地を全部耕した上限の目安・中世の麦約0.6t/ha×暖かさ×水×平らさ×土×地の魔力1.0〜1.2倍)・food_month=育った月に採れる分・npp=自然の恵み(熱帯雨林=1)・hunt=狩りの恵み(薄い地×npp)・water_*=水運(船の通れる川1.5m以上・海岸・湖まで・100kmで弱まる)・nav_months=川の船の通れる月数・mana=魔力量・pool_dist_km=だまりまで(魔導石の出所)')
+                        note='経済の素(段6・12-07)。food=トン/km2/年(耕せる土地を全部耕した上限の目安・中世の麦約0.6t/ha×暖かさ×水×平らさ×土×地の魔力1.0〜1.2倍)・food_month=育った月に採れる分・grow=月の育ち(暖かさ×水・畑と野の恵みと魔物の餌が共有)・pasture/fish/hunt=牧畜・漁・狩り(穀物換算t/km2/年)・band=魔力の帯(0薄い地 1中ほど 2豊か 3巣 4大都会)・usable=人が使える割合・people=養える人の数(マスごと・総人口の目標に合わせた)・water_*=水運(船の通れる川1.5m以上・海岸・湖まで・100kmで弱まる)・nav_months=川の船の通れる月数・mana=魔力量・pool_dist_km=だまりまで(魔導石の出所)')
     json.dump(dict(nodes=nodes, note='要所の候補(段6)。峠は候補だけ(段8で道が通った所だけ残す)'), open(os.path.join(d, 'nodes.json'), 'w'), ensure_ascii=False, indent=0)
     # 確認の絵: 食べ物(緑の濃さ)・水運の近さ(青み)・要所(点)
     f = np.clip(food_year / 60, 0, 1); img = np.zeros((H, W, 3), np.uint8)
@@ -129,6 +152,9 @@ def main(d):
     top = np.sort((food_year * np.cos(LA))[land])[::-1]; c = np.cumsum(top) / top.sum()
     print(json.dumps({'食べ物 陸の平均 t/km2/年': round(float(tot), 1), '食べ物の半分が採れる陸の割合': round(float((np.searchsorted(c, .5) + 1) / land.sum()), 3),
                       '地の魔力の押し上げ 平均倍': round(float((boost * w).sum() / w.sum()), 3), '水運100km以内の陸': round(float(((dist <= 100) * w).sum() / w.sum()), 3),
-                      '船の通れる川のマス': int(navmask.sum()), '要所の候補': cnts, '秒': round(time.time() - t0, 1)}, ensure_ascii=False))
+                      '船の通れる川のマス': int(navmask.sum()), '耕す割合(総人口3.7億に合わせた係数)': round(float(cult), 3),
+                      '帯ごとの陸の割合 薄/中/豊/巣/大都会': [round(float((w * (band == b)).sum() / w.sum()), 3) for b in range(5)],
+                      '帯ごとの人の割合': [round(float(people[band == b].sum() / people.sum()), 3) for b in range(5)],
+                      '食べ物4種の割合 畑/牧/漁/狩': [round(float(((x) * area * (usable if i < 3 else 0.1)).sum() / (feed * area).sum()), 3) for i, x in enumerate([food_year, pasture, fish, hunt])], '要所の候補': cnts, '秒': round(time.time() - t0, 1)}, ensure_ascii=False))
 if __name__ == '__main__':
     main(sys.argv[1])
