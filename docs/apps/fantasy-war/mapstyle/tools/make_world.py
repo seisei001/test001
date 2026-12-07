@@ -76,8 +76,11 @@ def build(seed, pkm, keep):
             lambda: {'結果': sh(py + [os.path.join(T, 'mana_vein2.py'), cd, os.path.join(md, 'sp%d' % seed), str(seed)], cwd=T).strip().splitlines()[-1:]})
     w.stage('5_魔力の層', [os.path.join(md, 'sp%d_mana2_fields.npz' % seed), os.path.join(cd, 'map.npz'), os.path.join(T, 'magic_layer.py')], [os.path.join(d, 'magic.npz'), os.path.join(d, 'pools.json')],
             lambda: {'結果': sh(py + [os.path.join(T, 'magic_layer.py'), os.path.join(md, 'sp%d' % seed), os.path.join(cd, 'map.npz'), d], cwd=T).strip().splitlines()[-1:]})
-    # 段6〜8 経済・人口動態・交通網: 未設計(計画書 §2)。ここでは作らない
-    w.j['stages']['6-8_経済・人口・交通網'] = {'状態': '未設計(作らない)'}
+    # 段6 経済の素(12-07 ユーザー「進めて」・計画書 §10): 食べ物の量(月ごと)・自然の恵み・狩り・水運への近さ・要所の候補・魔力の恵み
+    w.stage('6_経済の素', [os.path.join(cd, 'climate_base.npz'), os.path.join(cd, 'water.npz'), os.path.join(d, 'magic.npz'), os.path.join(T, 'econ_base.py')], [os.path.join(d, 'econ.npz'), os.path.join(d, 'nodes.json')],
+            lambda: json.loads(sh(py + [os.path.join(T, 'econ_base.py'), d], cwd=T).strip().splitlines()[-1]))
+    # 段7〜8 人口動態・交通網: まだ作らない(計画書 §9)
+    w.j['stages'].pop('6-8_経済・人口・交通網', None); w.j['stages']['7-8_人口・交通網'] = {'状態': 'まだ作らない'}
     # 段9 絵(気候と水の層を読む)→ 3D表示のファイルとハブへの配置
     def draw():
         os.environ['FM_CLIMATE_DIR'] = cd; os.environ['PLANET_KM'] = str(pkm); sys.path.insert(0, T); import build_world
