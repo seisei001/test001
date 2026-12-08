@@ -48,6 +48,7 @@ class MagicDyn:
         ppl = np.load(os.path.join(d, 'econ.npz'))['people'].astype(np.float64); m_ = ppl > 0
         tr = cKDTree(P[m_]); pts = P[self.pool_rc]; w_ = ppl[m_]
         self.adv = np.array([w_[tr.query_ball_point(q, HUNT_R_KM / self.km_rad)].sum() for q in pts]) * ADV_SHARE
+        self._ball = cKDTree(P.reshape(-1, 3)).query_ball_point(pts, HUNT_R_KM / self.km_rad)   # だまりから300km以内のマスの番号(実行時に今の人の数で狩りの強さを出し直すため)
         self.extra_hunt = np.zeros(len(self.pools))                                 # 国が送る討伐(冒険者・兵の数。実行時に足す)
         fm = self.pool_food_mean; self.K0 = np.array([MON[p['tier']] for p in self.pools]) * np.clip(fm / max(fm[fm >= 0.02].mean(), 1e-6), 0, 3) * (fm >= 0.02)   # 普段の住める数=強さ×餌(氷の上は0)
         self.M = self.K0 * 0.8; self.released = {}
