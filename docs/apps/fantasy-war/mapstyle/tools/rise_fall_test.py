@@ -27,6 +27,13 @@ NNAT, NAJIN, CAP_SEP_KM, CTRL_KM = 14, 3, 1500, 2000
 ARMY_SHARE, ATTACK_RATIO, ATTACK_P, PEACE_P = 0.01, 1.3, 0.06, 0.3
 TACTICS = [(0.95, 1.1), (1.08, 1.3), (1.18, 1.6)]
 MAGIC_UP = 0.2 * 2 / 13
+# 知能の低い統治のテンプレート(12-09 04:32 ユーザー「なによりもまとまりが悪いはず。知能の低い人の特徴をテンプレートで入れられていない」)
+#  低さ(0〜1)=領主の知性が平均(1)からどれだけ低いか(0.7で最大)。亜人は知性のくじの平均が低い(確定「頭が弱い」)ので、自然にこの低さが大きくなる。人の暗君にも同じテンプレートが効く。
+#  効き: ①まとまりが低く始まり、代替わりで大きく下がり、負けると大きく崩れる ②跡継ぎは力ずく=分裂しやすい ③役人で治められない=治まる距離が短い
+#        ④衝動で攻める(相手の読み違いが大きく、自分の方が弱くても攻める) ⑤奪っても治められず略奪で終わる(深く攻め込めない) ⑥だまされやすい(相手の戦術が決まりやすい)
+#        ⑦戦から学ばない(練度が上がりにくい) ⑧講和が下手(戦が長引く)
+AJIN_STRAT, AJIN_TACT = 0.8, 0.85                       # 亜人の知性のくじの平均(人は1)
+def lowwit(strat): return float(np.clip((1.0 - strat) / 0.3, 0, 1))
 
 def main(d, yrs=300, seed=7, png=None):
     t0 = time.time(); rng = np.random.default_rng(seed)
@@ -76,30 +83,36 @@ def main(d, yrs=300, seed=7, png=None):
         for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             a, b = i + di, (j + dj) % W
             if 0 <= a < H and landc[a, b] and O[a, b] < 0: O[a, b] = O[i, j]; q.append((a, b))
+    ajin_land = np.zeros((H, W), bool)
+    for k in range(len(caps), len(allcaps)): ajin_land |= O == k
     for k in range(len(caps), len(allcaps)): P[O == k] *= 0.5                                # 亜人の国は密度が半分(確定: 経済と密度が弱い)
     def classify(k):                                                                   # 土地のデータで型を決める
         m = O == k; n = m.sum()
         if n == 0: return '封建'
         pd = P[m].sum() / n; tot = P[m].sum(); allp = P[landc].sum()
-        if (steppe[m].mean() > 0.35) and pd < np.median(P[landc]): return '遊牧'
+        if (steppe[m].mean() > 0.25) and pd < np.median(P[landc]): return '遊牧'
         if n < 60 and water[m].mean() > 0.6: return '商業'
         cp = allcaps[k] if k < len(allcaps) else nat[k]['cap']
-        if city_near[cp] and rng.random() < 0.5: return '宗教'                       # 首都が魔力だまり(駆逐済みの大都会)のすぐそば=権威の中心(半分の見込み)
+        if city_near[cp] and rng.random() < 0.3: return '宗教'                       # 首都が魔力だまり(駆逐済みの大都会)のすぐそば=権威の中心(半分の見込み)
         if tot / allp > 0.08 and water[m].mean() > 0.4: return '帝国'
         if near_nest[m].mean() > 0.35: return '辺境'
         if pd < np.percentile(P[landc], 30) and forest[m].mean() > 0.4: return '部族'
         return '封建'
-    def leader():
-        return dict(strat=float(rng.normal(1, 0.12)), tact=float(np.clip(rng.normal(1, 0.08), 0.6, 1.3)), reign=int(rng.integers(10, 36)))
+    def leader(race='人'):
+        ms, mt = (AJIN_STRAT, AJIN_TACT) if race == '亜人' else (1.0, 1.0)
+        return dict(strat=float(rng.normal(ms, 0.12)), tact=float(np.clip(rng.normal(mt, 0.08), 0.5, 1.3)), reign=int(rng.integers(10, 36)))
     nat = []
     for k, c in enumerate(allcaps):
-        nat.append(dict(cap=c, alive=True, train=1.0, **leader())); nat[k]['type'] = '亜人' if k >= len(caps) else classify(k)
-        nat[k]['coh'] = TYPES[nat[k]['type']][4] + rng.normal(0, 0.05)
+        ty = '亜人' if k >= len(caps) else None
+        nat.append(dict(cap=c, alive=True, train=1.0, **leader(ty or '人'))); nat[k]['type'] = ty or classify(k)
+        nat[k]['coh'] = TYPES[nat[k]['type']][4] * (1 - 0.4 * lowwit(nat[k]['strat'])) + rng.normal(0, 0.05)   # ①
     def p(k, i): return TYPES[nat[k]['type']][i]
-    def wit(k): return 0.85 if nat[k]['type'] == '亜人' else 1.0
+    def wit(k): return 1.0                                                       # 亜人の頭の弱さは、知性のくじの平均と低さのテンプレートで入れる(旧 0.85倍)
+    def L(k): return lowwit(nat[k]['strat'])
     def army(k):
-        m = O == k; ctrl = np.exp(-dkm(nat[k]['cap']) / (CTRL_KM * p(k, 2) * max(nat[k]['strat'] * wit(k), 0.5)))
-        a = (P[m] * ctrl[m]).sum() * ARMY_SHARE * p(k, 1) * nat[k]['train'] * (0.5 + nat[k]['coh'])
+        m = O == k; ctrl = np.exp(-dkm(nat[k]['cap']) / (CTRL_KM * p(k, 2) * max(nat[k]['strat'], 0.5) * (1 - 0.4 * L(k))))   # ③
+        mul = np.where(ajin_land[m], p(k, 1), TYPES['封建'][1]) if nat[k]['type'] == '亜人' else p(k, 1)   # 亜人の兵が強いのは亜人の住む土地の分だけ(征服した人の土地は人の兵)
+        a = (P[m] * ctrl[m] * mul).sum() * ARMY_SHARE * nat[k]['train'] * (0.5 + nat[k]['coh'])
         if nat[k]['type'] == '商業': a *= 1 + 2 * water[m].mean()                     # 金で傭兵を雇う
         return a * (1 + MAGIC_UP * np.clip(manac[m].mean() / 1.5, 0, 1) if m.any() else 1)
     def tactic(k):
@@ -111,8 +124,9 @@ def main(d, yrs=300, seed=7, png=None):
         mk = O == k; dcap = dkm(nat[k]['cap']); far = mk & (dcap > CTRL_KM * 0.6)
         if not far.any(): return
         f = np.argmax(np.where(far, P, -1)); nc = divmod(int(f), W); newm = mk & (dkm(nc) < dcap)
-        nat.append(dict(cap=nc, alive=True, train=nat[k]['train'], **leader())); j = len(nat) - 1; O[newm] = j
-        nat[j]['type'] = '亜人' if nat[k]['type'] == '亜人' else classify(j); nat[j]['coh'] = TYPES[nat[j]['type']][4]
+        r_ = '亜人' if nat[k]['type'] == '亜人' else '人'
+        nat.append(dict(cap=nc, alive=True, train=nat[k]['train'], **leader(r_))); j = len(nat) - 1; O[newm] = j
+        nat[j]['type'] = '亜人' if r_ == '亜人' else classify(j); nat[j]['coh'] = TYPES[nat[j]['type']][4] * (1 - 0.4 * lowwit(nat[j]['strat']))
         log.append((yr, why, k, j))
     log = []; series = []; wars = set(); deaths = collections.Counter(); snaps = {}; types_hist = []
     for t in range(yrs * 12):
@@ -131,16 +145,18 @@ def main(d, yrs=300, seed=7, png=None):
             for a, b in nb:                                                                # 宣戦(暗君は相手を読み違えて無謀に攻める)
                 if (a, b) in wars: continue
                 for x, y in ((a, b), (b, a)):
-                    bad = nat[x]['strat'] < 0.8
-                    see = A[y] * (rng.normal(1, 0.25) if bad else 1) * (0.5 + nat[y]['coh'])   # 相手の弱り(まとまりの低さ)を見て狙う
-                    if A[x] * nat[x]['tact'] ** 2 > ATTACK_RATIO * see * nat[y]['tact'] ** 2 and rng.random() < ATTACK_P * p(x, 0) * (1.5 if bad else 1):
+                    lw = L(x)                                                            # ④ 低いほど読み違いが大きく、弱くても衝動で攻める
+                    see = A[y] * max(rng.normal(1, 0.35 * lw), 0.2) * (0.5 + nat[y]['coh'])
+                    if A[x] * nat[x]['tact'] ** 2 > (ATTACK_RATIO - 0.4 * lw) * see * nat[y]['tact'] ** 2 and rng.random() < ATTACK_P * p(x, 0) * (1 + lw):
                         wars.add((a, b)); log.append((yr, '宣戦', x, y)); break
             for (a, b) in list(wars):
                 if not (nat[a]['alive'] and nat[b]['alive']) or (a, b) not in nb: wars.discard((a, b)); continue
                 Ea, Eb = A[a] * tactic(a), A[b] * tactic(b)
+                Ea *= 1 + 0.15 * L(b) * (Ea > A[a]); Eb *= 1 + 0.15 * L(a) * (Eb > A[b])   # ⑥ 低い相手には戦術が決まりやすい
                 win, lose = (a, b) if rng.random() < Ea ** 2 / (Ea ** 2 + Eb ** 2 + 1e-9) else (b, a)
                 Ew, El = (Ea, Eb) if win == a else (Eb, Ea)
                 steps = int(np.clip((1 + (Ew / max(El, 1e-9) - 1) * 2) * p(win, 3), 1, 8))     # 大勝・速い型ほど深く
+                if rng.random() < 0.6 * L(win): steps = 0                                       # ⑤ 治められず略奪で終わる(国境の1区画だけ)
                 front = np.zeros((H, W), bool)
                 for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)): front |= (O == lose) & (np.roll(O, sh, (0, 1)) == win)
                 band_ = front.copy()
@@ -154,23 +170,23 @@ def main(d, yrs=300, seed=7, png=None):
                     mk = O == k_; tot = P[mk].sum()
                     if tot > 0: P[mk] -= P[mk] / tot * frac * A[k_]; deaths['戦'] += frac * A[k_]
                 loss = P * 0.05 * zone; P -= loss; deaths['戦'] += loss.sum(); farm = np.where(zone, farm * 0.7, farm)
-                O[band_] = win; nat[win]['train'] = min(1.5, nat[win]['train'] + 0.1); nat[lose]['train'] = min(1.5, nat[lose]['train'] + 0.1)
-                nat[win]['coh'] = min(1, nat[win]['coh'] + 0.02); nat[lose]['coh'] = max(0, nat[lose]['coh'] - 0.03)
+                O[band_] = win; nat[win]['train'] = min(1.5, nat[win]['train'] + 0.1 * (1 - 0.6 * L(win))); nat[lose]['train'] = min(1.5, nat[lose]['train'] + 0.1 * (1 - 0.6 * L(lose)))   # ⑦
+                nat[win]['coh'] = min(1, nat[win]['coh'] + 0.02); nat[lose]['coh'] = max(0, nat[lose]['coh'] - 0.03 * (1 + 2 * L(lose)))   # ① 負けると大きく崩れる
                 if O[nat[lose]['cap']] == win:
                     O[O == lose] = win; nat[lose]['alive'] = False; wars.discard((a, b)); log.append((yr, '滅亡', lose, win)); continue
-                if rng.random() < PEACE_P: wars.discard((a, b))
+                if rng.random() < PEACE_P * (1 - 0.5 * max(L(a), L(b))): wars.discard((a, b))   # ⑧
             for k in alive:
                 if not nat[k]['alive']: continue
                 if not any(k in w for w in wars): nat[k]['train'] = max(0.6, nat[k]['train'] - 0.02)
-                if nat[k]['strat'] < 0.8: nat[k]['coh'] = max(0, nat[k]['coh'] - 0.01)             # 暗君はまとまりを削る
+                nat[k]['coh'] = max(0, nat[k]['coh'] - 0.015 * L(k))                                 # ① 知性の低い統治は毎年まとまりを削る(暗君も同じ)
                 # 型の移り変わり: 遊牧・辺境・部族が豊かな土地を大きく取ったら帝国に
                 if nat[k]['type'] in ('遊牧', '辺境', '部族') and P[O == k].sum() / max(P.sum(), 1) > 0.12 and (steppe[O == k].mean() < 0.5):
                     log.append((yr, '帝国になる', k, nat[k]['type'])); nat[k]['type'] = '帝国'
                 nat[k]['reign'] -= 1
                 if nat[k]['reign'] <= 0:                                                    # 代替わり: まとまりが型ごとに下がる・跡継ぎ争いで分裂
-                    nat[k].update(leader()); nat[k]['coh'] = max(0, nat[k]['coh'] - p(k, 5) + rng.normal(0, 0.03)); log.append((yr, '代替わり', k, nat[k]['type']))
+                    nat[k].update(leader('亜人' if nat[k]['type'] == '亜人' else '人')); nat[k]['coh'] = max(0, nat[k]['coh'] - p(k, 5) * (1 + L(k)) + rng.normal(0, 0.03)); log.append((yr, '代替わり', k, nat[k]['type']))
                     mk = O == k; size = P[mk].sum() / max(P.sum(), 1)
-                    if rng.random() < np.clip((1 - nat[k]['coh']) * p(k, 6) * (0.3 + 3 * size), 0, 0.9): split(k, '跡継ぎ争いで分裂')
+                    if rng.random() < np.clip((1 - nat[k]['coh']) * p(k, 6) * (1 + 2 * L(k)) * (0.3 + 3 * size), 0, 0.9): split(k, '跡継ぎ争いで分裂')   # ② 力ずくの跡継ぎ
                     if nat[k]['type'] == '帝国' and nat[k]['coh'] < 0.25: log.append((yr, '封建に崩れる', k, '')); nat[k]['type'] = '封建'
                     if nat[k]['type'] == '遊牧' and nat[k]['coh'] < 0.5 and rng.random() < 0.5: split(k, '遊牧の分裂')
             if yr in (0, yrs // 3, 2 * yrs // 3, yrs - 1): snaps[yr] = (O.copy(), [n_['type'] for n_ in nat])
@@ -197,9 +213,10 @@ def main(d, yrs=300, seed=7, png=None):
         rise = int(np.argmax(s >= 0.5 * s.max()) - life[0])
         big.append(dict(国=k, 型=nat[k]['type'], 最大=round(float(s.max()) * 100), 最大の年=int(np.argmax(s)), 始め=int(life[0]), 終わり=int(life[-1]), 半分まで伸びた年数=rise, 三十年の伸び=round(g30 * 100)))
     ev = collections.Counter(x[1] for x in log)
+    ajin_peak = max([b['最大'] for b in big if b['型'] == '亜人'] or [0])
     out = {'世界': os.path.basename(d), 'くじ': seed, '年数': yrs, '最初の型': dict(types_hist[0]), '最後の型': dict(types_hist[-1]),
            '国の数(50年ごと)': [sum(types_hist[i].values()) for i in range(0, yrs, 50)] + [sum(types_hist[-1].values())],
-           '大国(世界の人口の12%以上になった国)': big, '出来事': dict(ev), '死者(億人)': {k_: round(v / 1e8, 2) for k_, v in deaths.items()},
+           '大国(世界の人口の12%以上になった国)': big, '亜人の大国の最大%': ajin_peak, '最後の亜人の国の数': dict(types_hist[-1]).get('亜人', 0), '出来事': dict(ev), '死者(億人)': {k_: round(v / 1e8, 2) for k_, v in deaths.items()},
            '人口 最後(億人)': round(float(P.sum()) / 1e8, 2), '秒': round(time.time() - t0, 1)}
     print(json.dumps(out, ensure_ascii=False))
     if png:
