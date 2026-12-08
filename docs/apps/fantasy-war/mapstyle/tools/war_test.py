@@ -17,8 +17,15 @@ from pop_test import coarse, B, H, W, BIRTH, DEATH, PER_HEAD, SPOIL, WEATHER_SD,
 NNAT, CAP_SEP_KM = 14, 1500
 ARMY_SHARE, ATTACK_RATIO, ATTACK_P, PEACE_P = 0.01, 1.3, 0.06, 0.3
 CTRL_KM, SPLIT_P = 2000, 0.05
+# 第3歩(12-09 04:02 ユーザー「そうして」=人物の戦術と戦略・魔法・亜人を簡単な形で足す。FM_WAR_FULL=0 で前の形)
+FULL = os.environ.get('FM_WAR_FULL', '1') == '1'
+NAJIN = 3                                                   # 亜人の国の数(辺境に置く)
+TACTICS = [(0.95, 1.1), (1.08, 1.3), (1.18, 1.6)]          # 戦術のカタログ(確定=能力が閾値を超えると使え、高いほど成功しやすい): (使える能力, 成功した時の強さ)
+MIRACLE, MIRACLE_UP = 0.02, 0.2                            # 奇跡特性(確定=世界の2%・絶体絶命でパラメータ+20%)
+AJIN_STR, AJIN_WIT, AJIN_DENS = 3.0, 0.85, 0.5             # 亜人: 兵が強い(3倍)・頭が弱い(戦術と戦略の能力が低い)・経済と密度が弱い(確定 12-06)
+MAGIC_UP = 0.2 * 2 / 13                                    # 魔法: 場所の魔力による能力の底上げ(確定の比 才能8:種族3:場所2・上限+20%の場所の分)
 
-def main(d, yrs=300, png=None, seed=7):
+def main(d, yrs=300, png=None, seed=int(os.environ.get('FM_WAR_SEED', '7'))):
     t0 = time.time(); rng = np.random.default_rng(seed)
     ec = np.load(os.path.join(d, 'econ.npz')); kmpx = 40075 / 1400
     la = np.deg2rad(90 - (np.arange(700) + .5) * 180 / 700); area = (kmpx ** 2 * np.cos(la))[:, None] * np.ones((1, 1400))
@@ -50,11 +57,32 @@ def main(d, yrs=300, png=None, seed=7):
         for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             a, b = i + di, (j + dj) % W
             if 0 <= a < H and landc[a, b] and O[a, b] < 0: O[a, b] = O[i, j]; q.append((a, b))
-    nat = [dict(cap=c, mil=rng.uniform(0.6, 1.4), agg=rng.uniform(0.3, 1.7), train=1.0, alive=True) for c in caps]
+    def leader(race):                                                           # 領主(戦略)と将軍(戦術)。能力は素質のくじ(平均1)。在位は10〜40年
+        w = AJIN_WIT if race == '亜人' else 1.0
+        return dict(strat=float(np.clip(rng.normal(w, 0.1), 0.6, 1.3)), tact=float(np.clip(rng.normal(w, 0.08), 0.6, 1.25)),
+                    miracle=bool(rng.random() < MIRACLE), reign=int(rng.integers(10, 41)))
+    nat = [dict(cap=c, mil=rng.uniform(0.6, 1.4), agg=rng.uniform(0.3, 1.7), train=1.0, alive=True, race='人', **leader('人')) for c in caps]
+    if FULL:                                                                     # 亜人の国: 人の首都から一番遠い陸に置き、その近くを亜人の国にする
+        dmin = np.min([dist_km(None, c) for c in caps], 0)
+        for _ in range(NAJIN):
+            f = np.argmax(np.where(landc & (O >= 0), dmin, -1)); rc = divmod(int(f), W); k = len(nat)
+            nat.append(dict(cap=rc, mil=rng.uniform(0.6, 1.4), agg=rng.uniform(0.8, 1.9), train=1.0, alive=True, race='亜人', **leader('亜人')))
+            near = (dist_km(None, rc) < 900) & landc; O[near] = k; P[near] *= AJIN_DENS; dmin = np.minimum(dmin, dist_km(None, rc))
+    manac = coarse(np.load(os.path.join(d, 'magic.npz'))['mana'].astype(np.float64)[None], 'mean')[0]
     series = []; wars = set(); war_deaths = 0.0; famine_deaths = 0.0; stamp_deaths = 0.0; nst = 0; log = []; snaps = {}
     def army(k):
-        m = O == k; dcap = dist_km(None, nat[k]['cap']); ctrl = np.exp(-dcap / CTRL_KM)
-        return (P[m] * ctrl[m]).sum() * ARMY_SHARE * nat[k]['mil'] * nat[k]['train']
+        m = O == k; dcap = dist_km(None, nat[k]['cap']); ctrl = np.exp(-dcap / (CTRL_KM * (nat[k]['strat'] if FULL else 1)))   # 戦略(登用力)が高いほど遠くまで治まる
+        a = (P[m] * ctrl[m]).sum() * ARMY_SHARE * nat[k]['mil'] * nat[k]['train']
+        if FULL:
+            a *= (AJIN_STR if nat[k]['race'] == '亜人' else 1.0) * (1 + MAGIC_UP * np.clip(manac[m].mean() / 1.5, 0, 1) if m.any() else 1)
+        return a
+    def tactic(k, desperate):                                                   # 戦術: 使える一番上の戦術を試し、成功すれば強くなる
+        if not FULL: return 1.0
+        sk = nat[k]['tact'] * (1 + MIRACLE_UP if nat[k]['miracle'] and desperate else 1); best = None
+        for thr, mul in TACTICS:
+            if sk >= thr: best = (thr, mul)
+        if best is None: return 1.0
+        return best[1] if rng.random() < np.clip(0.4 + (sk - best[0]) * 4, 0.1, 0.9) else 0.9
     for t in range(yrs * 12):
         m = t % 12
         if m == 0:
@@ -72,15 +100,22 @@ def main(d, yrs=300, png=None, seed=7):
             for a, b in nb:                                                          # 宣戦
                 if (a, b) in wars: continue
                 for x, y in ((a, b), (b, a)):
-                    if A[x] > ATTACK_RATIO * A[y] and rng.random() < ATTACK_P * nat[x]['agg']: wars.add((a, b)); log.append((t // 12, '宣戦', x, y)); break
+                    gx, gy = (nat[x]['tact'] ** 2, nat[y]['tact'] ** 2) if FULL else (1, 1)   # 将の腕を見込んで攻める
+                    if A[x] * gx > ATTACK_RATIO * A[y] * gy and rng.random() < ATTACK_P * nat[x]['agg']: wars.add((a, b)); log.append((t // 12, '宣戦', x, y)); break
             for (a, b) in list(wars):
                 if not (nat[a]['alive'] and nat[b]['alive']) or (a, b) not in nb: wars.discard((a, b)); continue
-                pa = A[a] ** 2 / (A[a] ** 2 + A[b] ** 2 + 1e-9); win, lose = (a, b) if rng.random() < pa else (b, a)
+                Ea = A[a] * tactic(a, A[a] < 0.7 * A[b]); Eb = A[b] * tactic(b, A[b] < 0.7 * A[a])
+                pa = Ea ** 2 / (Ea ** 2 + Eb ** 2 + 1e-9); win, lose = (a, b) if rng.random() < pa else (b, a)
+                Ew, El = (Ea, Eb) if win == a else (Eb, Ea)
+                steps = 1 + int(np.clip((Ew / max(El, 1e-9) - 1) * 2, 0, 4)) if FULL else 1   # 大勝ほど深く攻め込む(1〜5回ぶん)
                 # 国境の区画(負けた側で勝った側に接する所)を2区画ぶん取る
                 front = np.zeros((H, W), bool)
                 for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)): front |= (O == lose) & (np.roll(O, sh, (0, 1)) == win)
                 band = front.copy()
-                for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)): band |= (np.roll(front, sh, (0, 1)) & (O == lose))
+                for _s in range(steps):
+                    nb_ = band.copy()
+                    for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)): nb_ |= (np.roll(band, sh, (0, 1)) & (O == lose))
+                    band = nb_
                 zone = band | (front & False)
                 for sh in ((1, 0), (-1, 0), (0, 1), (0, -1)): zone |= np.roll(band, sh, (0, 1)) & (O == win)
                 dl = 0.2 * A[lose] + 0.1 * A[win]
@@ -95,12 +130,23 @@ def main(d, yrs=300, png=None, seed=7):
                 if rng.random() < PEACE_P: wars.discard((a, b)); log.append((t // 12, '講和', a, b))
             for k in alive:                                                           # 平和なら練度が下がる
                 if nat[k]['alive'] and not any(k in w for w in wars): nat[k]['train'] = max(0.6, nat[k]['train'] - 0.02)
+            if FULL:                                                                  # 代替わり: 在位が尽きたら新しい領主と将軍。大きな国は跡継ぎ争いで分裂しやすい(戦略が低い跡継ぎほど)
+                for k in alive:
+                    if not nat[k]['alive']: continue
+                    nat[k]['reign'] -= 1
+                    if nat[k]['reign'] > 0: continue
+                    nat[k].update(leader(nat[k]['race'])); log.append((t // 12, '代替わり', k, round(nat[k]['tact'], 2)))
+                    mk = O == k; dcap = dist_km(None, nat[k]['cap']); far = mk & (dcap > CTRL_KM)
+                    if P[mk].sum() > 0 and P[far].sum() / P[mk].sum() > 0.3 and rng.random() < np.clip(0.6 * (1.15 - nat[k]['strat']), 0, 0.6):
+                        f = np.argmax(np.where(far, P, -1)); nc = divmod(int(f), W); dn = dist_km(None, nc)
+                        newm = mk & (dn < dcap); nat.append(dict(cap=nc, mil=rng.uniform(0.6, 1.4), agg=rng.uniform(0.3, 1.7), train=nat[k]['train'], alive=True, race=nat[k]['race'], **leader(nat[k]['race'])))
+                        O[newm] = len(nat) - 1; log.append((t // 12, '跡継ぎ争いで分裂', k, len(nat) - 1))
             for k in alive:                                                           # 分裂(遠い所に人口の4割以上)
                 if not nat[k]['alive']: continue
                 mk = O == k; dcap = dist_km(None, nat[k]['cap']); far = mk & (dcap > CTRL_KM)
-                if P[mk].sum() > 0 and P[far].sum() / P[mk].sum() > 0.4 and rng.random() < SPLIT_P:
+                if P[mk].sum() > 0 and P[far].sum() / P[mk].sum() > 0.4 and rng.random() < (0.02 if FULL else SPLIT_P):   # 代替わりの分裂を入れたので、ふだんの分裂は年2%に
                     f = np.argmax(np.where(far, P, -1)); nc = divmod(int(f), W); dn = dist_km(None, nc)
-                    newm = mk & (dn < dcap); nat.append(dict(cap=nc, mil=rng.uniform(0.6, 1.4), agg=rng.uniform(0.3, 1.7), train=nat[k]['train'], alive=True))
+                    newm = mk & (dn < dcap); nat.append(dict(cap=nc, mil=rng.uniform(0.6, 1.4), agg=rng.uniform(0.3, 1.7), train=nat[k]['train'], alive=True, race=nat[k]['race'], **leader(nat[k]['race'])))
                     O[newm] = len(nat) - 1; log.append((t // 12, '分裂', k, len(nat) - 1))
             if t // 12 in (0, yrs // 3, 2 * yrs // 3) or t // 12 == yrs - 1: snaps[t // 12] = O.copy()
             alive2 = [k for k in range(len(nat)) if nat[k]['alive']]
@@ -123,7 +169,7 @@ def main(d, yrs=300, png=None, seed=7):
            '出来事の数': dict(ev_cnt), '戦争で死んだ(億人・累計)': round(war_deaths / 1e8, 2), '飢えで死んだ(億人・累計)': round(famine_deaths / 1e8, 2),
            'スタンピード': [nst, round(stamp_deaths / 1e4, 1)], '人口 最小(億人)': round(min(x[5] for x in summ), 2), '秒': round(time.time() - t0, 1)}
     print(json.dumps(out, ensure_ascii=False))
-    if os.environ.get('FM_WAR_SERIES'): json.dump(dict(series=series, log=[list(x) for x in log if x[1] != '集計']), open(os.environ['FM_WAR_SERIES'], 'w'))   # 国ごとの人口の割合(毎年)と出来事
+    if os.environ.get('FM_WAR_SERIES'): json.dump(dict(series=series, log=[list(x) for x in log if x[1] != '集計'], nat=[{k_: (list(v) if isinstance(v, tuple) else v) for k_, v in n_.items()} for n_ in nat]), open(os.environ['FM_WAR_SERIES'], 'w'))   # 国ごとの人口の割合(毎年)と出来事
     if png:
         from PIL import Image
         pal = (np.random.default_rng(3).uniform(60, 240, (len(nat) + 1, 3))).astype(np.uint8)
