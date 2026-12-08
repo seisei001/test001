@@ -88,6 +88,7 @@ def main(d):
     far = np.where(O >= 0, np.clip((D / REACH_KM - 0.7) / 0.3, 0, 1), 1.0)
     ajin_share = np.where(habit & (band == 1), 0.9 * far, 0.0)                      # 魔力が中くらいの土地に住む(確定「亜人は中間」)
     human = ppl * (1 - ajin_share); ajin = ppl * ajin_share * AJIN_DENS
+    k_ = ppl.sum() / max(human.sum() + ajin.sum(), 1); human *= k_; ajin *= k_          # 人と亜人の合計を世界人口の目標(地球と同等 約4.4億)にそろえる(12-09 05:05 ユーザー)
     # 亜人が7割を超えるまとまった地域 → 亜人の国(人口の多い3つまで)
     al, an = ndi.label(ajin_share > 0.7)
     if an:
