@@ -3,19 +3,22 @@
 #  ・魔力の地図(どこが濃いか)は世界を作る時の1回だけ(magic.npz)。動かすのは「倍率」だけ。
 #  ・倍率は2種類: だまり(巣)ごとに1つ/広い地域ごとに1つ(星にぼんやりした大きな塊を16個置き、その重なりで地図の倍率にする)。
 #  ・毎月、前の月の値を引きずりながらガウスの揺らぎで少し動かす(急に飛ばない)。
-#  ・スタンピード(確定の鎖 魔力→大量発生→食糧不足→溢れ出す): だまりの倍率がここ3か月で上がった分 ÷ その月のだまりの辺りの育ち(餌)。しきい値を超えたら発生。
+#  ・スタンピード(確定の鎖 魔力→大量発生→食糧不足→溢れ出す): だまりの倍率がここ3か月で上がった分と、その月の餌の足りなさで「起きやすさ」を出し、くじで発生(12-08 22:00 場所をばらけさせる)。
 #    凶作の月(育ちが少ない)に魔力が高まると起きやすい。強いだまりほど起きやすく大きい。
 #  ・同じ地域の倍率が、地の魔力の収穫の押し上げ(上限1.2倍)・火水風の天候・人の能力にも効く(相関の規則)。
 # 使い方(試験): python3 -I magic_dyn.py <世界フォルダ> [年数=1000]  → 回数・間隔・規模の例
 import sys, os, json, numpy as np
 H, W = 700, 1400
 RHO, SIG = 0.9, 0.12                     # 前の月を引きずる強さ・揺らぎの幅(倍率で約±0.12の揺れが続く)
-NREG = 16                                # 広い地域の塊の数
-TIER_K = {'強': 1.5, '中': 1.0, '弱': 0.6}  # だまりの強さで起きやすさを変える
-THRESH = float(os.environ.get('FM_STAMP_TH', '2.5'))   # しきい値(12-08 21:56 ユーザー「回数を10年に一度」=世界で10年に1回になるよう合わせた)
-# 規模(12-08 21:56 ユーザー「規模を大きく」・数字は仮): 地方一つを飲み込む大災害
+NREG = 32                                # 広い地域の塊の数(12-08 22:00 ユーザー「場所的にランダム化」で16→32・大きさも塊ごとにばらばら)
+TIER_K = {'強': 1.15, '中': 1.0, '弱': 0.85}  # だまりの強さで起きやすさを少しだけ変える(22:00 場所をばらけさせるため 1.5/1.0/0.6→弱めた。強さは規模に効かせる)
+SENS_SD = 0.35                           # だまりごとの揺れやすさ(世界ごとにくじで決める。揺れやすいだまり・おとなしいだまりができる)
+RISE_K, FOOD_K = 1.0, 1.5                # 見込みへの効き: 魔力の上がり(揺らぎの幅を1として)・餌の足りなさ
+BASE = float(os.environ.get('FM_STAMP_BASE', '2.1e-5'))   # 見込みの土台(12-08 21:56 ユーザー「回数を10年に一度」=世界で平均10年に1回になるよう合わせる)
+THRESH = 1.0                             # 規模の物差し(見込みの強さ。規模の計算だけに使う)
+# 規模(12-08 21:56 ユーザー「規模を大きく」・数字は仮): 地方一つを飲み込む大災害(半径は見込みの強さで下限〜上限)
 RAD_KM = {'強': (600, 1200), '中': (400, 800), '弱': (250, 500)}   # 被害の半径(しきい値ちょうど〜2倍以上の強さ)
-MON = {'強': 300000, '中': 120000, '弱': 50000}                       # 溢れ出す魔物の数の目安(しきい値ちょうどの時。強さに比例して増える)
+MON = {'強': 300000, '中': 120000, '弱': 50000}                       # 溢れ出す魔物の数の目安(見込みが最も強い時は2倍)
 LOSS_MAX, FARM_CUT, YEARS_BACK = 0.35, 0.5, 3                          # 中心での人の減り(最大35%)・畑の使える割合を半分に・戻るまでの年数
 
 class MagicDyn:
@@ -27,9 +30,11 @@ class MagicDyn:
         la = np.deg2rad(90 - (np.arange(H) + .5) * 180 / H); lo = np.deg2rad((np.arange(W) + .5) * 360 / W)
         LA, LO = np.meshgrid(la, lo, indexing='ij'); P = np.stack([np.cos(LA) * np.cos(LO), np.cos(LA) * np.sin(LO), np.sin(LA)], -1)
         c = self.rng.standard_normal((NREG, 3)); c /= np.linalg.norm(c, axis=1, keepdims=True)
-        ang = np.arccos(np.clip(P @ c.T, -1, 1)); self.blob = np.exp(-(ang / 0.45) ** 2).astype(np.float32)   # 広い地域の塊(半径 約2900km)
+        rad = self.rng.uniform(0.25, 0.6, NREG)                                     # 塊ごとの大きさ(半径 約1600〜3800km)
+        ang = np.arccos(np.clip(P @ c.T, -1, 1)); self.blob = np.exp(-(ang / rad) ** 2).astype(np.float32)
         self.blob /= np.maximum(self.blob.sum(-1, keepdims=True), 1e-6)
         n = len(self.pools); self.a_pool = np.zeros(n); self.a_reg = np.zeros(NREG); self.hist = []
+        self.sens = np.exp(self.rng.normal(0, SENS_SD, n))                         # だまりごとの揺れやすさ
         ys = np.array([p['y'] for p in self.pools]); xs = np.array([p['x'] for p in self.pools])
         self.pool_rc = (np.clip(ys, 0, H - 1), np.clip(xs, 0, W - 1)); self.tk = np.array([TIER_K[p['tier']] for p in self.pools])
         # だまりの辺りの育ち(半径約3マスの平均・月ごと)
@@ -38,19 +43,22 @@ class MagicDyn:
         self.P = P; self.km_rad = 6371.0                                             # 被害の範囲を球の上の距離で測る(星=地球と同じ大きさ)
     def step(self, month):
         e = lambda k: self.rng.standard_normal(k) * SIG * np.sqrt(1 - RHO ** 2)
-        self.a_pool = RHO * self.a_pool + e(len(self.a_pool)); self.a_reg = RHO * self.a_reg + e(NREG)
+        self.a_pool = RHO * self.a_pool + e(len(self.a_pool)) * self.sens; self.a_reg = RHO * self.a_reg + e(NREG)
         reg_at_pool = (self.blob[self.pool_rc] * self.a_reg).sum(-1)
         mult = 1 + self.a_pool + reg_at_pool                                       # だまりの倍率
         self.hist.append(mult)
         rise = mult - self.hist[-4] if len(self.hist) >= 4 else np.zeros_like(mult)
         # 餌の足りなさ=その月の育ち÷そのだまりの普段(年平均)の育ち。普段から餌の無い所(氷の上など)は魔物が住めない=起きない
-        rel = self.pool_grow[month % 12] / np.maximum(self.pool_food_mean, 1e-6)
-        score = np.where(self.pool_food_mean >= 0.02, self.tk * np.clip(rise, 0, None) / np.maximum(rel, 0.2), 0)
-        return mult, np.nonzero(score > THRESH)[0], score
+        rel = np.clip(self.pool_grow[month % 12] / np.maximum(self.pool_food_mean, 1e-6), 0, 1)
+        # 起きやすさ(22:00 ユーザー「場所的にランダム化」): しきい値で切るのをやめ、どのだまりにも起きる見込みを持たせる。
+        #  魔力の上がり(3か月)と餌の足りなさで見込みが何倍にもなるが、くじで決めるので、おとなしいだまりにも時々起きる
+        risk = np.where(self.pool_food_mean >= 0.02, self.tk * np.exp(RISE_K * np.clip(rise, 0, None) / SIG + FOOD_K * (1 - rel)), 0)
+        hit = np.nonzero(self.rng.random(len(risk)) < BASE * risk)[0]
+        return mult, hit, risk
     def event(self, i, score):                                                      # スタンピード1回の規模
-        p = self.pools[i]; r0, r1 = RAD_KM[p['tier']]; k = float(np.clip(score / THRESH - 1, 0, 1))
-        return dict(pool=int(i), tier=p['tier'], row=int(self.pool_rc[0][i]), col=int(self.pool_rc[1][i]), strength=round(float(score / THRESH), 2),
-                    radius_km=int(r0 + (r1 - r0) * k), monsters=int(MON[p['tier']] * score / THRESH), months=int(1 + 2 * k))
+        p = self.pools[i]; r0, r1 = RAD_KM[p['tier']]; k = float(np.clip(np.log(max(score, 1e-9)) / 6, 0, 1))   # 見込みが大きい時ほど大きく(見込みの桁で決める)
+        return dict(pool=int(i), tier=p['tier'], row=int(self.pool_rc[0][i]), col=int(self.pool_rc[1][i]), strength=round(k, 2),
+                    radius_km=int(r0 + (r1 - r0) * k), monsters=int(MON[p['tier']] * (1 + k)), months=int(1 + 2 * k))
     def damage(self, ev):                                                           # 被害の地図(0〜1): 中心ほど強く、半径の外で0
         c = self.P[ev['row'], ev['col']]; dkm = np.arccos(np.clip(self.P @ c, -1, 1)) * self.km_rad
         return np.clip(1 - dkm / ev['radius_km'], 0, 1) ** 0.7                       # 人の減り=LOSS_MAX×これ・畑=FARM_CUT×これ(YEARS_BACK年で戻る)
@@ -71,4 +79,5 @@ if __name__ == '__main__':
     gaps = np.diff([e_['year'] for e_ in evs]) if len(evs) > 1 else []
     print(json.dumps({'年数': yrs - 1, '回数': len(evs), '平均の間隔(年)': round((yrs - 1) / max(len(evs), 1), 1),
                       '間隔の最短〜最長(年)': [int(min(gaps)), int(max(gaps))] if len(gaps) else None, '月ごと': [int(x) for x in per_month],
-                      '強さ別': {k: sum(1 for e_ in evs if e_['tier'] == k) for k in RAD_KM}, '例(最初の6回)': evs[:6]}, ensure_ascii=False))
+                      '強さ別': {k: sum(1 for e_ in evs if e_['tier'] == k) for k in RAD_KM}, '起きただまりの数': len({e_['pool'] for e_ in evs}),
+                      '一番多いだまりの回数': max([sum(1 for e_ in evs if e_['pool'] == q) for q in {e_['pool'] for e_ in evs}] or [0]), '例(最初の6回)': evs[:6]}, ensure_ascii=False))
