@@ -6,13 +6,17 @@
 #  ・スタンピード(確定の鎖 魔力→大量発生→食糧不足→溢れ出す): だまりの倍率がここ3か月で上がった分 ÷ その月のだまりの辺りの育ち(餌)。しきい値を超えたら発生。
 #    凶作の月(育ちが少ない)に魔力が高まると起きやすい。強いだまりほど起きやすく大きい。
 #  ・同じ地域の倍率が、地の魔力の収穫の押し上げ(上限1.2倍)・火水風の天候・人の能力にも効く(相関の規則)。
-# 使い方(試験): python3 -I magic_dyn.py <世界フォルダ> [年数]  → 年ごとのスタンピードの数・月ごとの偏り・凶作との関係
+# 使い方(試験): python3 -I magic_dyn.py <世界フォルダ> [年数=1000]  → 回数・間隔・規模の例
 import sys, os, json, numpy as np
 H, W = 700, 1400
 RHO, SIG = 0.9, 0.12                     # 前の月を引きずる強さ・揺らぎの幅(倍率で約±0.12の揺れが続く)
 NREG = 16                                # 広い地域の塊の数
 TIER_K = {'強': 1.5, '中': 1.0, '弱': 0.6}  # だまりの強さで起きやすさを変える
-THRESH = float(os.environ.get('FM_STAMP_TH', '1.0'))   # しきい値(世界で1年に約10回を目安に調整・§10-2)
+THRESH = float(os.environ.get('FM_STAMP_TH', '2.5'))   # しきい値(12-08 21:56 ユーザー「回数を10年に一度」=世界で10年に1回になるよう合わせた)
+# 規模(12-08 21:56 ユーザー「規模を大きく」・数字は仮): 地方一つを飲み込む大災害
+RAD_KM = {'強': (600, 1200), '中': (400, 800), '弱': (250, 500)}   # 被害の半径(しきい値ちょうど〜2倍以上の強さ)
+MON = {'強': 300000, '中': 120000, '弱': 50000}                       # 溢れ出す魔物の数の目安(しきい値ちょうどの時。強さに比例して増える)
+LOSS_MAX, FARM_CUT, YEARS_BACK = 0.35, 0.5, 3                          # 中心での人の減り(最大35%)・畑の使える割合を半分に・戻るまでの年数
 
 class MagicDyn:
     def __init__(self, d, seed=0):
@@ -31,6 +35,7 @@ class MagicDyn:
         # だまりの辺りの育ち(半径約3マスの平均・月ごと)
         g = self.grow; self.pool_grow = np.stack([g[:, max(y - 3, 0):y + 4, max(x - 3, 0):x + 4].mean((1, 2)) for y, x in zip(*self.pool_rc)], 1)   # (12, n)
         self.pool_food_mean = self.pool_grow.mean(0)                                # そのだまりの普段の育ち
+        self.P = P; self.km_rad = 6371.0                                             # 被害の範囲を球の上の距離で測る(星=地球と同じ大きさ)
     def step(self, month):
         e = lambda k: self.rng.standard_normal(k) * SIG * np.sqrt(1 - RHO ** 2)
         self.a_pool = RHO * self.a_pool + e(len(self.a_pool)); self.a_reg = RHO * self.a_reg + e(NREG)
@@ -42,22 +47,28 @@ class MagicDyn:
         rel = self.pool_grow[month % 12] / np.maximum(self.pool_food_mean, 1e-6)
         score = np.where(self.pool_food_mean >= 0.02, self.tk * np.clip(rise, 0, None) / np.maximum(rel, 0.2), 0)
         return mult, np.nonzero(score > THRESH)[0], score
+    def event(self, i, score):                                                      # スタンピード1回の規模
+        p = self.pools[i]; r0, r1 = RAD_KM[p['tier']]; k = float(np.clip(score / THRESH - 1, 0, 1))
+        return dict(pool=int(i), tier=p['tier'], row=int(self.pool_rc[0][i]), col=int(self.pool_rc[1][i]), strength=round(float(score / THRESH), 2),
+                    radius_km=int(r0 + (r1 - r0) * k), monsters=int(MON[p['tier']] * score / THRESH), months=int(1 + 2 * k))
+    def damage(self, ev):                                                           # 被害の地図(0〜1): 中心ほど強く、半径の外で0
+        c = self.P[ev['row'], ev['col']]; dkm = np.arccos(np.clip(self.P @ c, -1, 1)) * self.km_rad
+        return np.clip(1 - dkm / ev['radius_km'], 0, 1) ** 0.7                       # 人の減り=LOSS_MAX×これ・畑=FARM_CUT×これ(YEARS_BACK年で戻る)
     def region_mult(self):                                                          # 地図全体の倍率(収穫・天候・能力に効く)
         return 1 + (self.blob * self.a_reg).sum(-1)
     def harvest_boost(self):                                                         # 地の魔力の押し上げ(上限1.2倍は変えない)
         return 1 + 0.2 * np.clip(self.earth * self.region_mult() / 2, 0, 1)
 
 if __name__ == '__main__':
-    d = sys.argv[1]; yrs = int(sys.argv[2]) if len(sys.argv) > 2 else 50
-    md = MagicDyn(d, 1); per_year = []; per_month = np.zeros(12); low_food = []; tier = {'強': 0, '中': 0, '弱': 0}
+    d = sys.argv[1]; yrs = int(sys.argv[2]) if len(sys.argv) > 2 else 1000
+    md = MagicDyn(d, 1); evs = []; per_month = np.zeros(12)
+    people = np.load(os.path.join(d, 'econ.npz'))['people'].astype(np.float64)
     for t in range(yrs * 12):
         m = t % 12; mult, ev, sc = md.step(m)
-        if t >= 12:                                                                  # 最初の1年は慣らし
-            per_month[m] += len(ev); low_food += list(md.pool_grow[m, ev])
-            for i in ev: tier[md.pools[i]['tier']] += 1
-        if t % 12 == 11 and t >= 12: per_year.append(int(per_month.sum() - sum(per_year)))
-    allg = md.pool_grow.mean()
-    print(json.dumps({'年数': yrs - 1, '1年のスタンピード(世界) 平均': round(float(np.mean(per_year)), 1), '最少〜最多': [int(min(per_year)), int(max(per_year))],
-                      '月ごとの割合(1月〜12月)%': [round(100 * x / max(per_month.sum(), 1)) for x in per_month], 'だまりの強さ別の回数': tier,
-                      '起きた所の育ち(餌)の平均': round(float(np.mean(low_food)), 3) if low_food else None, 'だまり全体の育ちの平均': round(float(allg), 3),
-                      'だまりの倍率の範囲(最後の月)': [round(float(mult.min()), 2), round(float(mult.max()), 2)]}, ensure_ascii=False))
+        if t >= 12:
+            for i in ev: e_ = md.event(i, sc[i]); e_['year'] = t // 12; e_['month'] = m + 1; evs.append(e_); per_month[m] += 1
+    for e_ in evs[:6]: e_['人の被害(万人)'] = round(float((people * LOSS_MAX * md.damage(e_)).sum()) / 1e4, 1); e_['範囲の人(万人)'] = round(float(people[md.damage(e_) > 0].sum()) / 1e4)
+    gaps = np.diff([e_['year'] for e_ in evs]) if len(evs) > 1 else []
+    print(json.dumps({'年数': yrs - 1, '回数': len(evs), '平均の間隔(年)': round((yrs - 1) / max(len(evs), 1), 1),
+                      '間隔の最短〜最長(年)': [int(min(gaps)), int(max(gaps))] if len(gaps) else None, '月ごと': [int(x) for x in per_month],
+                      '強さ別': {k: sum(1 for e_ in evs if e_['tier'] == k) for k in RAD_KM}, '例(最初の6回)': evs[:6]}, ensure_ascii=False))
