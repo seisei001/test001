@@ -33,6 +33,8 @@ MAGIC_UP = 0.2 * 2 / 13
 #        ④衝動で攻める(相手の読み違いが大きく、自分の方が弱くても攻める) ⑤奪っても治められず略奪で終わる(深く攻め込めない) ⑥だまされやすい(相手の戦術が決まりやすい)
 #        ⑦戦から学ばない(練度が上がりにくい) ⑧講和が下手(戦が長引く)
 AJIN_STRAT, AJIN_TACT = 0.8, 0.85                       # 亜人の知性のくじの平均(人は1)
+AJIN_R_KM = 700                                          # 亜人の国の始めの広さ(首都から)
+AJIN_SD = 1.5                                            # 亜人の知性のくじの広さ(人の1.5倍・12-09 04:36 ユーザー「亜人にも標準偏差の頂点のような存在は出現する。亜人の国が弱いわけではない」=平均は低いが、まれに人の天才並みが出る)
 def lowwit(strat): return float(np.clip((1.0 - strat) / 0.3, 0, 1))
 
 def main(d, yrs=300, seed=7, png=None):
@@ -77,7 +79,8 @@ def main(d, yrs=300, seed=7, png=None):
         f = np.argmax(np.where(cand, dmin, -1)); rc = divmod(int(f), W); ajin_caps.append(rc); dmin = np.minimum(dmin, dkm(rc))
     allcaps = caps + ajin_caps
     O = np.full((H, W), -1, int); q = collections.deque()
-    for k, c in enumerate(allcaps): O[c] = k; q.append(c)
+    for k in range(len(caps), len(allcaps)): O[landc & (dkm(allcaps[k]) < AJIN_R_KM) & (O < 0)] = k   # 亜人の国は首都から約700kmまで(確定「数が少ない」)
+    for k, c in enumerate(caps): O[c] = k; q.append(c)                                   # 残りの陸は人の首都から広げる
     while q:
         i, j = q.popleft()
         for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -99,9 +102,11 @@ def main(d, yrs=300, seed=7, png=None):
         if pd < np.percentile(P[landc], 30) and forest[m].mean() > 0.4: return '部族'
         return '封建'
     def leader(race='人'):
-        ms, mt = (AJIN_STRAT, AJIN_TACT) if race == '亜人' else (1.0, 1.0)
-        return dict(strat=float(rng.normal(ms, 0.12)), tact=float(np.clip(rng.normal(mt, 0.08), 0.5, 1.3)), reign=int(rng.integers(10, 36)))
-    nat = []
+        ms, mt, sd = (AJIN_STRAT, AJIN_TACT, AJIN_SD) if race == '亜人' else (1.0, 1.0, 1.0)
+        d_ = dict(strat=float(rng.normal(ms, 0.12 * sd)), tact=float(np.clip(rng.normal(mt, 0.08 * sd), 0.5, 1.3)), reign=int(rng.integers(10, 36)))
+        if race == '亜人' and (d_['strat'] >= 1.1 or d_['tact'] >= 1.15): geniuses.append((d_['strat'], d_['tact']))   # 亜人の傑物(数える)
+        return d_
+    nat = []; geniuses = []
     for k, c in enumerate(allcaps):
         ty = '亜人' if k >= len(caps) else None
         nat.append(dict(cap=c, alive=True, train=1.0, **leader(ty or '人'))); nat[k]['type'] = ty or classify(k)
@@ -216,7 +221,7 @@ def main(d, yrs=300, seed=7, png=None):
     ajin_peak = max([b['最大'] for b in big if b['型'] == '亜人'] or [0])
     out = {'世界': os.path.basename(d), 'くじ': seed, '年数': yrs, '最初の型': dict(types_hist[0]), '最後の型': dict(types_hist[-1]),
            '国の数(50年ごと)': [sum(types_hist[i].values()) for i in range(0, yrs, 50)] + [sum(types_hist[-1].values())],
-           '大国(世界の人口の12%以上になった国)': big, '亜人の大国の最大%': ajin_peak, '最後の亜人の国の数': dict(types_hist[-1]).get('亜人', 0), '出来事': dict(ev), '死者(億人)': {k_: round(v / 1e8, 2) for k_, v in deaths.items()},
+           '大国(世界の人口の12%以上になった国)': big, '亜人の大国の最大%': ajin_peak, '亜人の傑物(戦略1.1以上か戦術1.15以上)の数': len(geniuses), '亜人の急な伸び(30年で+15%以上)': sum(1 for b in big if b['型'] == '亜人' and b['三十年の伸び'] >= 15), '最後の亜人の国の数': dict(types_hist[-1]).get('亜人', 0), '亜人の国の始めの人口の割合%': round(100 * sum(series[0][1 + k] for k in range(len(caps), len(allcaps))), 1), '出来事': dict(ev), '死者(億人)': {k_: round(v / 1e8, 2) for k_, v in deaths.items()},
            '人口 最後(億人)': round(float(P.sum()) / 1e8, 2), '秒': round(time.time() - t0, 1)}
     print(json.dumps(out, ensure_ascii=False))
     if png:
