@@ -9,7 +9,7 @@
 <div id="ui"><b>世界の3D表示</b> <a href="./">← ハブ</a><br>
 世界 <select id="w"><option value="sp39">塗り替え seed39(12-07)</option><option value="sp38">塗り替え seed38(12-07)</option><option value="sp37">塗り替え seed37(12-07)</option><option value="sp36">自前の地形 seed36(12-07・確定の見本)</option><option value="sp35">自前の地形(パンゲア分裂) seed35(12-07)</option><option value="sp34">PWG 陸3割 seed34(12-06)</option><option value="sp33">陸5割の世界 seed33(12-06)</option><option value="sp31">前の世界 seed31(ドライブに保存済み)</option><option value="sp32">前の世界 seed32(ドライブに保存済み)</option></select>
 <br>
-<button id="zi">近づく</button><button id="zo">遠ざかる</button><button id="v">視点リセット</button><button id="mg">魔力 表示</button>
+<button id="zi">近づく</button><button id="zo">遠ざかる</button><button id="v">視点リセット</button><button id="mg">魔力 表示</button><button id="nt">国 隠す</button>
 <div id="st">読み込み中…</div></div>
 <script type="module">
 import * as THREE from '../sekai-hex/design/vendor/three.module.min.js';
@@ -18,7 +18,7 @@ const R=new THREE.WebGLRenderer({canvas:cv,antialias:true}); R.setPixelRatio(Mat
 const S=new THREE.Scene(); S.background=new THREE.Color(0xaabdbe);
 const cam=new THREE.PerspectiveCamera(40,1,1,6000);
 const L=new THREE.DirectionalLight(0xffffff,1.1); L.position.set(-0.55,0.63,-0.55).multiplyScalar(1000); S.add(L,new THREE.AmbientLight(0xffffff,0.55));
-const D0=()=>(innerWidth/innerHeight<1?2600:1500); let az=0,el=0.9,dist=D0(),mesh=null,sea=null,riv=null,mag=null,magOn=false,info='';
+const D0=()=>(innerWidth/innerHeight<1?2600:1500); let az=0,el=0.9,dist=D0(),mesh=null,sea=null,riv=null,mag=null,magOn=false,nat=null,natOn=true,info='';
 const VS=1.1;
 function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();} addEventListener('resize',resize); resize();
 function place(){cam.position.set(Math.sin(az)*Math.cos(el)*dist,Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);cam.lookAt(0,0,0);}
@@ -50,6 +50,11 @@ async function load(id){
   const mg=new THREE.BufferGeometry(); mg.setAttribute('position',new THREE.BufferAttribute(pos.slice(),3)); mg.setAttribute('uv',new THREE.BufferAttribute(uv,2)); mg.setIndex(d.f);
   mag=new THREE.Mesh(mg,new THREE.MeshBasicMaterial({map:mt,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
   mag.visible=magOn; S.add(mag);}catch(e){console.log('magic',e);}
+ if(nat){S.remove(nat);nat.geometry.dispose();nat=null;}
+ try{const nt=await new THREE.TextureLoader().loadAsync(`w3d/world${id}_nations.png`); nt.colorSpace=THREE.SRGBColorSpace;   // 国の原型(国境・首都)=別の層を重ねる(12-09)
+  const ng=new THREE.BufferGeometry(); ng.setAttribute('position',new THREE.BufferAttribute(pos.slice(),3)); ng.setAttribute('uv',new THREE.BufferAttribute(uv,2)); ng.setIndex(d.f);
+  nat=new THREE.Mesh(ng,new THREE.MeshBasicMaterial({map:nt,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  nat.visible=natOn; S.add(nat);}catch(e){console.log('nations',e);}
  try{const rr=await fetch(`w3d/world${id}_riv.json`); if(rr.ok){const r=await rr.json();   // 川=地形に沿う帯(実寸の幅。絵にしないので伸びない)
   const bin=atob(r.v), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i); const q=new Int16Array(u8.buffer), k=1/r.q;
   const rp=new Float32Array(q.length), ri=[]; for(let i=0;i<q.length;i+=3){rp[i]=q[i]*k-d.w/2; rp[i+1]=q[i+2]*k*VS; rp[i+2]=q[i+1]*k-d.h/2;}
@@ -68,6 +73,7 @@ cv.addEventListener('pointermove',e=>{if(!dr)return; az-=(e.clientX-dr[0])*0.006
 cv.addEventListener('pointerup',()=>dr=null);
 document.getElementById('zi').onclick=()=>dist=Math.max(300,dist*0.8); document.getElementById('zo').onclick=()=>dist=Math.min(5000,dist*1.25);
 document.getElementById('v').onclick=()=>{az=0;el=0.9;dist=D0();};
+document.getElementById('nt').onclick=()=>{natOn=!natOn; if(nat)nat.visible=natOn; document.getElementById('nt').textContent=natOn?'国 隠す':'国 表示';};
 document.getElementById('mg').onclick=()=>{magOn=!magOn; if(mag)mag.visible=magOn; document.getElementById('mg').textContent=magOn?'魔力 隠す':'魔力 表示';};
 const ws=document.getElementById('w'); ws.onchange=()=>load(ws.value);
 window.__set=(a,e,d)=>{az=a;el=e;dist=d;};
