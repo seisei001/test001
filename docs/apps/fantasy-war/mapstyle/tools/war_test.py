@@ -51,7 +51,7 @@ def main(d, yrs=300, png=None, seed=7):
             a, b = i + di, (j + dj) % W
             if 0 <= a < H and landc[a, b] and O[a, b] < 0: O[a, b] = O[i, j]; q.append((a, b))
     nat = [dict(cap=c, mil=rng.uniform(0.6, 1.4), agg=rng.uniform(0.3, 1.7), train=1.0, alive=True) for c in caps]
-    wars = set(); war_deaths = 0.0; famine_deaths = 0.0; stamp_deaths = 0.0; nst = 0; log = []; snaps = {}
+    series = []; wars = set(); war_deaths = 0.0; famine_deaths = 0.0; stamp_deaths = 0.0; nst = 0; log = []; snaps = {}
     def army(k):
         m = O == k; dcap = dist_km(None, nat[k]['cap']); ctrl = np.exp(-dcap / CTRL_KM)
         return (P[m] * ctrl[m]).sum() * ARMY_SHARE * nat[k]['mil'] * nat[k]['train']
@@ -106,6 +106,7 @@ def main(d, yrs=300, png=None, seed=7):
             alive2 = [k for k in range(len(nat)) if nat[k]['alive']]
             popn = np.array([P[O == k].sum() for k in alive2]);
             log.append((t // 12, '集計', len(alive2), round(float(popn.max() / max(P.sum(), 1)), 3), len(wars), round(float(P.sum()) / 1e8, 3)))
+            series.append([t // 12] + [round(float(P[O == k].sum() / max(P.sum(), 1)), 4) for k in range(len(nat))])
         stock = stock * (1 - SPOIL) + crop_m[m] * farm * weather + other_m
         need = P * PER_HEAD / 12; eat = np.minimum(stock, need); stock -= eat
         short = np.where(need > 0, 1 - eat / np.maximum(need, 1e-9), 0); surplus = np.clip(stock / np.maximum(P * PER_HEAD, 1e-9) - 1, 0, 1)
@@ -122,6 +123,7 @@ def main(d, yrs=300, png=None, seed=7):
            '出来事の数': dict(ev_cnt), '戦争で死んだ(億人・累計)': round(war_deaths / 1e8, 2), '飢えで死んだ(億人・累計)': round(famine_deaths / 1e8, 2),
            'スタンピード': [nst, round(stamp_deaths / 1e4, 1)], '人口 最小(億人)': round(min(x[5] for x in summ), 2), '秒': round(time.time() - t0, 1)}
     print(json.dumps(out, ensure_ascii=False))
+    if os.environ.get('FM_WAR_SERIES'): json.dump(dict(series=series, log=[list(x) for x in log if x[1] != '集計']), open(os.environ['FM_WAR_SERIES'], 'w'))   # 国ごとの人口の割合(毎年)と出来事
     if png:
         from PIL import Image
         pal = (np.random.default_rng(3).uniform(60, 240, (len(nat) + 1, 3))).astype(np.uint8)
