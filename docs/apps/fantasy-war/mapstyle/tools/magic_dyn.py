@@ -13,8 +13,9 @@ RHO, SIG = 0.9, 0.12                     # 前の月を引きずる強さ・揺�
 NREG = 32                                # 広い地域の塊の数(12-08 22:00 ユーザー「場所的にランダム化」で16→32・大きさも塊ごとにばらばら)
 TIER_K = {'強': 1.15, '中': 1.0, '弱': 0.85}  # だまりの強さで起きやすさを少しだけ変える(22:00 場所をばらけさせるため 1.5/1.0/0.6→弱めた。強さは規模に効かせる)
 SENS_SD = 0.35                           # だまりごとの揺れやすさ(世界ごとにくじで決める。揺れやすいだまり・おとなしいだまりができる)
+HUNT_R_KM, ADV_SHARE, ADV_HALF, HUNT_POW = 300, 0.02, 20000, 3   # 魔物狩り(12-08 22:02 ユーザー「魔物狩りで防げる・狩りの行われない所で起こりやすく」): だまりから300km以内の冒険者(人口の2%・確定)が多いほど起きにくい。冒険者2万人で狩りの強さ0.5
 RISE_K, FOOD_K = 1.0, 1.5                # 見込みへの効き: 魔力の上がり(揺らぎの幅を1として)・餌の足りなさ
-BASE = float(os.environ.get('FM_STAMP_BASE', '2.1e-5'))   # 見込みの土台(12-08 21:56 ユーザー「回数を10年に一度」=世界で平均10年に1回になるよう合わせる)
+BASE = float(os.environ.get('FM_STAMP_BASE', '4.2e-5'))   # 見込みの土台(12-08 21:56 ユーザー「回数を10年に一度」=世界で平均10年に1回になるよう合わせる)
 THRESH = 1.0                             # 規模の物差し(見込みの強さ。規模の計算だけに使う)
 # 規模(12-08 21:56 ユーザー「規模を大きく」・数字は仮): 地方一つを飲み込む大災害(半径は見込みの強さで下限〜上限)
 RAD_KM = {'強': (600, 1200), '中': (400, 800), '弱': (250, 500)}   # 被害の半径(しきい値ちょうど〜2倍以上の強さ)
@@ -41,6 +42,14 @@ class MagicDyn:
         g = self.grow; self.pool_grow = np.stack([g[:, max(y - 3, 0):y + 4, max(x - 3, 0):x + 4].mean((1, 2)) for y, x in zip(*self.pool_rc)], 1)   # (12, n)
         self.pool_food_mean = self.pool_grow.mean(0)                                # そのだまりの普段の育ち
         self.P = P; self.km_rad = 6371.0                                             # 被害の範囲を球の上の距離で測る(星=地球と同じ大きさ)
+        # 魔物狩りの強さ: だまりの周りに住む人の数から冒険者の数を出す(生成時の養える人数。実行時は人口動態の人数に置き換える)
+        from scipy.spatial import cKDTree
+        ppl = np.load(os.path.join(d, 'econ.npz'))['people'].astype(np.float64); m_ = ppl > 0
+        tr = cKDTree(P[m_]); pts = P[self.pool_rc]; w_ = ppl[m_]
+        self.adv = np.array([w_[tr.query_ball_point(q, HUNT_R_KM / self.km_rad)].sum() for q in pts]) * ADV_SHARE
+        self.extra_hunt = np.zeros(len(self.pools))                                 # 国が送る討伐(冒険者・兵の数。実行時に足す)
+    def hunt(self):                                                                  # 狩りの強さ0〜1(人の多い所ほど1に近い)
+        a = self.adv + self.extra_hunt; return a / (a + ADV_HALF)
     def step(self, month):
         e = lambda k: self.rng.standard_normal(k) * SIG * np.sqrt(1 - RHO ** 2)
         self.a_pool = RHO * self.a_pool + e(len(self.a_pool)) * self.sens; self.a_reg = RHO * self.a_reg + e(NREG)
@@ -53,6 +62,7 @@ class MagicDyn:
         # 起きやすさ(22:00 ユーザー「場所的にランダム化」): しきい値で切るのをやめ、どのだまりにも起きる見込みを持たせる。
         #  魔力の上がり(3か月)と餌の足りなさで見込みが何倍にもなるが、くじで決めるので、おとなしいだまりにも時々起きる
         risk = np.where(self.pool_food_mean >= 0.02, self.tk * np.exp(RISE_K * np.clip(rise, 0, None) / SIG + FOOD_K * (1 - rel)), 0)
+        risk = risk * (1 - self.hunt()) ** HUNT_POW                                  # 魔物狩りの行われる所ほど起きにくい(狩りの強さ0.5で約1/8)
         hit = np.nonzero(self.rng.random(len(risk)) < BASE * risk)[0]
         return mult, hit, risk
     def event(self, i, score):                                                      # スタンピード1回の規模
@@ -80,4 +90,7 @@ if __name__ == '__main__':
     print(json.dumps({'年数': yrs - 1, '回数': len(evs), '平均の間隔(年)': round((yrs - 1) / max(len(evs), 1), 1),
                       '間隔の最短〜最長(年)': [int(min(gaps)), int(max(gaps))] if len(gaps) else None, '月ごと': [int(x) for x in per_month],
                       '強さ別': {k: sum(1 for e_ in evs if e_['tier'] == k) for k in RAD_KM}, '起きただまりの数': len({e_['pool'] for e_ in evs}),
+                      '狩りの強さ(起きた所の平均/だまり全体の平均)': [round(float(np.mean([md.hunt()[e_['pool']] for e_ in evs])), 2) if evs else None, round(float(md.hunt().mean()), 2)],
+                      '狩りの強さ別 だまり1つ1000年あたりの回数 弱(0.2未満)/中/強(0.5以上)': [round(sum(1 for e_ in evs if md.hunt()[e_['pool']] < a) / max(((md.hunt() >= b) & (md.hunt() < a)).sum(), 1) * 1 if False else sum(1 for e_ in evs if b <= md.hunt()[e_['pool']] < a) / max(int(((md.hunt() >= b) & (md.hunt() < a) & (md.pool_food_mean >= 0.02)).sum()), 1), 2) for b, a in ((0, .2), (.2, .5), (.5, 1.01))],
+                      '狩りの弱いだまり(0.2未満)の割合/そこで起きた割合': [round(float((md.hunt() < 0.2).mean()), 2), round(float(np.mean([md.hunt()[e_['pool']] < 0.2 for e_ in evs])), 2) if evs else None],
                       '一番多いだまりの回数': max([sum(1 for e_ in evs if e_['pool'] == q) for q in {e_['pool'] for e_ in evs}] or [0]), '例(最初の6回)': evs[:6]}, ensure_ascii=False))
