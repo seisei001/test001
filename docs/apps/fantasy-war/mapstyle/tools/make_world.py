@@ -79,19 +79,15 @@ def build(seed, pkm, keep):
     # 段6 経済の素(12-07 ユーザー「進めて」・計画書 §10): 食べ物の量(月ごと)・自然の恵み・狩り・水運への近さ・要所の候補・魔力の恵み
     w.stage('6_経済の素', [os.path.join(cd, 'climate_base.npz'), os.path.join(cd, 'water.npz'), os.path.join(d, 'magic.npz'), os.path.join(T, 'econ_base.py')], [os.path.join(d, 'econ.npz'), os.path.join(d, 'nodes.json')],
             lambda: json.loads(sh(py + [os.path.join(T, 'econ_base.py'), d], cwd=T).strip().splitlines()[-1]))
-    # 段8 交通網: まだ作らない(計画書 §9)。段7 国の原型は絵の後(確認の絵に重ねるため)
-    w.j['stages'].pop('6-8_経済・人口・交通網', None); w.j['stages'].pop('7-8_人口・交通網', None); w.j['stages']['8_交通網'] = {'状態': 'まだ作らない'}
+    # 段8 交通網: まだ作らない(計画書 §9)。段7(人口と国)はシミュレーターの側(12-09)
+    w.j['stages'].pop('6-8_経済・人口・交通網', None); w.j['stages'].pop('7-8_人口・交通網', None); w.j['stages']['8_交通網'] = {'状態': 'まだ作らない'}; w.j['stages'].pop('7_国の原型', None)
     # 段9 絵(気候と水の層を読む)→ 3D表示のファイルとハブへの配置
     def draw():
         os.environ['FM_CLIMATE_DIR'] = cd; os.environ['PLANET_KM'] = str(pkm); sys.path.insert(0, T); import build_world
         build_world.build(raw, seed, os.path.join(d, 'draw'))
     w.stage('9_絵', [os.path.join(cd, 'world-data.png'), os.path.join(cd, 'water.npz'), os.path.join(cd, 'map.npz'), os.path.join(T, 'pwg_sphere_convert.py'), os.path.join(T, 'water_layer.py')],
             [os.path.join(d, 'draw', 'world-picture.png')], draw)
-    # 段7 人口と国の原型(12-09 ユーザー「土台のデータから人口を出して国の原型をつくり、初期世界地図をつくる」・精緻にしない)
-    w.stage('7_国の原型', [os.path.join(d, 'econ.npz'), os.path.join(d, 'nodes.json'), os.path.join(T, 'nations_proto.py')], [os.path.join(d, 'nations.npz'), os.path.join(d, 'nations.json')],
-            lambda: json.loads(sh(py + [os.path.join(T, 'nations_proto.py'), d], cwd=T).strip().splitlines()[-1]))
-    nv = os.path.join(d, 'nations_overlay.png')                                       # 国境と首都を3D表示へ(重ねる層・地図の絵には塗らない)
-    if os.path.exists(nv): shutil.copy(nv, os.path.join(os.path.dirname(os.path.dirname(T)), 'w3d', 'worldsp%d_nations.png' % seed))
+    # 国の原型は一本のアプリ(地図データ)では作らない(12-09 04:5x ユーザー回答「11-25を優先=国はシミュレーターだけ」)。シミュレーターの部品 nations_proto.py が作る
     ov = os.path.join(d, 'magic_overlay.png')                                         # 魔力の層を3D表示へ(地脈と魔力だまり・重ねる層 12-06)
     if os.path.exists(ov): shutil.copy(ov, os.path.join(os.path.dirname(os.path.dirname(T)), 'w3d', 'worldsp%d_magic.png' % seed))
     w.j['files'] = sorted(os.path.relpath(os.path.join(a, f), d) for a, _, fs in os.walk(d) for f in fs)
