@@ -3,7 +3,7 @@
 #  ・魔力の地図(どこが濃いか)は世界を作る時の1回だけ(magic.npz)。動かすのは「倍率」だけ。
 #  ・倍率は2種類: だまり(巣)ごとに1つ/広い地域ごとに1つ(星にぼんやりした大きな塊を16個置き、その重なりで地図の倍率にする)。
 #  ・毎月、前の月の値を引きずりながらガウスの揺らぎで少し動かす(急に飛ばない)。
-#  ・スタンピード(確定の鎖 魔力→大量発生→食糧不足→溢れ出す): だまりの倍率がここ3か月で上がった分と、その月の餌の足りなさで「起きやすさ」を出し、くじで発生(12-08 22:00 場所をばらけさせる)。
+#  ・スタンピード(確定の鎖 魔力→大量発生→食糧不足→溢れ出す): だまりごとに魔物の数を持つ(下地)。魔力が高まると住める数が増えて魔物が増え、魔物狩りで減る。その月の餌で養える数を超えるほど起きやすく(くじ)、溢れ出た数で規模が決まる(12-08 22:06)。
 #    凶作の月(育ちが少ない)に魔力が高まると起きやすい。強いだまりほど起きやすく大きい。
 #  ・同じ地域の倍率が、地の魔力の収穫の押し上げ(上限1.2倍)・火水風の天候・人の能力にも効く(相関の規則)。
 # 使い方(試験): python3 -I magic_dyn.py <世界フォルダ> [年数=1000]  → 回数・間隔・規模の例
@@ -14,12 +14,13 @@ NREG = 32                                # 広い地域の塊の数(12-08 22:00 
 TIER_K = {'強': 1.15, '中': 1.0, '弱': 0.85}  # だまりの強さで起きやすさを少しだけ変える(22:00 場所をばらけさせるため 1.5/1.0/0.6→弱めた。強さは規模に効かせる)
 SENS_SD = 0.35                           # だまりごとの揺れやすさ(世界ごとにくじで決める。揺れやすいだまり・おとなしいだまりができる)
 HUNT_R_KM, ADV_SHARE, ADV_HALF, HUNT_POW = 300, 0.02, 20000, 3   # 魔物狩り(12-08 22:02 ユーザー「魔物狩りで防げる・狩りの行われない所で起こりやすく」): だまりから300km以内の冒険者(人口の2%・確定)が多いほど起きにくい。冒険者2万人で狩りの強さ0.5
+GROW_R, HUNT_RATE, PRESS_K = 0.04, 0.06, 2.0   # 魔物の増え方(月)・狩りで減る速さ(狩りの強さ1で月6%)・足りなさの効き
 RISE_K, FOOD_K = 1.0, 1.5                # 見込みへの効き: 魔力の上がり(揺らぎの幅を1として)・餌の足りなさ
-BASE = float(os.environ.get('FM_STAMP_BASE', '4.2e-5'))   # 見込みの土台(12-08 21:56 ユーザー「回数を10年に一度」=世界で平均10年に1回になるよう合わせる)
+BASE = float(os.environ.get('FM_STAMP_BASE', '7e-5'))   # 見込みの土台(12-08 21:56 ユーザー「回数を10年に一度」=世界で平均10年に1回になるよう合わせる)
 THRESH = 1.0                             # 規模の物差し(見込みの強さ。規模の計算だけに使う)
 # 規模(12-08 21:56 ユーザー「規模を大きく」・数字は仮): 地方一つを飲み込む大災害(半径は見込みの強さで下限〜上限)
 RAD_KM = {'強': (600, 1200), '中': (400, 800), '弱': (250, 500)}   # 被害の半径(しきい値ちょうど〜2倍以上の強さ)
-MON = {'強': 300000, '中': 120000, '弱': 50000}                       # 溢れ出す魔物の数の目安(見込みが最も強い時は2倍)
+MON = {'強': 300000, '中': 120000, '弱': 50000}                       # だまりの普段の魔物の数の目安(餌が普通の所。餌の多い所は最大3倍)。規模は溢れ出た数÷これ
 LOSS_MAX, FARM_CUT, YEARS_BACK = 0.35, 0.5, 3                          # 中心での人の減り(最大35%)・畑の使える割合を半分に・戻るまでの年数
 
 class MagicDyn:
@@ -48,6 +49,8 @@ class MagicDyn:
         tr = cKDTree(P[m_]); pts = P[self.pool_rc]; w_ = ppl[m_]
         self.adv = np.array([w_[tr.query_ball_point(q, HUNT_R_KM / self.km_rad)].sum() for q in pts]) * ADV_SHARE
         self.extra_hunt = np.zeros(len(self.pools))                                 # 国が送る討伐(冒険者・兵の数。実行時に足す)
+        fm = self.pool_food_mean; self.K0 = np.array([MON[p['tier']] for p in self.pools]) * np.clip(fm / max(fm[fm >= 0.02].mean(), 1e-6), 0, 3) * (fm >= 0.02)   # 普段の住める数=強さ×餌(氷の上は0)
+        self.M = self.K0 * 0.8; self.released = {}
     def hunt(self):                                                                  # 狩りの強さ0〜1(人の多い所ほど1に近い)
         a = self.adv + self.extra_hunt; return a / (a + ADV_HALF)
     def step(self, month):
@@ -57,18 +60,27 @@ class MagicDyn:
         mult = 1 + self.a_pool + reg_at_pool                                       # だまりの倍率
         self.hist.append(mult)
         rise = mult - self.hist[-4] if len(self.hist) >= 4 else np.zeros_like(mult)
-        # 餌の足りなさ=その月の育ち÷そのだまりの普段(年平均)の育ち。普段から餌の無い所(氷の上など)は魔物が住めない=起きない
+        # 魔物の数(だまりごと・12-08 22:06 ユーザー「スタンピードの芽は魔物の生息数の下地が必要」): 確定 12-06「魔物の多さ=餌×魔力」を月ごとに動かす
+        #  住める数(上限)=そのだまりの普段の数×魔力の倍率(魔力が高まると強くなり種が増える)
+        #  増え方=今の数に比例して増え、上限に近づくと止まる/魔物狩りの分だけ減る(狩りが防ぐ)
+        #  その月の餌で養える数=住める数×(その月の育ち÷普段の育ち)。今の数がこれを超えた分=食糧不足の重さ
         rel = np.clip(self.pool_grow[month % 12] / np.maximum(self.pool_food_mean, 1e-6), 0, 1)
-        # 起きやすさ(22:00 ユーザー「場所的にランダム化」): しきい値で切るのをやめ、どのだまりにも起きる見込みを持たせる。
-        #  魔力の上がり(3か月)と餌の足りなさで見込みが何倍にもなるが、くじで決めるので、おとなしいだまりにも時々起きる
-        risk = np.where(self.pool_food_mean >= 0.02, self.tk * np.exp(RISE_K * np.clip(rise, 0, None) / SIG + FOOD_K * (1 - rel)), 0)
-        risk = risk * (1 - self.hunt()) ** HUNT_POW                                  # 魔物狩りの行われる所ほど起きにくい(狩りの強さ0.5で約1/8)
+        cap = self.K0 * np.maximum(mult, 0.3)
+        self.M = self.M + GROW_R * mult * self.M * (1 - self.M / np.maximum(cap, 1)) - HUNT_RATE * self.hunt() * self.M
+        self.M = np.maximum(self.M, 0)
+        feed = self.K0 * (0.5 + 0.5 * rel)                                          # その月の餌で養える数(普段の数が基準。魔物は季節には慣れているので、冬でも半分までしか下がらない)
+        press = self.M / np.maximum(feed, 1)                                         # 1を超えると食べ物が足りない
+        risk = np.where(self.K0 > 0, np.exp(PRESS_K * (press - 1)) * (self.M / np.maximum(self.K0, 1)), 0)   # 数が多く、足りなさが大きいほど起きやすい(くじで決める)
         hit = np.nonzero(self.rng.random(len(risk)) < BASE * risk)[0]
-        return mult, hit, risk
-    def event(self, i, score):                                                      # スタンピード1回の規模
-        p = self.pools[i]; r0, r1 = RAD_KM[p['tier']]; k = float(np.clip(np.log(max(score, 1e-9)) / 6, 0, 1))   # 見込みが大きい時ほど大きく(見込みの桁で決める)
+        out = self.M[hit] - feed[hit]
+        self.released = dict(zip(hit.tolist(), np.maximum(out, 0.5 * self.M[hit]).tolist()))   # 溢れ出す数(足りない分か、少なくとも群れの半分。22:00「規模を大きく」)
+        self.M[hit] = 0.5 * self.K0[hit]                                             # 溢れ出た後は数が減る
+        return mult, hit, press
+    def event(self, i, score):                                                      # スタンピード1回の規模(溢れ出た魔物の数で決める)
+        p = self.pools[i]; r0, r1 = RAD_KM[p['tier']]; n = self.released.get(int(i), 0.0)
+        k = float(np.clip(n / MON[p['tier']], 0, 1))
         return dict(pool=int(i), tier=p['tier'], row=int(self.pool_rc[0][i]), col=int(self.pool_rc[1][i]), strength=round(k, 2),
-                    radius_km=int(r0 + (r1 - r0) * k), monsters=int(MON[p['tier']] * (1 + k)), months=int(1 + 2 * k))
+                    radius_km=int(r0 + (r1 - r0) * k), monsters=int(n), months=int(1 + 2 * k), 食糧不足の重さ=round(float(score), 2))
     def damage(self, ev):                                                           # 被害の地図(0〜1): 中心ほど強く、半径の外で0
         c = self.P[ev['row'], ev['col']]; dkm = np.arccos(np.clip(self.P @ c, -1, 1)) * self.km_rad
         return np.clip(1 - dkm / ev['radius_km'], 0, 1) ** 0.7                       # 人の減り=LOSS_MAX×これ・畑=FARM_CUT×これ(YEARS_BACK年で戻る)
