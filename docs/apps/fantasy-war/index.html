@@ -93,8 +93,8 @@ function past(q){
   <div class="box warn"><b>既定では読まない</b>ここは過去の記録。いまの決定は地図のノードにあります。経緯が要るときだけ開きます。</div>
   <div class="box"><b>ファイル(動かしていません)</b><ul>
   <li>sekai-hex/design/STATE.md(旧・現行状態カード)/ STATE_LOG.md / OVERVIEW.md</li>
-  <li>sekai-hex/design/rag/(ラグのカード34枚。決定は地図へ移行済み)</li>
-  <li>sekai-hex/design/cards_old/、Projects の hub/pilot/(試作)</li></ul></div>
+  <li>sekai-hex/design/rag/(ラグのカード34枚。決定は地図へ移行済み。Projects側のカードと試作は12-10に削除済み)</li>
+  <li>sekai-hex/design/cards_old/</li></ul></div>
   <div class="box"><b>旧アプリ</b>${D.past.map(x=>`<a class="node" href="${esc(x.href)}"><span class="t">${x.icon||''} ${esc(x.t)}</span></a>`).join('')}</div>
   <input type="search" id="q" placeholder="過去の項目を絞り込み" value="${esc(q||'')}" oninput="go(this.value)">
   <h2>過去の項目(${f.length}/${p.length})</h2>${f.slice(0,80).map(i=>`<a class="node" href="#n/${i.id}"><span class="t">${esc(i.t)}</span></a>`).join('')}`;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Projects に置く入口1枚(hub/入口.md)を items.json から自動生成する。手で書かない。
-使い方: python3 -I make_entry.py > /tmp/入口.md  → Projects へ project_write(path=hub/入口.md)
+"""Projects に置く「現在地と木」1枚(hub/現在地と木.md)を items.json から自動生成する。手で書かない。
+使い方: python3 -I make_entry.py > /tmp/現在地と木.md  → Projects へ project_write(path=hub/現在地と木.md)
 中身: 現在地(進行中の枝と次の一手)+ 木の要約 + 読み方。決定の本文は載せない(正は公開ハブ)。"""
 import json, pathlib, datetime
 P = pathlib.Path(__file__).resolve().parents[2] / 'fantasy-war' / 'items.json'
@@ -13,7 +13,7 @@ def chain(i):
     while i: a.insert(0, i); i = by.get(i.get('parent'))
     return a
 root = by[d['map']['root']]
-out = [f'# {root["t"]} 入口(自動生成・手で直さない)', '',
+out = [f'# {root["t"]} 現在地と木(自動生成・手で直さない)', '',
        '正は公開ハブ https://seisei001.github.io/test001/apps/fantasy-war/ の各ノード。ここは道案内だけ。',
        '作業の前に「いまの位置」の親の連なりを読み、該当ノードの 目的・決定・未決 をハブで確かめる。未決・案を決定として扱わない。', '',
        '## いまの位置(進行中)']
