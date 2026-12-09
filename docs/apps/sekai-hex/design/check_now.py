@@ -1,6 +1,6 @@
 # 今・これから・過去と親子の管理の検査(11-24 ユーザー確定の規則)。ハブの並び=fantasy-war/items.json。
 # 使い方:
-#   python3 -I check_now.py          今の項目を木で出し、全体の検査(親の存在・親が過去の子・派生の名前未確認・ラグの形)をする
+#   python3 -I check_now.py          今の項目を木で出し、全体の検査(親の存在・孤立・次の一手・派生の名前未確認・入口の同期)をする
 #   python3 -I check_now.py <id>     これから手を付ける項目の派生の子を調べる。派生の子が複数なら『先に子供を決定』の注意を出す
 # 確認ボタン: 今の作成中の項目の下に btn(l,h,s=未決|決定)を1つだけ。他の項目には作らない。過去の試作のリンクは過去の項目の links に集める。
 # 規則: 派生の子には der:true を付ける(並びの別作業は派生ではない)。名付けは必ずユーザーに確認し、確認した日を named に書く(派生だけ)。
@@ -21,7 +21,10 @@ def tree(pid, depth):
     for c in kids.get(pid, []):
         print('  ' * depth + '- ' + name(c)); tree(c['id'], depth + 1)
 
-target = sys.argv[1] if len(sys.argv) > 1 else None
+if '--entry-done' in sys.argv:
+    import subprocess, hashlib
+    open(os.path.join(H, '.entry_hash'), 'w').write(hashlib.md5(subprocess.run([sys.executable, '-I', os.path.join(H, 'make_entry.py')], capture_output=True).stdout).hexdigest()); print('入口の同期を記録'); sys.exit(0)
+target = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else None
 if target:
     if target not in ids: print('その id は無い:', target); sys.exit(2)
     t = ids[target]; ch = [c for c in kids.get(target, []) if c.get('der')]
@@ -46,13 +49,25 @@ else:
         if b and past: warn.append('過去の項目に確認ボタンがある(過去の試作は過去の管理に集める): ' + i['id'])
         if b and b.get('s') not in ('未決', '決定'): warn.append('確認ボタンの s は 未決 か 決定: ' + i['id'])
         if not past and i.get('links'): warn.append('今の項目にリンクが残っている(確認ボタンは btn に1つだけ。他は過去の管理へ): ' + i['id'])
-    order = open(os.path.join(H, 'rag/_order.txt'), encoding='utf-8').read().split()
-    have = sorted(os.path.basename(f) for f in glob.glob(os.path.join(H, 'rag/*.md')) if not os.path.basename(f).startswith('_'))
-    for x in set(order) ^ set(have): warn.append('ラグの並び順の一覧(_order.txt)とファイルが合わない: ' + x)
-    for f in [os.path.join(H, 'rag', x) for x in order if os.path.exists(os.path.join(H, 'rag', x))]:
-        L = open(f, encoding='utf-8').read().split('\n')
-        if not (L[1].startswith('検索語:') and L[2].startswith('状態:') and all(h in L for h in ('## 今の確定', '## 今', '## これから', '## 過去'))): warn.append('ラグの形が違う(2行目=検索語・3行目=状態・区分=今の確定/今/これから/過去): ' + os.path.basename(f))
-        if len('\n'.join(L)) > 3500: warn.append('ラグが長い(3500字超。1カード=1トピックに分ける): ' + os.path.basename(f))
+    # 仕事の地図の検査(12-09): 孤立なし・今のノードに次の一手・決定は日付つき・入口の同期
+    root = d.get('map', {}).get('root')
+    for i in items:
+        if i.get('st') == 'past': continue
+        n, k = i, 0
+        while n.get('parent') and k < 30: n = ids.get(n['parent'], {}); k += 1
+        if n.get('id') != root: warn.append('根(%s)につながらない: %s' % (root, i['id']))
+        if i.get('st') == 'now' and i.get('who') is None and not any(x.get('parent') == i['id'] and x.get('st') != 'past' for x in items) and not i.get('next'):
+            warn.append('今の末端ノードに次の一手(next)が無い: ' + i['id'])
+        if not i.get('goal') and i['id'] != root: warn.append('目的(goal)が空: ' + i['id'])
+    import collections
+    c = collections.Counter(i['id'] for i in items)
+    for k, v in c.items():
+        if v > 1: warn.append('id が重複: ' + k)
+    import subprocess, hashlib
+    ent = os.path.join(H, '.entry_hash')
+    cur = hashlib.md5(subprocess.run([sys.executable, '-I', os.path.join(H, 'make_entry.py')], capture_output=True).stdout).hexdigest()
+    if not os.path.exists(ent) or open(ent).read().strip() != cur:
+        warn.append('Projects の入口が古い: make_entry.py を実行して project_write(hub/入口.md)し、そのあと .entry_hash を更新(python3 -I check_now.py --entry-done)')
 print('--- 検査 ---')
 print('\n'.join('注意: ' + w for w in warn) if warn else '注意なし')
 sys.exit(1 if warn else 0)

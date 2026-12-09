@@ -1,92 +1,109 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2563eb"><title>ファンタジー世界戦争</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="世界戦争の地図">
+<title>ファンタジー世界戦争 仕事の地図</title>
 <style>
-:root{color-scheme:light dark;--bg:#f7f7f8;--p:#fff;--bd:#dcdce0;--tx:#1c1c1f;--mu:#6b6b73;--ac:#2563eb;--ok:#16a34a;--wip:#d97706;--hand:#dc2626}
+:root{color-scheme:light dark;--bg:#f7f7f8;--p:#fff;--bd:#dcdce0;--tx:#1c1c1f;--mu:#6b6b73;--ac:#2563eb;--wip:#d97706;--hand:#dc2626;--ok:#16a34a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-family:-apple-system,"Hiragino Sans",sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
-.w{max-width:640px;margin:0 auto;padding:16px}
-.crumb{display:flex;flex-wrap:wrap;gap:4px;font-size:.82rem;color:var(--mu);margin-bottom:6px}
-.crumb a{color:var(--ac);text-decoration:none;padding:4px 2px}
-.meth{font-size:.75rem;color:var(--mu)}
-h1{margin:4px 0 10px;font-size:1.3rem}
-.tabs{display:flex;gap:8px;margin:0 0 14px}
-.tabs a{flex:1;text-align:center;padding:11px 6px;border:1px solid var(--bd);border-radius:12px;background:var(--p);color:var(--tx);text-decoration:none;font-weight:600;font-size:.95rem}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font-family:-apple-system,"Hiragino Sans",sans-serif;background:var(--bg);color:var(--tx);line-height:1.6}
+.w{max-width:680px;margin:0 auto;padding:14px}
+a{color:var(--ac);text-decoration:none}
+.back{display:inline-block;min-height:44px;line-height:44px;font-size:.9rem}
+h1{margin:0 0 8px;font-size:1.25rem}
+h2{font-size:.85rem;color:var(--mu);margin:20px 0 8px;font-weight:600}
+.tabs{display:flex;gap:8px;margin:8px 0 14px}
+.tabs a{flex:1;text-align:center;min-height:44px;line-height:44px;border:1px solid var(--bd);border-radius:12px;background:var(--p);color:var(--tx);font-weight:600;font-size:.9rem}
 .tabs a.on{background:var(--ac);border-color:var(--ac);color:#fff}
-.btn{display:flex;align-items:center;gap:10px;width:100%;background:var(--p);border:1px solid var(--bd);border-radius:12px;padding:13px 14px;margin:0 0 10px;color:var(--tx);text-decoration:none;min-height:52px}
-.btn .n{flex:1;font-weight:600}.btn small{display:block;color:var(--mu);font-weight:400;font-size:.8rem}
-.go{color:var(--mu)}
-.cnt{font-size:.8rem;min-width:26px;text-align:center;padding:2px 8px;border-radius:99px;background:var(--bd);color:var(--tx)}
-.cnt.hot{background:var(--hand);color:#fff}
-.tag{font-size:.7rem;padding:2px 8px;border-radius:99px;color:#fff;white-space:nowrap}
-.t-hand{background:var(--hand)}.t-check{background:var(--wip)}.t-next{background:#7c3aed}.t-me{background:var(--ac)}
-.main{background:var(--ac);color:#fff;border:0}
-h2{font-size:.88rem;color:var(--mu);margin:20px 0 8px;font-weight:600}
 .box{background:var(--p);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:0 0 12px}
-.box b{display:block;font-size:.78rem;color:var(--mu);margin-bottom:4px}
-.empty{color:var(--mu);font-size:.9rem;padding:6px 2px}
-.log div{padding:6px 0;border-top:1px solid var(--bd);font-size:.92rem}.log div:first-of-type{border-top:0}
-.cross{display:flex;gap:8px;flex-wrap:wrap}.cross a{padding:8px 12px;border-radius:99px;border:1px solid var(--ac);color:var(--ac);text-decoration:none;font-size:.88rem}
-@media(prefers-color-scheme:dark){:root{--bg:#17181c;--p:#1f2024;--bd:#303136;--tx:#eaeaec;--mu:#9a9aa2}}
+.box b{display:block;font-size:.76rem;color:var(--mu);margin-bottom:4px}
+.anchor{border-left:5px solid var(--ac)}
+.crumb{font-size:.82rem;color:var(--mu);margin-bottom:6px}
+.crumb a{padding:6px 2px;display:inline-block}
+.node{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--p);margin:0 0 6px;color:var(--tx)}
+.node .t{flex:1;font-weight:600;font-size:.92rem}
+.node small{display:block;color:var(--mu);font-weight:400;font-size:.76rem}
+.st{font-size:.68rem;padding:2px 8px;border-radius:99px;color:#fff;white-space:nowrap}
+.s-now{background:var(--wip)}.s-next{background:#7c3aed}.s-past{background:#888}
+.kids{margin-left:14px;border-left:2px solid var(--bd);padding-left:8px}
+.ph{font-size:.7rem;color:var(--mu)}
+ul{margin:4px 0;padding-left:1.2em}li{margin:3px 0;font-size:.9rem}
+.dec li{font-size:.86rem}
+.mut{color:var(--mu);font-size:.85rem}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit;font-size:.88rem}
+input[type=search]{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--p);color:var(--tx)}
+.warn{background:#fff7ed;border-color:#fdba74;color:#7c2d12}
+.tag{font-size:.7rem;padding:2px 8px;border-radius:99px;color:#fff}
+.t-hand{background:var(--hand)}.t-check{background:var(--wip)}.t-next{background:#7c3aed}
+@media(prefers-color-scheme:dark){:root{--bg:#17181c;--p:#1f2024;--bd:#303136;--tx:#eaeaec;--mu:#9a9aa2}.warn{background:#3a2a1a;color:#fdba74}}
 </style></head><body><div class="w" id="app">読み込み中…</div>
 <script>
-let D;
-const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const L=id=>D.layers.find(x=>x.id===id),W=id=>D.works.find(x=>x.id===id)||{t:id==='user'?'あなたの作業':String(id),d:''};
-const by=(k,v)=>D.items.filter(i=>i[k]===v&&i.who);
-const kids=i=>D.all.filter(x=>x.parent===i.id);
-const leaves=i=>{const k=kids(i);return k.length?k.reduce((n,x)=>n+leaves(x),0):(i.who?1:0)};
-const anc=i=>{const a=[];let p=i.parent&&D.all.find(x=>x.id===i.parent);while(p){a.unshift(p);p=p.parent&&D.all.find(x=>x.id===p.parent)}return a};
-function row(i,show){const g=!i.who;const PH=n=>(D.phases.find(x=>x.id===n)||{}).t;const sub=g?(i.ph?'工程: '+PH(i.ph)+'　':'')+'残り'+leaves(i)+'件':(show==='layer'?'概念: '+L(i.layer).t+(i.parent?' › '+D.all.find(x=>x.id===i.parent).t:''):'作業: '+W(i.who).t);
- return '<a class="btn" href="#i/'+i.id+'"><span class="n">'+(i.st==='now'?'🟠 ':'')+(g?'📂 ':'')+esc(i.t)+'<small>'+esc(sub)+'</small></span>'+(g?'':'<span class="tag t-'+i.who+'">'+esc(W(i.who).t.replace('あなたの','').replace('(作った物)','').replace('(次の指示)','(指示)'))+'</span>')+'<span class="go">›</span></a>'}
-function render(){
-  const h=(location.hash.slice(1)||'c').split('/');const v=h[0],k=h[1];
-  let o='<div class="crumb"><a href="../../">ハブ</a> › <a href="#c">ファンタジー世界戦争</a>';
-  let body='';
-  const tabs=(on)=>'<div class="tabs"><a href="#c" class="'+(on==='c'?'on':'')+'">概念</a><a href="#w" class="'+(on==='w'?'on':'')+'">作業</a><a href="#p" class="'+(on==='p'?'on':'')+'">工程</a></div>';
-  if(v==='c'&&!k){
-    o+='</div><div class="meth">階層型課題解消管理法</div><h1>ファンタジー世界戦争</h1>'+tabs('c');
-    if(D.phase)o+='<div class="box" style="border-left:4px solid var(--ac)"><b>いまの段階</b>'+esc(D.phase)+'</div>';
-    const hand=by('who','hand').length;
-    if(hand)o+='<a class="btn" href="#w/hand" style="border-color:var(--hand)"><span class="n">✋ あなたの手作業が'+hand+'件あります</span><span class="go">›</span></a>';
-    o+='<h2>世界のしくみの層(大きい→小さい)</h2>';
-    for(const l of D.layers){const n=by('layer',l.id).length;o+='<a class="btn" href="#c/'+l.id+'"><span class="n">'+esc(l.t)+'<small>'+esc(l.d)+'</small></span><span class="cnt">'+n+'</span><span class="go">›</span></a>'}
-    o+='<h2>🗄️ 過去</h2><a class="btn" href="#a"><span>📚</span><span class="n">過去の検討(解決済み '+D.all.filter(x=>x.past).length+'件)<small>試作・調査・設計の記録</small></span><span class="go">›</span></a>';for(const x of D.past)o+='<a class="btn" style="opacity:.85" href="'+x.href+'"><span>'+x.icon+'</span><span class="n">'+esc(x.t)+'</span><span class="go">›</span></a>';
-  }else if(v==='c'){
-    const l=L(k);if(!l){location.hash='c';return}
-    o+=' › <a href="#c/'+k+'">'+esc(l.t)+'</a></div><h1>'+esc(l.t)+'の層</h1>'+tabs('c')+'<div class="empty">'+esc(l.d)+'</div>';
-    const its=D.items.filter(i=>i.layer===k&&!i.parent);o+=its.length?its.map(i=>row(i,'work')).join(''):'<div class="empty">✅ いまこの層でやることはありません</div>';
-  }else if(v==='p'){
-    const n=Number(k);
-    o+=' › <a href="#p">工程で見る</a>'+(n?' › <a href="#p/'+n+'">'+esc(D.phases[n-1].t)+'</a>':'')+'</div><div class="meth">階層型課題解消管理法</div><h1>'+(n?esc(D.phases[n-1].t):'工程で見る')+'</h1>'+tabs('p');
-    if(!n){o+='<div class="empty">概念→仕様の詰め→仕様の完成→詳細設計→詳細の実装→試験。試験で外れたら戻すループです。</div><div style="height:8px"></div>';
-      for(const p of D.phases){const c=D.items.filter(x=>!x.who&&x.ph===p.id);o+='<a class="btn" href="#p/'+p.id+'"><span class="n">'+p.id+'. '+esc(p.t)+'<small>'+esc(p.d)+'</small></span><span class="cnt">'+c.length+'</span><span class="go">›</span></a>'}}
-    else{const p=D.phases[n-1];o+='<div class="box"><b>この工程の終わりの条件</b>'+esc(p.gate)+'</div>';const c=D.items.filter(x=>!x.who&&x.ph===n);o+=c.length?c.map(x=>row(x,'layer')).join(''):'<div class="empty">いまこの工程にある分類はありません</div>'}
-  }else if(v==='w'&&!k){
-    o+=' › <a href="#w">作業で見る</a></div><div class="meth">階層型課題解消管理法</div><h1>作業で見る</h1>'+tabs('w');
-    for(const w of D.works){const n=by('who',w.id).length;o+='<a class="btn" href="#w/'+w.id+'"><span class="n">'+esc(w.t)+'<small>'+esc(w.d)+'</small></span><span class="cnt'+(w.id==='hand'&&n?' hot':'')+'">'+n+'</span><span class="go">›</span></a>'}
-  }else if(v==='w'){
-    const w=W(k);if(!w){location.hash='w';return}
-    o+=' › <a href="#w">作業</a> › <a href="#w/'+k+'">'+esc(w.t)+'</a></div><h1>'+esc(w.t)+'</h1>'+tabs('w')+'<div class="empty">'+esc(w.d)+'</div>';
-    const its=by('who',k);o+=its.length?its.map(i=>row(i,'layer')).join(''):'<div class="empty">✅ いまはありません</div>';
-  }else if(v==='a'){
-    o+=' › <a href="#a">過去の検討</a></div><div class="meth">階層型課題解消管理法</div><h1>過去の検討(解決済み)</h1>'+tabs('');
-    o+='<div class="box"><b>これは何か</b>試行錯誤の辞書です。途中のものも含めて解決済みとして過去に移した試作・調査・検討で、今後の別の層で使えるものがあります(2026-11-22・11-23 ユーザー指示)。ファイルは消していません。いまの試作中と『どこまでやったか』は、トップの各項目の『いま』にあります。</div>';
-    const A=D.all.filter(x=>x.past&&x.who);o+='<h2>試作・調査(作業の項目 '+A.length+'件)</h2>'+A.map(x=>row(x,'layer')).join('');
-    const G=D.all.filter(x=>x.past&&!x.who);o+='<h2>分類・設計の項目('+G.length+'件)</h2>'+G.map(x=>row(x,'layer')).join('');
-    const B=D.all.filter(x=>x.past&&x.links&&x.links.length);o+='<h2>過去の試作・ボツのリンク集('+B.length+'件)</h2><div class="box"><details><summary>まとめて開く(確認のボタンは、いまの項目の下に1つだけ。過去の試作はここに集める)</summary>'+B.map(x=>'<div style="margin:10px 0"><b>'+esc(x.t)+'</b><br>'+x.links.map(l=>'<a href="'+l.h+'">'+esc(l.l||l.h)+'</a>').join(' / ')+'</div>').join('')+'</details></div>';
-  }else if(v==='i'){
-    const i=D.all.find(x=>x.id===k);if(!i){location.hash='c';return}
-    o+=' › <a href="#c/'+i.layer+'">'+esc(L(i.layer).t)+'</a>'+anc(i).map(p=>' › <a href="#i/'+p.id+'">'+esc(p.t)+'</a>').join('')+' › <a href="#i/'+k+'">'+esc(i.t)+'</a></div><h1>'+esc(i.t)+'</h1>';
-    o+='<div class="cross"><a href="#c/'+i.layer+'">概念: '+esc(L(i.layer).t)+'の層</a>'+(i.who?'<a href="#w/'+i.who+'">作業: '+esc(W(i.who).t)+'</a>':'')+'</div><div style="height:12px"></div>';
-    if(i.ph)o+='<div class="box"><b>工程(いまここ)</b>'+D.phases.map(p=>(p.id===i.ph?'<span style="background:var(--ac);color:#fff;border-radius:99px;padding:2px 9px">'+p.t+'</span>':'<span style="color:var(--mu)">'+p.t+'</span>')).join(' › ')+'<div style="margin-top:6px;font-size:.85rem;color:var(--mu)">終わりの条件: '+esc(D.phases[i.ph-1].gate)+'</div></div>';
-    o+='<div class="box" style="border-left:4px solid var(--'+(i.past?'mu':'wip')+')"><b>'+(i.past?'過去(解決済み)':'いまの内容')+'</b>'+esc(i.now)+'</div>';
-    if(kids(i).length){o+='<h2>この中の項目('+leaves(i)+'件)</h2>'+kids(i).map(x=>row(x,'work')).join('')}
-    if(i.who)o+='<div class="box log"><b>途中経過</b>'+(i.log.length?i.log.map(x=>'<div>'+esc(x)+'</div>').join(''):'<div class="empty">まだありません</div>')+'</div>';
-    if(!i.past&&i.btn){o+='<h2>確認('+esc(i.btn.s)+')</h2><a class="btn main" href="'+i.btn.h+'"><span class="n">🔨 '+esc(i.btn.l)+'</span><span style="font-size:.78rem;border:1px solid #fff;border-radius:99px;padding:1px 8px">'+esc(i.btn.s)+'</span><span class="go">›</span></a>'}else if(i.who&&!i.past)o+='<div class="empty">確認する物はまだありません</div>';
-  }
-  document.getElementById('app').innerHTML=o+body;scrollTo(0,0);
+let D,BY={};
+const esc=s=>String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const live=i=>i.st!=='past';
+const kids=i=>D.items.filter(x=>x.parent===i.id&&live(x));
+const chain=i=>{const a=[];let p=i;while(p){a.unshift(p);p=p.parent&&BY[p.parent]}return a};
+const stl=i=>i.st==='now'?['今','s-now']:i.st==='past'?['過去','s-past']:['これから','s-next'];
+const W=id=>(D.works.find(w=>w.id===id)||{t:id}).t;
+const tabs=on=>`<div class="tabs"><a href="#" class="${on==='m'?'on':''}">地図</a><a href="#w" class="${on==='w'?'on':''}">頼みごと</a><a href="#p" class="${on==='p'?'on':''}">過去の棚</a></div>`;
+const list=(a,cls)=>a&&a.length?`<ul class="${cls||''}">${a.map(x=>`<li><pre>${esc(x)}</pre></li>`).join('')}</ul>`:'';
+function nodeRow(i,depth){
+  const k=kids(i),[s,c]=stl(i);
+  return `<a class="node" href="#n/${i.id}"><span class="t">${esc(i.t)}${i.goal?`<small>${esc(i.goal.slice(0,60))}${i.goal.length>60?'…':''}</small>`:''}</span>${i.ph?`<span class="ph">工程${i.ph}</span>`:''}<span class="st ${c}">${s}</span></a>`+(k.length&&depth<4?`<div class="kids">${k.map(x=>nodeRow(x,depth+1)).join('')}</div>`:'');
 }
-fetch('items.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{D=j;D.all=j.items;D.items=j.items.filter(x=>!x.past);render();addEventListener('hashchange',render)});
+function home(){
+  const root=BY[D.map.root];
+  const nows=D.items.filter(i=>live(i)&&i.st==='now'&&!kids(i).some(k=>k.st==='now'));
+  const cur=nows.filter(i=>i.next);
+  return `<a class="back" href="../../">← ハブに戻る</a><h1>${esc(root.t)} 仕事の地図</h1>${tabs('m')}
+  <div class="box anchor"><b>いまの位置(進行中で、いちばん先の枝)</b>${nows.map(i=>`<div><a href="#n/${i.id}"><b style="display:inline;color:inherit">${esc(chain(i).slice(1).map(x=>x.t).join(' › '))}</b></a>${i.next?`<div class="mut">次の一手: ${esc(i.next)}</div>`:''}</div>`).join('')||'(なし)'}</div>
+  <h2>木(目的の分解)</h2>${kids(root).map(x=>nodeRow(x,0)).join('')}
+  <p class="mut">決めたことの正は、この地図の各ノードの「決定」だけです。更新日 ${esc(D.map.since)} 〜</p>`;
+}
+function node(id){
+  const i=BY[id]; if(!i) return `<a class="back" href="#">← 地図</a><p>ノードが見つかりません</p>`;
+  const [s,c]=stl(i),k=kids(i),ch=chain(i);
+  const asks=(i.who?`<div class="box"><b>あなたに頼んでいること</b><span class="tag t-${i.who}">${esc(W(i.who))}</span></div>`:'');
+  return `<a class="back" href="#">← 地図</a>
+  <div class="crumb">${ch.slice(0,-1).map(x=>`<a href="#n/${x.id}">${esc(x.t)}</a>`).join(' › ')}</div>
+  <h1>${esc(i.t)} <span class="st ${c}">${s}</span></h1>
+  <div class="box"><b>目的</b>${esc(i.goal||'(未記入)')}</div>
+  <div class="box anchor"><b>いま${i.ph?`(工程${i.ph}: ${esc((D.phases[i.ph-1]||{}).t||'')})`:''}</b><pre>${esc(i.now||'')}</pre>${i.next?`<div style="margin-top:8px"><b>次の一手</b>${esc(i.next)}</div>`:''}</div>
+  ${asks}
+  ${(i.open||[]).length?`<div class="box warn"><b>未決・要確認</b>${list(i.open)}</div>`:''}
+  ${(i.decided||[]).length?`<div class="box"><b>決定(ユーザーの決定・指示のみ・${i.decided.length}件)</b>${list(i.decided,'dec')}</div>`:''}
+  ${k.length?`<h2>下位</h2>${k.map(x=>nodeRow(x,3)).join('')}`:''}
+  ${(i.links||[]).length?`<h2>確認できる試作</h2>${i.links.map(l=>`<a class="node" href="${esc(l.h)}"><span class="t">${esc(l.l)}</span></a>`).join('')}`:''}
+  ${(i.ref||[]).length?`<h2>古い資料(過去の棚)</h2><div class="mut">${i.ref.map(esc).join('<br>')}</div>`:''}
+  ${(i.log||[]).length?`<h2>経過</h2><div class="box">${list(i.log)}</div>`:''}`;
+}
+function asks(){
+  const a=D.items.filter(i=>live(i)&&i.who&&['hand','check','next'].includes(i.who));
+  return `<a class="back" href="#">← 地図</a><h1>あなたに頼んでいること</h1>${tabs('w')}`+
+    (D.works.filter(w=>w.id!=='me').map(w=>{const r=a.filter(i=>i.who===w.id);return `<h2>${esc(w.t)}(${r.length})</h2>${r.map(i=>`<a class="node" href="#n/${i.id}"><span class="t">${esc(i.t)}</span></a>`).join('')||'<div class="mut">なし</div>'}`}).join(''));
+}
+function past(q){
+  const p=D.items.filter(i=>i.st==='past');
+  const f=p.filter(i=>!q||(i.t+(i.now||'')).includes(q));
+  return `<a class="back" href="#">← 地図</a><h1>過去の棚</h1>${tabs('p')}
+  <div class="box warn"><b>既定では読まない</b>ここは過去の記録。いまの決定は地図のノードにあります。経緯が要るときだけ開きます。</div>
+  <div class="box"><b>ファイル(動かしていません)</b><ul>
+  <li>sekai-hex/design/STATE.md(旧・現行状態カード)/ STATE_LOG.md / OVERVIEW.md</li>
+  <li>sekai-hex/design/rag/(ラグのカード34枚。決定は地図へ移行済み)</li>
+  <li>sekai-hex/design/cards_old/、Projects の hub/pilot/(試作)</li></ul></div>
+  <div class="box"><b>旧アプリ</b>${D.past.map(x=>`<a class="node" href="${esc(x.href)}"><span class="t">${x.icon||''} ${esc(x.t)}</span></a>`).join('')}</div>
+  <input type="search" id="q" placeholder="過去の項目を絞り込み" value="${esc(q||'')}" oninput="go(this.value)">
+  <h2>過去の項目(${f.length}/${p.length})</h2>${f.slice(0,80).map(i=>`<a class="node" href="#n/${i.id}"><span class="t">${esc(i.t)}</span></a>`).join('')}`;
+}
+function go(q){const a=document.getElementById('app');a.innerHTML=past(q);const e=document.getElementById('q');e.focus();e.setSelectionRange(q.length,q.length)}
+function render(){
+  const h=location.hash.slice(1);
+  document.getElementById('app').innerHTML=!h?home():h.startsWith('n/')?node(h.slice(2)):h==='w'?asks():h==='p'?past(''):home();
+  window.scrollTo(0,0);
+}
+fetch('items.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;d.items.forEach(i=>BY[i.id]=i);render();addEventListener('hashchange',render)}).catch(e=>{document.getElementById('app').textContent='読み込めませんでした: '+e});
 </script></body></html>
