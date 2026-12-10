@@ -21,10 +21,10 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 .sw{display:inline-block;width:.9em;height:.9em;border-radius:3px;vertical-align:-1px;margin-right:3px}
 </style></head><body><div class="w">
 <h1>家の部品キットと形の文法(試作)</h1>
-<p class="note">概要: 部品はすべて同じ格子(1マス=幅2m・1階=高さ2.6m、仮の寸法)で作ってあり、端と端がぴったり合います(部品キット)。どこにどの部品を置くかは、間取りから決まりに沿って決めます(形の文法)。下の3つの見方で確かめられます。寸法・色・決まりはすべて私の案で、まだ決まっていません。</p>
+<p class="note">概要(12-10 更新: 地域5つ・型6つ・木骨の模様4種・屋根の端の形4種・屋根窓): 部品はすべて同じ格子(1マス=幅2m・1階=高さ2.6m、仮の寸法)で作ってあり、端と端がぴったり合います(部品キット)。どこにどの部品を置くかは、間取りから決まりに沿って決めます(形の文法)。下の3つの見方で確かめられます。寸法・色・決まりはすべて私の案で、まだ決まっていません。</p>
 <canvas id="stage"></canvas>
 <div class="bar"><span class="lab">見方</span><button id="m-kit">① 部品の一覧</button><button id="m-step">② 1軒の組み立て</button><button id="m-town" class="on">③ 街に並べる</button></div>
-<div class="bar"><span class="lab">地域</span><button data-r="plaster" class="on">白漆喰と木骨</button><button data-r="cotswold">蜂蜜色の石</button><button data-r="suffolk">木骨と茅葺き</button></div>
+<div class="bar"><span class="lab">地域</span><button data-r="plaster" class="on">白漆喰と木骨</button><button data-r="cotswold">蜂蜜色の石</button><button data-r="suffolk">木骨と茅葺き</button><button data-r="fachwerk">白壁と赤茶の木骨(独)</button><button data-r="brick">赤煉瓦と階段破風</button></div>
 <div class="bar"><span class="lab">部品</span><button data-src="kit">キットの元の部品</button><button data-src="hh" class="on">英国の家から移した部品</button></div>
 <div class="bar" id="stepbar" style="display:none"><span class="lab">段階</span><button data-s="1">1 箱</button><button data-s="2">2 階</button><button data-s="3">3 間</button><button data-s="4">4 壁の部品</button><button data-s="5" class="on">5 屋根まで</button><button id="ptype">間取りの型を変える</button></div>
 <div class="bar" id="townbar"><button id="reseed">別の街にする</button></div>
@@ -44,6 +44,7 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <li><b>棟 → 屋根</b>: 屋根を1マスずつ並べ、両端に軒の出を付ける。ほかの棟にぶつかる端には、妻も軒の出も置かない。</li>
 <li><b>炉 → 煙突</b>: 広間と台所の間の上に煙突を置く。台所の裏には、半分の確率で差し掛け小屋を付ける。入口には、3割の確率でポーチを付ける。</li>
 <li><b>英国の家から移した部品だけの決まり</b>: 広間の表の大きな窓を、4割の家で1つだけ出窓にする。2階建てで4マス以上の母屋には、入口の裏に階段塔(2m角=ちょうど1マス)を付ける(上階への階段が要る大きな家だけ。11-28 の決定)。</li>
+<li><b>検索で足した決まり(12-10)</b>: 家ごとに、木骨の模様(四角の枠・密な縦柱・人の形の筋かい・煉瓦の詰め物)と、屋根の端の形(切妻・半寄棟・寄棟・階段状の破風)を、地域ごとの割合で選ぶ。寄棟は端の2マスを使うので、短い棟では半寄棟にする。1階建ての家は5割で屋根窓を付ける(屋根裏部屋)。新しい型「妻入りの町家」は、妻を通りに向け、妻の真ん中に戸、両脇に店か窓を置く(煉瓦とドイツの町に多い)。</li>
 <li><b>ばらつき</b>: 家ごとに大きさを±4%、色を±4%だけ変える(11-28 の決定)。部品どうしの継ぎ目は、家全体をまとめて伸び縮みさせるのでずれない。</li>
 </ol></div>
 <p class="note" id="lim">限界: 屋根どうしがぶつかる所(L字・T字・翼)は、屋根の板が互いに食い込んだままです(④ 屋根の自動生成で直す予定)。表面の絵は「蜂蜜色の石」×「英国の家から移した部品」の時だけ、コッツウォルズの石壁と石の屋根の絵を貼っています(ほかの地域は色だけ)。絵は位置から貼るので部品をまたいでつながりますが、屋根の絵は棟から軒への1枚貼りではなく繰り返しです。影は付けていません。iPhone実機での速さは未測定です。1マス=2m は仮の寸法です(本来はその土地の計り方で決める。11-28 の決定)。</p>
@@ -65,9 +66,11 @@ const street=new THREE.Mesh(new THREE.PlaneGeometry(240,7),new THREE.MeshLambert
 const C=2.0,H=2.6,Y0=0.4,J=0.25,TW=0.25;
 // ---- 地域ごとの材質の組(色は私の見立て・仮) ----
 const REG={
- plaster:{n:'白漆喰と木骨・赤茶の瓦',wall:0xebe3d0,beam:0x4a3524,roof:0xa5563c,rt:.1,pitch:.9,trim:0x9c978c,timber:true,jetty:true,door:0x5b3b22,chim:0x9a5a46},
- cotswold:{n:'蜂蜜色の石・石のスレート',tex:{wall:'mapstyle/gv/deco/tex/cotswolds_wall.jpg',roof:'mapstyle/gv/deco/tex/cotswolds_roof.jpg'},wall:0xcdac70,beam:0x5a4630,roof:0x7a7368,rt:.13,pitch:1.05,trim:0xb39a67,timber:false,jetty:false,door:0x4d5a52,chim:0xc2a066},
- suffolk:{n:'黄土色の塗り壁と木骨・茅葺き',wall:0xe2c48f,beam:0x3b2a1c,roof:0xb0925a,rt:.42,pitch:1.15,trim:0x8f8a80,timber:true,jetty:true,door:0x4a3322,chim:0x9a5a46}
+ plaster:{n:'白漆喰と木骨・赤茶の瓦',wall:0xebe3d0,beam:0x4a3524,roof:0xa5563c,rt:.1,pitch:.9,trim:0x9c978c,timber:true,jetty:true,door:0x5b3b22,chim:0x9a5a46,pat:{sq:.5,close:.3,herring:.2},re:{gable:.7,half:.15,hip:.15}},
+ cotswold:{n:'蜂蜜色の石・石のスレート',tex:{wall:'mapstyle/gv/deco/tex/cotswolds_wall.jpg',roof:'mapstyle/gv/deco/tex/cotswolds_roof.jpg'},wall:0xcdac70,beam:0x5a4630,roof:0x7a7368,rt:.13,pitch:1.05,trim:0xb39a67,timber:false,jetty:false,door:0x4d5a52,chim:0xc2a066,re:{gable:.85,half:.15}},
+ suffolk:{n:'黄土色の塗り壁と木骨・茅葺き',wall:0xe2c48f,beam:0x3b2a1c,roof:0xb0925a,rt:.42,pitch:1.15,trim:0x8f8a80,timber:true,jetty:true,door:0x4a3322,chim:0x9a5a46,pat:{close:.5,sq:.5},re:{gable:.3,half:.35,hip:.35}},
+ fachwerk:{n:'白壁と赤茶の木骨・急な瓦(ドイツ中部)',wall:0xf0e8d6,beam:0x7a3422,roof:0x8c3b2c,rt:.1,pitch:1.4,trim:0xa8a29a,timber:true,jetty:true,door:0x5b3b22,chim:0x9a5a46,pat:{mann:.6,sq:.4},re:{gable:.8,half:.2},gfront:.4},
+ brick:{n:'赤煉瓦と階段状の破風(低地の町)',wall:0x9b4a36,beam:0x4a3524,roof:0x8e3f2e,rt:.1,pitch:1.3,trim:0xd8d0c0,timber:false,jetty:false,door:0x2f4a3a,chim:0x8a3e2e,re:{step:1},gfront:.65}
 };
 const DARK=0x23211f;
 // ---- 部品を組む道具(色は頂点に焼き込む) ----
@@ -81,16 +84,26 @@ function PB(R,src){
  const b={
   box(w,h,d,x,y,z,col,rx=0,ry=0,rz=0){put(new THREE.BoxGeometry(w,h,d),col,x,y,z,rx,ry,rz);return b},
   bar(x1,y1,x2,y2,w,z,col){const l=Math.hypot(x2-x1,y2-y1);return b.box(l,w,.06,(x1+x2)/2,(y1+y2)/2,z,col,0,0,Math.atan2(y2-y1,x2-x1))},
-  tri(base,hgt,th,col){const s=new THREE.Shape();s.moveTo(-base/2,0);s.lineTo(base/2,0);s.lineTo(0,hgt);s.lineTo(-base/2,0);
-   const g=new THREE.ExtrudeGeometry(s,{depth:th,bevelEnabled:false});put(g,col,0,0,-th,0,0,0);return b},
+  tri(base,hgt,th,col){return b.shape([[-base/2,0],[base/2,0],[0,hgt]],th,col)},
+  shape(pts,th,col,x=0,y=0,z=0){const s=new THREE.Shape();s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);s.lineTo(pts[0][0],pts[0][1]);
+   put(new THREE.ExtrudeGeometry(s,{depth:th,bevelEnabled:false}),col,x,y,z-th,0,0,0);return b},
+  poly(pts,col){const v=[];for(let i=1;i<pts.length-1;i++){v.push(...pts[0],...pts[i],...pts[i+1],...pts[0],...pts[i+1],...pts[i])}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();put(g,col,0,0,0,0,0,0);return b},
   cyl(r0,r1,h,seg,x,y,z,col,ry=0){put(new THREE.CylinderGeometry(r0,r1,h,seg),col,x,y,z,0,ry,0);return b},
   geo(){const m=a=>a.length?mergeGeometries(a):null;return{m:m(parts),w:m(tw),r:m(tr_)}}
  };return b}
 // 壁の地(木骨なら柱・桁・土台の横木。rail=中の横木の高さ、brace=筋かい)
-function wallBase(b,R,rail,brace){
+// 木骨の模様(家ごとに選ぶ): sq=四角の枠と筋かい / close=密な縦柱 / mann=「人の形」の筋かい / herring=煉瓦の詰め物。open=[開口の半幅,下,上]
+let PAT='sq';
+function wallBase(b,R,rail,brace,open){
  b.box(C,H,TW,0,H/2,-TW/2,R.wall);
- if(R.timber){[-1,1].forEach(s=>b.box(.08,H,.06,s*(C/2-.04),H/2,.03,R.beam));b.box(C,.14,.07,0,H-.07,.035,R.beam);b.box(C,.14,.07,0,.07,.035,R.beam);
-  if(rail)b.box(C,.1,.06,0,rail,.03,R.beam);if(brace)b.bar(-C/2+.08,.14,-.05,rail||H*.45,.1,.03,R.beam)}
+ if(!R.timber)return;
+ [-1,1].forEach(s=>b.box(.08,H,.06,s*(C/2-.04),H/2,.03,R.beam));b.box(C,.14,.07,0,H-.07,.035,R.beam);b.box(C,.14,.07,0,.07,.035,R.beam);
+ const vstud=(x,w)=>{if(open&&Math.abs(x)<open[0]){if(open[1]>.25)b.box(w,open[1]-.14,.06,x,(open[1]+.14)/2,.03,R.beam);if(open[2]<H-.25)b.box(w,H-.14-open[2],.06,x,(H-.14+open[2])/2,.03,R.beam)}else b.box(w,H-.28,.06,x,H/2,.03,R.beam)};
+ if(PAT==='close'){[-.6,-.2,.2,.6].forEach(x=>vstud(x,.11));if(!open)b.box(C,.1,.06,0,H*.5,.03,R.beam);return}
+ if(PAT==='mann'&&!open){b.box(.14,H-.28,.06,0,H/2,.03,R.beam);[-1,1].forEach(s=>{b.bar(s*(C/2-.08),.14,0,1.5,.11,.03,R.beam);b.bar(0,1.5,s*(C/2-.08),H-.14,.09,.03,R.beam)});b.box(C,.1,.06,0,.95,.03,R.beam);return}
+ if(rail)b.box(C,.1,.06,0,rail,.03,R.beam);if(brace)b.bar(-C/2+.08,.14,-.05,rail||H*.45,.1,.03,R.beam);
+ if(PAT==='herring'&&rail)b.box(C-.16,rail-.19,.02,0,(rail+.14)/2,.006,0xa2604b);
 }
 function win(b,R,x,y,w,h,mull,sh){
  b.box(w,h,.05,x,y,.02,DARK);
@@ -118,12 +131,12 @@ const KITDEF=[
  ['plinth','土台の石','すべての壁の下(1マス)',(b,R)=>b.box(C,Y0,.4,0,Y0/2,-.1,R.trim)],
  ['pcorner','土台の角','土台の四隅',(b,R)=>b.box(.42,Y0,.42,0,Y0/2,0,R.trim)],
  ['wall','壁(窓なし)','物置・妻の脇・裏の壁',(b,R)=>wallBase(b,R,H*.45,true)],
- ['win','壁+窓','部屋・2階の部屋',(b,R,h)=>{wallBase(b,R,.85,false);h?hhWin(b,R,1.45,.8,.85,false):win(b,R,0,1.45,.8,1.0,2,false)},'hh'],
- ['win_sh','壁+窓+よろい戸','部屋(家ごとに窓の型を選ぶ)',(b,R,h)=>{wallBase(b,R,.85,false);h?hhWin(b,R,1.45,.8,.85,true):win(b,R,0,1.45,.7,1.0,2,true)},'hh'],
- ['win_wide','壁+大きな窓','広間(明かりが要る)',(b,R,h)=>{wallBase(b,R,.75,false);h?hhWin(b,R,1.5,1.1,.55,false):win(b,R,0,1.4,1.5,1.1,3,false)},'hh'],
- ['win_small','壁+小窓','台所・物置・妻の2階',(b,R,h)=>{wallBase(b,R,H*.45,false);h?hhWin(b,R,1.6,.45,.85,false):win(b,R,0,1.7,.45,.55,1,false)},'hh'],
- ['door','壁+戸一式','入口(戸・枠・踏み石)',(b,R,h)=>{wallBase(b,R,0,false);if(h)return hhDoor(b,R);b.box(.95,1.95,.05,0,.975,.03,R.door);b.box(1.25,.14,.1,0,2.02,.05,R.beam);[-1,1].forEach(s=>b.box(.12,2.0,.1,s*.535,1.0,.05,R.beam));b.box(1.3,.22,.55,0,-.11,.27,R.trim)},'hh'],
- ['shop','壁+店の口','街の店(1階の表だけ)',(b,R)=>{wallBase(b,R,0,false);b.box(1.6,1.45,.05,0,1.15,.02,DARK);b.box(1.75,.08,.45,0,.82,.22,R.door);b.box(1.9,.06,1.0,0,2.2,.45,R.door,.35);[-1,1].forEach(s=>b.box(.1,1.6,.08,s*.85,1.15,.04,R.beam))}],
+ ['win','壁+窓','部屋・2階の部屋',(b,R,h)=>{wallBase(b,R,.85,false,[.55,.85,2.05]);h?hhWin(b,R,1.45,.8,.85,false):win(b,R,0,1.45,.8,1.0,2,false)},'hh'],
+ ['win_sh','壁+窓+よろい戸','部屋(家ごとに窓の型を選ぶ)',(b,R,h)=>{wallBase(b,R,.85,false,[.55,.85,2.05]);h?hhWin(b,R,1.45,.8,.85,true):win(b,R,0,1.45,.7,1.0,2,true)},'hh'],
+ ['win_wide','壁+大きな窓','広間(明かりが要る)',(b,R,h)=>{wallBase(b,R,.75,false,[.85,.8,2.05]);h?hhWin(b,R,1.5,1.1,.55,false):win(b,R,0,1.4,1.5,1.1,3,false)},'hh'],
+ ['win_small','壁+小窓','台所・物置・妻の2階',(b,R,h)=>{wallBase(b,R,H*.45,false,[.35,1.15,2.15]);h?hhWin(b,R,1.6,.45,.85,false):win(b,R,0,1.7,.45,.55,1,false)},'hh'],
+ ['door','壁+戸一式','入口(戸・枠・踏み石)',(b,R,h)=>{wallBase(b,R,0,false,[.8,0,2.3]);if(h)return hhDoor(b,R);b.box(.95,1.95,.05,0,.975,.03,R.door);b.box(1.25,.14,.1,0,2.02,.05,R.beam);[-1,1].forEach(s=>b.box(.12,2.0,.1,s*.535,1.0,.05,R.beam));b.box(1.3,.22,.55,0,-.11,.27,R.trim)},'hh'],
+ ['shop','壁+店の口','街の店(1階の表だけ)',(b,R)=>{wallBase(b,R,0,false,[.95,.3,2.45]);b.box(1.6,1.45,.05,0,1.15,.02,DARK);b.box(1.75,.08,.45,0,.82,.22,R.door);b.box(1.9,.06,1.0,0,2.2,.45,R.door,.35);[-1,1].forEach(s=>b.box(.1,1.6,.08,s*.85,1.15,.04,R.beam))}],
  ['corner','角の柱','各階の四隅(壁の継ぎ目を隠す)',(b,R)=>b.box(.32,H,.32,0,H/2,0,R.timber?R.beam:R.trim)],
  ['band','階の帯(張り出し)','2階の床の前後',(b,R)=>R.jetty?b.box(C,.22,J+.15,0,-.11,(J+.15)/2-.15,R.beam):b.box(C,.12,.12,0,-.06,.06,R.trim)],
  ['band0','階の帯(妻側)','2階の床の妻側',(b,R)=>R.timber?b.box(C,.2,.1,0,-.1,.05,R.beam):b.box(C,.12,.12,0,-.06,.06,R.trim)],
@@ -137,11 +150,47 @@ const KITDEF=[
  ['chim3','煙突(奥行き3マス)','炉のある間(広間・台所)',(b,R,h)=>chim(b,R,3,h),'hh'],
  ['leanto','差し掛け小屋','台所の裏(貯蔵)',(b,R)=>{b.box(C-.1,2.4,1.6,0,1.2,.8,R.wall);b.box(C+.2,R.rt,2.0,0,2.5+R.rt/2,.85,R.roof,.33);b.box(.45,.45,.04,0,1.5,1.62,DARK);b.box(C-.1,.3,1.6,0,.15,.8,R.trim)}],
  ['porch','ポーチ','入口(3割の家)',(b,R)=>{[-1,1].forEach(s=>b.box(.14,2.5,.14,s*.8,1.25,1.5,R.beam));[-1,1].forEach(s=>b.box(1.1,.08,1.9,s*.5,2.72,.85,R.roof,0,0,-s*.45));b.box(2.0,.12,1.8,0,.06,.9,R.trim)}],
- ['bay','壁+出窓','広間の表(4割の家・1軒に1つ)',(b,R)=>{wallBase(b,R,.75,false);const y=1.45;b.box(1.7,1.3,.55,0,y,.28,R.wall);b.box(1.4,.9,.06,0,y,.58,DARK);b.box(1.55,1.05,.05,0,y,.57,fc(R));b.box(1.9,.1,.75,0,y-.7,.34,STONE);b.box(1.95,.08,.85,0,y+.78,.3,R.roof,.3)},'only'],
+ ['bay','壁+出窓','広間の表(4割の家・1軒に1つ)',(b,R)=>{wallBase(b,R,.75,false,[1.0,.7,2.25]);const y=1.45;b.box(1.7,1.3,.55,0,y,.28,R.wall);b.box(1.4,.9,.06,0,y,.58,DARK);b.box(1.55,1.05,.05,0,y,.57,fc(R));b.box(1.9,.1,.75,0,y-.7,.34,STONE);b.box(1.95,.08,.85,0,y+.78,.3,R.roof,.3)},'only'],
  ['tower','階段塔(2m角)','2階建て・4マス以上の母屋の裏(上階への階段)',(b,R)=>{const tw=2,th=Y0+2*H+1.3,z=1.0;b.box(tw,th,tw,0,th/2,z,R.wall);b.box(tw+.2,.35,tw+.2,0,.175,z,STONE);b.box(tw+.14,.14,tw+.14,0,th-.1,z,STONE);
   [1.3,th-1.0].forEach(y=>{b.box(.3,.7,.1,0,y,z+tw/2+.02,DARK);[-1,1].forEach(a=>b.box(.1,.7,.3,a*(tw/2+.02),y,z,DARK))});
-  b.cyl(.01,tw*.82,1.9,4,0,th+.95,z,R.roof,Math.PI/4);b.box(tw+.5,.1,tw+.5,0,th+.02,z,fc(R))},'only']
+  b.cyl(.01,tw*.82,1.9,4,0,th+.95,z,R.roof,Math.PI/4);b.box(tw+.5,.1,tw+.5,0,th+.02,z,fc(R))},'only'],
+ ['wall@close','壁(木骨: 密な縦柱)','木骨の家ごとに模様を選ぶ(英国東部に多い)',(b,R)=>wallBase(b,R,H*.45,true),'new'],
+ ['wall@mann','壁(木骨: 人の形の筋かい)','木骨の家ごとに模様を選ぶ(ドイツ中部に多い)',(b,R)=>wallBase(b,R,H*.45,true),'new'],
+ ['wall@herring','壁(木骨: 煉瓦の詰め物)','木骨の家ごとに模様を選ぶ',(b,R)=>wallBase(b,R,H*.45,true),'new'],
+ ['hgable2','半寄棟の妻(奥行き2マス)','屋根の端が半寄棟の家',(b,R)=>hgable(b,R,2),'new'],
+ ['hgable3','半寄棟の妻(奥行き3マス)','屋根の端が半寄棟の家',(b,R)=>hgable(b,R,3),'new'],
+ ['half2','半寄棟の屋根の端(1マス)','屋根の端が半寄棟の家(茅葺きに多い)',(b,R)=>halfEnd(b,R,2),'new'],
+ ['half3','半寄棟の屋根の端(1マス)','屋根の端が半寄棟の家(茅葺きに多い)',(b,R)=>halfEnd(b,R,3),'new'],
+ ['hip2','寄棟の屋根の端(2マス)','屋根の端が寄棟の家(4マス以上の棟)',(b,R)=>hipEnd(b,R,2),'new'],
+ ['hip3','寄棟の屋根の端(2マス)','屋根の端が寄棟の家(4マス以上の棟)',(b,R)=>hipEnd(b,R,3),'new'],
+ ['step2','階段状の破風(奥行き2マス)','煉瓦の町の妻',(b,R)=>stepg(b,R,2),'new'],
+ ['step3','階段状の破風(奥行き3マス)','煉瓦の町の妻',(b,R)=>stepg(b,R,3),'new'],
+ ['dorm2','屋根窓(奥行き2マス)','1階建ての屋根裏部屋(5割の家)',(b,R)=>dorm(b,R,2),'new'],
+ ['dorm3','屋根窓(奥行き3マス)','1階建ての屋根裏部屋(5割の家)',(b,R)=>dorm(b,R,3),'new']
 ];
+// ---- 検索で足した部品(12-10): 屋根の端の形・階段状の破風・屋根窓 ----
+function rp(R,d){const Wd=d*C+(R.jetty?2*J:0),p=R.pitch,rise=Wd/2*p,tk=R.rt/Math.cos(Math.atan(p));return{Wd,p,rise,tk}}
+function face(b,R,pts,tk){b.poly(pts.map(q=>[q[0],q[1]+tk,q[2]]),R.roof);b.poly(pts,R.roof)}
+const KH=.6; // 半寄棟: 妻の高さの下6割が壁、上4割が屋根
+function hgable(b,R,d){const {Wd,rise,p}=rp(R,d),yk=rise*KH,zk=(rise-yk)/p;b.shape([[-Wd/2,0],[Wd/2,0],[zk,yk],[-zk,yk]],TW,R.wall);
+ if(R.timber){b.box(.16,yk-.1,.06,0,(yk-.1)/2,.03,R.beam);b.box(Wd,.16,.07,0,.08,.035,R.beam);b.box(2*zk+.2,.14,.07,0,yk-.07,.035,R.beam)}
+ win(b,R,R.timber?.55:0,yk*.45,.4,.45,1,false)}
+function halfEnd(b,R,d){const {Wd,rise,p,tk}=rp(R,d),yk=rise*KH,zk=(rise-yk)/p,E=C/2,ov=.45,oh=.35;
+ [1,-1].forEach(s=>face(b,R,[[-C/2,rise,0],[E-zk,rise,0],[E+oh,yk-p*oh,s*(zk+oh)],[E+oh,-p*ov,s*(Wd/2+ov)],[-C/2,-p*ov,s*(Wd/2+ov)]],tk));
+ face(b,R,[[E-zk,rise,0],[E+oh,yk-p*oh,zk+oh],[E+oh,yk-p*oh,-(zk+oh)]],tk);
+ const l=E-zk+C/2;b.box(l,.16,.3,-C/2+l/2,rise+tk*.8,0,R.roof)}
+function hipEnd(b,R,d){const {Wd,rise,p,tk}=rp(R,d),run=Wd/2,E=C,ov=.45;
+ [1,-1].forEach(s=>face(b,R,[[-C,rise,0],[E-run,rise,0],[E+ov,-p*ov,s*(Wd/2+ov)],[-C,-p*ov,s*(Wd/2+ov)]],tk));
+ face(b,R,[[E-run,rise,0],[E+ov,-p*ov,Wd/2+ov],[E+ov,-p*ov,-(Wd/2+ov)]],tk);
+ const l=E-run+C;b.box(l,.16,.3,-C+l/2,rise+tk*.8,0,R.roof)}
+function stepg(b,R,d){const {Wd,rise,p}=rp(R,d),N=5,h=rise/N;
+ for(let i=0;i<N;i++){const w=(rise-i*h)/p+.1;b.box(2*w,h,.3,0,i*h+h/2,-.15,R.wall);b.box(2*w+.08,.08,.36,0,(i+1)*h+.04,-.15,R.trim)}
+ b.box(.3,.5,.3,0,rise+.33,-.15,R.trim);win(b,R,0,rise*.3,.5,.6,1,false);b.box(.5,.3,.05,0,rise*.62,.02,DARK)}
+function dorm(b,R,d){const {Wd,rise,p}=rp(R,d),zf=Wd/2-.4,yb=rise-p*zf,top=yb+1.25,zb=Math.max(.3,(rise-top)/p),dep=zf-zb;if(dep<.4)return;
+ b.box(1.3,top-yb+.4,dep,0,(top+yb-.4)/2,(zf+zb)/2,R.wall);
+ b.box(.6,.7,.05,0,yb+.6,zf+.02,DARK);[yb+.99,yb+.21].forEach(y=>b.box(.72,.08,.08,0,y,zf+.04,R.timber?R.beam:R.trim));
+ b.shape([[-.65,0],[.65,0],[0,.47]],.1,R.wall,0,top,zf);
+ [-1,1].forEach(s=>b.box(.85,.07,dep+.35,s*.36,top+.25,(zf+zb)/2+.15,R.roof,0,0,-s*Math.atan(.5/.7)))}
 function gable(b,R,d){const Wd=d*C+(R.jetty?2*J:0),rise=Wd/2*R.pitch;b.tri(Wd,rise,TW,R.wall);
  if(R.timber){b.box(.16,rise-.1,.06,0,(rise-.1)/2,.03,R.beam);b.box(Wd*.5,.14,.06,0,rise*.5,.03,R.beam);b.box(Wd,.16,.07,0,.08,.035,R.beam)}
  win(b,R,R.timber?.55:0,rise*.28,.4,.45,1,false)}
@@ -149,13 +198,21 @@ function rend(b,R,d){const r=roofSlopes(b,R,d,.4,.2);b.box(.4,.16,.3,.2,r.rise+R
  [1,-1].forEach(s=>b.box(.06,.22,r.len,.42,r.rise-r.a*R.pitch/2,s*r.a/2,R.beam,s*r.ang))}
 function chim(b,R,d,hh){const Wd=d*C+(R.jetty?2*J:0),rise=Wd/2*R.pitch,h=rise+1.2;if(hh){b.box(1.1,h,1.1,0,h/2,0,R.chim);b.box(1.3,.2,1.3,0,h+.1,0,STONE);[-.42,0,.42].forEach(x=>b.cyl(.11,.14,.5,8,x,h+.45,0,BRICK));return}b.box(.95,h,.8,0,h/2,0,R.chim);b.box(1.05,.12,.9,0,h+.06,0,R.trim);[-.22,.22].forEach(x=>b.box(.2,.4,.2,x,h+.32,0,0x8a4a38))}
 const KITS={};
-function kit(reg){const key=reg+':'+SRC;if(KITS[key])return KITS[key];const R=REG[reg],k={},h=SRC==='hh';for(const [id,nm,role,fn,f] of KITDEF){if(f==='only'&&!h)continue;const b=PB(R,SRC);fn(b,R,h&&f==='hh');k[id]=b.geo()}return KITS[key]=k}
+function geoOf(reg,key){const ck=reg+':'+SRC+':'+key;if(ck in KITS)return KITS[ck];const [id,pat]=String(key).split('@'),h=SRC==='hh';
+ const row=KITDEF.find(r=>r[0]===key)||KITDEF.find(r=>r[0]===id);if(!row||(row[4]==='only'&&!h))return KITS[ck]=undefined;
+ const R=REG[reg];PAT=pat||'sq';const b=PB(R,SRC);row[3](b,R,h&&row[4]==='hh');PAT='sq';return KITS[ck]=b.geo()}
+function kit(reg){return new Proxy({},{get:(t,k)=>geoOf(reg,k)})}
+const relevant=(d,R)=>d[0].includes('@')?R.timber:d[0].startsWith('step')?!!(R.re&&R.re.step):true;
 
 // ---- 間取りの型(形の文法の入力) ----
 function RNG(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 const pick=(r,a)=>a[Math.floor(r()*a.length)];
-const TYPES=[['I','一列'],['L','L字'],['T','T字'],['U','コ字'],['X','妻入りの翼']];
-function makePlan(type,r,town){
+const TYPES=[['I','一列'],['L','L字'],['T','T字'],['U','コ字'],['X','妻入りの翼'],['G','妻入りの町家']];
+const wp=(r,o)=>{let t=r()*Object.values(o).reduce((a,b)=>a+b,0);for(const k in o){t-=o[k];if(t<=0)return k}return Object.keys(o)[0]};
+function makePlan(type,r,town,reg){
+ const RR=REG[reg],sty={pat:RR.timber?wp(r,RR.pat||{sq:1}):'sq',re:wp(r,RR.re||{gable:1}),dorm:r()<.5};
+ if(type==='G'){const n=pick(r,[3,4,5]),fl=pick(r,[2,2,3]),f=['shop','room','hall','kitchen','store'].slice(0,n);if(!town)f[0]='room';
+  return Object.assign({type,blocks:[{cx:0,cz:0,rot:1,n,d:3,fl,f,entry:-1,main:true,gfront:true}],sh:r()<.5,porch:false,lean:r()<.5,bay:false},sty)}
  const n=type==='I'?pick(r,[3,4,5]):pick(r,[3,4]),d=3,fl=(town||r()<.6)?2:1,L=n*C,D=d*C;
  let f=n===3?['room','hall','kitchen']:n===4?['room','hall','hall','kitchen']:['room','hall','hall','kitchen','store'];
  if(r()<.5)f=f.slice().reverse();
@@ -171,7 +228,7 @@ function makePlan(type,r,town){
  let entry=-1;for(let i=0;i<n;i++)if(f[i]==='hall'&&(f[i-1]==='kitchen'||f[i+1]==='kitchen'||f[i+1]==='store'||f[i-1]==='store'))entry=i;
  if(entry<0)entry=f.indexOf('hall');if(entry<0)entry=0;
  if(town&&r()<.5)f=f.map((x,i)=>x==='room'&&i!==entry?'shop':x);
- return{type,blocks:[{cx:0,cz:0,rot:0,n,d,fl,f,entry,main:true},...wings],sh:r()<.5,porch:r()<.3,lean:r()<.5,bay:r()<.4};
+ return Object.assign({type,blocks:[{cx:0,cz:0,rot:0,n,d,fl,f,entry,main:true},...wings],sh:r()<.5,porch:r()<.3,lean:r()<.5,bay:r()<.4},sty);
 }
 // ---- 形の文法: 間取り → 部品の置き場所 ----
 const M4=()=>new THREE.Matrix4(),UP=new THREE.Vector3(0,1,0);
@@ -179,6 +236,7 @@ const tr=(x,y,z,ry)=>new THREE.Matrix4().makeRotationY(ry).setPosition(x,y,z);
 function bMat(B){return tr(B.cx,0,B.cz,B.rot*Math.PI/2)}
 function aabb(B){const L=B.n*C,D=B.d*C,X=B.rot?D:L,Z=B.rot?L:D;return[B.cx-X/2,B.cx+X/2,B.cz-Z/2,B.cz+Z/2]}
 function hiddenBy(p,blocks,self){for(let k=0;k<blocks.length;k++){if(k===self)continue;const a=aabb(blocks[k]);if(p.x>a[0]+.01&&p.x<a[1]-.01&&p.z>a[2]+.01&&p.z<a[3]-.01)return true}return false}
+const WK=new Set(['wall','win','win_sh','win_wide','win_small','door','shop','bay']);
 function grammar(P,reg){
  P._bay=0;const R=REG[reg],out=[],cells=[];
  const add=(key,Mb,m,stage)=>out.push({key,m:Mb.clone().multiply(m),stage});
@@ -198,8 +256,10 @@ function grammar(P,reg){
      if(fl===0){key=(B.main&&s.i===B.entry)?'door':fn==='shop'?'shop':fn==='hall'?'win_wide':fn==='kitchen'?'win_small':fn==='store'?'wall':(P.sh?'win_sh':'win')}
      else key=fn==='store'?'win_small':(P.sh?'win_sh':'win');
     }else if(s.side==='back'){key=fn==='kitchen'?'win_small':fn==='store'?'wall':(s.i%2===0?(P.sh?'win_sh':'win'):'wall')}
+    else if(B.gfront&&s.x<0)key=fl===0?(s.i===Math.floor(B.d/2)?'door':(B.f[0]==='shop'?'shop':(P.sh?'win_sh':'win'))):(P.sh?'win_sh':'win');
     else key=(s.i===Math.floor(B.d/2))?(fl===0?(P.sh?'win_sh':'win'):'win_small'):'wall';
     if(SRC==='hh'&&key==='win_wide'&&P.bay&&!P._bay){key='bay';P._bay=1}
+    if(R.timber&&P.pat!=='sq'&&WK.has(key))key+='@'+P.pat;
     add(key,Mb,tr(s.x,yb,s.z,s.ry),4);
     cells.push({m:Mb.clone().multiply(tr(s.x,yb,s.z,s.ry)),fn:(s.side==='front'&&fl===0&&B.main&&s.i===B.entry)?'entry':fn});
     if(fl===0)add('plinth',Mb,tr(s.x,0,s.side==='end'?s.z:(s.nz*D/2),s.ry),4);
@@ -212,10 +272,19 @@ function grammar(P,reg){
   }
   // 屋根
   const dk=B.d===2?'2':'3';
-  for(let i=0;i<B.n;i++)add('roof'+dk,Mb,tr(-L/2+C*(i+.5),top,0,0),5);
-  [1,-1].forEach(s=>{if(outside(s*(L/2+.3),top-1,0)){add('gable'+dk,Mb,tr(s*L/2,top,0,s*Math.PI/2),5);add('rend'+dk,Mb,tr(s*L/2,top,0,s>0?0:Math.PI),5)}});
+  // 屋根の端の形(家ごと): 切妻・半寄棟・寄棟・階段状の破風。寄棟は端の2マスを使うので、足りない棟は半寄棟にする
+  const ends=[1,-1].filter(s=>outside(s*(L/2+.3),top-1,0)),skip=new Set();
+  let es=P.re;if(es==='hip'&&B.n<2*Math.max(1,ends.length))es='half';
+  ends.forEach(s=>{
+   if(es==='step')add('step'+dk,Mb,tr(s*L/2,top,0,s*Math.PI/2),5);
+   else if(es==='half'){const i=s>0?B.n-1:0;skip.add(i);add('half'+dk,Mb,tr(-L/2+C*(i+.5),top,0,s>0?0:Math.PI),5);add('hgable'+dk,Mb,tr(s*L/2,top,0,s*Math.PI/2),5)}
+   else if(es==='hip'){const i0=s>0?B.n-2:0;skip.add(i0);skip.add(i0+1);add('hip'+dk,Mb,tr(-L/2+C*(i0+1),top,0,s>0?0:Math.PI),5)}
+   else{add('gable'+dk,Mb,tr(s*L/2,top,0,s*Math.PI/2),5);add('rend'+dk,Mb,tr(s*L/2,top,0,s>0?0:Math.PI),5)}});
+  for(let i=0;i<B.n;i++)if(!skip.has(i))add('roof'+dk,Mb,tr(-L/2+C*(i+.5),top,0,0),5);
   // 炉 → 煙突
-  let ch=0;for(let i=0;i<B.n&&ch<2;i++){const a=B.f[i],nb=B.f[i+1];if((a==='hall'&&(nb==='kitchen'||nb==='room'||nb==='hall'&&ch===0))||a==='kitchen'){add('chim'+dk,Mb,tr(-L/2+C*(i+(a==='kitchen'?.5:1)),top,0,0),5);ch++;if(a==='hall')i++}}
+  let ch=0;const chx=[];for(let i=0;i<B.n&&ch<2;i++){const a=B.f[i],nb=B.f[i+1];if((a==='hall'&&(nb==='kitchen'||nb==='room'||nb==='hall'&&ch===0))||a==='kitchen'){const x=-L/2+C*(i+(a==='kitchen'?.5:1));chx.push(x);add('chim'+dk,Mb,tr(x,top,0,0),5);ch++;if(a==='hall')i++}}
+  // 屋根窓: 1階建ての屋根裏部屋(表の屋根に1マスおき)
+  if(B.fl===1&&P.dorm&&P.re!=='step')for(let i=1;i<B.n;i+=2){const x=-L/2+C*(i+.5);if(skip.has(i)||chx.some(c=>Math.abs(c-x)<1.3)||!outside(x,top+1,D/2+1))continue;add('dorm'+dk,Mb,tr(x,top,0,0),5)}
  });
  return{out,cells};
 }
@@ -249,7 +318,7 @@ let mode='town',reg='plaster',seed=3,step=5,ptype=1;
 function info(h){$('info').innerHTML=h}
 function buildTown(){
  clear();const r=RNG(seed*7919+11),list=[];let n=0,types={};
- [-1,1].forEach(row=>{let x=-60;while(x<56){const t=pick(r,TYPES),P=makePlan(t[0],r,true),fp=footprint(P),w=fp[1]-fp[0];
+ [-1,1].forEach(row=>{let x=-60;while(x<56){const t=r()<(REG[reg].gfront||.15)?TYPES[5]:pick(r,TYPES.slice(0,5)),P=makePlan(t[0],r,true,reg),fp=footprint(P),w=fp[1]-fp[0];
   if(x+w>62)break;const j=houseJit(r),ry=row<0?0:Math.PI,cx=x-fp[0]*(row<0?1:-1)+(row<0?0:w)*0;
   const hx=row<0?x-fp[0]:x+fp[1],hz=row<0?-(3.5+fp[3]):(3.5+fp[3]);
   const Mh=tr(hx,0,hz,ry).multiply(j.S);
@@ -261,7 +330,7 @@ function buildTown(){
 }
 const FNC={hall:[0xf2c94c,'広間'],room:[0x5b8def,'部屋'],kitchen:[0xe2584d,'台所'],store:[0x9a9a9a,'物置'],shop:[0x3fae6a,'店'],entry:[0x8b5cf6,'入口'],end:[0xd8d2c4,'妻']};
 function buildStep(){
- clear();street.visible=false;const r=RNG(seed*31+ptype*101),t=TYPES[ptype],P=makePlan(t[0],r,false),G=grammar(P,reg);
+ clear();street.visible=false;const r=RNG(seed*31+ptype*101),t=TYPES[ptype],P=makePlan(t[0],r,false,reg),G=grammar(P,reg);
  if(step<=3){
   const mat=c=>new THREE.MeshLambertMaterial({color:c,transparent:step<3,opacity:.75});
   if(step===1)P.blocks.forEach((B,i)=>{const L=B.n*C,D=B.d*C,h=Y0+B.fl*H,m=new THREE.Mesh(new THREE.BoxGeometry(L,h,D),mat(i?0xf0a050:0x6a9be0));m.applyMatrix4(bMat(B));m.position.y=h/2;ROOT.add(m)});
@@ -279,15 +348,15 @@ let labels=[];
 function sprite(txt){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#1c1c1f';x.beginPath();x.arc(32,32,30,0,7);x.fill();x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,32,34);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(1.3,1.3,1);return s}
 function buildKit(){
- clear();street.visible=false;const list=[],cols=5;
- const KK=kit(reg);KITDEF.filter(d=>KK[d[0]]).forEach((d,i)=>{const x=(i%cols-(cols-1)/2)*7,z=(Math.floor(i/cols)-2)*8;list.push({key:d[0],m:tr(x,0,z,0)});
+ clear();street.visible=false;const list=[],cols=6;
+ const KK=kit(reg),RW=KITDEF.filter(d=>KK[d[0]]&&relevant(d,REG[reg])),nr=Math.ceil(RW.length/cols);RW.forEach((d,i)=>{const x=(i%cols-(cols-1)/2)*7,z=(Math.floor(i/cols)-(nr-1)/2)*8;list.push({key:d[0],m:tr(x,0,z,0)});
   let my=0;['m','w','r'].forEach(c=>{const g=KK[d[0]][c];if(g){g.computeBoundingBox();my=Math.max(my,g.boundingBox.max.y)}});const s=sprite(String(i+1));s.position.set(x,my+1.2,z);ROOT.add(s)});
  const st=drawPlaced(list,reg);
- info('<b>① 部品の一覧</b>('+REG[reg].n+'・'+(SRC==='hh'?'英国の家から移した部品':'キットの元の部品')+'): '+Object.keys(KK).length+'種。すべて幅2mの格子に合わせてあり、横に並べると継ぎ目がぴったり合います。三角形は全種類で '+Math.round(st.tri).toLocaleString()+'。番号は下の表と同じです。');
- tgt.set(0,1.5,0);dist=46;el=.55;draw();
+ info('<b>① 部品の一覧</b>('+REG[reg].n+'・'+(SRC==='hh'?'英国の家から移した部品':'キットの元の部品')+'): '+RW.length+'種。すべて幅2mの格子に合わせてあり、横に並べると継ぎ目がぴったり合います。三角形は全種類で '+Math.round(st.tri).toLocaleString()+'。番号は下の表と同じです。');
+ tgt.set(0,1.5,0);dist=62;el=.6;draw();
 }
 const ntri=o=>['m','w','r'].reduce((a,c)=>a+(o[c]?o[c].attributes.position.count/3:0),0);
-function fillTable(){const t=$('kit');while(t.rows.length>1)t.deleteRow(1);const k=kit(reg);KITDEF.filter(d=>k[d[0]]).forEach((d,i)=>{const r=t.insertRow();r.innerHTML='<td>'+(i+1)+'</td><td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+(d[4]&&SRC==='hh'?'英国の家':'キット')+'</td><td>'+ntri(k[d[0]])+'</td>'})}
+function fillTable(){const t=$('kit');while(t.rows.length>1)t.deleteRow(1);const k=kit(reg);KITDEF.filter(d=>k[d[0]]&&relevant(d,REG[reg])).forEach((d,i)=>{const r=t.insertRow();r.innerHTML='<td>'+(i+1)+'</td><td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+(d[4]==='new'?'検索で追加(12-10)':d[4]&&SRC==='hh'?'英国の家':'キット')+'</td><td>'+ntri(k[d[0]])+'</td>'})}
 function build(){fillTable();$('stepbar').style.display=mode==='step'?'flex':'none';$('townbar').style.display=mode==='town'?'flex':'none';
  ['kit','step','town'].forEach(m=>$('m-'+m).classList.toggle('on',m===mode));
  mode==='town'?buildTown():mode==='step'?buildStep():buildKit()}
