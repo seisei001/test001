@@ -11,6 +11,7 @@
 import sys, os, json, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import magic_dyn as MD
+import food_table as FT                                  # 採れる量の窓口(12-10 案A・e-foodtable)
 B = 4; H, W = 700 // B, 1400 // B
 BIRTH, DEATH, PER_HEAD, SPOIL = 0.04, 0.036, 0.25, 0.02
 WEATHER_SD, WEATHER_RHO = 0.15, 0.3                     # 凶作の揺らぎ(年ごと・前の年を少し引きずる)
@@ -21,13 +22,13 @@ def coarse(a, how='sum'):
 
 def main(d, yrs=300, seed=7):
     t0 = time.time(); rng = np.random.default_rng(seed)
-    ec = np.load(os.path.join(d, 'econ.npz')); kmpx = 40075 / 1400
+    ec = np.load(os.path.join(d, 'econ.npz')); ft = FT.load(d); kmpx = 40075 / 1400
     la = np.deg2rad(90 - (np.arange(700) + .5) * 180 / 700); area = (kmpx ** 2 * np.cos(la))[:, None] * np.ones((1, 1400))
     us = ec['usable'].astype(np.float64); people0 = ec['people'].astype(np.float64)
-    feed_year = (ec['food_year'].astype(np.float64) + ec['pasture'] + ec['fish']) * us * area     # 区画にまとめる前の、使える割合を掛けた年の食べ物(耕す割合はまだ)
+    feed_year = (ft.base_crop_year() + ft.pasture() + ft.fish()) * us * area   # 耕す割合は時間ゼロの基本の値で合わせる(倍率で打ち消さない)     # 区画にまとめる前の、使える割合を掛けた年の食べ物(耕す割合はまだ)
     cult = people0.sum() * PER_HEAD / max(feed_year.sum(), 1)                                      # 経済の素と同じ耕す割合(総人口の目標に合わせた係数)
-    fm = ec['food_month'].astype(np.float64); share = fm / np.maximum(fm.sum(0), 1e-9)          # 収穫が入る月の割合(畑)。牧畜と漁は毎月同じ
-    crop_y = ec['food_year'].astype(np.float64) * us * area * cult; other_y = (ec['pasture'] + ec['fish']).astype(np.float64) * us * area * cult
+    share = ft.harvest_share()          # 収穫が入る月の割合(畑)。牧畜と漁は毎月同じ
+    crop_y = ft.crop_year() * us * area * cult; other_y = (ft.pasture() + ft.fish()).astype(np.float64) * us * area * cult
     crop_m = coarse(crop_y[None] * share); other_m = coarse(other_y) / 12
     P = coarse(people0); stock = P * PER_HEAD * 0.5                                               # 半年分の蓄えから始める
     md = MD.MagicDyn(d, seed); farm = np.ones((H, W)); farm_back = np.zeros((H, W))

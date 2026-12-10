@@ -12,6 +12,7 @@
 import sys, os, json, time, collections, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import magic_dyn as MD
+import food_table as FT                                  # 採れる量の窓口(12-10 案A・e-foodtable)
 from pop_test import coarse, B, H, W, BIRTH, DEATH, PER_HEAD, SPOIL, WEATHER_SD, WEATHER_RHO
 from PIL import Image
 #        好戦さ 兵の集まり 治まる距離 速さ まとまり(始め) 代替わりで下がる 分裂しやすさ
@@ -39,16 +40,16 @@ def lowwit(strat): return float(np.clip((1.0 - strat) / 0.3, 0, 1))
 
 def main(d, yrs=300, seed=7, png=None):
     t0 = time.time(); rng = np.random.default_rng(seed)
-    ec = np.load(os.path.join(d, 'econ.npz')); kmpx = 40075 / 1400
+    ec = np.load(os.path.join(d, 'econ.npz')); ft = FT.load(d); kmpx = 40075 / 1400
     la = np.deg2rad(90 - (np.arange(700) + .5) * 180 / 700); area = (kmpx ** 2 * np.cos(la))[:, None] * np.ones((1, 1400))
     us = ec['usable'].astype(np.float64); people0 = ec['people'].astype(np.float64)
-    feed_year = (ec['food_year'].astype(np.float64) + ec['pasture'] + ec['fish']) * us * area
+    feed_year = (ft.base_crop_year() + ft.pasture() + ft.fish()) * us * area   # 耕す割合は時間ゼロの基本の値で合わせる(倍率で打ち消さない)
     cult = people0.sum() * PER_HEAD / max(feed_year.sum(), 1)
-    fm = ec['food_month'].astype(np.float64); share = fm / np.maximum(fm.sum(0), 1e-9)
-    crop_m = coarse((ec['food_year'].astype(np.float64) * us * area * cult)[None] * share)
-    other_m = coarse((ec['pasture'] + ec['fish']).astype(np.float64) * us * area * cult) / 12
+    share = ft.harvest_share()
+    crop_m = coarse((ft.crop_year() * us * area * cult)[None] * share)
+    other_m = coarse((ft.pasture() + ft.fish()).astype(np.float64) * us * area * cult) / 12
     P = coarse(people0); stock = P * PER_HEAD * 0.5
-    landc = coarse((ec['food_year'].astype(np.float64) * us > 0.5).astype(float), 'mean') > 0.2   # 人が暮らせる区画(畑の採れる所が2割以上=極の氷は外す)
+    landc = coarse((ft.crop_year() * us > 0.5).astype(float), 'mean') > 0.2   # 人が暮らせる区画(畑の採れる所が2割以上=極の氷は外す)
     # 土地のデータ(型の判定に使う)
     bio = np.array(Image.open(os.path.join(d, 'climate', 'world-data.png')))[..., 1]
     steppe = coarse(np.isin(bio, (2, 3, 4)).astype(float), 'mean')                          # 草原・サバンナ・寒い砂漠

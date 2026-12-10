@@ -14,6 +14,8 @@
 # 出力: nations.npz(owner=国の番号 -1無主・human・ajin)・nations.json(国の一覧)・nations_overlay.png(3D表示に重ねる国境と首都)・nations.png(確認の絵)
 # 使い方: python3 -I nations_proto.py <世界フォルダ>
 import sys, os, json, time, heapq, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import food_table as FT                                  # 採れる量の窓口(12-10 案A・e-foodtable)
 from scipy import ndimage as ndi
 from PIL import Image, ImageDraw
 from numba import njit
@@ -55,7 +57,7 @@ def main(d):
     def dkm(r, c): return np.arccos(np.clip(XYZ @ XYZ[r, c], -1, 1)) * 6371 * kmpx / (40075 / W)
     area = (kmpx ** 2) * np.cos(LA)
     ppl = ec['people'].astype(np.float64); band = ec['band']
-    land = (kind == 0) | (kind == 4); habit = land & (ec['usable'] > 0) & (ec['food_year'].astype(np.float32) > 0.5)
+    land = (kind == 0) | (kind == 4); habit = land & (ec['usable'] > 0) & (FT.load(d).crop_year() > 0.5)
     # 歩きにくさ(1=平地): 坂・高い山・大河・人の住めない土地
     slope = np.maximum(np.abs(np.roll(el, 1, 0) - el), np.abs(np.roll(el, 1, 1) - el) / np.maximum(np.cos(LA), 0.05)) / kmpx
     cost = 1 + np.clip(slope / 15, 0, 6) + 4 * (el > 2500) + 2 * (kind == 4) + 1.5 * (~habit)

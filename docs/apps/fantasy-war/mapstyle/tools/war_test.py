@@ -13,6 +13,7 @@
 import sys, os, json, time, collections, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import magic_dyn as MD
+import food_table as FT                                  # 採れる量の窓口(12-10 案A・e-foodtable)
 from pop_test import coarse, B, H, W, BIRTH, DEATH, PER_HEAD, SPOIL, WEATHER_SD, WEATHER_RHO
 NNAT, CAP_SEP_KM = 14, 1500
 ARMY_SHARE, ATTACK_RATIO, ATTACK_P, PEACE_P = 0.01, 1.3, 0.06, 0.3
@@ -27,14 +28,14 @@ MAGIC_UP = 0.2 * 2 / 13                                    # 魔法: 場所の�
 
 def main(d, yrs=300, png=None, seed=int(os.environ.get('FM_WAR_SEED', '7'))):
     t0 = time.time(); rng = np.random.default_rng(seed)
-    ec = np.load(os.path.join(d, 'econ.npz')); kmpx = 40075 / 1400
+    ec = np.load(os.path.join(d, 'econ.npz')); ft = FT.load(d); kmpx = 40075 / 1400
     la = np.deg2rad(90 - (np.arange(700) + .5) * 180 / 700); area = (kmpx ** 2 * np.cos(la))[:, None] * np.ones((1, 1400))
     us = ec['usable'].astype(np.float64); people0 = ec['people'].astype(np.float64)
-    feed_year = (ec['food_year'].astype(np.float64) + ec['pasture'] + ec['fish']) * us * area
+    feed_year = (ft.base_crop_year() + ft.pasture() + ft.fish()) * us * area   # 耕す割合は時間ゼロの基本の値で合わせる(倍率で打ち消さない)
     cult = people0.sum() * PER_HEAD / max(feed_year.sum(), 1)
-    fm = ec['food_month'].astype(np.float64); share = fm / np.maximum(fm.sum(0), 1e-9)
-    crop_m = coarse((ec['food_year'].astype(np.float64) * us * area * cult)[None] * share)
-    other_m = coarse((ec['pasture'] + ec['fish']).astype(np.float64) * us * area * cult) / 12
+    share = ft.harvest_share()
+    crop_m = coarse((ft.crop_year() * us * area * cult)[None] * share)
+    other_m = coarse((ft.pasture() + ft.fish()).astype(np.float64) * us * area * cult) / 12
     P = coarse(people0); stock = P * PER_HEAD * 0.5
     landc = coarse((us > 0).astype(float), 'mean') > 0.2                                       # 区画の陸(人が使える土地が2割以上)
     md = MD.MagicDyn(d, seed); farm = np.ones((H, W))
