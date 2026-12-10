@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>家の部品キットと形の文法(試作)</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f4;--p:#fff;--bd:#d6d6dc;--tx:#1c1c1f;--mu:#666670;--ac:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#141416;--p:#1e1e22;--bd:#34343a;--tx:#ececf0;--mu:#9a9aa5;--ac:#6ea0ff}}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-family:-apple-system,"Hiragino Sans",sans-serif;background:var(--bg);color:var(--tx)}
+.w{max-width:700px;margin:0 auto;padding:12px 16px}
+h1{font-size:1.15rem;margin:4px 0}h2{font-size:1rem;margin:18px 0 6px}
+.note{font-size:.82rem;color:var(--mu);margin:2px 0 8px;line-height:1.55}
+#stage{width:100%;height:52dvh;min-height:320px;background:#cfd8e3;border-radius:12px;touch-action:none;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+button{font:inherit;font-size:.9rem;padding:7px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--p);color:var(--tx)}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.lab{font-size:.78rem;color:var(--mu);align-self:center;margin-right:2px}
+table{border-collapse:collapse;width:100%;font-size:.8rem;background:var(--p);border-radius:10px;overflow:hidden}
+td,th{border-bottom:1px solid var(--bd);padding:5px 7px;text-align:left;vertical-align:top}th{color:var(--mu);font-weight:600}
+.box{background:var(--p);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;font-size:.86rem;line-height:1.6}
+ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
+.sw{display:inline-block;width:.9em;height:.9em;border-radius:3px;vertical-align:-1px;margin-right:3px}
+</style></head><body><div class="w">
+<h1>家の部品キットと形の文法(試作)</h1>
+<p class="note">概要: 部品はすべて同じ格子(1マス=幅2m・1階=高さ2.6m、仮の寸法)で作ってあり、端と端がぴったり合います(部品キット)。どこにどの部品を置くかは、間取りから決まりに沿って決めます(形の文法)。下の3つの見方で確かめられます。寸法・色・決まりはすべて私の案で、まだ決まっていません。</p>
+<canvas id="stage"></canvas>
+<div class="bar"><span class="lab">見方</span><button id="m-kit">① 部品の一覧</button><button id="m-step">② 1軒の組み立て</button><button id="m-town" class="on">③ 街に並べる</button></div>
+<div class="bar"><span class="lab">地域</span><button data-r="plaster" class="on">白漆喰と木骨</button><button data-r="cotswold">蜂蜜色の石</button><button data-r="suffolk">木骨と茅葺き</button></div>
+<div class="bar" id="stepbar" style="display:none"><span class="lab">段階</span><button data-s="1">1 箱</button><button data-s="2">2 階</button><button data-s="3">3 間</button><button data-s="4">4 壁の部品</button><button data-s="5" class="on">5 屋根まで</button><button id="ptype">間取りの型を変える</button></div>
+<div class="bar" id="townbar"><button id="reseed">別の街にする</button></div>
+<div class="box" id="info">読み込み中…</div>
+
+<h2>部品の一覧(この地域の分)</h2>
+<p class="note">番号は「① 部品の一覧」の画面の番号と同じです。地域を変えると、同じ形のまま色と屋根の厚みが変わります。</p>
+<table id="kit"><tr><th>番号</th><th>部品</th><th>役割(どの機能から置かれるか)</th><th>三角形</th></tr></table>
+
+<h2>形の文法(置き方の決まり)</h2>
+<div class="box"><ol>
+<li><b>家 → 棟</b>: 間取りの型(一列・L字・T字・コ字・妻入りの翼)が、棟(長方形のブロック)の数と並びを決める。棟の奥行きは2マスか3マスだけ(屋根と妻の部品の種類を少なくするため)。</li>
+<li><b>棟 → 階</b>: 1階建てか2階建て。木骨の地域では、2階を前後に25cm張り出す。</li>
+<li><b>階 → 間</b>: 壁を1マスずつに割る。それぞれの間に、機能(広間・部屋・台所・物置・店・入口)を付ける。</li>
+<li><b>間 → 壁の部品</b>: 入口なら戸、広間なら大きな窓、台所なら小窓、物置なら窓なし、街の店なら店の口。妻側は真ん中だけ窓。ほかの棟の内側に入る壁は置かない。</li>
+<li><b>棟 → 屋根</b>: 屋根を1マスずつ並べ、両端に軒の出を付ける。ほかの棟にぶつかる端には、妻も軒の出も置かない。</li>
+<li><b>炉 → 煙突</b>: 広間と台所の間の上に煙突を置く。台所の裏には、半分の確率で差し掛け小屋を付ける。入口には、3割の確率でポーチを付ける。</li>
+<li><b>ばらつき</b>: 家ごとに大きさを±4%、色を±4%だけ変える(11-28 の決定)。部品どうしの継ぎ目は、家全体をまとめて伸び縮みさせるのでずれない。</li>
+</ol></div>
+<p class="note" id="lim">限界: 屋根どうしがぶつかる所(L字・T字・翼)は、屋根の板が互いに食い込んだままです(④ 屋根の自動生成で直す予定)。表面の絵(⑤ 絵の帯)はまだ貼っておらず、色だけです。影は付けていません。iPhone実機での速さは未測定です。1マス=2m は仮の寸法です(本来はその土地の計り方で決める。11-28 の決定)。</p>
+</div>
+<script type="importmap">{"imports":{"three":"../sekai-hex/design/vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {mergeGeometries} from '../sekai-hex/design/vendor/BufferGeometryUtils.js';
+const $=id=>document.getElementById(id),cv=$('stage');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+const S=new THREE.Scene();S.background=new THREE.Color(0xcfd8e3);
+const cam=new THREE.PerspectiveCamera(40,1,0.5,900);
+S.add(new THREE.HemisphereLight(0xffffff,0x6d7a5a,0.9));
+const sun=new THREE.DirectionalLight(0xffffff,0.85);sun.position.set(-8,14,6);S.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshLambertMaterial({color:0x8aa070}));ground.rotation.x=-Math.PI/2;ground.position.y=-0.01;S.add(ground);
+const street=new THREE.Mesh(new THREE.PlaneGeometry(240,7),new THREE.MeshLambertMaterial({color:0xa58f6c}));street.rotation.x=-Math.PI/2;S.add(street);
+
+// ---- 格子(仮の寸法) ----
+const C=2.0,H=2.6,Y0=0.4,J=0.25,TW=0.25;
+// ---- 地域ごとの材質の組(色は私の見立て・仮) ----
+const REG={
+ plaster:{n:'白漆喰と木骨・赤茶の瓦',wall:0xebe3d0,beam:0x4a3524,roof:0xa5563c,rt:.1,pitch:.9,trim:0x9c978c,timber:true,jetty:true,door:0x5b3b22,chim:0x9a5a46},
+ cotswold:{n:'蜂蜜色の石・石のスレート',wall:0xcdac70,beam:0x5a4630,roof:0x7a7368,rt:.13,pitch:1.05,trim:0xb39a67,timber:false,jetty:false,door:0x4d5a52,chim:0xc2a066},
+ suffolk:{n:'黄土色の塗り壁と木骨・茅葺き',wall:0xe2c48f,beam:0x3b2a1c,roof:0xb0925a,rt:.42,pitch:1.15,trim:0x8f8a80,timber:true,jetty:true,door:0x4a3322,chim:0x9a5a46}
+};
+const DARK=0x23211f;
+// ---- 部品を組む道具(色は頂点に焼き込む) ----
+function PB(){
+ const parts=[];
+ const paint=(g,col)=>{const c=new THREE.Color(col),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=c.r;a[i*3+1]=c.g;a[i*3+2]=c.b}g.setAttribute('color',new THREE.BufferAttribute(a,3))};
+ const put=(g,col,x,y,z,rx,ry,rz)=>{g=g.index?g.toNonIndexed():g;if(g.attributes.uv)g.deleteAttribute('uv');
+  g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(1,1,1)));paint(g,col);parts.push(g)};
+ const b={
+  box(w,h,d,x,y,z,col,rx=0,ry=0,rz=0){put(new THREE.BoxGeometry(w,h,d),col,x,y,z,rx,ry,rz);return b},
+  bar(x1,y1,x2,y2,w,z,col){const l=Math.hypot(x2-x1,y2-y1);return b.box(l,w,.06,(x1+x2)/2,(y1+y2)/2,z,col,0,0,Math.atan2(y2-y1,x2-x1))},
+  tri(base,hgt,th,col){const s=new THREE.Shape();s.moveTo(-base/2,0);s.lineTo(base/2,0);s.lineTo(0,hgt);s.lineTo(-base/2,0);
+   const g=new THREE.ExtrudeGeometry(s,{depth:th,bevelEnabled:false});put(g,col,0,0,-th,0,0,0);return b},
+  geo(){return mergeGeometries(parts)}
+ };return b}
+// 壁の地(木骨なら柱・桁・土台の横木。rail=中の横木の高さ、brace=筋かい)
+function wallBase(b,R,rail,brace){
+ b.box(C,H,TW,0,H/2,-TW/2,R.wall);
+ if(R.timber){[-1,1].forEach(s=>b.box(.08,H,.06,s*(C/2-.04),H/2,.03,R.beam));b.box(C,.14,.07,0,H-.07,.035,R.beam);b.box(C,.14,.07,0,.07,.035,R.beam);
+  if(rail)b.box(C,.1,.06,0,rail,.03,R.beam);if(brace)b.bar(-C/2+.08,.14,-.05,rail||H*.45,.1,.03,R.beam)}
+}
+function win(b,R,x,y,w,h,mull,sh){
+ b.box(w,h,.05,x,y,.02,DARK);
+ [1,-1].forEach(s=>{b.box(w+.16,.08,.08,x,y+s*(h/2+.04),.04,R.beam);b.box(.08,h,.08,x+s*(w/2+.04),y,.04,R.beam)});
+ for(let i=1;i<mull;i++)b.box(.05,h,.06,x-w/2+w*i/mull,y,.04,R.beam);
+ b.box(w,.05,.06,x,y+h*.18,.04,R.beam);
+ b.box(w+.3,.07,.2,x,y-h/2-.11,.1,R.trim);
+ if(sh)[-1,1].forEach(s=>b.box(w/2+.02,h+.05,.05,x+s*(w/2+.1+w/4),y,.05,R.door));
+}
+function roofSlopes(b,R,d,w,x0){
+ const Wd=d*C+(R.jetty?2*J:0),a=Wd/2+.45,ang=Math.atan(R.pitch),rise=Wd/2*R.pitch,len=a/Math.cos(ang);
+ [1,-1].forEach(s=>b.box(w,R.rt,len,x0,rise-a*R.pitch/2+R.rt/2/Math.cos(ang),s*a/2,R.roof,s*ang));
+ return{Wd,a,ang,rise,len}
+}
+// ---- 部品の一覧(キット) ----
+const KITDEF=[
+ ['plinth','土台の石','すべての壁の下(1マス)',(b,R)=>b.box(C,Y0,.4,0,Y0/2,-.1,R.trim)],
+ ['pcorner','土台の角','土台の四隅',(b,R)=>b.box(.42,Y0,.42,0,Y0/2,0,R.trim)],
+ ['wall','壁(窓なし)','物置・妻の脇・裏の壁',(b,R)=>wallBase(b,R,H*.45,true)],
+ ['win','壁+窓','部屋・2階の部屋',(b,R)=>{wallBase(b,R,.85,false);win(b,R,0,1.45,.8,1.0,2,false)}],
+ ['win_sh','壁+窓+よろい戸','部屋(家ごとに窓の型を選ぶ)',(b,R)=>{wallBase(b,R,.85,false);win(b,R,0,1.45,.7,1.0,2,true)}],
+ ['win_wide','壁+大きな窓','広間(明かりが要る)',(b,R)=>{wallBase(b,R,.75,false);win(b,R,0,1.4,1.5,1.1,3,false)}],
+ ['win_small','壁+小窓','台所・物置・妻の2階',(b,R)=>{wallBase(b,R,H*.45,false);win(b,R,0,1.7,.45,.55,1,false)}],
+ ['door','壁+戸一式','入口(戸・枠・踏み石)',(b,R)=>{wallBase(b,R,0,false);b.box(.95,1.95,.05,0,.975,.03,R.door);b.box(1.25,.14,.1,0,2.02,.05,R.beam);[-1,1].forEach(s=>b.box(.12,2.0,.1,s*.535,1.0,.05,R.beam));b.box(1.3,.22,.55,0,-.11,.27,R.trim)}],
+ ['shop','壁+店の口','街の店(1階の表だけ)',(b,R)=>{wallBase(b,R,0,false);b.box(1.6,1.45,.05,0,1.15,.02,DARK);b.box(1.75,.08,.45,0,.82,.22,R.door);b.box(1.9,.06,1.0,0,2.2,.45,R.door,.35);[-1,1].forEach(s=>b.box(.1,1.6,.08,s*.85,1.15,.04,R.beam))}],
+ ['corner','角の柱','各階の四隅(壁の継ぎ目を隠す)',(b,R)=>b.box(.32,H,.32,0,H/2,0,R.timber?R.beam:R.trim)],
+ ['band','階の帯(張り出し)','2階の床の前後',(b,R)=>R.jetty?b.box(C,.22,J+.15,0,-.11,(J+.15)/2-.15,R.beam):b.box(C,.12,.12,0,-.06,.06,R.trim)],
+ ['band0','階の帯(妻側)','2階の床の妻側',(b,R)=>R.timber?b.box(C,.2,.1,0,-.1,.05,R.beam):b.box(C,.12,.12,0,-.06,.06,R.trim)],
+ ['gable2','妻(奥行き2マス)','奥行き2マスの棟の両端',(b,R)=>gable(b,R,2)],
+ ['gable3','妻(奥行き3マス)','奥行き3マスの棟の両端',(b,R)=>gable(b,R,3)],
+ ['roof2','屋根(奥行き2マス)','棟の上に1マスずつ',(b,R)=>{const r=roofSlopes(b,R,2,C,0);b.box(C,.16,.3,0,r.rise+R.rt*.8,0,R.roof)}],
+ ['roof3','屋根(奥行き3マス)','棟の上に1マスずつ',(b,R)=>{const r=roofSlopes(b,R,3,C,0);b.box(C,.16,.3,0,r.rise+R.rt*.8,0,R.roof)}],
+ ['rend2','軒の出(奥行き2マス)','屋根の端(ほかの棟にぶつからない端)',(b,R)=>rend(b,R,2)],
+ ['rend3','軒の出(奥行き3マス)','屋根の端(ほかの棟にぶつからない端)',(b,R)=>rend(b,R,3)],
+ ['chim2','煙突(奥行き2マス)','炉のある間(台所)',(b,R)=>chim(b,R,2)],
+ ['chim3','煙突(奥行き3マス)','炉のある間(広間・台所)',(b,R)=>chim(b,R,3)],
+ ['leanto','差し掛け小屋','台所の裏(貯蔵)',(b,R)=>{b.box(C-.1,2.4,1.6,0,1.2,.8,R.wall);b.box(C+.2,R.rt,2.0,0,2.5+R.rt/2,.85,R.roof,.33);b.box(.45,.45,.04,0,1.5,1.62,DARK);b.box(C-.1,.3,1.6,0,.15,.8,R.trim)}],
+ ['porch','ポーチ','入口(3割の家)',(b,R)=>{[-1,1].forEach(s=>b.box(.14,2.5,.14,s*.8,1.25,1.5,R.beam));[-1,1].forEach(s=>b.box(1.1,.08,1.9,s*.5,2.72,.85,R.roof,0,0,-s*.45));b.box(2.0,.12,1.8,0,.06,.9,R.trim)}]
+];
+function gable(b,R,d){const Wd=d*C+(R.jetty?2*J:0),rise=Wd/2*R.pitch;b.tri(Wd,rise,TW,R.wall);
+ if(R.timber){b.box(.16,rise-.1,.06,0,(rise-.1)/2,.03,R.beam);b.box(Wd*.5,.14,.06,0,rise*.5,.03,R.beam);b.box(Wd,.16,.07,0,.08,.035,R.beam)}
+ win(b,R,R.timber?.55:0,rise*.28,.4,.45,1,false)}
+function rend(b,R,d){const r=roofSlopes(b,R,d,.4,.2);b.box(.4,.16,.3,.2,r.rise+R.rt*.8,0,R.roof);
+ [1,-1].forEach(s=>b.box(.06,.22,r.len,.42,r.rise-r.a*R.pitch/2,s*r.a/2,R.beam,s*r.ang))}
+function chim(b,R,d){const Wd=d*C+(R.jetty?2*J:0),rise=Wd/2*R.pitch,h=rise+1.2;b.box(.95,h,.8,0,h/2,0,R.chim);b.box(1.05,.12,.9,0,h+.06,0,R.trim);[-.22,.22].forEach(x=>b.box(.2,.4,.2,x,h+.32,0,0x8a4a38))}
+const KITS={};
+function kit(reg){if(KITS[reg])return KITS[reg];const R=REG[reg],k={};for(const [id,nm,role,fn] of KITDEF){const b=PB();fn(b,R);k[id]=b.geo()}return KITS[reg]=k}
+
+// ---- 間取りの型(形の文法の入力) ----
+function RNG(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const TYPES=[['I','一列'],['L','L字'],['T','T字'],['U','コ字'],['X','妻入りの翼']];
+function makePlan(type,r,town){
+ const n=type==='I'?pick(r,[3,4,5]):pick(r,[3,4]),d=3,fl=(town||r()<.6)?2:1,L=n*C,D=d*C;
+ let f=n===3?['room','hall','kitchen']:n===4?['room','hall','hall','kitchen']:['room','hall','hall','kitchen','store'];
+ if(r()<.5)f=f.slice().reverse();
+ const wings=[];
+ if(type==='L'||type==='T'||type==='U'){
+  f=f.map(x=>x==='kitchen'?'room':x);
+  const nw=pick(r,[2,3]),dw=2,flw=r()<.5?1:fl,wf=['kitchen','store','store'].slice(0,nw);
+  const xs=type==='L'?[pick(r,[-1,1])*(L/2-dw*C/2)]:type==='T'?[n%2?C/2:0]:[-(L/2-dw*C/2),L/2-dw*C/2];
+  xs.forEach((x,i)=>wings.push({cx:x,cz:-D/2-nw*C/2,rot:1,n:nw,d:dw,fl:flw,f:i?['store','store','store'].slice(0,nw):wf}));
+ }
+ if(type==='X'){const s=pick(r,[-1,1]);f=f.map(x=>x==='room'?'hall':x);if(!f.includes('kitchen'))f[f.length-1]='kitchen';
+  wings.push({cx:s*(L/2+D/2),cz:0,rot:1,n:d+2,d:3,fl:2,f:Array(d+2).fill('room')})}
+ let entry=-1;for(let i=0;i<n;i++)if(f[i]==='hall'&&(f[i-1]==='kitchen'||f[i+1]==='kitchen'||f[i+1]==='store'||f[i-1]==='store'))entry=i;
+ if(entry<0)entry=f.indexOf('hall');if(entry<0)entry=0;
+ if(town&&r()<.5)f=f.map((x,i)=>x==='room'&&i!==entry?'shop':x);
+ return{type,blocks:[{cx:0,cz:0,rot:0,n,d,fl,f,entry,main:true},...wings],sh:r()<.5,porch:r()<.3,lean:r()<.5};
+}
+// ---- 形の文法: 間取り → 部品の置き場所 ----
+const M4=()=>new THREE.Matrix4(),UP=new THREE.Vector3(0,1,0);
+const tr=(x,y,z,ry)=>new THREE.Matrix4().makeRotationY(ry).setPosition(x,y,z);
+function bMat(B){return tr(B.cx,0,B.cz,B.rot*Math.PI/2)}
+function aabb(B){const L=B.n*C,D=B.d*C,X=B.rot?D:L,Z=B.rot?L:D;return[B.cx-X/2,B.cx+X/2,B.cz-Z/2,B.cz+Z/2]}
+function hiddenBy(p,blocks,self){for(let k=0;k<blocks.length;k++){if(k===self)continue;const a=aabb(blocks[k]);if(p.x>a[0]+.01&&p.x<a[1]-.01&&p.z>a[2]+.01&&p.z<a[3]-.01)return true}return false}
+function grammar(P,reg){
+ const R=REG[reg],out=[],cells=[];
+ const add=(key,Mb,m,stage)=>out.push({key,m:Mb.clone().multiply(m),stage});
+ P.blocks.forEach((B,bi)=>{
+  const Mb=bMat(B),L=B.n*C,D=B.d*C,top=Y0+B.fl*H;
+  const outside=(lx,ly,lz)=>!hiddenBy(new THREE.Vector3(lx,ly,lz).applyMatrix4(Mb),P.blocks,bi);
+  for(let fl=0;fl<B.fl;fl++){
+   const yb=Y0+fl*H,jz=(R.jetty&&fl>=1)?J:0,zf=D/2+jz;
+   const sides=[];
+   for(let i=0;i<B.n;i++){const x=-L/2+C*(i+.5);sides.push({side:'front',i,x,z:zf,ry:0,nx:0,nz:1});sides.push({side:'back',i,x,z:-zf,ry:Math.PI,nx:0,nz:-1})}
+   for(let j=0;j<B.d;j++){const z=-D/2+C*(j+.5);sides.push({side:'end',i:j,x:L/2,z,ry:Math.PI/2,nx:1,nz:0});sides.push({side:'end',i:j,x:-L/2,z,ry:-Math.PI/2,nx:-1,nz:0})}
+   for(const s of sides){
+    if(!outside(s.x+s.nx*.3,yb+1,s.z+s.nz*.3))continue;
+    const fn=s.side==='end'?'end':B.f[s.i];
+    let key;
+    if(s.side==='front'){
+     if(fl===0){key=(B.main&&s.i===B.entry)?'door':fn==='shop'?'shop':fn==='hall'?'win_wide':fn==='kitchen'?'win_small':fn==='store'?'wall':(P.sh?'win_sh':'win')}
+     else key=fn==='store'?'win_small':(P.sh?'win_sh':'win');
+    }else if(s.side==='back'){key=fn==='kitchen'?'win_small':fn==='store'?'wall':(s.i%2===0?(P.sh?'win_sh':'win'):'wall')}
+    else key=(s.i===Math.floor(B.d/2))?(fl===0?(P.sh?'win_sh':'win'):'win_small'):'wall';
+    add(key,Mb,tr(s.x,yb,s.z,s.ry),4);
+    cells.push({m:Mb.clone().multiply(tr(s.x,yb,s.z,s.ry)),fn:(s.side==='front'&&fl===0&&B.main&&s.i===B.entry)?'entry':fn});
+    if(fl===0)add('plinth',Mb,tr(s.x,0,s.side==='end'?s.z:(s.nz*D/2),s.ry),4);
+    if(fl>=1)add(s.side==='end'?'band0':'band',Mb,tr(s.x,yb,s.side==='end'?s.z:s.nz*D/2,s.ry),4);
+    if(fl===0&&s.side==='front'&&B.main&&s.i===B.entry&&P.porch)add('porch',Mb,tr(s.x,0,s.z,0),5);
+    if(fl===0&&s.side==='back'&&fn==='kitchen'&&P.lean)add('leanto',Mb,tr(s.x,0,s.z,Math.PI),5);
+   }
+   [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sz])=>{const x=sx*L/2,z=sz*(D/2+jz);if(outside(x+sx*.3,yb+1,z+sz*.3)||outside(x+sx*.3,yb+1,z-sz*.3)||outside(x-sx*.3,yb+1,z+sz*.3)){add('corner',Mb,tr(x,yb,z,0),4);if(fl===0)add('pcorner',Mb,tr(x,0,sz*D/2,0),4)}});
+  }
+  // 屋根
+  const dk=B.d===2?'2':'3';
+  for(let i=0;i<B.n;i++)add('roof'+dk,Mb,tr(-L/2+C*(i+.5),top,0,0),5);
+  [1,-1].forEach(s=>{if(outside(s*(L/2+.3),top-1,0)){add('gable'+dk,Mb,tr(s*L/2,top,0,s*Math.PI/2),5);add('rend'+dk,Mb,tr(s*L/2,top,0,s>0?0:Math.PI),5)}});
+  // 炉 → 煙突
+  let ch=0;for(let i=0;i<B.n&&ch<2;i++){const a=B.f[i],nb=B.f[i+1];if((a==='hall'&&(nb==='kitchen'||nb==='room'||nb==='hall'&&ch===0))||a==='kitchen'){add('chim'+dk,Mb,tr(-L/2+C*(i+(a==='kitchen'?.5:1)),top,0,0),5);ch++;if(a==='hall')i++}}
+ });
+ return{out,cells};
+}
+// ---- 描く(同じ部品は1回でまとめて描く) ----
+const ROOT=new THREE.Group();S.add(ROOT);
+const MAT=new THREE.MeshLambertMaterial({vertexColors:true});
+function drawPlaced(list,reg){
+ const k=kit(reg),by={};list.forEach(p=>(by[p.key]=by[p.key]||[]).push(p));
+ let tri=0,calls=0;
+ for(const key in by){const g=k[key],a=by[key],im=new THREE.InstancedMesh(g,MAT,a.length);
+  a.forEach((p,i)=>{im.setMatrixAt(i,p.m);im.setColorAt(i,p.col||new THREE.Color(1,1,1))});
+  im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;ROOT.add(im);
+  tri+=g.attributes.position.count/3*a.length;calls++}
+ return{tri,calls,pieces:list.length,kinds:Object.keys(by).length};
+}
+function clear(){ROOT.traverse(o=>{if(o.isInstancedMesh)o.dispose()});ROOT.clear()}
+function houseJit(r){const s=1+(r()-.5)*.08,sy=1+(r()-.5)*.08,c=1+(r()-.5)*.08;return{S:new THREE.Matrix4().makeScale(s,sy,s),col:new THREE.Color(c*(1+(r()-.5)*.02),c,c*(1+(r()-.5)*.02))}}
+function footprint(P){let a=[1e9,-1e9,1e9,-1e9];P.blocks.forEach(B=>{const b=aabb(B);a=[Math.min(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.max(a[3],b[3])]});a[3]+=P.porch?1.8:.6;a[2]-=1.8;return a}
+
+let mode='town',reg='plaster',seed=3,step=5,ptype=1;
+function info(h){$('info').innerHTML=h}
+function buildTown(){
+ clear();const r=RNG(seed*7919+11),list=[];let n=0,types={};
+ [-1,1].forEach(row=>{let x=-60;while(x<56){const t=pick(r,TYPES),P=makePlan(t[0],r,true),fp=footprint(P),w=fp[1]-fp[0];
+  if(x+w>62)break;const j=houseJit(r),ry=row<0?0:Math.PI,cx=x-fp[0]*(row<0?1:-1)+(row<0?0:w)*0;
+  const hx=row<0?x-fp[0]:x+fp[1],hz=row<0?-(3.5+fp[3]):(3.5+fp[3]);
+  const Mh=tr(hx,0,hz,ry).multiply(j.S);
+  grammar(P,reg).out.forEach(p=>list.push({key:p.key,m:Mh.clone().multiply(p.m),col:j.col}));
+  types[t[1]]=(types[t[1]]||0)+1;n++;x+=w+2.5}});
+ const st=drawPlaced(list,reg);street.visible=true;
+ info('<b>③ 街に並べる</b>('+REG[reg].n+'): 家 '+n+'軒(型の内訳: '+Object.entries(types).map(([k,v])=>k+' '+v).join('・')+')<br>置いた部品 '+st.pieces+'個・使った部品の種類 '+st.kinds+'種・三角形 合計 '+Math.round(st.tri).toLocaleString()+'(1軒平均 '+Math.round(st.tri/n).toLocaleString()+')・まとめて描く回数 '+st.calls+'回<br><span style="color:var(--mu)">同じ部品は何百個あっても1回で描くので、家が増えても描く回数は部品の種類の数のままです。</span>');
+ tgt.set(0,2,0);dist=95;el=.62;draw();
+}
+const FNC={hall:[0xf2c94c,'広間'],room:[0x5b8def,'部屋'],kitchen:[0xe2584d,'台所'],store:[0x9a9a9a,'物置'],shop:[0x3fae6a,'店'],entry:[0x8b5cf6,'入口'],end:[0xd8d2c4,'妻']};
+function buildStep(){
+ clear();street.visible=false;const r=RNG(seed*31+ptype*101),t=TYPES[ptype],P=makePlan(t[0],r,false),G=grammar(P,reg);
+ if(step<=3){
+  const mat=c=>new THREE.MeshLambertMaterial({color:c,transparent:step<3,opacity:.75});
+  if(step===1)P.blocks.forEach((B,i)=>{const L=B.n*C,D=B.d*C,h=Y0+B.fl*H,m=new THREE.Mesh(new THREE.BoxGeometry(L,h,D),mat(i?0xf0a050:0x6a9be0));m.applyMatrix4(bMat(B));m.position.y=h/2;ROOT.add(m)});
+  if(step===2)P.blocks.forEach((B,i)=>{const L=B.n*C,D=B.d*C;for(let f=0;f<B.fl;f++){const m=new THREE.Mesh(new THREE.BoxGeometry(L,H-.2,D),mat(i?(f?0xf6c48a:0xf0a050):(f?0x9cbcf0:0x6a9be0)));m.applyMatrix4(bMat(B));m.position.y=Y0+f*H+H/2;ROOT.add(m)}});
+  if(step===3){const g=new THREE.BoxGeometry(C-.14,H-.14,.08);G.cells.forEach(c=>{const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:FNC[c.fn][0]}));m.applyMatrix4(c.m.clone().multiply(new THREE.Matrix4().makeTranslation(0,H/2,0)));ROOT.add(m)})}
+ }
+ const list=step>=4?G.out.filter(p=>p.stage<=step):[];
+ const st=drawPlaced(list,reg);
+ const legend=Object.values(FNC).map(v=>'<span class="sw" style="background:#'+v[0].toString(16).padStart(6,'0')+'"></span>'+v[1]).join(' ');
+ const msg={1:'間取りの型「'+t[1]+'」が、棟(長方形のブロック)の数と並びを決めます。青=母屋・橙=翼。',2:'棟を階に割ります(1階か2階)。',3:'壁を1マスずつの「間」に割り、機能を付けます。<br>'+legend,4:'間の機能から、壁の部品を選んで置きます(入口=戸、広間=大きな窓、台所=小窓…)。ほかの棟に隠れる壁は置きません。',5:'屋根を1マスずつ並べ、端に妻と軒の出、炉の上に煙突、台所の裏に差し掛け、入口にポーチを足します。'}[step];
+ info('<b>② 1軒の組み立て</b>(型: '+t[1]+'・'+REG[reg].n+')<br>段階'+step+': '+msg+(step>=4?'<br>この段階の部品 '+st.pieces+'個・種類 '+st.kinds+'種・三角形 '+Math.round(st.tri).toLocaleString():''));
+ const fp=footprint(P);tgt.set((fp[0]+fp[1])/2,3,(fp[2]+fp[3])/2);dist=Math.max(26,(fp[1]-fp[0])*2.3);el=.5;draw();
+}
+let labels=[];
+function sprite(txt){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#1c1c1f';x.beginPath();x.arc(32,32,30,0,7);x.fill();x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,32,34);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(1.3,1.3,1);return s}
+function buildKit(){
+ clear();street.visible=false;const list=[],cols=5;
+ KITDEF.forEach((d,i)=>{const x=(i%cols-(cols-1)/2)*7,z=(Math.floor(i/cols)-2)*8;list.push({key:d[0],m:tr(x,0,z,0)});
+  const g=kit(reg)[d[0]];g.computeBoundingBox();const s=sprite(String(i+1));s.position.set(x,g.boundingBox.max.y+1.2,z);ROOT.add(s)});
+ const st=drawPlaced(list,reg);
+ info('<b>① 部品の一覧</b>('+REG[reg].n+'): '+KITDEF.length+'種。すべて幅2mの格子に合わせてあり、横に並べると継ぎ目がぴったり合います。三角形は全種類で '+Math.round(st.tri).toLocaleString()+'。番号は下の表と同じです。');
+ tgt.set(0,1.5,0);dist=46;el=.55;draw();
+}
+function fillTable(){const t=$('kit');while(t.rows.length>1)t.deleteRow(1);const k=kit(reg);KITDEF.forEach((d,i)=>{const r=t.insertRow();r.innerHTML='<td>'+(i+1)+'</td><td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+(k[d[0]].attributes.position.count/3)+'</td>'})}
+function build(){fillTable();$('stepbar').style.display=mode==='step'?'flex':'none';$('townbar').style.display=mode==='town'?'flex':'none';
+ ['kit','step','town'].forEach(m=>$('m-'+m).classList.toggle('on',m===mode));
+ mode==='town'?buildTown():mode==='step'?buildStep():buildKit()}
+// ---- カメラ ----
+let az=.55,el=.62,dist=95;const tgt=new THREE.Vector3();
+function size(){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function draw(){size();cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);R.render(S,cam)}
+const ptr=new Map();let pd=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==2){const[a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);
+ if(ptr.size==1){az-=(e.clientX-o[0])*.006;el=Math.max(.08,Math.min(1.45,el+(e.clientY-o[1])*.005));ptr.set(e.pointerId,[e.clientX,e.clientY])}
+ else{ptr.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)dist=Math.max(6,Math.min(260,dist*pd/d));pd=d}draw()});
+const up=e=>{ptr.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(6,Math.min(260,dist*(1+e.deltaY*.001)));draw()},{passive:false});
+addEventListener('resize',draw);
+$('m-kit').onclick=()=>{mode='kit';build()};$('m-step').onclick=()=>{mode='step';build()};$('m-town').onclick=()=>{mode='town';build()};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reg=b.dataset.r;document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b));build()});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{step=+b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b));build()});
+$('ptype').onclick=()=>{ptype=(ptype+1)%TYPES.length;build()};
+$('reseed').onclick=()=>{seed=seed%97+1;build()};
+window.__set=(o)=>{if(o.mode)mode=o.mode;if(o.reg)reg=o.reg;if(o.step)step=o.step;if(o.ptype!=null)ptype=o.ptype;if(o.seed)seed=o.seed;build();if(o.az!=null){az=o.az;}if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;draw()};
+build();window.__ready=true;
+</script></body></html>
