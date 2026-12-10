@@ -93,14 +93,14 @@ const TILE={wall:3.0,rubble:3.0,roof:2.6,cobble:3.2,grass:9,wood:1,dark:1,iron:1
 const MATS={
  wall:new THREE.MeshLambertMaterial({map:tex('wall'),side:THREE.DoubleSide}),
  rubble:new THREE.MeshLambertMaterial({map:tex('rubble'),side:THREE.DoubleSide,color:new THREE.Color(1.45,1.42,1.36)}),
- roof:new THREE.MeshLambertMaterial({map:tex('roof'),side:THREE.DoubleSide,color:new THREE.Color(1.15,1.15,1.15)}),
+ roof:new THREE.MeshLambertMaterial({map:tex('roof'),side:THREE.DoubleSide,color:new THREE.Color(1.42,1.25,.98)}),
  cobble:new THREE.MeshLambertMaterial({map:tex('cobble'),side:THREE.DoubleSide}),
  wood:new THREE.MeshLambertMaterial({map:tex('gate'),side:THREE.DoubleSide,color:new THREE.Color(1.2,1.2,1.2)}),
  dark:new THREE.MeshLambertMaterial({color:0x1e1a17,side:THREE.DoubleSide}),
  iron:new THREE.MeshLambertMaterial({color:0x2f2f33,side:THREE.DoubleSide}),
 };
 const grassT=tex('grass');grassT.repeat.set(600/TILE.grass,600/TILE.grass);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshLambertMaterial({map:grassT}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshLambertMaterial({map:grassT,color:new THREE.Color(.82,.84,.7)}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
 
 // ---- 形を作る道具 ----
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -271,7 +271,7 @@ function hall(cx,cz,L,Wd,H,rot=0){cnt('hall');const d=ang(rot),n=perp(d),o=[cx,c
 
 // ---- 並べ方(城の型) ----
 function centroid(P){return[P.reduce((a,p)=>a+p.x,0)/P.length,P.reduce((a,p)=>a+p.z,0)/P.length]}
-function circuit(nodes,T,H){const C=centroid(nodes),N=nodes.length;
+function circuit(nodes,T,H,noFloor){const C=centroid(nodes),N=nodes.length;
  nodes.forEach((nd,i)=>{if(nd.k==='gate'){const p=nodes[(i-1+N)%N],q=nodes[(i+1)%N];nd.d=[(q.x-p.x),(q.z-p.z)];const l=Math.hypot(nd.d[0],nd.d[1]);nd.d=[nd.d[0]/l,nd.d[1]/l];let n=perp(nd.d);if(n[0]*(nd.x-C[0])+n[1]*(nd.z-C[1])<0)n=[-n[0],-n[1]];nd.n=n}});
  const stopR=nd=>nd.k==='drum'?nd.r*.75:nd.k==='sq'?nd.w*.45:nd.k==='gate'?nd.W/2-.05+(nd.twin?0:0):0;
  for(let i=0;i<N;i++){const a=nodes[i],b=nodes[(i+1)%N];const L=Math.hypot(b.x-a.x,b.z-a.z),d=[(b.x-a.x)/L,(b.z-a.z)/L];
@@ -282,7 +282,7 @@ function circuit(nodes,T,H){const C=centroid(nodes),N=nodes.length;
  nodes.forEach(nd=>{if(nd.k==='drum')drumTower(nd.x,nd.z,nd.r,nd.H,{turret:nd.turret});else if(nd.k==='sq')sqTower(nd.x,nd.z,nd.w,nd.H,nd.rot||0);
   else if(nd.k==='gate')gateBlock(nd.x,nd.z,nd.d,nd.n,nd.W,nd.D,nd.H,nd.aw,nd.sp,{twin:nd.twin})});
  // 中庭の石畳
- poly('cobble',nodes.map(nd=>[nd.x,.03,nd.z]));
+ if(!noFloor)poly('cobble',nodes.map(nd=>[nd.x,.03,nd.z]));
 }
 const LAYOUT={
  edw(){// コンウィ城: 細長い囲い・円塔8・西の門・郭を仕切る壁・大広間
@@ -293,7 +293,7 @@ const LAYOUT={
   // 郭を仕切る壁(内の郭の入口付き)
   wallRun([16,-11.5],[16,-2.6],2.4,8.5,[-1,0]);wallRun([16,2.6],[16,11.5],2.4,8.5,[-1,0]);gateBlock(16,0,[0,1],[-1,0],5.2,4,9.5,3.4,2.8);
   hall(-17,9.5,34,9,8.5,0);
-  VIEWS={all:[.6,.55,135,[0,6,0]],gate:[-1.25,.2,34,[-47,6,0]],tower:[.9,.25,38,[46,9,12]],ward:[2.2,.42,40,[-15,4,0]]};
+  VIEWS={all:[.6,.55,135,[0,6,0]],gate:[-1.25,.2,34,[-47,6,0]],tower:[.9,.25,38,[46,9,12]],ward:[3.14,.7,40,[-30,3,4]]};
  },
  nor(){// ロチェスター城: 四角い囲い・角塔・門の塔・方形の天守と前塔
   const T=2.6,H=9;
@@ -312,7 +312,7 @@ const LAYOUT={
   const s=3,oH=6.5,tr=2.6,th=9;
   const outer=[{k:'drum',x:-34,z:-52,r:tr,H:th},{k:'drum',x:-12,z:-52,r:tr,H:th},{k:'drum',x:12,z:-52,r:tr,H:th},{k:'drum',x:34,z:-52,r:tr,H:th},{k:'drum',x:52,z:-34,r:tr,H:th},{k:'drum',x:52,z:-11,r:tr,H:th},{k:'drum',x:52,z:11,r:tr,H:th},{k:'drum',x:52,z:34,r:tr,H:th},
    {k:'drum',x:34,z:52,r:tr,H:th},{k:'gate',x:12,z:52,W:6,D:5,H:8.5,aw:3.6,sp:3},{k:'drum',x:-12,z:52,r:tr,H:th},{k:'drum',x:-34,z:52,r:tr,H:th},{k:'drum',x:-52,z:34,r:tr,H:th},{k:'drum',x:-52,z:11,r:tr,H:th},{k:'drum',x:-52,z:-11,r:tr,H:th},{k:'drum',x:-52,z:-34,r:tr,H:th}];
-  circuit(outer,2.2,oH);
+  circuit(outer,2.2,oH,true);
   VIEWS={all:[.6,.55,165,[0,6,0]],gate:[.05,.2,40,[0,8,30]],tower:[.75,.25,46,[27,9,27]],ward:[1.9,.45,46,[-10,4,8]]};
  },
  kit(){// 部品の一覧
@@ -325,7 +325,7 @@ const LAYOUT={
   gateBlock(X[5],0,[1,0],[0,1],9,13,16,4.2,3.8,{twin:{r:5,H:17.5}});
   keep(X[6],0,21,21,27,0);
   hall(X[6]+34,0,26,9,8.5,Math.PI/2);
-  VIEWS={all:[.25,.3,150,[12,8,0]],gate:[.05,.18,40,[48,7,0]],tower:[.35,.2,36,[-31,9,0]],ward:[.35,.25,50,[82,12,0]]};
+  VIEWS={all:[.2,.28,165,[27,8,0]],gate:[.05,.18,40,[48,7,0]],tower:[.35,.2,36,[-31,9,0]],ward:[.35,.25,50,[82,12,0]]};
  },
 };
 // 双塔の門の入った囲い: 門の脇の塔の外側から城壁をつなぐ
