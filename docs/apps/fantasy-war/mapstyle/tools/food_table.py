@@ -8,7 +8,7 @@
 #  2 倍率の表 = 世界フォルダの food_factors.npz(地図と共に持つ)。名前つきの欄ごとに倍率。無い欄・ファイルが無い時は1倍。
 #     欄の値は「1つの数(世界全体)」でも「地図と同じ細かさの面(700×1400)」でもよい。細かさは後で決める(今はどちらも受ける)。
 #  3 窓口 = このファイル。採れる量を使う部品は、econ.npz の food_year・food_month・pasture・fish を直接読まず、必ずここを通す。
-#     いま倍率を掛けるのは畑(food_year・food_month)だけ。牧畜・漁にも掛けるかは未決(ハブ n-econ)。
+#     倍率は畑・牧畜・漁のすべてに同じように掛ける(12-10 17:33 ユーザー「牧畜と漁にも掛ける」)。
 #  後でクラス化・表の作り直しをするときは、このファイルの中だけを直す(使う側の呼び方は変えない)。
 # 使う側: pop_test.py・war_test.py・rise_fall_test.py・nations_proto.py
 import os, numpy as np
@@ -28,7 +28,7 @@ class FoodTable:
             for k in f.files:
                 self.factors[k] = f[k] if f[k].ndim else float(f[k])
 
-    def factor(self):                         # 畑の倍率の合計の効き(欄の掛け合わせ)。全部1倍なら 1.0
+    def factor(self):                         # 採れる量の倍率の合計の効き(欄の掛け合わせ)。全部1倍なら 1.0
         m = 1.0
         for k in self.factors.values(): m = m * k
         return m
@@ -50,11 +50,17 @@ class FoodTable:
         fm = self._ec['food_month'].astype(np.float64)
         return fm / np.maximum(fm.sum(0), 1e-9)
 
-    def pasture(self):                        # 牧畜(穀物換算トン/km2/年)。倍率は未適用(未決)
-        return self._ec['pasture']
+    def pasture(self):                        # 牧畜(穀物換算トン/km2/年)=基本×倍率
+        return self._ec['pasture'].astype(np.float64) * self.factor()
 
-    def fish(self):                           # 漁(穀物換算トン/km2/年)。倍率は未適用(未決)
-        return self._ec['fish']
+    def fish(self):                           # 漁(穀物換算トン/km2/年)=基本×倍率
+        return self._ec['fish'].astype(np.float64) * self.factor()
+
+    def pasture_fish(self):                   # 牧畜+漁(穀物換算トン/km2/年)=基本×倍率。毎月同じだけ入る分(試験台がまとめて使う)
+        return (self._ec['pasture'] + self._ec['fish']).astype(np.float64) * self.factor()
+
+    def base_pasture(self): return self._ec['pasture'].astype(np.float64)   # 基本の牧畜(時間ゼロ)
+    def base_fish(self): return self._ec['fish'].astype(np.float64)         # 基本の漁(時間ゼロ)
 
     # ---- 書く窓口 ----
     def set_factor(self, name, value):        # 欄に倍率を入れる(1つの数か 700×1400 の面)

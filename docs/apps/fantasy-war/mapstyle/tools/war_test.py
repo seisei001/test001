@@ -31,11 +31,11 @@ def main(d, yrs=300, png=None, seed=int(os.environ.get('FM_WAR_SEED', '7'))):
     ec = np.load(os.path.join(d, 'econ.npz')); ft = FT.load(d); kmpx = 40075 / 1400
     la = np.deg2rad(90 - (np.arange(700) + .5) * 180 / 700); area = (kmpx ** 2 * np.cos(la))[:, None] * np.ones((1, 1400))
     us = ec['usable'].astype(np.float64); people0 = ec['people'].astype(np.float64)
-    feed_year = (ft.base_crop_year() + ft.pasture() + ft.fish()) * us * area   # 耕す割合は時間ゼロの基本の値で合わせる(倍率で打ち消さない)
+    feed_year = (ft.base_crop_year() + ft.base_pasture() + ft.base_fish()) * us * area   # 耕す割合は時間ゼロの基本の値で合わせる(倍率で打ち消さない)
     cult = people0.sum() * PER_HEAD / max(feed_year.sum(), 1)
     share = ft.harvest_share()
     crop_m = coarse((ft.crop_year() * us * area * cult)[None] * share)
-    other_m = coarse((ft.pasture() + ft.fish()).astype(np.float64) * us * area * cult) / 12
+    other_m = coarse(ft.pasture_fish() * us * area * cult) / 12
     P = coarse(people0); stock = P * PER_HEAD * 0.5
     landc = coarse((us > 0).astype(float), 'mean') > 0.2                                       # 区画の陸(人が使える土地が2割以上)
     md = MD.MagicDyn(d, seed); farm = np.ones((H, W))

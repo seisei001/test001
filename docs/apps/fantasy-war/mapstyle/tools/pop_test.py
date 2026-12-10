@@ -25,10 +25,10 @@ def main(d, yrs=300, seed=7):
     ec = np.load(os.path.join(d, 'econ.npz')); ft = FT.load(d); kmpx = 40075 / 1400
     la = np.deg2rad(90 - (np.arange(700) + .5) * 180 / 700); area = (kmpx ** 2 * np.cos(la))[:, None] * np.ones((1, 1400))
     us = ec['usable'].astype(np.float64); people0 = ec['people'].astype(np.float64)
-    feed_year = (ft.base_crop_year() + ft.pasture() + ft.fish()) * us * area   # 耕す割合は時間ゼロの基本の値で合わせる(倍率で打ち消さない)     # 区画にまとめる前の、使える割合を掛けた年の食べ物(耕す割合はまだ)
+    feed_year = (ft.base_crop_year() + ft.base_pasture() + ft.base_fish()) * us * area   # 耕す割合は時間ゼロの基本の値で合わせる(倍率で打ち消さない)     # 区画にまとめる前の、使える割合を掛けた年の食べ物(耕す割合はまだ)
     cult = people0.sum() * PER_HEAD / max(feed_year.sum(), 1)                                      # 経済の素と同じ耕す割合(総人口の目標に合わせた係数)
     share = ft.harvest_share()          # 収穫が入る月の割合(畑)。牧畜と漁は毎月同じ
-    crop_y = ft.crop_year() * us * area * cult; other_y = (ft.pasture() + ft.fish()).astype(np.float64) * us * area * cult
+    crop_y = ft.crop_year() * us * area * cult; other_y = ft.pasture_fish() * us * area * cult
     crop_m = coarse(crop_y[None] * share); other_m = coarse(other_y) / 12
     P = coarse(people0); stock = P * PER_HEAD * 0.5                                               # 半年分の蓄えから始める
     md = MD.MagicDyn(d, seed); farm = np.ones((H, W)); farm_back = np.zeros((H, W))
