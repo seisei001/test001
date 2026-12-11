@@ -1,7 +1,9 @@
 # 城の素材画像を計算で作る(512四方、端がつながる)。画像AIの無料枠が尽きたための代わり。
+# 【12-12】溶岩(lava)以外の19枚は Poly Haven の実写(CC0)に差し替えた(assets/castle/tools/castle_tex_photo.py)。
+# このスクリプトは既定で溶岩だけを書き出す。全部を計算の絵に戻すときは 3つめの引数に all を付ける。
 import numpy as np, sys
 from PIL import Image, ImageFilter
-N=512; OUT=sys.argv[1]
+N=512; OUT=sys.argv[1]; ALL=len(sys.argv)>2 and sys.argv[2]=='all'
 rs=np.random.default_rng(7)
 def noise(scale,seed,oct=4):
     r=np.random.default_rng(seed); acc=np.zeros((N,N))
@@ -34,24 +36,24 @@ def stones(cells,base,var,seed,mcol,mw=3):
 def wave_tiles(rows,base,seed,dark):
     h=N//rows; n=noise(30,seed); a=col(base,.25,n); t=(yy%h)/h; a*=(.75+.35*t)[...,None]
     ridge=(xx%(N//16))<(N//16)*.18; a[ridge]*=dark; return a
-save('brick_red',bricks(32,8,3,(150,72,52),.25,1,(170,160,145)))
-save('brick_grey',bricks(32,8,3,(118,118,116),.2,2,(165,162,155)))
-save('plaster',col((232,228,218),.06,noise(20,3)))
-save('ishigaki',stones(70,(150,145,135),.25,4,(70,66,60)))
-save('kawara',wave_tiles(24,(78,80,86),5,.6))
-save('tile_red',wave_tiles(24,(166,82,52),6,.7))
-save('granite',stones(40,(140,138,132),.2,7,(95,92,88),2)*(.85+.3*noise(200,8,2))[...,None])
-lay=np.sin(yy/N*2*np.pi*20+noise(10,9)*3); save('tapial',col((176,140,98),.18,noise(30,10))*(.9+.08*lay)[...,None])
-save('mud',col((170,130,88),.22,noise(25,11))*(.9+.15*noise(4,12,2))[...,None])
-save('sandstone',bricks(16,4,2,(196,150,100),.18,13,(175,135,95),.06))
-save('marble',col((236,234,228),.05,noise(8,14))*(1-.18*np.exp(-((noise(6,15,3)-.5)*30)**2))[...,None])
-save('slate_blue',wave_tiles(32,(70,86,120),16,.65))
-save('obsidian',stones(30,(40,36,44),.4,17,(15,12,18),2))
-save('roof_dark',wave_tiles(32,(50,44,48),18,.6))
-save('metal_green',col((80,140,118),.15,noise(30,19))*(.85+.15*((xx%(N//16))>(N//16)*.2))[...,None])
-lf=noise(60,20); save('leaf',col((70,110,45),.45,lf)*(.7+.5*noise(120,21,2))[...,None])
-bk=noise(4,22,3); save('bark',col((92,70,50),.35,np.abs(np.sin(xx/N*2*np.pi*14+bk*6)))*(.85+.2*noise(80,23,2))[...,None])
+if ALL: save('brick_red',bricks(32,8,3,(150,72,52),.25,1,(170,160,145)))
+if ALL: save('brick_grey',bricks(32,8,3,(118,118,116),.2,2,(165,162,155)))
+if ALL: save('plaster',col((232,228,218),.06,noise(20,3)))
+if ALL: save('ishigaki',stones(70,(150,145,135),.25,4,(70,66,60)))
+if ALL: save('kawara',wave_tiles(24,(78,80,86),5,.6))
+if ALL: save('tile_red',wave_tiles(24,(166,82,52),6,.7))
+if ALL: save('granite',stones(40,(140,138,132),.2,7,(95,92,88),2)*(.85+.3*noise(200,8,2))[...,None])
+if ALL: lay=np.sin(yy/N*2*np.pi*20+noise(10,9)*3); save('tapial',col((176,140,98),.18,noise(30,10))*(.9+.08*lay)[...,None])
+if ALL: save('mud',col((170,130,88),.22,noise(25,11))*(.9+.15*noise(4,12,2))[...,None])
+if ALL: save('sandstone',bricks(16,4,2,(196,150,100),.18,13,(175,135,95),.06))
+if ALL: save('marble',col((236,234,228),.05,noise(8,14))*(1-.18*np.exp(-((noise(6,15,3)-.5)*30)**2))[...,None])
+if ALL: save('slate_blue',wave_tiles(32,(70,86,120),16,.65))
+if ALL: save('obsidian',stones(30,(40,36,44),.4,17,(15,12,18),2))
+if ALL: save('roof_dark',wave_tiles(32,(50,44,48),18,.6))
+if ALL: save('metal_green',col((80,140,118),.15,noise(30,19))*(.85+.15*((xx%(N//16))>(N//16)*.2))[...,None])
+if ALL: lf=noise(60,20); save('leaf',col((70,110,45),.45,lf)*(.7+.5*noise(120,21,2))[...,None])
+if ALL: bk=noise(4,22,3); save('bark',col((92,70,50),.35,np.abs(np.sin(xx/N*2*np.pi*14+bk*6)))*(.85+.2*noise(80,23,2))[...,None])
 lv=noise(12,24); cr=np.exp(-((lv-.5)*18)**2); a=np.stack([1.4*cr+.25,.5*cr+.04,.05*cr+.02],-1); save('lava',a)
-save('rock',stones(25,(118,110,100),.3,25,(70,64,58),4))
-save('earth',col((112,92,66),.25,noise(30,26)))
+if ALL: save('rock',stones(25,(118,110,100),.3,25,(70,64,58),4))
+if ALL: save('earth',col((112,92,66),.25,noise(30,26)))
 print('ok')
