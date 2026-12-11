@@ -27,6 +27,7 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <canvas id="stage"></canvas>
 <div class="bar"><span class="lab">城(試作1)</span><button data-t="edw">円塔の城</button><button data-t="nor">方形の天守</button><button data-t="con">二重の城壁</button></div>
 <div class="bar"><span class="lab">城(自動で組む)</span><button data-t="g:town" class="on">地形に沿う城壁都市</button><button data-t="g:summit">山頂の段々の城</button><button data-t="g:spur">岬の城</button><button data-t="g:water">四角い中庭の水城</button></div>
+<div class="bar"><span class="lab">規模(自動で組む城)</span><button data-s="" class="on">型の標準</button><button data-s="small">小さな城</button><button data-s="mid">中くらい</button><button data-s="large">大城郭</button><button data-s="town">城壁都市</button></div>
 <div class="bar"><span class="lab">塔の上</span><button data-f="flat" class="on">胸壁</button><button data-f="cone">円錐屋根</button></div>
 <div class="bar"><span class="lab">家の地域</span><button data-r="plaster" class="on">白漆喰と木骨</button><button data-r="cotswold">蜂蜜色の石</button><button data-r="suffolk">木骨と茅葺き</button><button data-r="fachwerk">白壁と赤茶の木骨(独)</button><button data-r="brick">赤煉瓦と階段破風</button></div>
 <div class="bar"><span class="lab">寄る</span><button data-v="all">全体</button><button data-v="gate">門の前</button><button data-v="town">町</button><button data-v="vil">村(自動で組む城では真上)</button><button id="reseed">別の並びにする</button></div>
@@ -87,7 +88,7 @@ const roadMat=new THREE.MeshLambertMaterial({color:0xa58f6c});
 const ROOT=new THREE.Group();S.add(ROOT);HL.initMat();
 HL.setSRC('hh');
 
-let ctype='g:town',roof='flat',reg='plaster',seed=3,VIEWS={};
+let ctype='g:town',scale='',roof='flat',reg='plaster',seed=3,VIEWS={};
 const TNAME={edw:'円塔の城',nor:'方形の天守の城',con:'二重の城壁の城'};
 function clear(){ROOT.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh)o.geometry.dispose()});ROOT.clear()}
 // いちばん外の囲い(面積が最大)と、その門
@@ -133,7 +134,7 @@ function build(){
 
 // ---- 自動で組む城(castle_gen.js の設計図)+家の部品キットの家 ----
 function buildGen(){
- ground.visible=false;const ty=ctype.slice(2),T=makeTerrain(GT[ty].terrain,seed),D=generate({type:ty,seed,terrain:T});
+ ground.visible=false;const ty=ctype.slice(2),T=makeTerrain(GT[ty].terrain,seed),D=generate({type:ty,scale:scale||undefined,seed,terrain:T});
  // 城の側の仮の家は作らない(区画は残して、そこに家の部品キットの家を置く)
  const lots=D.town?D.town.lots:[],D2=D.town?{...D,town:{...D.town,lots:[]}}:D;
  const r0=buildFromDesign(D2,T,{roof});let tri=0,calls=0;
@@ -159,9 +160,9 @@ function buildGen(){
   const Mh=HL.tr(fx,y,fz,ry).multiply(j.S);used[tk]=1;HL.grammar(Pl,reg).out.forEach(p=>list.push({key:p.key,m:Mh.clone().multiply(p.m),col:j.col}));
   const tn=HL.TN(tk);kinds[tn[1]]=(kinds[tn[1]]||0)+1;nh++}
  const st=HL.drawPlaced(list,reg,ROOT);ROOT.traverse(o=>{if(o.isInstancedMesh){o.castShadow=true;o.receiveShadow=true}});
- $('info').innerHTML='<b>'+GT[ty].name+'</b>(自動で組む・種 '+seed+')・町: '+D.townRel+(D.town?'+家('+HL.REG[reg].n+')':'')+'<br>城: 三角形 約'+Math.round(tri).toLocaleString()+'・描く回数 '+calls+'・地面 三角形 約'+Math.round(t.tri||0).toLocaleString()+
+ $('info').innerHTML='<b>'+GT[ty].name+'</b>(自動で組む・'+D.scaleName+'・種 '+seed+')・町: '+D.townRel+(D.town?'+家('+HL.REG[reg].n+')':'')+'<br>城: 三角形 約'+Math.round(tri).toLocaleString()+'・描く回数 '+calls+'・地面 三角形 約'+Math.round(t.tri||0).toLocaleString()+
   (D.town?'<br>町の区画 '+lots.length+'・家を置いた区画 '+nh+'(内訳: '+Object.entries(kinds).map(([k,v])=>k+' '+v).join('・')+')・収まる型がなく空けた区画 '+nofit+'<br>家: 三角形 約'+Math.round(st.tri).toLocaleString()+'・描く回数 '+st.calls+'・坂で土に埋まる深さ 最大 約'+maxSink.toFixed(1)+'m':'<br>この型は「城だけ」なので家は置いていません。')+'<br><span style="color:var(--mu)">指でなぞると回り、二本指で寄る・離れる。</span>';
- window.__stat={ctype,roof,reg,seed,castleTri:Math.round(tri),castleCalls:calls,lots:lots.length,houses:nh,nofit,houseTri:Math.round(st.tri),houseCalls:st.calls,maxSink:+maxSink.toFixed(2),kinds};
+ window.__stat={ctype,scale:D.scale,roof,reg,seed,castleTri:Math.round(tri),castleCalls:calls,lots:lots.length,houses:nh,nofit,houseTri:Math.round(st.tri),houseCalls:st.calls,maxSink:+maxSink.toFixed(2),kinds};
  // 見る向き(castle_view3d.js の view と同じ考え方)
  const c=D.town?CL.centroid(D.town.poly.map(p=>({x:p[0],z:p[1]}))):D.center,P=D.town?D.town.poly:(D.wards.find(w=>w.ring===0)||D.wards[0]).poly,rad=Math.max(...P.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1]))),fl=D.wards.length?D.wards[0].floor:0,fa=Math.atan2(Math.cos(D.attack),Math.sin(D.attack));
  const g=D.gates.find(g=>g.kind==='main')||D.gates[0],gw=D.wards.find(w=>w.id===g.ward),gy=gw?gw.floor:groundY(D,T,g.pos[0],g.pos[1]);
@@ -184,10 +185,10 @@ const up=e=>{ptr.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);c
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(8,Math.min(600,dist*(1+e.deltaY*.001)));draw()},{passive:false});
 addEventListener('resize',draw);
 const grp=(attr,set)=>document.querySelectorAll('['+attr+']').forEach(b=>b.onclick=()=>{set(b.getAttribute(attr));document.querySelectorAll('['+attr+']').forEach(x=>x.classList.toggle('on',x===b));build()});
-grp('data-t',v=>ctype=v);grp('data-f',v=>roof=v);grp('data-r',v=>reg=v);
+grp('data-t',v=>ctype=v);grp('data-f',v=>roof=v);grp('data-r',v=>reg=v);grp('data-s',v=>scale=v);
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $('reseed').onclick=()=>{seed=seed%97+1;build()};
-window.__set=o=>{if(o.ctype)ctype=o.ctype;if(o.roof)roof=o.roof;if(o.reg)reg=o.reg;if(o.seed)seed=o.seed;build();if(o.view)setView(o.view);if(o.az!=null){az=o.az;el=o.el;dist=o.dist;if(o.tgt)tgt.set(...o.tgt);draw()}};
+window.__set=o=>{if(o.ctype)ctype=o.ctype;if(o.roof)roof=o.roof;if(o.reg)reg=o.reg;if(o.scale!=null)scale=o.scale;if(o.seed)seed=o.seed;build();if(o.view)setView(o.view);if(o.az!=null){az=o.az;el=o.el;dist=o.dist;if(o.tgt)tgt.set(...o.tgt);draw()}};
 window.__pending=()=>CL.pending;
 build();window.__ready=true;
 </script></body></html>
