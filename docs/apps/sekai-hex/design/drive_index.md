@@ -1,5 +1,5 @@
 # 保管庫の索引(Googleドライブ「ファンタジー世界戦争/世界データ」の入口)
-最終更新: 2026-12-11 05:3x(Claude。12-11 照合: 全ファイル実在・分割の欠番なし)。保管庫に何かを足したら、必ずこの索引を更新する(ドライブの「00_索引」とリポジトリ docs/apps/sekai-hex/design/drive_index.md の両方)。
+最終更新: 2026-12-11 19:3x(Claude。seed36 の控えを追加。12-11 05:3x 照合: 全ファイル実在・分割の欠番なし)。保管庫に何かを足したら、必ずこの索引を更新する(ドライブの「00_索引」とリポジトリ docs/apps/sekai-hex/design/drive_index.md の両方)。
 
 ## 戻し方(共通)
 - 分割ファイル(.part00, .part01 …)は番号順につなげてから展開する: cat 名前.tar.xz.part* > 名前.tar.xz → tar xJf 名前.tar.xz
@@ -19,11 +19,12 @@
 | 2026-12-05_気候と水 | 世界フォルダ_sp32_2026-12-05.tar.xz.part00〜17 | 同 sp32 | 同上 | 12-05 |
 | 2026-12-05_気候と水 | wind_gen_tab_earthB.npz | 地球の風の場(風の表から外したB。地球の検証用だけ) | 地球の検証 | 12-05 |
 | 2026-12-06_世界sp31・sp32(一本化・魔力の層) | 世界フォルダ_sp31_sp32_2026-12-06.tar.xz.part00〜41 | 世界フォルダ sp31・sp32(PWGの生データと絵の作業ファイルを除く)。気候は月ごとの方式(12-06)・魔力の層(magic.npz・pools.json・magic_overlay.png=地脈と魔力だまり 12-06確定版)・3D表示のファイル(w3d/worldsp31・32 の json・jpg・_sea.jpg・_magic.png) | 3D表示から外した世界の控え(12-06 ユーザー「今の地図はドライブに保存して新たな地図に」)。make_world.py で seed から作り直しもできる | 12-06 |
+| 2026-12-11_世界sp36(確定の見本) | 世界フォルダ_sp36_2026-12-11.tar.xz.part00〜20 | 世界フォルダ sp36 の全部(自前の地形 terra_gen の生データ pwg/r36_*.bin・terrain.npz・climate/・mana/・magic.npz・pools.json・econ.npz・nodes.json・draw/(絵)・world.json)+3D表示のファイル(w3d/worldsp36 の json・jpg・_sea.jpg・_magic.png)。展開すると sp36/ と w3d/ | 確定の見本(12-07 17:31 確定)の控え。12-11 に今のコード(docs 664afff)で作り直し、3D表示の絵と地図の絵がハブの確定版と画素まで同じことを確認。経済の素は 12-08〜12-10 の新しい式。全体 60,532,428 バイト | 12-11 |
 
 ## 入れていないもの(理由)
 - 毎日の雨・気温・風(world_rain/world_temp/world_wind_daily): 確定12-05 21:31「世界ごとに毎日の雨は持たない」。必要なら基本値+膜から作り直せる。
 - 地球の観測の生データ(約1.6GB・NetCDF): 公開データで取り直せる。出典= NCEP/NCAR再解析(気温・風・湿度・可降水量 日平均)/GPCP 日降水 v1.3(1996〜)/GPCP 月降水/CPC 陸の日降水。取り直しの手順は climate_gauss の各 *_test.py・dist_data.py。
 - 地球の途中の表(tp_anom.npz 43MB・season_rf.pkl 18MB): 観測から作り直せる中間物。
 - 経済の素(econ.npz・nodes.json): 12-07 に make_world.py の段6(econ_base.py)へ組み込み済み。seed から作り直せる。
-- 12-06 より後に作った世界(seed33〜39): ドライブに控えなし。12-07 から地形は自前の terra_gen.py、seed36 が確定の見本。make_world.py で seed から作り直せる(コードが変わると同じ形にならないことがある)。控えを取るかは未決(12-11)。
+- 12-06 より後に作った世界のうち seed33〜35・37〜39: ドライブに控えなし。make_world.py で seed から作り直せる(コードが変わると同じ形にならないことがある)。確定の見本の seed36 は 12-11 に控えを取った(上の一覧)。
 - 世界フォルダの pwg/(PWGの生データ)と draw/(絵): make_world.py で seed から作り直せる(PWGの世界は上の「作り直しの注意」のとおり)・絵はハブ(w3d と mapstyle/pwgsphere)にある。
