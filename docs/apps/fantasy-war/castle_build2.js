@@ -332,3 +332,6 @@ export function terrainMesh2(D,T,step){if(!step)step=Math.max(4,T.size/128);cons
   const v=.94+.06*Math.sin(x*.37+z*.23);col.set([c[0]*v,c[1]*v,c[2]*v],k*3)}
  let q=0;for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){const a=j*n+i,b=a+1,c=a+n,d=c+1;idx.set([a,c,b,b,c,d],q);q+=6}
  return{pos,col,idx,tri:idx.length/3}}
+
+// 街のページ(castle_town.html)から地面の高さを読むために出す(12-11 追記)
+export {makeGround};

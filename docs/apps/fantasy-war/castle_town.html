@@ -22,12 +22,15 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <script type="importmap">{"imports":{"three":"../sekai-hex/design/vendor/three.module.min.js"}}</script>
 </head><body><div class="w">
 <h1>城と家を一つの街に並べる(試作)</h1>
+<p class="note">【12-11 改3】城の担当の第2段(31型=実在を学んだ型20・異世界の型11、規模5つ、文化ごとの見た目)をすべて選べます。町のある型では、家の部品キットの家を区画に置きます(町の中心に近い60軒は部品で組み、ほかは箱と屋根の簡略形。iPhoneで重くならないための私の案)。「囲いの中」で、裏通りを足して家で埋める案(私の案)と、城の側の区画だけを切り替えられます。</p>
 <p class="note">【12-11 改2】城の担当が作った「城を自動で組む」(castle_gen.js・castle_build.js)の4型も選べるようにしました。「地形に沿う城壁都市」では、城と町を城壁が囲み、町の中の区画(幅8m・奥行14m)に、城の側の仮の家(箱と切妻)の代わりに、家の部品キットの家を置きます。ほかの3型は、型の決まりが「城だけ」なので家を置きません。</p>
 <p class="note">概要(12-11): 別に作った「石造りの城の部品キット」と「家の部品キットと形の文法」を、同じ1つの画面に置きました。城を真ん中に置き、外側の門から道をまっすぐ外へ延ばし、道に近い所に町の家、遠い所に村の家を並べます。城と家の作り方は元のページのまま(同じ部品の作り方を2つのページで使い回しています)。どちらにも寄せる直しはしていません。食い違いは下の表にまとめました。</p>
 <canvas id="stage"></canvas>
 <div class="bar"><span class="lab">城(試作1)</span><button data-t="edw">円塔の城</button><button data-t="nor">方形の天守</button><button data-t="con">二重の城壁</button></div>
-<div class="bar"><span class="lab">城(自動で組む)</span><button data-t="g:town" class="on">地形に沿う城壁都市</button><button data-t="g:summit">山頂の段々の城</button><button data-t="g:spur">岬の城</button><button data-t="g:water">四角い中庭の水城</button></div>
-<div class="bar"><span class="lab">規模(自動で組む城)</span><button data-s="" class="on">型の標準</button><button data-s="small">小さな城</button><button data-s="mid">中くらい</button><button data-s="large">大城郭</button><button data-s="town">城壁都市</button></div>
+<div class="bar" id="rowReal"><span class="lab">城(自動で組む・実在を学んだ型)</span></div>
+<div class="bar" id="rowFant"><span class="lab">城(自動で組む・異世界)</span></div>
+<div class="bar"><span class="lab">規模(自動で組む城)</span><button data-s="" class="on">型の標準</button><button data-s="small">小さな城</button><button data-s="mid">中くらい</button><button data-s="large">大城郭</button><button data-s="town">城壁都市</button><button data-s="huge">巨大な城壁都市</button></div>
+<div class="bar"><span class="lab">囲いの中</span><button data-fill="1" class="on">裏通りを足して家で埋める(私の案)</button><button data-fill="0">城の側の区画だけ</button></div>
 <div class="bar"><span class="lab">塔の上</span><button data-f="flat" class="on">胸壁</button><button data-f="cone">円錐屋根</button></div>
 <div class="bar"><span class="lab">家の地域</span><button data-r="plaster" class="on">白漆喰と木骨</button><button data-r="cotswold">蜂蜜色の石</button><button data-r="suffolk">木骨と茅葺き</button><button data-r="fachwerk">白壁と赤茶の木骨(独)</button><button data-r="brick">赤煉瓦と階段破風</button></div>
 <div class="bar"><span class="lab">寄る</span><button data-v="all">全体</button><button data-v="gate">門の前</button><button data-v="town">町</button><button data-v="vil">村(自動で組む城では真上)</button><button id="reseed">別の並びにする</button></div>
@@ -67,9 +70,11 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 import * as THREE from 'three';
 import * as CL from './castle_lib.js';
 import * as HL from './house_lib.js';
-import {generate,TYPES as GT} from './castle_gen.js';
-import {makeTerrain} from './castle_terrain.js';
-import {buildFromDesign,terrainMesh,groundY} from './castle_build.js';
+import {pointIn,insetPoly,segD as segD2} from './castle_gen.js';
+import {generate as generate2,TYPES as GT2,REAL,FANTASY} from './castle_gen2.js';
+import {makeTerrain,wAt,lavaAt,slopeAt,inside as tInside} from './castle_terrain.js';
+import {buildFromDesign2,terrainMesh2,makeGround} from './castle_build2.js';
+import {mats as mats2} from './castle_view3d2.js';
 addEventListener('error',e=>{const b=document.getElementById('info');if(b)b.textContent='エラー: '+e.message});
 const $=id=>document.getElementById(id),cv=$('stage');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
@@ -132,43 +137,79 @@ function build(){
  setView('all');
 }
 
-// ---- 自動で組む城(castle_gen.js の設計図)+家の部品キットの家 ----
+// ---- 自動で組む城 第2段(castle_gen2.js の設計図・31型)+家の部品キットの家 ----
+// 家: 区画(城の側が作る)+囲いの中を埋める区画(私の案・切り替え)。近くの NEAR 軒は部品で組み、ほかは箱と屋根の簡略形
+const NEAR=60;
+const boxG=new THREE.BoxGeometry(1,1,1).translate(0,.5,0);
+const roofG=(()=>{const g=new THREE.BufferGeometry(),p=[-.5,0,-.5, .5,0,-.5, .5,1,0, -.5,0,-.5, .5,1,0, -.5,1,0, .5,0,.5, -.5,0,.5, -.5,1,0, .5,0,.5, -.5,1,0, .5,1,0, -.5,0,-.5, -.5,1,0, -.5,0,.5, .5,0,-.5, .5,0,.5, .5,1,0];g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g})();
+const proxyMat=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});
+function fillLots(D,T){// 大通りに平行な裏通りを33mおきに引き、両側に幅9m・奥行12mの区画を9mおきに取る
+ const TP=D.town.poly,st=D.town.streets;if(!st.length)return{lanes:[],lots:[]};
+ const s0=st[0],v=[s0.b[0]-s0.a[0],s0.b[1]-s0.a[1]],L=Math.hypot(...v),u=[v[0]/L,v[1]/L],n=[-u[1],u[0]];
+ const avoid=D.wards.map(w=>insetPoly(w.poly,-12));if(D.town.castle)avoid.push(insetPoly(D.town.castle,-12));
+ const blocks=(D.town.blocks||[]).map(b=>{const d=b.dir,nn=[-d[1],d[0]];return(x,z)=>{const q=[x-b.pos[0],z-b.pos[1]];return Math.abs(q[0]*d[0]+q[1]*d[1])<b.w/2+4&&Math.abs(q[0]*nn[0]+q[1]*nn[1])<b.d/2+4}});
+ const grid=new Map(),key=(x,z)=>Math.floor(x/12)+','+Math.floor(z/12),put=l=>{const k=key(...l.pos);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(l)};
+ D.town.lots.forEach(put);
+ const hit=(x,z)=>{const gx=Math.floor(x/12),gz=Math.floor(z/12);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const A=grid.get((gx+i)+','+(gz+j));if(A&&A.some(l=>Math.hypot(l.pos[0]-x,l.pos[1]-z)<9.3))return true}return false};
+ let R=0;for(const p of TP)R=Math.max(R,Math.hypot(p[0]-s0.a[0],p[1]-s0.a[1]));
+ const lanes=[],lots=[];
+ for(let k=-Math.ceil(R/33);k<=Math.ceil(R/33);k++){if(!k)continue;const off=k*33,o=[s0.a[0]+n[0]*off,s0.a[1]+n[1]*off];
+  for(let s=-R;s<=R;s+=9){let any=false;for(const sg of[1,-1]){const x=o[0]+u[0]*s+n[0]*sg*9.5,z=o[1]+u[1]*s+n[1]*sg*9.5;
+    if(!tInside(T,x,z)||!pointIn(insetPoly(TP,6),x,z)||avoid.some(P=>pointIn(P,x,z))||blocks.some(f=>f(x,z))||wAt(T,x,z)||lavaAt(T,x,z)||slopeAt(T,x,z)>.45)continue;
+    if(D.walls.some(w=>segD2([x,z],w.a,w.b)<9))continue;if(st.some(q=>segD2([x,z],q.a,q.b)<q.w/2+7))continue;if(hit(x,z))continue;
+    const l={pos:[x,z],face:[-n[0]*sg,-n[1]*sg],w:9,d:12,fill:true};lots.push(l);put(l);any=true}
+   if(any)lanes.push({a:[o[0]+u[0]*(s-4.5),o[1]+u[1]*(s-4.5)],b:[o[0]+u[0]*(s+4.5),o[1]+u[1]*(s+4.5)]})}}
+ return{lanes,lots}}
+let FILL=true;
 function buildGen(){
- ground.visible=false;const ty=ctype.slice(2),T=makeTerrain(GT[ty].terrain,seed),D=generate({type:ty,scale:scale||undefined,seed,terrain:T});
+ ground.visible=false;const ty=ctype.slice(2),TY=GT2[ty],T=makeTerrain(TY.terrain,seed),D=generate2({type:ty,scale:scale||undefined,seed,terrain:T});
  // 城の側の仮の家は作らない(区画は残して、そこに家の部品キットの家を置く)
- const lots=D.town?D.town.lots:[],D2=D.town?{...D,town:{...D.town,lots:[]}}:D;
- const r0=buildFromDesign(D2,T,{roof});let tri=0,calls=0;
+ const lots0=D.town?D.town.lots:[],D2=D.town?{...D,town:{...D.town,lots:[]}}:D;
+ buildFromDesign2(D2,T,{roof});const {gy}=makeGround(D,T);
+ // 「壁の中に小さな町」の型(長い壁の山の要塞)は、囲いが山並みごと囲むので埋めない
+const F=D.town&&FILL&&!/小さな町/.test(TY.town)?fillLots(D,T):{lanes:[],lots:[]};
+ for(const l of F.lanes){const y0=gy(...l.a)+.1,y1=gy(...l.b)+.1,d=[l.b[0]-l.a[0],l.b[1]-l.a[1]],m=Math.hypot(...d),n=[-d[1]/m*2.5,d[0]/m*2.5];CL.poly('cobble',[[l.a[0]-n[0],y0,l.a[1]-n[1]],[l.b[0]-n[0],y1,l.b[1]-n[1]],[l.b[0]+n[0],y1,l.b[1]+n[1]],[l.a[0]+n[0],y0,l.a[1]+n[1]]])}
+ const M=mats2(D.culture||'eu');let tri=0,calls=0;
  for(const m of CL.MAT_KEYS){const g=CL.G[m];if(!g.p.length)continue;const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.computeVertexNormals();
-  const me=new THREE.Mesh(geo,MATS[m]);me.castShadow=m!=='cobble';me.receiveShadow=true;ROOT.add(me);tri+=g.p.length/9;calls++}
- // 地面と水面(castle_view3d.js と同じ作り)
- const t=terrainMesh(D,T,4),tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(t.pos,3));tg.setAttribute('color',new THREE.BufferAttribute(t.col,3));
+  const me=new THREE.Mesh(geo,M[m]||M.wall);me.castShadow=!['cobble','glow','water','lava'].includes(m);me.receiveShadow=m!=='glow';if(m==='glow')me.renderOrder=2;ROOT.add(me);tri+=g.p.length/9;calls++}
+ // 地面と水面(castle_view3d2.js と同じ作り)
+ const t=terrainMesh2(D,T),tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(t.pos,3));tg.setAttribute('color',new THREE.BufferAttribute(t.col,3));
  const uv=new Float32Array(t.pos.length/3*2);for(let i=0;i<uv.length/2;i++){uv[i*2]=t.pos[i*3]/CL.TILE.grass;uv[i*2+1]=t.pos[i*3+2]/CL.TILE.grass}tg.setAttribute('uv',new THREE.BufferAttribute(uv,2));
  tg.setIndex(new THREE.BufferAttribute(t.idx,1));tg.computeVertexNormals();
  const gm=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true,map:grassT,color:new THREE.Color(1.5,1.5,1.5)}));gm.receiveShadow=true;ROOT.add(gm);
- const wa=new THREE.Mesh(new THREE.PlaneGeometry(520,520),new THREE.MeshLambertMaterial({color:0x3e6f9a,transparent:true,opacity:.85}));wa.rotation.x=-Math.PI/2;wa.position.y=.05;ROOT.add(wa);
- // 区画ごとに、町の型から区画(幅8m・奥行14m)に収まる家を選ぶ。表を通りに向け、区画の表の線に家の表をそろえる
- const r=HL.RNG(seed*7919+97),list=[],used={},kinds={};let nh=0,nofit=0,maxSink=0;
- for(const l of lots){const f=l.face,ry=Math.atan2(f[0],f[1]),ax=[Math.cos(ry),-Math.sin(ry)];let Pl=null,fp=null,tk=null;
-  for(let k=0;k<14&&!Pl;k++){const pool={},lk=HL.REG[reg].like||{};for(const q in HL.POOL.town){if(HL.ONE.has(q)&&used[q])continue;pool[q]=HL.POOL.town[q]*(lk[q]||1)}
-   const c=HL.wp(r,pool),P=HL.makePlan(c,r,true,reg),b=HL.footprint(P);if(b[1]-b[0]<=l.w+.6&&b[3]-b[2]<=l.d+.6){Pl=P;fp=b;tk=c}}
-  if(!Pl){nofit++;continue}
-  const j=HL.houseJit(r),cx=(fp[0]+fp[1])/2,fx=l.pos[0]+f[0]*(l.d/2-fp[3])-ax[0]*cx,fz=l.pos[1]+f[1]*(l.d/2-fp[3])-ax[1]*cx;
-  // 高さ: 家の四隅の地面のうち一番低い所に土台を置く(坂の上側は土に埋まる)
-  const cs=[[fp[0],fp[2]],[fp[1],fp[2]],[fp[0],fp[3]],[fp[1],fp[3]]].map(q=>groundY(D,T,fx+ax[0]*q[0]+f[0]*q[1],fz+ax[1]*q[0]+f[1]*q[1]));
-  const y=Math.min(...cs);maxSink=Math.max(maxSink,Math.max(...cs)-y);
-  const Mh=HL.tr(fx,y,fz,ry).multiply(j.S);used[tk]=1;HL.grammar(Pl,reg).out.forEach(p=>list.push({key:p.key,m:Mh.clone().multiply(p.m),col:j.col}));
-  const tn=HL.TN(tk);kinds[tn[1]]=(kinds[tn[1]]||0)+1;nh++}
- const st=HL.drawPlaced(list,reg,ROOT);ROOT.traverse(o=>{if(o.isInstancedMesh){o.castShadow=true;o.receiveShadow=true}});
- $('info').innerHTML='<b>'+GT[ty].name+'</b>(自動で組む・'+D.scaleName+'・種 '+seed+')・町: '+D.townRel+(D.town?'+家('+HL.REG[reg].n+')':'')+'<br>城: 三角形 約'+Math.round(tri).toLocaleString()+'・描く回数 '+calls+'・地面 三角形 約'+Math.round(t.tri||0).toLocaleString()+
-  (D.town?'<br>町の区画 '+lots.length+'・家を置いた区画 '+nh+'(内訳: '+Object.entries(kinds).map(([k,v])=>k+' '+v).join('・')+')・収まる型がなく空けた区画 '+nofit+'<br>家: 三角形 約'+Math.round(st.tri).toLocaleString()+'・描く回数 '+st.calls+'・坂で土に埋まる深さ 最大 約'+maxSink.toFixed(1)+'m':'<br>この型は「城だけ」なので家は置いていません。')+'<br><span style="color:var(--mu)">指でなぞると回り、二本指で寄る・離れる。</span>';
- window.__stat={ctype,scale:D.scale,roof,reg,seed,castleTri:Math.round(tri),castleCalls:calls,lots:lots.length,houses:nh,nofit,houseTri:Math.round(st.tri),houseCalls:st.calls,maxSink:+maxSink.toFixed(2),kinds};
- // 見る向き(castle_view3d.js の view と同じ考え方)
- const c=D.town?CL.centroid(D.town.poly.map(p=>({x:p[0],z:p[1]}))):D.center,P=D.town?D.town.poly:(D.wards.find(w=>w.ring===0)||D.wards[0]).poly,rad=Math.max(...P.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1]))),fl=D.wards.length?D.wards[0].floor:0,fa=Math.atan2(Math.cos(D.attack),Math.sin(D.attack));
- const g=D.gates.find(g=>g.kind==='main')||D.gates[0],gw=D.wards.find(w=>w.id===g.ward),gy=gw?gw.floor:groundY(D,T,g.pos[0],g.pos[1]);
- const L0=lots[Math.floor(lots.length/2)];
- VIEWS={all:[fa+.6,.55,rad*2.6+90,[c[0],fl*.6,c[1]]],gate:[Math.atan2(g.out[0],g.out[1])+.35,.22,60,[g.pos[0],gy+6,g.pos[1]]],
-  town:L0?[fa+.9,.35,70,[L0.pos[0],groundY(D,T,L0.pos[0],L0.pos[1])+3,L0.pos[1]]]:[fa+.6,.32,Math.max(70,rad*1.3),[c[0],fl,c[1]]],vil:[0,1.5,rad*2.6+80,[c[0],fl,c[1]]]};
+ const wa=new THREE.Mesh(new THREE.PlaneGeometry(T.size,T.size),new THREE.MeshLambertMaterial({color:0x3e6f9a,transparent:true,opacity:.85}));wa.rotation.x=-Math.PI/2;wa.position.y=.05;ROOT.add(wa);
+ // 家: 町の中心に近い順に NEAR 軒を部品で組む
+ const all=lots0.concat(F.lots),ctr=D.town?CL.centroid(D.town.poly.map(p=>({x:p[0],z:p[1]}))):D.center;
+ const order=all.map((l,i)=>[Math.hypot(l.pos[0]-ctr[0],l.pos[1]-ctr[1]),i]).sort((a,b)=>a[0]-b[0]);
+ const r=HL.RNG(seed*7919+97),list=[],used={},kinds={},prox=[];let nh=0,nofit=0,maxSink=0;
+ const place=(l,fp)=>{const f=l.face,ry=Math.atan2(f[0],f[1]),ax=[Math.cos(ry),-Math.sin(ry)],cx=(fp[0]+fp[1])/2,fx=l.pos[0]+f[0]*(l.d/2-fp[3])-ax[0]*cx,fz=l.pos[1]+f[1]*(l.d/2-fp[3])-ax[1]*cx;
+  const cs=[[fp[0],fp[2]],[fp[1],fp[2]],[fp[0],fp[3]],[fp[1],fp[3]]].map(q=>gy(fx+ax[0]*q[0]+f[0]*q[1],fz+ax[1]*q[0]+f[1]*q[1]));const y=Math.min(...cs);maxSink=Math.max(maxSink,Math.max(...cs)-y);return{fx,fz,y,ry}};
+ order.forEach(([,i],rank)=>{const l=all[i];
+  if(rank<NEAR){let Pl=null,fp=null,tk=null;
+   for(let k=0;k<14&&!Pl;k++){const pool={},lk=HL.REG[reg].like||{};for(const q in HL.POOL.town){if(HL.ONE.has(q)&&used[q])continue;pool[q]=HL.POOL.town[q]*(lk[q]||1)}
+    const c=HL.wp(r,pool),P=HL.makePlan(c,r,true,reg),b=HL.footprint(P);if(b[1]-b[0]<=l.w+.6&&b[3]-b[2]<=l.d+.6){Pl=P;fp=b;tk=c}}
+   if(!Pl){nofit++;return}
+   const j=HL.houseJit(r),q=place(l,fp),Mh=HL.tr(q.fx,q.y,q.fz,q.ry).multiply(j.S);used[tk]=1;HL.grammar(Pl,reg).out.forEach(p=>list.push({key:p.key,m:Mh.clone().multiply(p.m),col:j.col}));
+   const tn=HL.TN(tk);kinds[tn[1]]=(kinds[tn[1]]||0)+1;nh++}
+  else{const w=l.w-1.5,d=l.d-2,fp=[-w/2,w/2,-d/2,d/2],q=place(l,fp),h=5.4+((i*37)%3)*1.3;prox.push({q,w,d,h})}});
+ const st=HL.drawPlaced(list,reg,ROOT);
+ if(prox.length){const RG=HL.REG[reg],wb=new THREE.InstancedMesh(boxG,proxyMat,prox.length),rf=new THREE.InstancedMesh(roofG,proxyMat,prox.length),m4=new THREE.Matrix4(),cw=new THREE.Color(RG.wall),cr=new THREE.Color(RG.roof);
+  prox.forEach((p,k)=>{const R0=HL.tr(p.q.fx,p.q.y,p.q.fz,p.q.ry);wb.setMatrixAt(k,R0.clone().multiply(m4.makeScale(p.w,p.h,p.d)));rf.setMatrixAt(k,R0.clone().multiply(new THREE.Matrix4().makeTranslation(0,p.h,0)).multiply(m4.makeScale(p.w+.6,p.d*.4,p.d+.6)));
+   const s=.92+((k*53)%17)/100;wb.setColorAt(k,cw.clone().multiplyScalar(s));rf.setColorAt(k,cr.clone().multiplyScalar(s))});
+  [wb,rf].forEach(o=>{o.castShadow=o.receiveShadow=true;ROOT.add(o)})}
+ ROOT.traverse(o=>{if(o.isInstancedMesh){o.castShadow=true;o.receiveShadow=true}});
+ const ptri=prox.length*24;
+ $('info').innerHTML='<b>'+TY.name+'</b>('+(TY.group==='fantasy'?'異世界':'実在を学んだ型')+'・'+D.scaleName+'・見た目の文化 '+(D.culture||'eu')+'・種 '+seed+')<br>立地: '+TY.site+'・町: '+TY.town+'<br>城: 三角形 約'+Math.round(tri).toLocaleString()+'・地面 約'+Math.round(t.tri||0).toLocaleString()+
+  (D.town?'<br>区画: 城の側 '+lots0.length+'+囲いの中を埋めた分 '+F.lots.length+'(私の案・'+(FILL?'入':'切')+')<br>家: 部品で組んだ '+nh+'軒(内訳: '+Object.entries(kinds).map(([k,v])=>k+' '+v).join('・')+')・箱と屋根の簡略形 '+prox.length+'軒・収まる型がなく空けた区画 '+nofit+'<br>家の三角形 約'+Math.round(st.tri+ptri).toLocaleString()+'・坂で土に埋まる深さ 最大 約'+maxSink.toFixed(1)+'m':'<br>この型は「'+TY.town+'」なので家は置いていません。')+'<br><span style="color:var(--mu)">指でなぞると回り、二本指で寄る・離れる。</span>';
+ window.__stat={ctype,group:TY.group,scale:D.scale,culture:D.culture,roof,reg,seed,fill:FILL,castleTri:Math.round(tri),terrainTri:t.tri,lots:lots0.length,fillLots:F.lots.length,houses:nh,proxies:prox.length,nofit,houseTri:Math.round(st.tri+ptri),maxSink:+maxSink.toFixed(2)};
+ // 見る向き(castle_view3d2.js の view と同じ考え方)
+ const PP=[];for(const w of D.wards)PP.push(...w.poly);if(D.town)PP.push(...D.town.poly);if(!PP.length)PP.push(D.center);
+ const c=[PP.reduce((a,p)=>a+p[0],0)/PP.length,PP.reduce((a,p)=>a+p[1],0)/PP.length],rad=Math.max(30,...PP.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1]))),top=(D.wards.length?Math.max(...D.wards.map(w=>w.floor)):0)+(D.lift||0),fa=Math.atan2(Math.cos(D.attack||0),Math.sin(D.attack||0));
+ const g=D.gates.find(g=>g.kind==='main')||D.gates[0],gw=g&&D.wards.find(w=>w.id===g.ward),gyy=g?(gw?gw.floor:gy(g.pos[0],g.pos[1]))+(D.lift||0):top;
+ const L0=all.length?all[order[0][1]]:null;
+ VIEWS={all:[fa+.6,.55,rad*2.6+90,[c[0],top*.6,c[1]]],gate:g?[Math.atan2(g.out[0],g.out[1])+.35,.22,60,[g.pos[0],gyy+6,g.pos[1]]]:[fa+.4,.3,Math.min(280,Math.max(70,rad*1.1)),[D.center[0],top,D.center[1]]],
+  town:L0?[fa+.9,.35,80,[L0.pos[0],gy(L0.pos[0],L0.pos[1])+3,L0.pos[1]]]:[fa+.4,.3,Math.min(280,Math.max(70,rad*1.1)),[D.center[0],top,D.center[1]]],vil:[0,1.5,rad*2.6+80,[c[0],top,c[1]]]};
  setView('all');
 }
 // ---- カメラ ----
@@ -184,11 +225,12 @@ cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=pt
 const up=e=>{ptr.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(8,Math.min(600,dist*(1+e.deltaY*.001)));draw()},{passive:false});
 addEventListener('resize',draw);
+['rowReal','rowFant'].forEach((id,k)=>(k?FANTASY:REAL).forEach(t=>{const b=document.createElement('button');b.dataset.t='g:'+t;b.textContent=GT2[t].name;if('g:'+t===ctype)b.classList.add('on');$(id).appendChild(b)}));
 const grp=(attr,set)=>document.querySelectorAll('['+attr+']').forEach(b=>b.onclick=()=>{set(b.getAttribute(attr));document.querySelectorAll('['+attr+']').forEach(x=>x.classList.toggle('on',x===b));build()});
-grp('data-t',v=>ctype=v);grp('data-f',v=>roof=v);grp('data-r',v=>reg=v);grp('data-s',v=>scale=v);
+grp('data-t',v=>ctype=v);grp('data-f',v=>roof=v);grp('data-r',v=>reg=v);grp('data-s',v=>scale=v);grp('data-fill',v=>FILL=v==='1');
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $('reseed').onclick=()=>{seed=seed%97+1;build()};
-window.__set=o=>{if(o.ctype)ctype=o.ctype;if(o.roof)roof=o.roof;if(o.reg)reg=o.reg;if(o.scale!=null)scale=o.scale;if(o.seed)seed=o.seed;build();if(o.view)setView(o.view);if(o.az!=null){az=o.az;el=o.el;dist=o.dist;if(o.tgt)tgt.set(...o.tgt);draw()}};
+window.__set=o=>{if(o.ctype)ctype=o.ctype;if(o.roof)roof=o.roof;if(o.reg)reg=o.reg;if(o.scale!=null)scale=o.scale;if(o.fill!=null)FILL=!!o.fill;if(o.seed)seed=o.seed;build();if(o.view)setView(o.view);if(o.az!=null){az=o.az;el=o.el;dist=o.dist;if(o.tgt)tgt.set(...o.tgt);draw()}};
 window.__pending=()=>CL.pending;
 build();window.__ready=true;
 </script></body></html>

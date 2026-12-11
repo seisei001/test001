@@ -60,3 +60,6 @@ function size(){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;R.setSize(
 function draw(){if(!R)return;size();cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);
  S.fog.near=dist*1.1;S.fog.far=dist*4+400;const sh=Math.min(600,Math.max(170,dist*.7)),c=sun.shadow.camera;if(c.right!==sh){c.left=-sh;c.right=sh;c.top=sh;c.bottom=-sh;c.near=10;c.far=sh*4;c.updateProjectionMatrix()}
  sun.position.set(tgt.x-sh*.7,tgt.y+sh*1.1,tgt.z+sh*.55);sun.target.position.copy(tgt);R.render(S,cam)}
+
+// 街のページ(castle_town.html)から文化ごとの素材を使うために出す(12-11 追記)
+export {mats};
