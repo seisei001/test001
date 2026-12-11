@@ -1,5 +1,6 @@
 # 城の素材画像を計算で作る(512四方、端がつながる)。画像AIの無料枠が尽きたための代わり。
 # 【12-12】溶岩(lava)以外の19枚は Poly Haven の実写(CC0)に差し替えた(assets/castle/tools/castle_tex_photo.py)。
+# 【12-12】溶岩も Pexels の写真(ID 27245757)から作った絵に差し替えた(assets/castle/tools/castle_tex_lava.py)。今は既定で何も書かない(all で計算の20枚を書く)。
 # このスクリプトは既定で溶岩だけを書き出す。全部を計算の絵に戻すときは 3つめの引数に all を付ける。
 import numpy as np, sys
 from PIL import Image, ImageFilter
@@ -53,7 +54,7 @@ if ALL: save('roof_dark',wave_tiles(32,(50,44,48),18,.6))
 if ALL: save('metal_green',col((80,140,118),.15,noise(30,19))*(.85+.15*((xx%(N//16))>(N//16)*.2))[...,None])
 if ALL: lf=noise(60,20); save('leaf',col((70,110,45),.45,lf)*(.7+.5*noise(120,21,2))[...,None])
 if ALL: bk=noise(4,22,3); save('bark',col((92,70,50),.35,np.abs(np.sin(xx/N*2*np.pi*14+bk*6)))*(.85+.2*noise(80,23,2))[...,None])
-lv=noise(12,24); cr=np.exp(-((lv-.5)*18)**2); a=np.stack([1.4*cr+.25,.5*cr+.04,.05*cr+.02],-1); save('lava',a)
+if ALL: lv=noise(12,24); cr=np.exp(-((lv-.5)*18)**2); a=np.stack([1.4*cr+.25,.5*cr+.04,.05*cr+.02],-1); save('lava',a)
 if ALL: save('rock',stones(25,(118,110,100),.3,25,(70,64,58),4))
 if ALL: save('earth',col((112,92,66),.25,noise(30,26)))
 print('ok')
