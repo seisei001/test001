@@ -27,7 +27,7 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <div class="bar"><span class="lab">地域</span><button data-r="plaster" class="on">白漆喰と木骨</button><button data-r="cotswold">蜂蜜色の石</button><button data-r="suffolk">木骨と茅葺き</button><button data-r="fachwerk">白壁と赤茶の木骨(独)</button><button data-r="brick">赤煉瓦と階段破風</button></div>
 <div class="bar"><span class="lab">部品</span><button data-src="kit">キットの元の部品</button><button data-src="hh" class="on">英国の家から移した部品</button></div>
 <div class="bar" id="stepbar" style="display:none"><span class="lab">段階</span><button data-s="1">1 箱</button><button data-s="2">2 階</button><button data-s="3">3 間</button><button data-s="4">4 壁の部品</button><button data-s="5" class="on">5 屋根まで</button><button id="ptype">間取りの型を変える</button></div>
-<div class="bar" id="townbar"><button id="reseed">別の並びにする</button></div>
+<div class="bar" id="townbar"><button id="reseed">別の並びにする</button><button id="fv">村の家: 普通の家</button></div>
 <div class="box" id="info">読み込み中…</div>
 
 <h2>部品の一覧(この地域の分)</h2>
@@ -54,7 +54,9 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <script type="module">
 import * as THREE from 'three';
 import {C,H,Y0,J,TW,REG,DARK,SRC,PB,PAT,wallBase,win,roofSlopes,STONE,BRICK,fc,hhWin,hhDoor,KITDEF,rp,face,KH,hgable,halfEnd,hipEnd,stepg,dorm,gable,rend,chim,KITS,geoOf,kit,relevant,RNG,pick,TYPES,TN,wp,P_re,makePlan,M4,UP,tr,bMat,aabb,hiddenBy,WK,grammar,MAT,initMat,texMat,drawPlaced,houseJit,footprint,setSRC,setOnTex,POOL,ONE} from './house_lib.js';
-import {SIZE} from './town_parts.js';
+import {SIZE as TSIZE} from './town_parts.js';
+import {FSIZE,FPARTS} from './fantasy_parts.js';
+const SIZE={...TSIZE,...FSIZE};
 const $=id=>document.getElementById(id),cv=$('stage');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
 const S=new THREE.Scene();S.background=new THREE.Color(0xcfd8e3);
@@ -72,7 +74,10 @@ function info(h){$('info').innerHTML=h}
 function buildTown(){
  const vil=mode==='vil',r=RNG(seed*7919+(vil?29:11)),list=[];let n=0,types={},used={};clear();
  const pool=()=>{const o={},lk=REG[reg].like||{};for(const k in POOL[vil?'vil':'town']){if(ONE.has(k)&&used[k])continue;o[k]=POOL[vil?'vil':'town'][k]*(lk[k]||1)}return o};
- [-1,1].forEach(row=>{let x=-60;while(x<56){const tk=wp(r,pool()),t=TN(tk),P=makePlan(tk,r,!vil,reg),fp=footprint(P),w=fp[1]-fp[0];used[tk]=1;
+ if(vil&&FV)[-1,1].forEach(row=>{let x=-60;while(x<56){const f=FPARTS[Math.floor(r()*FPARTS.length)],z0=f.size,w=z0.w;if(x+w>62)break;
+  const c=.95+r()*.1,ry=row<0?0:Math.PI,hx=x+w/2,hz=row<0?-(3.5+z0.d/2+1):(3.5+z0.d/2+1);list.push({key:f.id,m:tr(hx,0,hz,ry),col:new THREE.Color(c,c,c)});
+  types[f.name]=(types[f.name]||0)+1;n++;x+=w+3+r()*4}});
+ else [-1,1].forEach(row=>{let x=-60;while(x<56){const tk=wp(r,pool()),t=TN(tk),P=makePlan(tk,r,!vil,reg),fp=footprint(P),w=fp[1]-fp[0];used[tk]=1;
   if(x+w>62)break;const j=houseJit(r),ry=row<0?0:Math.PI,cx=x-fp[0]*(row<0?1:-1)+(row<0?0:w)*0;
   const hx=row<0?x-fp[0]:x+fp[1],hz=row<0?-(3.5+fp[3]):(3.5+fp[3]);
   const Mh=tr(hx,0,hz,ry).multiply(j.S);
@@ -103,7 +108,7 @@ function sprite(txt){const c=document.createElement('canvas');c.width=c.height=6
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(1.3,1.3,1);return s}
 function buildKit(){
  clear();street.visible=false;const list=[],cols=6;
- const KK=kit(reg),RW=KITDEF.filter(d=>KK[d[0]]&&relevant(d,REG[reg])),RO=RW.filter(d=>d[4]!=='civ'&&d[4]!=='cult'),nr=Math.ceil(RO.length/cols);
+ const KK=kit(reg),RW=KITDEF.filter(d=>KK[d[0]]&&relevant(d,REG[reg])),RO=RW.filter(d=>d[4]!=='civ'&&d[4]!=='cult'&&d[4]!=='fant'),nr=Math.ceil(RO.length/cols);
  // 街の部品(大きい)は、元の部品の下に大きさに合わせて並べる
  let cx=-24,cz=(nr-1)/2*8+12,rowD=0;const pos=d=>{const i=RO.indexOf(d);if(i>=0)return[(i%cols-(cols-1)/2)*7,(Math.floor(i/cols)-(nr-1)/2)*8];const z0=SIZE[d[0]]||{w:8,d:8};if(cx+z0.w>34){cx=-24;cz+=rowD+5;rowD=0}const x=cx+z0.w/2;cx+=z0.w+4;rowD=Math.max(rowD,z0.d);return[x,cz+z0.d/2]};
  RW.forEach((d,i)=>{const [x,z]=pos(d);list.push({key:d[0],m:tr(x,0,z,0)});
@@ -113,7 +118,7 @@ function buildKit(){
  tgt.set(0,1.5,RW.length>RO.length?cz/2:0);dist=RW.length>RO.length?120:62;el=.6;draw();
 }
 const ntri=o=>['m','w','r'].reduce((a,c)=>a+(o[c]?o[c].attributes.position.count/3:0),0);
-function fillTable(){const t=$('kit');while(t.rows.length>1)t.deleteRow(1);const k=kit(reg);KITDEF.filter(d=>k[d[0]]&&relevant(d,REG[reg])).forEach((d,i)=>{const r=t.insertRow();r.innerHTML='<td>'+(i+1)+'</td><td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+(d[4]==='new'?'検索で追加(12-10)':d[4]==='new2'?'検索で追加(12-10 その2)':d[4]==='civ'?'異世界の城下町の定番(12-12)':d[4]==='cult'?'城の文化に合わせた家(12-12)':d[4]&&SRC==='hh'?'英国の家':'キット')+'</td><td>'+ntri(k[d[0]])+'</td>'})}
+function fillTable(){const t=$('kit');while(t.rows.length>1)t.deleteRow(1);const k=kit(reg);KITDEF.filter(d=>k[d[0]]&&relevant(d,REG[reg])).forEach((d,i)=>{const r=t.insertRow();r.innerHTML='<td>'+(i+1)+'</td><td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+(d[4]==='new'?'検索で追加(12-10)':d[4]==='new2'?'検索で追加(12-10 その2)':d[4]==='civ'?'異世界の城下町の定番(12-12)':d[4]==='cult'?'城の文化に合わせた家(12-12)':d[4]==='fant'?'異世界ものらしい家(12-12)':d[4]&&SRC==='hh'?'英国の家':'キット')+'</td><td>'+ntri(k[d[0]])+'</td>'})}
 function build(){fillTable();$('stepbar').style.display=mode==='step'?'flex':'none';$('townbar').style.display=(mode==='town'||mode==='vil')?'flex':'none';
  ['kit','step','town','vil'].forEach(m=>$('m-'+m).classList.toggle('on',m===mode));
  (mode==='town'||mode==='vil')?buildTown():mode==='step'?buildStep():buildKit()}
@@ -134,7 +139,8 @@ document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reg=b.dataset.r;
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{step=+b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b));build()});
 document.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{setSRC(b.dataset.src);document.querySelectorAll('[data-src]').forEach(x=>x.classList.toggle('on',x===b));build()});
 $('ptype').onclick=()=>{ptype=(ptype+1)%TYPES.length;build()};
+let FV=false;$('fv').onclick=()=>{FV=!FV;$('fv').textContent='村の家: '+(FV?'異世界ものらしい家':'普通の家');$('fv').classList.toggle('on',FV);if(mode!=='vil')mode='vil';build()};
 $('reseed').onclick=()=>{seed=seed%97+1;build()};
-window.__set=(o)=>{if(o.src)setSRC(o.src);if(o.mode)mode=o.mode;if(o.reg)reg=o.reg;if(o.step)step=o.step;if(o.ptype!=null)ptype=o.ptype;if(o.seed)seed=o.seed;build();if(o.az!=null){az=o.az;}if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;draw()};
+window.__set=(o)=>{if(o.fv!=null){FV=!!o.fv;$('fv').textContent='村の家: '+(FV?'異世界ものらしい家':'普通の家');$('fv').classList.toggle('on',FV)}if(o.src)setSRC(o.src);if(o.mode)mode=o.mode;if(o.reg)reg=o.reg;if(o.step)step=o.step;if(o.ptype!=null)ptype=o.ptype;if(o.seed)seed=o.seed;build();if(o.az!=null){az=o.az;}if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;draw()};
 setOnTex(()=>draw());build();window.__ready=true;
 </script></body></html>
