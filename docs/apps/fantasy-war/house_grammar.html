@@ -54,6 +54,7 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <script type="module">
 import * as THREE from 'three';
 import {C,H,Y0,J,TW,REG,DARK,SRC,PB,PAT,wallBase,win,roofSlopes,STONE,BRICK,fc,hhWin,hhDoor,KITDEF,rp,face,KH,hgable,halfEnd,hipEnd,stepg,dorm,gable,rend,chim,KITS,geoOf,kit,relevant,RNG,pick,TYPES,TN,wp,P_re,makePlan,M4,UP,tr,bMat,aabb,hiddenBy,WK,grammar,MAT,initMat,texMat,drawPlaced,houseJit,footprint,setSRC,setOnTex,POOL,ONE} from './house_lib.js';
+import {SIZE} from './town_parts.js';
 const $=id=>document.getElementById(id),cv=$('stage');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
 const S=new THREE.Scene();S.background=new THREE.Color(0xcfd8e3);
@@ -102,14 +103,17 @@ function sprite(txt){const c=document.createElement('canvas');c.width=c.height=6
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(1.3,1.3,1);return s}
 function buildKit(){
  clear();street.visible=false;const list=[],cols=6;
- const KK=kit(reg),RW=KITDEF.filter(d=>KK[d[0]]&&relevant(d,REG[reg])),nr=Math.ceil(RW.length/cols);RW.forEach((d,i)=>{const x=(i%cols-(cols-1)/2)*7,z=(Math.floor(i/cols)-(nr-1)/2)*8;list.push({key:d[0],m:tr(x,0,z,0)});
+ const KK=kit(reg),RW=KITDEF.filter(d=>KK[d[0]]&&relevant(d,REG[reg])),RO=RW.filter(d=>d[4]!=='civ'&&d[4]!=='cult'),nr=Math.ceil(RO.length/cols);
+ // 街の部品(大きい)は、元の部品の下に大きさに合わせて並べる
+ let cx=-24,cz=(nr-1)/2*8+12,rowD=0;const pos=d=>{const i=RO.indexOf(d);if(i>=0)return[(i%cols-(cols-1)/2)*7,(Math.floor(i/cols)-(nr-1)/2)*8];const z0=SIZE[d[0]]||{w:8,d:8};if(cx+z0.w>34){cx=-24;cz+=rowD+5;rowD=0}const x=cx+z0.w/2;cx+=z0.w+4;rowD=Math.max(rowD,z0.d);return[x,cz+z0.d/2]};
+ RW.forEach((d,i)=>{const [x,z]=pos(d);list.push({key:d[0],m:tr(x,0,z,0)});
   let my=0;['m','w','r'].forEach(c=>{const g=KK[d[0]][c];if(g){g.computeBoundingBox();my=Math.max(my,g.boundingBox.max.y)}});const s=sprite(String(i+1));s.position.set(x,my+1.2,z);ROOT.add(s)});
  const st=drawPlaced(list,reg,ROOT);
  info('<b>① 部品の一覧</b>('+REG[reg].n+'・'+(SRC==='hh'?'英国の家から移した部品':'キットの元の部品')+'): '+RW.length+'種。すべて幅2mの格子に合わせてあり、横に並べると継ぎ目がぴったり合います。三角形は全種類で '+Math.round(st.tri).toLocaleString()+'。番号は下の表と同じです。');
- tgt.set(0,1.5,0);dist=62;el=.6;draw();
+ tgt.set(0,1.5,RW.length>RO.length?cz/2:0);dist=RW.length>RO.length?120:62;el=.6;draw();
 }
 const ntri=o=>['m','w','r'].reduce((a,c)=>a+(o[c]?o[c].attributes.position.count/3:0),0);
-function fillTable(){const t=$('kit');while(t.rows.length>1)t.deleteRow(1);const k=kit(reg);KITDEF.filter(d=>k[d[0]]&&relevant(d,REG[reg])).forEach((d,i)=>{const r=t.insertRow();r.innerHTML='<td>'+(i+1)+'</td><td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+(d[4]==='new'?'検索で追加(12-10)':d[4]==='new2'?'検索で追加(12-10 その2)':d[4]&&SRC==='hh'?'英国の家':'キット')+'</td><td>'+ntri(k[d[0]])+'</td>'})}
+function fillTable(){const t=$('kit');while(t.rows.length>1)t.deleteRow(1);const k=kit(reg);KITDEF.filter(d=>k[d[0]]&&relevant(d,REG[reg])).forEach((d,i)=>{const r=t.insertRow();r.innerHTML='<td>'+(i+1)+'</td><td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+(d[4]==='new'?'検索で追加(12-10)':d[4]==='new2'?'検索で追加(12-10 その2)':d[4]==='civ'?'異世界の城下町の定番(12-12)':d[4]==='cult'?'城の文化に合わせた家(12-12)':d[4]&&SRC==='hh'?'英国の家':'キット')+'</td><td>'+ntri(k[d[0]])+'</td>'})}
 function build(){fillTable();$('stepbar').style.display=mode==='step'?'flex':'none';$('townbar').style.display=(mode==='town'||mode==='vil')?'flex':'none';
  ['kit','step','town','vil'].forEach(m=>$('m-'+m).classList.toggle('on',m===mode));
  (mode==='town'||mode==='vil')?buildTown():mode==='step'?buildStep():buildKit()}

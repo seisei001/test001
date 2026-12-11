@@ -31,9 +31,11 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <div class="bar" id="rowFant"><span class="lab">城(自動で組む・異世界)</span></div>
 <div class="bar"><span class="lab">規模(自動で組む城)</span><button data-s="" class="on">型の標準</button><button data-s="small">小さな城</button><button data-s="mid">中くらい</button><button data-s="large">大城郭</button><button data-s="town">城壁都市</button><button data-s="huge">巨大な城壁都市</button></div>
 <div class="bar"><span class="lab">囲いの中</span><button data-fill="1" class="on">裏通りを足して家で埋める(私の案)</button><button data-fill="0">城の側の区画だけ</button></div>
+<div class="bar"><span class="lab">家の文化</span><button data-cult="1" class="on">城の文化に合わせる(私の案)</button><button data-cult="0">家の地域のボタンのまま</button></div>
+<div class="bar"><span class="lab">町の真ん中</span><button data-civ="1" class="on">広場と町の定番の建物(私の案)</button><button data-civ="0">なし</button></div>
 <div class="bar"><span class="lab">塔の上</span><button data-f="flat" class="on">胸壁</button><button data-f="cone">円錐屋根</button></div>
 <div class="bar"><span class="lab">家の地域</span><button data-r="plaster" class="on">白漆喰と木骨</button><button data-r="cotswold">蜂蜜色の石</button><button data-r="suffolk">木骨と茅葺き</button><button data-r="fachwerk">白壁と赤茶の木骨(独)</button><button data-r="brick">赤煉瓦と階段破風</button></div>
-<div class="bar"><span class="lab">寄る</span><button data-v="all">全体</button><button data-v="gate">門の前</button><button data-v="town">町</button><button data-v="vil">村(自動で組む城では真上)</button><button id="reseed">別の並びにする</button></div>
+<div class="bar"><span class="lab">寄る</span><button data-v="all">全体</button><button data-v="gate">門の前</button><button data-v="town">町(広場)</button><button data-v="vil">村(自動で組む城では真上)</button><button id="reseed">別の並びにする</button></div>
 <div class="box" id="info">読み込み中…</div>
 
 <h2>並べ方の決まり(この試作の分)</h2>
@@ -75,6 +77,7 @@ import {generate as generate2,TYPES as GT2,REAL,FANTASY} from './castle_gen2.js'
 import {makeTerrain,wAt,lavaAt,slopeAt,inside as tInside} from './castle_terrain.js';
 import {buildFromDesign2,terrainMesh2,makeGround} from './castle_build2.js';
 import {mats as mats2} from './castle_view3d2.js';
+import {SIZE as TSIZE,CULT_HOUSES,CULT_NAME,TOWNPARTS} from './town_parts.js';
 addEventListener('error',e=>{const b=document.getElementById('info');if(b)b.textContent='エラー: '+e.message});
 const $=id=>document.getElementById(id),cv=$('stage');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
@@ -160,7 +163,35 @@ function fillLots(D,T){// 大通りに平行な裏通りを33mおきに引き、
     const l={pos:[x,z],face:[-n[0]*sg,-n[1]*sg],w:9,d:12,fill:true};lots.push(l);put(l);any=true}
    if(any)lanes.push({a:[o[0]+u[0]*(s-4.5),o[1]+u[1]*(s-4.5)],b:[o[0]+u[0]*(s+4.5),o[1]+u[1]*(s+4.5)]})}}
  return{lanes,lots}}
-let FILL=true;
+let FILL=true,CULT=true,CIV=true;
+// 箱と屋根の簡略形の色(城の文化の家)
+const CPROX={jp:{wall:0xf1ece0,roof:0x4b4f55},cn:{wall:0x9a9a96,roof:0x5a5e60},kr:{wall:0xeee7d8,roof:0x4c5258},me:{wall:0xd9c7a2,roof:0xd9c7a2,flat:true},in:{wall:0xd8a86a,roof:0xd8a86a,flat:true},mea:{wall:0xb48a5c,roof:0xb48a5c,flat:true}};
+const TPN=Object.fromEntries(TOWNPARTS.map(t=>[t.id,t.name]));
+// 広場: 城の側の広場があればそこ、なければ2本目の通りとの交わり、なければ大通りの真ん中。半径16mを石畳にし、
+// 噴水・屋台・街灯を置き、まわりにギルド・教会・時計塔・掲示板・井戸を広場に向けて置く(東アジア・中東・インドの文化では、教会とギルドの代わりに屋台と井戸だけ)
+function plaza(D,lots,gy,cul){const st=D.town.streets;let pc=null;
+ if(D.town.piazza)pc=CL.centroid(D.town.piazza.map(p=>({x:p[0],z:p[1]})));
+ else if(st.length>1){const a=st[0],b=st[1],d1=[a.b[0]-a.a[0],a.b[1]-a.a[1]],d2=[b.b[0]-b.a[0],b.b[1]-b.a[1]],den=d1[0]*d2[1]-d1[1]*d2[0];
+  if(Math.abs(den)>1e-6){const t=((b.a[0]-a.a[0])*d2[1]-(b.a[1]-a.a[1])*d2[0])/den;if(t>0&&t<1)pc=[a.a[0]+d1[0]*t,a.a[1]+d1[1]*t]}}
+ if(!pc&&st.length)pc=[(st[0].a[0]+st[0].b[0])/2,(st[0].a[1]+st[0].b[1])/2];if(!pc)return null;
+ const R0=16,y0=gy(...pc),items=[],blocks=[[pc[0],pc[1],R0+6]];
+ const put=(key,x,z,ry)=>items.push({key,m:HL.tr(x,gy(x,z)-.05,z,ry),col:new THREE.Color(1,1,1)});
+ const face=(x,z)=>Math.atan2(pc[0]-x,pc[1]-z);
+ const P=[];for(let i=0;i<20;i++){const a=i/20*Math.PI*2;P.push([pc[0]+Math.cos(a)*R0,y0+.14,pc[1]+Math.sin(a)*R0])}CL.poly('cobble',P.reverse());
+ const west=cul==='eu'||cul==='eub'||cul==='fant'||cul==='dark'||cul==='wood'||!CULT_HOUSES[cul];
+ put(west?'fountain':'well2',pc[0],pc[1],0);
+ for(let i=0;i<6;i++){const a=(i+.5)/6*Math.PI*2,x=pc[0]+Math.cos(a)*10,z=pc[1]+Math.sin(a)*10;if(st.some(q=>segD2([x,z],q.a,q.b)<q.w/2+1.5))continue;put('stall',x,z,face(x,z))}
+ for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.4,x=pc[0]+Math.cos(a)*14.5,z=pc[1]+Math.sin(a)*14.5;put('lamp',x,z,face(x,z))}
+ // まわりの建物: 角度を15度おきに試し、通り・城壁・ほかの建物にかからない所へ
+ const want=west?['guild','church','clocktower','well2']:['well2'];const usedA=[];
+ for(const key of want){const z0=TSIZE[key],rr=R0+z0.d/2+1.5;let ok=null;
+  for(let k=0;k<24&&!ok;k++){const a=k/24*Math.PI*2+.13;if(usedA.some(b=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))<.7))continue;const x=pc[0]+Math.cos(a)*rr,z=pc[1]+Math.sin(a)*rr,rad=Math.hypot(z0.w,z0.d)/2;
+   if(st.some(q=>segD2([x,z],q.a,q.b)<q.w/2+rad*.8))continue;if(D.walls.some(w=>segD2([x,z],w.a,w.b)<rad+4))continue;if(!pointIn(D.town.poly,x,z))continue;if(D.wards.some(w=>pointIn(w.poly,x,z)))continue;ok=[a,x,z,rad]}
+  if(!ok)continue;usedA.push(ok[0]);put(key,ok[1],ok[2],face(ok[1],ok[2]));blocks.push([ok[1],ok[2],ok[3]+5]);
+  if(key==='guild'){const a=ok[0]+.22,x=pc[0]+Math.cos(a)*(R0-1.5),z=pc[1]+Math.sin(a)*(R0-1.5);put('questboard',x,z,face(x,z)+Math.PI)}}
+ // 正門の内側に衛兵の詰所
+ const g=D.gates.find(g=>g.kind==='main');if(g&&west){const x=g.pos[0]-g.out[0]*11+g.dir[0]*9,z=g.pos[1]-g.out[1]*11+g.dir[1]*9;if(pointIn(D.town.poly,x,z)&&!st.some(q=>segD2([x,z],q.a,q.b)<q.w/2+3)){put('gatehouse',x,z,Math.atan2(-g.out[0],-g.out[1]));blocks.push([x,z,8])}}
+ return{pc,items,taken:(x,z)=>blocks.some(b=>Math.hypot(x-b[0],z-b[1])<b[2]+5)}}
 function buildGen(){
  ground.visible=false;const ty=ctype.slice(2),TY=GT2[ty],T=makeTerrain(TY.terrain,seed),D=generate2({type:ty,scale:scale||undefined,seed,terrain:T});
  // 城の側の仮の家は作らない(区画は残して、そこに家の部品キットの家を置く)
@@ -169,6 +200,11 @@ function buildGen(){
  // 「壁の中に小さな町」の型(長い壁の山の要塞)は、囲いが山並みごと囲むので埋めない
 const F=D.town&&FILL&&!/小さな町/.test(TY.town)?fillLots(D,T):{lanes:[],lots:[]};
  for(const l of F.lanes){const y0=gy(...l.a)+.1,y1=gy(...l.b)+.1,d=[l.b[0]-l.a[0],l.b[1]-l.a[1]],m=Math.hypot(...d),n=[-d[1]/m*2.5,d[0]/m*2.5];CL.poly('cobble',[[l.a[0]-n[0],y0,l.a[1]-n[1]],[l.b[0]-n[0],y1,l.b[1]-n[1]],[l.b[0]+n[0],y1,l.b[1]+n[1]],[l.a[0]+n[0],y0,l.a[1]+n[1]]])}
+ // ---- 町の区画・広場と町の定番の建物(私の案) ----
+ let all=lots0.concat(F.lots);const ctr=D.town?CL.centroid(D.town.poly.map(p=>({x:p[0],z:p[1]}))):D.center;
+ const cul=D.culture||'eu',useCult=CULT&&!!CULT_HOUSES[cul],civ=[];let PL=null;
+ if(D.town&&CIV&&all.length>30)PL=plaza(D,all,gy,cul);
+ if(PL){all=all.filter(l=>!PL.taken(l.pos[0],l.pos[1]));civ.push(...PL.items)}
  const M=mats2(D.culture||'eu');let tri=0,calls=0;
  for(const m of CL.MAT_KEYS){const g=CL.G[m];if(!g.p.length)continue;const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.computeVertexNormals();
@@ -179,37 +215,40 @@ const F=D.town&&FILL&&!/小さな町/.test(TY.town)?fillLots(D,T):{lanes:[],lots
  tg.setIndex(new THREE.BufferAttribute(t.idx,1));tg.computeVertexNormals();
  const gm=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true,map:grassT,color:new THREE.Color(1.5,1.5,1.5)}));gm.receiveShadow=true;ROOT.add(gm);
  const wa=new THREE.Mesh(new THREE.PlaneGeometry(T.size,T.size),new THREE.MeshLambertMaterial({color:0x3e6f9a,transparent:true,opacity:.85}));wa.rotation.x=-Math.PI/2;wa.position.y=.05;ROOT.add(wa);
- // 家: 町の中心に近い順に NEAR 軒を部品で組む
- const all=lots0.concat(F.lots),ctr=D.town?CL.centroid(D.town.poly.map(p=>({x:p[0],z:p[1]}))):D.center;
- const order=all.map((l,i)=>[Math.hypot(l.pos[0]-ctr[0],l.pos[1]-ctr[1]),i]).sort((a,b)=>a[0]-b[0]);
+ // 家: 広場(なければ町の中心)に近い順に NEAR 軒を部品で組む(城の文化の家は NEAR*4 軒まで)
+ const fc=PL?PL.pc:ctr,order=all.map((l,i)=>[Math.hypot(l.pos[0]-fc[0],l.pos[1]-fc[1]),i]).sort((a,b)=>a[0]-b[0]);
  const r=HL.RNG(seed*7919+97),list=[],used={},kinds={},prox=[];let nh=0,nofit=0,maxSink=0;
  const place=(l,fp)=>{const f=l.face,ry=Math.atan2(f[0],f[1]),ax=[Math.cos(ry),-Math.sin(ry)],cx=(fp[0]+fp[1])/2,fx=l.pos[0]+f[0]*(l.d/2-fp[3])-ax[0]*cx,fz=l.pos[1]+f[1]*(l.d/2-fp[3])-ax[1]*cx;
   const cs=[[fp[0],fp[2]],[fp[1],fp[2]],[fp[0],fp[3]],[fp[1],fp[3]]].map(q=>gy(fx+ax[0]*q[0]+f[0]*q[1],fz+ax[1]*q[0]+f[1]*q[1]));const y=Math.min(...cs);maxSink=Math.max(maxSink,Math.max(...cs)-y);return{fx,fz,y,ry}};
  order.forEach(([,i],rank)=>{const l=all[i];
-  if(rank<NEAR){let Pl=null,fp=null,tk=null;
+  if(useCult&&rank<NEAR*4){const ks=CULT_HOUSES[cul],key=ks[(i*7+seed)%ks.length],z0=TSIZE[key];
+   if(z0.w>l.w+1.6||z0.d>l.d+1.6){nofit++;return}const fp=[-z0.w/2,z0.w/2,-z0.d/2,z0.d/2],q=place(l,fp),c=.94+((i*31)%13)/100;
+   list.push({key,m:HL.tr(q.fx,q.y,q.fz,q.ry),col:new THREE.Color(c,c,c)});kinds[TPN[key]]=(kinds[TPN[key]]||0)+1;nh++;return}
+  if(!useCult&&rank<NEAR){let Pl=null,fp=null,tk=null;
    for(let k=0;k<14&&!Pl;k++){const pool={},lk=HL.REG[reg].like||{};for(const q in HL.POOL.town){if(HL.ONE.has(q)&&used[q])continue;pool[q]=HL.POOL.town[q]*(lk[q]||1)}
     const c=HL.wp(r,pool),P=HL.makePlan(c,r,true,reg),b=HL.footprint(P);if(b[1]-b[0]<=l.w+.6&&b[3]-b[2]<=l.d+.6){Pl=P;fp=b;tk=c}}
    if(!Pl){nofit++;return}
    const j=HL.houseJit(r),q=place(l,fp),Mh=HL.tr(q.fx,q.y,q.fz,q.ry).multiply(j.S);used[tk]=1;HL.grammar(Pl,reg).out.forEach(p=>list.push({key:p.key,m:Mh.clone().multiply(p.m),col:j.col}));
    const tn=HL.TN(tk);kinds[tn[1]]=(kinds[tn[1]]||0)+1;nh++}
   else{const w=l.w-1.5,d=l.d-2,fp=[-w/2,w/2,-d/2,d/2],q=place(l,fp),h=5.4+((i*37)%3)*1.3;prox.push({q,w,d,h})}});
+ civ.forEach(c=>list.push(c));
  const st=HL.drawPlaced(list,reg,ROOT);
- if(prox.length){const RG=HL.REG[reg],wb=new THREE.InstancedMesh(boxG,proxyMat,prox.length),rf=new THREE.InstancedMesh(roofG,proxyMat,prox.length),m4=new THREE.Matrix4(),cw=new THREE.Color(RG.wall),cr=new THREE.Color(RG.roof);
+ if(prox.length){const RG=useCult?CPROX[cul]:HL.REG[reg],wb=new THREE.InstancedMesh(boxG,proxyMat,prox.length),rf=new THREE.InstancedMesh(roofG,proxyMat,prox.length),m4=new THREE.Matrix4(),cw=new THREE.Color(RG.wall),cr=new THREE.Color(RG.roof);
   prox.forEach((p,k)=>{const R0=HL.tr(p.q.fx,p.q.y,p.q.fz,p.q.ry);wb.setMatrixAt(k,R0.clone().multiply(m4.makeScale(p.w,p.h,p.d)));rf.setMatrixAt(k,R0.clone().multiply(new THREE.Matrix4().makeTranslation(0,p.h,0)).multiply(m4.makeScale(p.w+.6,p.d*.4,p.d+.6)));
    const s=.92+((k*53)%17)/100;wb.setColorAt(k,cw.clone().multiplyScalar(s));rf.setColorAt(k,cr.clone().multiplyScalar(s))});
-  [wb,rf].forEach(o=>{o.castShadow=o.receiveShadow=true;ROOT.add(o)})}
+  [wb].concat(RG.flat?[]:[rf]).forEach(o=>{o.castShadow=o.receiveShadow=true;ROOT.add(o)})}
  ROOT.traverse(o=>{if(o.isInstancedMesh){o.castShadow=true;o.receiveShadow=true}});
  const ptri=prox.length*24;
  $('info').innerHTML='<b>'+TY.name+'</b>('+(TY.group==='fantasy'?'異世界':'実在を学んだ型')+'・'+D.scaleName+'・見た目の文化 '+(D.culture||'eu')+'・種 '+seed+')<br>立地: '+TY.site+'・町: '+TY.town+'<br>城: 三角形 約'+Math.round(tri).toLocaleString()+'・地面 約'+Math.round(t.tri||0).toLocaleString()+
-  (D.town?'<br>区画: 城の側 '+lots0.length+'+囲いの中を埋めた分 '+F.lots.length+'(私の案・'+(FILL?'入':'切')+')<br>家: 部品で組んだ '+nh+'軒(内訳: '+Object.entries(kinds).map(([k,v])=>k+' '+v).join('・')+')・箱と屋根の簡略形 '+prox.length+'軒・収まる型がなく空けた区画 '+nofit+'<br>家の三角形 約'+Math.round(st.tri+ptri).toLocaleString()+'・坂で土に埋まる深さ 最大 約'+maxSink.toFixed(1)+'m':'<br>この型は「'+TY.town+'」なので家は置いていません。')+'<br><span style="color:var(--mu)">指でなぞると回り、二本指で寄る・離れる。</span>';
- window.__stat={ctype,group:TY.group,scale:D.scale,culture:D.culture,roof,reg,seed,fill:FILL,castleTri:Math.round(tri),terrainTri:t.tri,lots:lots0.length,fillLots:F.lots.length,houses:nh,proxies:prox.length,nofit,houseTri:Math.round(st.tri+ptri),maxSink:+maxSink.toFixed(2)};
+  (D.town?'<br>区画: 城の側 '+lots0.length+'+囲いの中を埋めた分 '+F.lots.length+'(私の案・'+(FILL?'入':'切')+')'+(PL?'<br>広場と町の建物: '+Object.entries(civ.map(c=>TPN[c.key]).reduce((o,k)=>(o[k]=(o[k]||0)+1,o),{})).map(([k,v])=>k+' '+v).join('・'):'')+'<br>家('+(useCult?CULT_NAME[cul]+'の家':HL.REG[reg].n)+'): 部品で組んだ '+nh+'軒(内訳: '+Object.entries(kinds).map(([k,v])=>k+' '+v).join('・')+')・箱と屋根の簡略形 '+prox.length+'軒・収まる型がなく空けた区画 '+nofit+'<br>家の三角形 約'+Math.round(st.tri+ptri).toLocaleString()+'・坂で土に埋まる深さ 最大 約'+maxSink.toFixed(1)+'m':'<br>この型は「'+TY.town+'」なので家は置いていません。')+'<br><span style="color:var(--mu)">指でなぞると回り、二本指で寄る・離れる。</span>';
+ window.__stat={civ:civ.length,cult:useCult?cul:null,kinds,ctype,group:TY.group,scale:D.scale,culture:D.culture,roof,reg,seed,fill:FILL,castleTri:Math.round(tri),terrainTri:t.tri,lots:lots0.length,fillLots:F.lots.length,houses:nh,proxies:prox.length,nofit,houseTri:Math.round(st.tri+ptri),maxSink:+maxSink.toFixed(2)};
  // 見る向き(castle_view3d2.js の view と同じ考え方)
  const PP=[];for(const w of D.wards)PP.push(...w.poly);if(D.town)PP.push(...D.town.poly);if(!PP.length)PP.push(D.center);
  const c=[PP.reduce((a,p)=>a+p[0],0)/PP.length,PP.reduce((a,p)=>a+p[1],0)/PP.length],rad=Math.max(30,...PP.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1]))),top=(D.wards.length?Math.max(...D.wards.map(w=>w.floor)):0)+(D.lift||0),fa=Math.atan2(Math.cos(D.attack||0),Math.sin(D.attack||0));
  const g=D.gates.find(g=>g.kind==='main')||D.gates[0],gw=g&&D.wards.find(w=>w.id===g.ward),gyy=g?(gw?gw.floor:gy(g.pos[0],g.pos[1]))+(D.lift||0):top;
  const L0=all.length?all[order[0][1]]:null;
  VIEWS={all:[fa+.6,.55,rad*2.6+90,[c[0],top*.6,c[1]]],gate:g?[Math.atan2(g.out[0],g.out[1])+.35,.22,60,[g.pos[0],gyy+6,g.pos[1]]]:[fa+.4,.3,Math.min(280,Math.max(70,rad*1.1)),[D.center[0],top,D.center[1]]],
-  town:L0?[fa+.9,.35,80,[L0.pos[0],gy(L0.pos[0],L0.pos[1])+3,L0.pos[1]]]:[fa+.4,.3,Math.min(280,Math.max(70,rad*1.1)),[D.center[0],top,D.center[1]]],vil:[0,1.5,rad*2.6+80,[c[0],top,c[1]]]};
+  town:PL?[fa+.9,.42,75,[PL.pc[0],gy(...PL.pc)+4,PL.pc[1]]]:L0?[fa+.9,.35,80,[L0.pos[0],gy(L0.pos[0],L0.pos[1])+3,L0.pos[1]]]:[fa+.4,.3,Math.min(280,Math.max(70,rad*1.1)),[D.center[0],top,D.center[1]]],vil:[0,1.5,rad*2.6+80,[c[0],top,c[1]]]};
  setView('all');
 }
 // ---- カメラ ----
@@ -227,10 +266,10 @@ cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(8,Math.min(600,
 addEventListener('resize',draw);
 ['rowReal','rowFant'].forEach((id,k)=>(k?FANTASY:REAL).forEach(t=>{const b=document.createElement('button');b.dataset.t='g:'+t;b.textContent=GT2[t].name;if('g:'+t===ctype)b.classList.add('on');$(id).appendChild(b)}));
 const grp=(attr,set)=>document.querySelectorAll('['+attr+']').forEach(b=>b.onclick=()=>{set(b.getAttribute(attr));document.querySelectorAll('['+attr+']').forEach(x=>x.classList.toggle('on',x===b));build()});
-grp('data-t',v=>ctype=v);grp('data-f',v=>roof=v);grp('data-r',v=>reg=v);grp('data-s',v=>scale=v);grp('data-fill',v=>FILL=v==='1');
+grp('data-t',v=>ctype=v);grp('data-f',v=>roof=v);grp('data-r',v=>reg=v);grp('data-s',v=>scale=v);grp('data-fill',v=>FILL=v==='1');grp('data-cult',v=>CULT=v==='1');grp('data-civ',v=>CIV=v==='1');
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $('reseed').onclick=()=>{seed=seed%97+1;build()};
-window.__set=o=>{if(o.ctype)ctype=o.ctype;if(o.roof)roof=o.roof;if(o.reg)reg=o.reg;if(o.scale!=null)scale=o.scale;if(o.fill!=null)FILL=!!o.fill;if(o.seed)seed=o.seed;build();if(o.view)setView(o.view);if(o.az!=null){az=o.az;el=o.el;dist=o.dist;if(o.tgt)tgt.set(...o.tgt);draw()}};
+window.__set=o=>{if(o.ctype)ctype=o.ctype;if(o.roof)roof=o.roof;if(o.reg)reg=o.reg;if(o.scale!=null)scale=o.scale;if(o.fill!=null)FILL=!!o.fill;if(o.cult!=null)CULT=!!o.cult;if(o.civ!=null)CIV=!!o.civ;if(o.seed)seed=o.seed;build();if(o.view)setView(o.view);if(o.az!=null){az=o.az;el=o.el;dist=o.dist;if(o.tgt)tgt.set(...o.tgt);draw()}};
 window.__pending=()=>CL.pending;
 build();window.__ready=true;
 </script></body></html>
