@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>城を自動で組む(第1段の試作)</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f4;--p:#fff;--bd:#d6d6dc;--tx:#1c1c1f;--mu:#666670;--ac:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#141416;--p:#1e1e22;--bd:#34343a;--tx:#ececf0;--mu:#9a9aa5;--ac:#6ea0ff}}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-family:-apple-system,"Hiragino Sans",sans-serif;background:var(--bg);color:var(--tx)}
+.w{max-width:760px;margin:0 auto;padding:12px 16px}
+h1{font-size:1.15rem;margin:4px 0}h2{font-size:1rem;margin:18px 0 6px}
+.note{font-size:.82rem;color:var(--mu);margin:2px 0 8px;line-height:1.55}
+#stage{width:100%;height:58dvh;min-height:330px;background:#c9d6e2;border-radius:12px;touch-action:none;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+button{font:inherit;font-size:.9rem;padding:7px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--p);color:var(--tx)}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.lab{font-size:.78rem;color:var(--mu);align-self:center;margin-right:2px}
+table{border-collapse:collapse;width:100%;font-size:.8rem;background:var(--p);border-radius:10px;overflow:hidden}
+td,th{border-bottom:1px solid var(--bd);padding:5px 7px;text-align:left;vertical-align:top}th{color:var(--mu);font-weight:600}
+.box{background:var(--p);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;font-size:.86rem;line-height:1.6}
+ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
+.tex{display:flex;flex-wrap:wrap;gap:8px}.tex figure{margin:0;width:112px;font-size:.72rem;color:var(--mu)}.tex img{width:112px;height:112px;border-radius:8px;display:block;object-fit:cover}
+</style>
+<style>
+#plan{width:100%;aspect-ratio:1;background:#dfe5da;border-radius:12px;display:block;touch-action:manipulation}
+.ok{color:#15803d;font-weight:600}.ng{color:#b91c1c;font-weight:600}.na{color:var(--mu)}
+input[type=number]{font:inherit;width:5.5em;padding:6px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--p);color:var(--tx)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.75rem;color:var(--mu);margin:4px 0}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
+</style>
+<script type="importmap">{"imports":{"three":"../sekai-hex/design/vendor/three.module.min.js"}}</script>
+</head><body><div class="w">
+<h1>城を自動で組む(第1段の試作)</h1>
+<p class="note">概要: 地面を読み、6つの軸のうち「立地・規模・種」を選ぶと、決まりに沿って城の設計図を作り、城の部品キットの部品で3Dに組みます。実在の城は試験の手本です。詳しい決まりは<a href="castle_design.html">詳細設計</a>、部品は<a href="castle_kit.html">城の部品キット</a>にあります。</p>
+<div class="bar"><span class="lab">型</span><button data-t="summit" class="on">山頂の段々の城</button><button data-t="spur">岬の城</button><button data-t="water">四角い中庭の水城</button><button data-t="town">地形に沿う城壁都市</button></div>
+<div class="bar"><span class="lab">規模</span><button data-s="" class="on">手本と同じ</button><button data-s="small">小</button><button data-s="mid">中</button><button data-s="large">大</button></div>
+<div class="bar"><span class="lab">種</span><input type="number" id="seed" min="1" value="1" inputmode="numeric"><button id="next">次の種</button><span class="lab">塔の上</span><button data-r="flat" class="on">胸壁</button><button data-r="cone">円錐屋根</button></div>
+<div class="box" id="info">読み込み中…</div>
+
+<h2>3Dの城</h2>
+<canvas id="stage"></canvas>
+<div class="bar"><span class="lab">寄る</span><button data-v="all">全体</button><button data-v="near">近く</button><button data-v="gate">正門</button><button data-v="top">真上</button></div>
+<p class="note" id="note3d">指でなぞると回り、二本指で寄る・離れる。</p>
+
+<h2>平面図(上から見た図)</h2>
+<canvas id="plan" width="1024" height="1024"></canvas>
+<div class="leg"><span><i style="background:#3b6fb0"></i>水・堀</span><span><i style="background:#c8bfa8"></i>郭</span><span><i style="background:#5a524a"></i>城壁</span><span><i style="background:#2f2a25"></i>塔</span><span><i style="background:#d33"></i>正門</span><span><i style="background:#e8a33a"></i>そのほかの門</span><span><i style="background:#8a5a3c"></i>建物</span><span><i style="background:#9aa0a6"></i>町の道と家</span><span>矢印: 攻め手が近づく向き</span></div>
+
+<h2>手本との比べ</h2>
+<p class="note" id="refsrc"></p>
+<table id="cmp"><tr><th>項目</th><th>この城</th><th>手本</th><th>決め</th><th>結果</th></tr></table>
+<p class="note">「—」は手本の値が資料になく、比べていない項目です(平面図が開けず、読み取れませんでした)。</p>
+<h2>種を20通り替えたときの合格の数</h2>
+<table id="sweep"><tr><th>項目</th><th>合格</th></tr></table>
+<h2>決まりそのものの試験</h2>
+<p class="note">同じ種で同じ城になるか、規模・立地・種を替えると違いが出るかを確かめます。iPhoneでは数秒かかります。</p>
+<div class="bar"><button id="rt">試験を回す</button></div>
+<table id="rule"><tr><th>試験</th><th>結果</th><th>中身</th></tr></table>
+
+<h2>まだできていないこと</h2>
+<div class="box"><ul>
+<li>手本のうち、郭の数・段の数・塔の間隔の多くは資料に値がなく、比べていない。</li>
+<li>水城の堀の広さは、決まりを手本の比で作ったので、合うのは当然(別の比べ方が要る)。</li>
+<li>城壁の上の通路・塔の入口・郭の中の道はまだない。町の家は大通り沿いだけ。</li>
+<li>文化ごとの見た目と、異世界の4つの柱は第2段以降。</li>
+</ul></div>
+</div>
+
+<script type="module">
+import {generate,TYPES,SCALES,centroid} from './castle_gen.js';
+import {makeTerrain,hAt,wAt,HALF} from './castle_terrain.js';
+import {compare,sweep,ruleTests,REF} from './castle_test.js';
+const $=id=>document.getElementById(id);
+addEventListener('error',e=>{$('info').textContent='エラー: '+e.message});
+let TYPE='summit',SCALE='',SEED=1,ROOF='flat',D=null,T=null,ST={};
+const NAMES={wall:'城壁の一間',drum:'円塔',drumS:'小塔',sq:'角塔',kturret:'天守の角の小塔',gate:'門',keep:'方形の天守',hall:'大広間・建屋',retaining:'石垣',openTower:'背の開いた塔',residence:'居館',chapel:'礼拝堂',mainTower:'主塔',well:'井戸',stairs:'階段',ramp:'坂',bridge:'橋',drawbridge:'跳ね橋',covered:'渡り廊下',house:'町の家',houseFar:'町の家(簡単な形)'};
+
+// ---- 平面図 ----
+function plan(){const cv=$('plan'),c=cv.getContext('2d'),S=cv.width,k=S/512,X=x=>(x+HALF)*k,Z=z=>(z+HALF)*k;
+ const img=c.createImageData(S/4,S/4);for(let j=0;j<S/4;j++)for(let i=0;i<S/4;i++){const x=-HALF+i*4*512/S+1,z=-HALF+j*4*512/S+1,h=hAt(T,x,z),o=(j*S/4+i)*4;
+  let col=wAt(T,x,z)?[59,111,176]:[200-h*1.3,214-h*1.2,180-h*1.4];if(!wAt(T,x,z)){const sl=Math.abs(hAt(T,x+2,z)-hAt(T,x-2,z))+Math.abs(hAt(T,x,z+2)-hAt(T,x,z-2));col=col.map(v=>v-sl*5)}
+  img.data.set([col[0],col[1],col[2],255],o)}
+ const tmp=document.createElement('canvas');tmp.width=tmp.height=S/4;tmp.getContext('2d').putImageData(img,0,0);c.imageSmoothingEnabled=true;c.drawImage(tmp,0,0,S,S);
+ // 等高線(10mおき)
+ c.strokeStyle='rgba(60,60,40,.25)';c.lineWidth=1;for(let j=0;j<128;j++)for(let i=0;i<128;i++){const x=-HALF+i*4,z=-HALF+j*4,a=Math.floor(hAt(T,x,z)/10),b=Math.floor(hAt(T,x+4,z)/10),d=Math.floor(hAt(T,x,z+4)/10);if(a!==b||a!==d)c.strokeRect(X(x),Z(z),1,1)}
+ const path=(P,close=true)=>{c.beginPath();P.forEach((p,i)=>i?c.lineTo(X(p[0]),Z(p[1])):c.moveTo(X(p[0]),Z(p[1])));if(close)c.closePath()};
+ for(const w of D.works){if(w.kind==='moat'){c.fillStyle='#3b6fb0';path(w.outer);c.fill();c.fillStyle='rgba(0,0,0,0)';}
+  if(w.kind==='channel'||w.kind==='neckDitch'){c.strokeStyle=w.kind==='channel'?'#3b6fb0':'#6b5a45';c.lineWidth=w.w*k;c.beginPath();c.moveTo(X(w.a[0]),Z(w.a[1]));c.lineTo(X(w.b[0]),Z(w.b[1]));c.stroke()}}
+ if(D.town){c.fillStyle='rgba(225,220,200,.35)';path(D.town.poly);c.fill();c.strokeStyle='#9aa0a6';for(const s of D.town.streets){c.lineWidth=s.w*k;c.beginPath();c.moveTo(X(s.a[0]),Z(s.a[1]));c.lineTo(X(s.b[0]),Z(s.b[1]));c.stroke()}
+  c.fillStyle='#8f949a';for(const l of D.town.lots){c.save();c.translate(X(l.pos[0]),Z(l.pos[1]));c.rotate(Math.atan2(l.face[1],l.face[0]));c.fillRect(-l.d/2*k,-l.w/2*k,l.d*k,l.w*k);c.restore()}}
+ [...D.wards].sort((a,b)=>b.ring-a.ring).forEach(w=>{c.fillStyle='rgba(200,191,168,.85)';path(w.poly);c.fill();c.strokeStyle='rgba(90,82,74,.35)';c.lineWidth=1;c.stroke()});
+ const mw=D.works.find(w=>w.kind==='moat');if(mw){c.fillStyle='rgba(200,191,168,.9)';path(mw.inner);c.fill()}
+ for(const w of D.works)if(w.kind==='retaining'){c.strokeStyle='#8c8270';c.lineWidth=2.2*k;c.beginPath();c.moveTo(X(w.a[0]),Z(w.a[1]));c.lineTo(X(w.b[0]),Z(w.b[1]));c.stroke()}
+ for(const w of D.walls){c.strokeStyle='#5a524a';c.lineWidth=Math.max(2,w.t*k);c.beginPath();c.moveTo(X(w.a[0]),Z(w.a[1]));c.lineTo(X(w.b[0]),Z(w.b[1]));c.stroke()}
+ for(const b of D.buildings){c.save();c.translate(X(b.pos[0]),Z(b.pos[1]));c.rotate(Math.atan2(b.dir[1],b.dir[0]));c.fillStyle=b.kind==='well'?'#3b6fb0':'#8a5a3c';c.fillRect(-b.w/2*k,-b.d/2*k,b.w*k,b.d*k);c.restore()}
+ for(const l of D.links){c.strokeStyle=l.kind==='covered'?'#8a5a3c':l.kind.includes('bridge')?'#6b4a2c':'#7a7060';c.lineWidth=3*k;c.setLineDash(l.kind==='stairs'?[3,2]:[]);c.beginPath();c.moveTo(X(l.a[0]),Z(l.a[1]));c.lineTo(X(l.b[0]),Z(l.b[1]));c.stroke();c.setLineDash([])}
+ for(const t of D.towers){c.fillStyle='#2f2a25';c.beginPath();if(t.shape==='round')c.arc(X(t.pos[0]),Z(t.pos[1]),t.r*k,0,7);else c.rect(X(t.pos[0])-t.r*.8*k,Z(t.pos[1])-t.r*.8*k,t.r*1.6*k,t.r*1.6*k);c.fill()}
+ for(const g of D.gates){c.fillStyle=g.kind==='main'?'#d33':'#e8a33a';c.beginPath();c.arc(X(g.pos[0]),Z(g.pos[1]),Math.max(5,g.w*.6*k),0,7);c.fill()}
+ // 攻め手の向き
+ const cc=D.arrangement==='town'?centroid(D.town.poly):D.center,a=D.attack,L=90,p0=[cc[0]+Math.cos(a)*(L+60),cc[1]+Math.sin(a)*(L+60)],p1=[cc[0]+Math.cos(a)*60,cc[1]+Math.sin(a)*60];
+ c.strokeStyle='#b91c1c';c.lineWidth=5;c.beginPath();c.moveTo(X(p0[0]),Z(p0[1]));c.lineTo(X(p1[0]),Z(p1[1]));c.stroke();
+ const hd=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);c.fillStyle='#b91c1c';c.beginPath();c.moveTo(X(p1[0]),Z(p1[1]));c.lineTo(X(p1[0])-18*Math.cos(hd-.45),Z(p1[1])-18*Math.sin(hd-.45));c.lineTo(X(p1[0])-18*Math.cos(hd+.45),Z(p1[1])-18*Math.sin(hd+.45));c.fill();
+ c.fillStyle='#222';c.font='22px sans-serif';c.fillText('100m',24,S-24);c.fillRect(24,S-18,100*k,5)}
+
+// ---- 表 ----
+function tables(){const r=compare(TYPE,D);$('refsrc').textContent='手本: '+r.ref+'(資料: '+r.src+')';
+ const t=$('cmp');while(t.rows.length>1)t.deleteRow(1);
+ for(const x of r.rows){const tr=t.insertRow();tr.innerHTML='<td>'+x.item+'</td><td>'+x.val+'</td><td>'+(x.ref==null?'—':x.ref)+'</td><td>'+x.how+'</td><td class="'+(x.ok==null?'na':x.ok?'ok':'ng')+'">'+(x.ok==null?'比べていない':x.ok?'合格':'外れ')+'</td>'}
+ const s=sweep(TYPE),u=$('sweep');while(u.rows.length>1)u.deleteRow(1);
+ for(const x of s){const tr=u.insertRow();tr.innerHTML='<td>'+x.item+'</td><td>'+(x.n?x.pass+' / '+x.n:'比べていない')+'</td>'}
+ return r}
+
+// ---- 作る ----
+let three=null;
+async function make(){$('info').textContent='組んでいます…';await new Promise(r=>setTimeout(r,10));
+ const t0=performance.now();T=makeTerrain(TYPES[TYPE].terrain,SEED);D=generate({type:TYPE,scale:SCALE||undefined,seed:SEED,terrain:T});const t1=performance.now();
+ plan();const r=tables();let tri3='',parts='';
+ if(three){try{ST=three.show(D,T,ROOF);tri3='三角形 約'+ST.tri.toLocaleString('ja-JP')+'(城)+'+ST.ttri.toLocaleString('ja-JP')+'(地面)';parts=Object.entries(ST.count).map(([k,v])=>(NAMES[k]||k)+' '+v).join('・')}catch(e){tri3='3Dを組めませんでした: '+e.message}}
+ const pass=r.rows.filter(x=>x.ok===true).length,cmpN=r.rows.filter(x=>x.ok!=null).length;
+ $('info').innerHTML='<b>'+TYPES[TYPE].name+'</b>・'+D.scaleName+'・種 '+SEED+'<br>立地: '+D.site+' → 並べ方: '+D.arrangementName+'・町: '+D.townRel+'<br>郭 '+D.wards.length+'・塔 '+D.towers.length+'・門 '+D.gates.length+'・建物 '+D.buildings.length+(D.town?'・町の家 '+D.town.lots.length:'')+'<br>手本との比べ: '+cmpN+'項目のうち '+pass+' 合格<br>'+(tri3?tri3+'<br><span style="color:var(--mu)">部品: '+parts+'</span><br>':'')+'<span style="color:var(--mu)">設計図を作る時間 '+Math.round(t1-t0)+'ms</span>';
+ window.__gen=D;window.__stat={type:TYPE,scale:D.scale,seed:SEED,tri:ST.tri,ttri:ST.ttri,rows:r.rows};window.__ready=true}
+
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{TYPE=b.dataset.t;document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x===b));make()});
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SCALE=b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b));make()});
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ROOF=b.dataset.r;document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b));make()});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>three&&three.view(b.dataset.v,D));
+$('seed').onchange=()=>{SEED=Math.max(1,parseInt($('seed').value)||1);make()};
+$('next').onclick=()=>{SEED++;$('seed').value=SEED;make()};
+$('rt').onclick=async()=>{const t=$('rule');while(t.rows.length>1)t.deleteRow(1);$('rt').textContent='回しています…';await new Promise(r=>setTimeout(r,20));
+ for(const x of ruleTests()){const tr=t.insertRow();tr.innerHTML='<td>'+x.item+'</td><td class="'+(x.ok?'ok':'ng')+'">'+(x.ok?'合格':'外れ')+'</td><td>'+x.val+'</td>'}$('rt').textContent='もう一度回す'};
+window.__set=async o=>{if(o.type)TYPE=o.type;if(o.scale!=null)SCALE=o.scale;if(o.seed)SEED=o.seed;if(o.roof)ROOF=o.roof;await make();if(o.view&&three)three.view(o.view,D)};
+
+// 3Dは別に読み込む(使えない端末でも、平面図と試験は出る)
+try{three=await import('./castle_view3d.js');three.init($('stage'))}catch(e){three=null;$('stage').style.display='none';$('note3d').textContent='この端末では3Dを描けませんでした。平面図と試験の表は使えます。('+e.message+')'}
+make();
+</script></body></html>
