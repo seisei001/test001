@@ -1,0 +1,19 @@
+// 城を自動で組む: 文化ごとの見た目(形は変えず、部品の作り方と材料だけを変える)。3Dの道具を使わない。
+// tex: 材料ごとの絵(assets/castle/tex/castle_<名>.jpg)。merlon: 胸壁の形。roof: 塔の屋根。body: 建物の屋根。
+// batter: 壁の根元の張り出し(高さに対する割合)。fore: 門の前の囲い。gateTop: 門の上の建物。
+export const CULTURES={
+ eu:{name:'欧州の石',tex:{wall:'wall',rubble:'rubble',roof:'roof'},merlon:'square',roof:'cone',body:'gable',batter:0,fore:'barbican',lib:true},
+ eub:{name:'欧州の煉瓦',tex:{wall:'brick_red',rubble:'brick_red',roof:'roof'},merlon:'square',roof:'tent',body:'gable',batter:0,fore:'barbican'},
+ ru:{name:'ロシアの煉瓦',tex:{wall:'brick_red',rubble:'brick_red',roof:'metal_green'},merlon:'swallow',roof:'tentTall',body:'gable',batter:0,fore:'barbican'},
+ jp:{name:'日本',tex:{wall:'plaster',rubble:'ishigaki',roof:'kawara'},merlon:'none',wallKind:'dobei',roof:'hip',body:'hip',batter:.32,fore:'masu',towerAs:'yagura'},
+ cn:{name:'中国',tex:{wall:'brick_grey',rubble:'brick_grey',roof:'kawara'},merlon:'square',roof:'hip2',body:'hip',batter:.08,fore:'wengcheng',gateTop:'pavilion2'},
+ kr:{name:'朝鮮半島',tex:{wall:'granite',rubble:'granite',roof:'kawara'},merlon:'yeo',roof:'hip',body:'hip',batter:.05,fore:'ongseong',gateTop:'pavilion'},
+ me:{name:'イスラームの城塞',tex:{wall:'tapial',rubble:'tapial',roof:'tile_red'},merlon:'pointed',roof:'flat',body:'flat',batter:0,fore:'bent',dome:true},
+ mea:{name:'日干し煉瓦',tex:{wall:'mud',rubble:'mud',roof:'mud'},merlon:'round',roof:'flat',body:'flat',batter:.12,fore:'bent',taper:.18},
+ in:{name:'インドの砂岩',tex:{wall:'sandstone',rubble:'sandstone',roof:'sandstone'},merlon:'round',roof:'chhatri',body:'flat',batter:.05,fore:'bent'},
+ fant:{name:'白亜(異世界)',tex:{wall:'marble',rubble:'marble',roof:'slate_blue'},merlon:'square',roof:'spire',body:'gableSteep',batter:0,fore:'barbican'},
+ dark:{name:'黒い石(異世界)',tex:{wall:'obsidian',rubble:'obsidian',roof:'roof_dark'},merlon:'spike',roof:'spike',body:'gableSteep',batter:.06,fore:'barbican'},
+ wood:{name:'木と石(異世界)',tex:{wall:'wall',rubble:'rubble',roof:'leaf'},merlon:'round',roof:'cone',body:'gableSteep',batter:0,fore:'barbican'}};
+export const CULTURE_KEYS=Object.keys(CULTURES);
+// 異世界の4つの柱(どの型にも足せる)
+export const MODS={tree:'巨木を使う',float:'浮島に載せる',creature:'異生物の彫刻',deform:'形を異形にする'};

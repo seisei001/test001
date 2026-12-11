@@ -3,7 +3,7 @@
 // 作った後に「その場所の高さ」だけ持ち上げる(at)。足りない部品(石垣・階段・坂・橋・跳ね橋・背の開いた塔・
 // 居館・礼拝堂・主塔・渡り廊下・井戸・町の家)はこのファイルに足す。
 import {G,COUNT,MAT_KEYS,reset,cnt,poly,PP,obox,ang,perp,ring,disc,cone,archWin,slit,wallRun,drumTower,sqTower,gateBlock,keep,hall,setROOF} from './castle_lib.js';
-import {hAt,wAt,HALF} from './castle_terrain.js';
+import {hAt,wAt,lavaAt} from './castle_terrain.js';
 import {pointIn,centroid} from './castle_gen.js';
 
 const angOf=v=>Math.atan2(v[1],v[0]);
@@ -20,9 +20,9 @@ export function groundY(D,T,x,z){let h=hAt(T,x,z);
  let f=null;for(const wd of D.wards)if(pointIn(wd.poly,x,z))f=f==null?wd.floor:Math.max(f,wd.floor);
  return f==null?h:f}
 // 地面の形(4mおき)。色は 斜面の岩・水辺の砂・郭の中の土・草
-export function terrainMesh(D,T,step=4){const n=Math.round(512/step)+1,pos=new Float32Array(n*n*3),col=new Float32Array(n*n*3),idx=new Uint32Array((n-1)*(n-1)*6);
+export function terrainMesh(D,T,step){if(!step)step=Math.max(4,T.size/128);const n=Math.round(T.size/step)+1,pos=new Float32Array(n*n*3),col=new Float32Array(n*n*3),idx=new Uint32Array((n-1)*(n-1)*6);
  const inWard=(x,z)=>D.wards.some(w=>pointIn(w.poly,x,z))||(D.town&&pointIn(D.town.poly,x,z));
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=-HALF+i*step,z=-HALF+j*step,k=j*n+i;let y=groundY(D,T,x,z);if(wAt(T,x,z))y=Math.min(y,-1.2);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=-T.half+i*step,z=-T.half+j*step,k=j*n+i;let y=groundY(D,T,x,z);if(wAt(T,x,z))y=Math.min(y,-1.2);
   pos.set([x,y,z],k*3);const s=Math.hypot(groundY(D,T,x+step,z)-groundY(D,T,x-step,z),groundY(D,T,x,z+step)-groundY(D,T,x,z-step))/(2*step);
   let c=[.42,.52,.27];if(y<.6)c=[.62,.58,.45];if(s>.75)c=[.48,.46,.42];if(D.wards.some(w=>pointIn(w.poly,x,z)))c=[.6,.57,.5];else if(D.town&&pointIn(D.town.poly,x,z)&&s<=.75)c=[.5,.52,.36];
   const v=.94+.06*Math.sin(x*.37+z*.23);col.set([c[0]*v,c[1]*v,c[2]*v],k*3)}
@@ -137,3 +137,4 @@ export function buildFromDesign(D,T,opt={}){reset();if(opt.roof)setROOF(opt.roof
   D.town.lots.forEach((t,i)=>{const[x,z]=t.pos,f=t.face,d=[-f[1],f[0]],H=6+((i*37)%4),g=minAround(x,z,5);at(g-.3,()=>house([x,z],d,f,t.w,t.d,H+(raw(x,z)-g),farOf(x,z)))})}
  let tri=0;for(const k of MAT_KEYS)tri+=G[k].p.length/9;
  return{tri:Math.round(tri),count:{...COUNT}}}
+export {at,segD,plinth,openTower,gable,residence,chapel,mainTower,well,stairs,ramp,bridge,covered,house};

@@ -1,6 +1,8 @@
 // 城を自動で組む: 工程2〜4(立地を読む・郭の骨組み・細部)。3Dの道具を使わない。
 // 入れるもの: 型(立地と並べ方)・規模・種・地面。出すもの: 城の設計図(位置はすべてm)。
-import {rng,hAt,wAt,inside,slopeAt,makeTerrain,HALF} from './castle_terrain.js';
+import {rng,hAt,wAt,inside,slopeAt,makeTerrain} from './castle_terrain.js';
+// いま組んでいる地面(大きさが地形ごとに違うので、道具はこれを読む)
+let CT=null;export function setCT(T){CT=T}export function getCT(){return CT}
 
 // ---- 型と規模 ----
 // 型ごとに、立地・郭の並べ方・街との関係・使う地形が決まる(第1段の範囲)
@@ -19,16 +21,16 @@ const DIM={
 const TOWN_WALL={wallH:7,wallT:1.8,towerR:4,towerUp:3.5,gateW:8};
 
 // ---- 幾何の道具 ----
-const r1=v=>Math.round(v*10)/10;
+export const r1=v=>Math.round(v*10)/10;
 export function area(P){let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]}return Math.abs(a)/2}
 export function perimeter(P){let L=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];L+=Math.hypot(q[0]-p[0],q[1]-p[1])}return L}
 export function centroid(P){let x=0,z=0;for(const p of P){x+=p[0];z+=p[1]}return[x/P.length,z/P.length]}
 export function pointIn(P,x,z){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
-const dirv=a=>[Math.cos(a),Math.sin(a)];
-const angOf=v=>Math.atan2(v[1],v[0]);
-function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return Math.abs(d)}
+export const dirv=a=>[Math.cos(a),Math.sin(a)];
+export const angOf=v=>Math.atan2(v[1],v[0]);
+export function angDiff(a,b){let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return Math.abs(d)}
 // 角の数を減らす(線から外れの小さい点を落とす)。閉じた形
-function simplify(P,maxPts){let tol=1;let Q=P;
+export function simplify(P,maxPts){let tol=1;let Q=P;
  const dp=(pts,t)=>{if(pts.length<3)return pts;let m=0,k=0;const a=pts[0],b=pts[pts.length-1];
   for(let i=1;i<pts.length-1;i++){const d=segD(pts[i],a,b);if(d>m){m=d;k=i}}
   if(m>t){const L=dp(pts.slice(0,k+1),t),R=dp(pts.slice(k),t);return L.slice(0,-1).concat(R)}return[a,b]};
@@ -36,16 +38,16 @@ function simplify(P,maxPts){let tol=1;let Q=P;
  let fi=0,fj=0,fm=0;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const d=Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]);if(d>fm){fm=d;fi=i;fj=j}}
  for(let it=0;it<40;it++){const A=P.slice(fi,fj+1),B=P.slice(fj).concat(P.slice(0,fi+1));Q=dp(A,tol).slice(0,-1).concat(dp(B,tol).slice(0,-1));if(Q.length<=maxPts)break;tol*=1.3}
  return Q}
-function segD(p,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dz*t)}
+export function segD(p,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dz)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dz*t)}
 // 中心から放射状に歩き、ok が成り立つ最後の所までを形にする
-function radial(C,K,maxR,ok,inset,minR){const R=[];for(let k=0;k<K;k++){const d=dirv(2*Math.PI*k/K);let r=0;
-  for(let s=2;s<=maxR;s+=2){const x=C[0]+d[0]*s,z=C[1]+d[1]*s;if(!inside(x,z)||!ok(x,z))break;r=s}R.push(r)}
+export function radial(C,K,maxR,ok,inset,minR){const R=[];for(let k=0;k<K;k++){const d=dirv(2*Math.PI*k/K);let r=0;
+  const st=Math.max(2,CT.step/2);for(let s=st;s<=maxR;s+=st){const x=C[0]+d[0]*s,z=C[1]+d[1]*s;if(!inside(CT,x,z)||!ok(x,z))break;r=s}R.push(r)}
  // とがりを抑える(となりとの真ん中の値)
  const S=R.map((r,k)=>{const a=R[(k+K-1)%K],b=R[(k+1)%K];return[a,r,b].sort((p,q)=>p-q)[1]});
  return S.map(r=>Math.max(minR||0,r-inset))}
-function ringPts(C,K,R){return R.map((r,k)=>{const d=dirv(2*Math.PI*k/K);return[C[0]+d[0]*r,C[1]+d[1]*r]})}
+export function ringPts(C,K,R){return R.map((r,k)=>{const d=dirv(2*Math.PI*k/K);return[C[0]+d[0]*r,C[1]+d[1]*r]})}
 // 形の縁で、中心から向き a の線が当たる点
-function hitEdge(P,C,a){const d=dirv(a);let best=null,bt=1e9;
+export function hitEdge(P,C,a){const d=dirv(a);let best=null,bt=1e9;
  for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],ex=q[0]-p[0],ez=q[1]-p[1],den=d[0]*ez-d[1]*ex;if(Math.abs(den)<1e-9)continue;
   const t=((p[0]-C[0])*ez-(p[1]-C[1])*ex)/den,u=((p[0]-C[0])*d[1]-(p[1]-C[1])*d[0])/den;if(t>0&&u>=0&&u<=1&&t<bt){bt=t;best={pt:[C[0]+d[0]*t,C[1]+d[1]*t],edge:i,u}}}
  return best}
@@ -53,28 +55,28 @@ function hitEdge(P,C,a){const d=dirv(a);let best=null,bt=1e9;
 export function obb(P){let best=null;for(let k=0;k<180;k++){const a=Math.PI*k/180,c=Math.cos(a),s=Math.sin(a);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
   for(const p of P){const u=p[0]*c+p[1]*s,v=-p[0]*s+p[1]*c;x0=Math.min(x0,u);x1=Math.max(x1,u);z0=Math.min(z0,v);z1=Math.max(z1,v)}
   const ar=(x1-x0)*(z1-z0);if(!best||ar<best.ar)best={ar,len:Math.max(x1-x0,z1-z0),wid:Math.min(x1-x0,z1-z0)}}return best}
-function median(a){if(!a.length)return 0;const s=[...a].sort((p,q)=>p-q);return s[Math.floor(s.length/2)]}
-function insetPoly(P,d){const C=centroid(P);return P.map(p=>{const v=[p[0]-C[0],p[1]-C[1]],L=Math.hypot(...v)||1;return[p[0]-v[0]/L*d,p[1]-v[1]/L*d]})}
+export function median(a){if(!a.length)return 0;const s=[...a].sort((p,q)=>p-q);return s[Math.floor(s.length/2)]}
+export function insetPoly(P,d){const C=centroid(P);return P.map(p=>{const v=[p[0]-C[0],p[1]-C[1]],L=Math.hypot(...v)||1;return[p[0]-v[0]/L*d,p[1]-v[1]/L*d]})}
 
 // ---- 工程2: 立地を読む ----
 // 攻め手の向き: 中心から外を見て、地面がいちばんゆるやかに続く向き(15m下がるまでの距離が長い向き)。水は止まる
-function attackDir(T,C,R){const K=32,top=hAt(T,...C),L=[];
- for(let k=0;k<K;k++){const a=2*Math.PI*k/K,d=dirv(a);let s=0;for(s=4;s<=260;s+=4){const x=C[0]+d[0]*s,z=C[1]+d[1]*s;if(!inside(x,z)||wAt(T,x,z)||hAt(T,x,z)<top-15)break}L.push({a,s})}
+export function attackDir(T,C,R,drop=15){const K=32,top=hAt(T,...C),L=[],sc=T.size/512;
+ for(let k=0;k<K;k++){const a=2*Math.PI*k/K,d=dirv(a);let s=0;for(s=4*sc;s<=260*sc;s+=4*sc){const x=C[0]+d[0]*s,z=C[1]+d[1]*s;if(!inside(T,x,z)||wAt(T,x,z)||hAt(T,x,z)<top-drop)break}L.push({a,s})}
  const m=Math.max(...L.map(o=>o.s)),cand=L.filter(o=>o.s>=m*.95);
  // 同じくらいの向きが並ぶときは、そのまとまりの中から種で選ぶ
  return cand[Math.floor(R()*cand.length)].a}
-function highest(T,test){let best=null;for(let z=-HALF+4;z<HALF-4;z+=4)for(let x=-HALF+4;x<HALF-4;x+=4){if(test&&!test(x,z))continue;if(wAt(T,x,z))continue;const h=hAt(T,x,z);if(!best||h>best.h)best={x,z,h}}return[best.x,best.z]}
-function nearWater(T,x,z,r){for(let k=0;k<16;k++){const d=dirv(2*Math.PI*k/16);for(let s=4;s<=r;s+=4)if(wAt(T,x+d[0]*s,z+d[1]*s))return true}return false}
+export function highest(T,test){let best=null;const st=Math.max(4,T.step*2);for(let z=-T.half+st;z<T.half-st;z+=st)for(let x=-T.half+st;x<T.half-st;x+=st){if(test&&!test(x,z))continue;if(wAt(T,x,z))continue;const h=hAt(T,x,z);if(!best||h>best.h)best={x,z,h}}return[best.x,best.z]}
+export function nearWater(T,x,z,r){for(let k=0;k<16;k++){const d=dirv(2*Math.PI*k/16);for(let s=4;s<=r;s+=4)if(wAt(T,x+d[0]*s,z+d[1]*s))return true}return false}
 
 // ---- 工程3: 郭の骨組み ----
-function wardsNested(T,C,scale,R){// 頂上から等高線を段の高さごとに取る
+export function wardsNested(T,C,scale,R){// 頂上から等高線を段の高さごとに取る
  const n=scale==='small'?1:scale==='mid'?2:3+Math.floor(R()*2),step=n>3?8:8+Math.floor(R()*5),top=hAt(T,...C),K=36;
  const wards=[];let prev=null;
  for(let k=0;k<n;k++){const lv=top-5-step*k;let Rr=radial(C,K,200,(x,z)=>hAt(T,x,z)>=lv&&!wAt(T,x,z)&&slopeAt(T,x,z)<1.2,3,14);
   if(prev)Rr=Rr.map((r,i)=>Math.max(r,prev[i]+10));prev=Rr;
   wards.push({poly:simplify(ringPts(C,K,Rr),6+Math.min(6,2*k+2)),level:lv})}
  return{wards,step}}
-function wardsLinear(T,C,attack,scale,R){// 尾根の背骨に沿って、先から根元へ郭を区切る
+export function wardsLinear(T,C,attack,scale,R){// 尾根の背骨に沿って、先から根元へ郭を区切る
  const n=scale==='small'?1:scale==='mid'?2:3,toNeck=dirv(attack),toTip=[-toNeck[0],-toNeck[1]],side=[-toNeck[1],toNeck[0]],top=hAt(T,...C);
  // 先: 中心から先へ、高さが保たれる所まで
  let tip=0;for(let s=2;s<200;s+=2){const x=C[0]+toTip[0]*s,z=C[1]+toTip[1]*s;if(hAt(T,x,z)<top-8||slopeAt(T,x,z)>1.2)break;tip=s}
@@ -85,14 +87,14 @@ function wardsLinear(T,C,attack,scale,R){// 尾根の背骨に沿って、先か
    L.push([cx+side[0]*w(1),cz+side[1]*w(1)]);Rt.push([cx-side[0]*w(-1),cz-side[1]*w(-1)])}
   wards.push({poly:simplify(L.concat(Rt.reverse()),12),s0,s1});s0=s1}
  return{wards,neck:s0,toNeck,side}}
-function wardSquare(C,attack,scale,R){// 四角い囲み。一辺は規模で決まる。攻め手の側を前にする
+export function wardSquare(C,attack,scale,R){// 四角い囲み。一辺は規模で決まる。攻め手の側を前にする
  const s=scale==='small'?40:scale==='mid'?55:70,ac=s*(1+R()*.1),f=dirv(attack),sd=[-f[1],f[0]];
  const P=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>[C[0]+f[0]*s/2*a+sd[0]*ac/2*b,C[1]+f[1]*s/2*a+sd[1]*ac/2*b]);
  return{poly:P,along:s,across:ac,f,sd}}
 
 // ---- 工程4: 細部 ----
 // 囲いの塔: 30度より大きく曲がる角には必ず置き、その間は間隔 sp でほぼ等分
-function placeTowers(P,sp){const N=P.length,corner=[];
+export function placeTowers(P,sp){const N=P.length,corner=[];
  for(let i=0;i<N;i++){const a=P[(i+N-1)%N],b=P[i],c=P[(i+1)%N],t=angDiff(angOf([b[0]-a[0],b[1]-a[1]]),angOf([c[0]-b[0],c[1]-b[1]]));corner.push(t>Math.PI/6)}
  if(!corner.some(x=>x))corner[0]=true;
  // 角の塔を起点に、周りを歩く長さで位置を持つ
@@ -104,7 +106,7 @@ function placeTowers(P,sp){const N=P.length,corner=[];
 function ptAt(P,cum,s){const N=P.length,L=cum[N];s=((s%L)+L)%L;for(let i=0;i<N;i++)if(s<=cum[i+1]){const p=P[i],q=P[(i+1)%N],t=(s-cum[i])/((cum[i+1]-cum[i])||1);return{pt:[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],edge:i}}return{pt:P[0],edge:0}}
 function sOfHit(cum,h){return cum[h.edge]+(cum[h.edge+1]-cum[h.edge])*h.u}
 // 1つの囲いを組む: 塔・門・城壁(周りの長さの順に並べて、間を城壁でつなぐ)
-function enclose(D,ward,P,C,o){const {pos,L,cum}=placeTowers(P,o.sp);let items=pos.map(p=>({s:p.s,k:'tower',corner:p.corner}));
+export function enclose(D,ward,P,C,o){const {pos,L,cum}=placeTowers(P,o.sp);let items=pos.map(p=>({s:p.s,k:'tower',corner:p.corner}));
  for(const g of o.gates){const h=hitEdge(P,C,g.a);if(!h)continue;const s=sOfHit(cum,h);
   // 門の近く(8m以内)の塔は門に置き換える
   items=items.filter(it=>{const d=Math.min(Math.abs(it.s-s),L-Math.abs(it.s-s));return d>Math.max(8,o.sp*.35)});items.push({s,k:'gate',g})}
@@ -112,7 +114,7 @@ function enclose(D,ward,P,C,o){const {pos,L,cum}=placeTowers(P,o.sp);let items=p
  const out=[];for(const it of items){const {pt,edge}=ptAt(P,cum,it.s),e0=P[edge],e1=P[(edge+1)%P.length],tg=[e1[0]-e0[0],e1[1]-e0[1]],tl=Math.hypot(...tg)||1;
   const dir=[tg[0]/tl,tg[1]/tl];let nrm=[dir[1],-dir[0]];const m=[pt[0]-C[0],pt[1]-C[1]];if(nrm[0]*m[0]+nrm[1]*m[1]<0)nrm=[-nrm[0],-nrm[1]];
   if(it.k==='tower'){const t={id:'t'+D.towers.length,ward,pos:[r1(pt[0]),r1(pt[1])],shape:o.towerShape(it),r:o.dim.towerR,h:o.dim.wallH+o.dim.towerUp,s:r1(it.s),enc:o.enc};D.towers.push(t);out.push({s:it.s,id:t.id,kind:'tower',pt,r:t.r})}
-  else{const g={id:'g'+D.gates.length,ward,pos:[r1(pt[0]),r1(pt[1])],dir:[r1(dir[0]*1000)/1000,r1(dir[1]*1000)/1000],out:[r1(nrm[0]*1000)/1000,r1(nrm[1]*1000)/1000],kind:it.g.kind,forecourt:!!it.g.forecourt,from:it.g.from,to:ward,w:o.dim.gateW,h:o.dim.wallH+3,s:r1(it.s),enc:o.enc};D.gates.push(g);out.push({s:it.s,id:g.id,kind:'gate',pt,r:g.w/2})}}
+  else{const g={id:'g'+D.gates.length,ward,pos:[r1(pt[0]),r1(pt[1])],dir:[r1(dir[0]*1000)/1000,r1(dir[1]*1000)/1000],out:[r1(nrm[0]*1000)/1000,r1(nrm[1]*1000)/1000],kind:it.g.kind,forecourt:!!it.g.forecourt,from:it.g.from,to:ward,w:it.g.w||o.dim.gateW,h:o.dim.wallH+3,s:r1(it.s),enc:o.enc};if(it.g.extra)Object.assign(g,it.g.extra);D.gates.push(g);out.push({s:it.s,id:g.id,kind:'gate',pt,r:g.w/2})}}
  // 城壁: となりどうしの間。間に形の角があれば、そこで折る
  for(let i=0;i<out.length;i++){const a=out[i],b=out[(i+1)%out.length];let sa=a.s,sb=b.s;if(sb<=sa)sb+=L;const pts=[a.pt];
   for(let v=0;v<P.length*2;v++){const sv=cum[v%P.length]+(v>=P.length?L:0);if(sv>sa+.5&&sv<sb-.5)pts.push(P[v%P.length])}pts.push(b.pt);
@@ -120,16 +122,16 @@ function enclose(D,ward,P,C,o){const {pos,L,cum}=placeTowers(P,o.sp);let items=p
    D.walls.push({id:'w'+D.walls.length,ward,a:[r1(p[0]),r1(p[1])],b:[r1(q[0]),r1(q[1])],out:[r1(n[0]*1000)/1000,r1(n[1]*1000)/1000],h:o.dim.wallH,t:o.dim.wallT,walk:true,shield:false,cutA:j===0?a.r*.75:0,cutB:j===pts.length-2?b.r*.75:0,enc:o.enc})}}
  return out}
 // 郭の縁の石垣: 外の地面が床より1.5m以上低い辺
-function retaining(D,T,ward,P,C,floor){for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],m=[(p[0]+q[0])/2,(p[1]+q[1])/2],d=[m[0]-C[0],m[1]-C[1]],l=Math.hypot(...d)||1;
+export function retaining(D,T,ward,P,C,floor){for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],m=[(p[0]+q[0])/2,(p[1]+q[1])/2],d=[m[0]-C[0],m[1]-C[1]],l=Math.hypot(...d)||1;
   let low=[];for(let t=.1;t<=.9;t+=.2){const x=p[0]+(q[0]-p[0])*t+d[0]/l*5,z=p[1]+(q[1]-p[1])*t+d[1]/l*5;low.push(floor-Math.max(0,hAt(T,x,z)))}
   const hh=median(low);if(hh>1.5)D.works.push({kind:'retaining',ward,a:[r1(p[0]),r1(p[1])],b:[r1(q[0]),r1(q[1])],h:r1(hh)})}}
-function bld(D,kind,ward,pos,dir,w,d,floors,h,extra){D.buildings.push(Object.assign({id:'b'+D.buildings.length,kind,ward,pos:[r1(pos[0]),r1(pos[1])],dir:[r1(dir[0]*1000)/1000,r1(dir[1]*1000)/1000],w,d,floors,h},extra||{}))}
+export function bld(D,kind,ward,pos,dir,w,d,floors,h,extra){D.buildings.push(Object.assign({id:'b'+D.buildings.length,kind,ward,pos:[r1(pos[0]),r1(pos[1])],dir:[r1(dir[0]*1000)/1000,r1(dir[1]*1000)/1000],w,d,floors,h},extra||{}))}
 // 郭の縁から内へ入った所(向き a の側)
-function innerSpot(P,C,a,inn){const h=hitEdge(P,C,a);if(!h)return C;const v=[C[0]-h.pt[0],C[1]-h.pt[1]],l=Math.hypot(...v)||1;return[h.pt[0]+v[0]/l*inn,h.pt[1]+v[1]/l*inn]}
+export function innerSpot(P,C,a,inn){const h=hitEdge(P,C,a);if(!h)return C;const v=[C[0]-h.pt[0],C[1]-h.pt[1]],l=Math.hypot(...v)||1;return[h.pt[0]+v[0]/l*inn,h.pt[1]+v[1]/l*inn]}
 
 // ---- 設計図を作る ----
 export function generate(opt){const type=opt.type,TY=TYPES[type],scale=opt.scale||TY.ref,seed=opt.seed>>>0||1;
- const T=opt.terrain||makeTerrain(TY.terrain,seed);
+ const T=opt.terrain||makeTerrain(TY.terrain,seed);setCT(T);
  const R2=rng(seed,2),R3=rng(seed,3),R4=rng(seed,4);// 工程ごとの乱数の流れ
  const dim=DIM[scale]||DIM.mid;
  const D={version:1,type,typeName:TY.name,site:TY.site,arrangement:TY.arr,arrangementName:TY.arrName,townRel:TY.town,scale,scaleName:SCALES[scale],seed,terrain:T.kind,
@@ -138,7 +140,7 @@ export function generate(opt){const type=opt.type,TY=TYPES[type],scale=opt.scale
  let C;
  if(type==='summit')C=highest(T);
  else if(type==='spur')C=highest(T,(x,z)=>x>-90);
- else if(type==='water'){const x=Math.round((R2()*2-1)*60);let e=-HALF;while(e<HALF&&wAt(T,x,e))e+=2;C=[x,e+125]}
+ else if(type==='water'){const x=Math.round((R2()*2-1)*60);let e=-T.half;while(e<T.half&&wAt(T,x,e))e+=2;C=[x,e+125]}
  else C=highest(T,(x,z)=>nearWater(T,x,z,44));
  const attack=type==='spur'?attackDir(T,C,R2):attackDir(T,C,R2);
  D.center=[r1(C[0]),r1(C[1])];D.attack=r1(attack*1000)/1000;
@@ -197,7 +199,7 @@ export function generate(opt){const type=opt.type,TY=TYPES[type],scale=opt.scale
   const mw=q.across*2.8,ml=q.along*2.1,f=q.f,sd=q.sd,M=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>[C[0]+f[0]*ml/2*a+sd[0]*mw/2*b,C[1]+f[1]*ml/2*a+sd[1]*mw/2*b]);
   D.works.push({kind:'moat',outer:M.map(p=>[r1(p[0]),r1(p[1])]),inner:insetPoly(P,-3).map(p=>[r1(p[0]),r1(p[1])]),depth:2,water:true,w:r1(Math.min(mw-q.across,ml-q.along)/2)});
   // 川へ水を引く水路
-  const mz=Math.min(...M.map(p=>p[1]));let e=mz;while(e>-HALF&&!wAt(T,C[0],e))e-=2;D.works.push({kind:'channel',a:[r1(C[0]),r1(mz+2)],b:[r1(C[0]),r1(e-2)],w:8,depth:2});
+  const mz=Math.min(...M.map(p=>p[1]));let e=mz;while(e>-T.half&&!wAt(T,C[0],e))e-=2;D.works.push({kind:'channel',a:[r1(C[0]),r1(mz+2)],b:[r1(C[0]),r1(e-2)],w:8,depth:2});
   for(const g of D.gates){const o=g.out,a=[g.pos[0]+o[0]*4,g.pos[1]+o[1]*4],lenM=Math.abs(o[0]*f[0]+o[1]*f[1])>.5?ml/2-q.along/2:mw/2-q.across/2,b=[g.pos[0]+o[0]*(lenM-2),g.pos[1]+o[1]*(lenM-2)],c=[g.pos[0]+o[0]*(lenM+4),g.pos[1]+o[1]*(lenM+4)];
    D.links.push({kind:'bridge',a:[r1(a[0]),r1(a[1])],b:[r1(b[0]),r1(b[1])],ha:r1(fl),hb:r1(fl)});D.links.push({kind:'drawbridge',a:[r1(b[0]),r1(b[1])],b:[r1(c[0]),r1(c[1])],ha:r1(fl),hb:r1(fl)})}
   // 中庭の周りに2階建ての棟を回す(天守なし)
