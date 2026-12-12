@@ -13,7 +13,7 @@ export const CULTURES={
  oc:{name:'オセアニア(砂岩の植民地ゴシック)',tex:{wall:'sandstone',rubble:'sandstone',roof:'slate'},merlon:'square',roof:'tent',body:'gable',batter:0,fore:'barbican'},
  id:{name:'インドネシア(石の塔と段屋根)',tex:{wall:'rubble',rubble:'rubble',roof:'tile_dark'},merlon:'none',roof:'tent',body:'hip2',batter:.1,fore:'bent'},
  alp:{name:'アルプス(シオン城)',tex:{wall:'wall',rubble:'rubble',roof:'tile_red'},merlon:'square',roof:'cone',body:'gable',batter:0,fore:'barbican'},
- af:{name:'アフリカ(ゴンダールの石の城)',tex:{wall:'rubble',rubble:'rubble',roof:'mud'},merlon:'round',roof:'flat',body:'gable',batter:.06,fore:'bent'},
+ af:{name:'アフリカ(ゴンダールの石の城)',tex:{wall:'rubble',rubble:'rubble',roof:'mud'},merlon:'round',roof:'dome',body:'gable',batter:.06,fore:'bent'},
  an:{name:'アンデス(インカの石積み)',tex:{wall:'granite',rubble:'granite',roof:'mud'},merlon:'none',roof:'cone',body:'gableSteep',batter:.15,fore:'bent'},
  rm:{name:'ローマ(サンタンジェロ城)',tex:{wall:'sandstone',rubble:'brick_red',roof:'tile_red'},merlon:'swallow',roof:'flat',body:'gable',batter:.05,fore:'barbican'},
  ne:{name:'北欧(赤煉瓦と緑の銅屋根)',tex:{wall:'brick_red',rubble:'brick_red',roof:'metal_green'},merlon:'square',roof:'tent',body:'gable',batter:0,fore:'barbican'},
