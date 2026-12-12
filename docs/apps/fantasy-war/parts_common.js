@@ -1,0 +1,75 @@
+// 家・城・街の共通の表(統合仕様 parts_spec.html・項目 m-partspec。12-12 22:10 作成)。3Dの道具を使わない。
+// 決まったこと(items.json m-partspec の decided): 共通の格子=1マス幅2m・階高2.6m(21:52)/家も城と同じ素材絵にそろえ、
+// 材料キーで塗る(21:53)/城と家の文化を1つの表にしてつなぐ(21:54)。表の中身(キーの名前・色・つなぎ方)は私の案(仮)。
+// 持ち主=統合の担当(m-partspec)。ほかの担当は読むだけ。足したい行は統合の担当へ依頼する。
+
+// ---- 共通の格子(決定 21:52) ----
+export const GRID={cell:2.0,floor:2.6,plinth:0.4};
+
+// ---- 材料キー(決定 21:53) ----
+// tex: assets/castle/tex/castle_<tex>.jpg の名前(城と同じ絵)。null=絵が無い(入手が要る)。
+// col: 絵が読めない時の色。tile: 絵1枚が覆う大きさ(m)。いまの値は城の TILE と家の色からの案。
+export const MATERIALS={
+ stone_cut:{n:'切石',tex:'wall',col:0x9d978c,tile:3.0},
+ rubble:{n:'荒石',tex:'rubble',col:0x8d8d86,tile:3.0},
+ cobble:{n:'石畳',tex:'cobble',col:0x8f897d,tile:3.2},
+ stone_honey:{n:'蜂蜜色の石',tex:null,col:0xcdac70,tile:3.0,note:'家の絵は mapstyle/gv/deco/tex/cotswolds_wall.jpg(Gemini 作)。城の置き場へ移すかは未決'},
+ slate:{n:'石のスレート',tex:'roof',col:0x7a7368,tile:2.6},
+ slate_blue:{n:'青いスレート',tex:'slate_blue',col:0x5a6470,tile:2.6},
+ roof_dark:{n:'黒い屋根',tex:'roof_dark',col:0x3a3838,tile:2.6},
+ plaster:{n:'漆喰',tex:'plaster',col:0xebe3d0,tile:3.0},
+ timber:{n:'木骨(柱・梁)',tex:null,col:0x4a3524,tile:1.0,note:'梁の木目の絵が無い'},
+ plank:{n:'板',tex:'plank',col:0x8a5a3c,tile:2.0},
+ door_wood:{n:'戸・門の板',tex:'gate',col:0x5b3b22,tile:1.0},
+ thatch:{n:'茅',tex:null,col:0xb0925a,tile:2.0,note:'茅の絵が無い'},
+ tile_red:{n:'赤い瓦',tex:'tile_red',col:0xa5563c,tile:2.6},
+ kawara:{n:'瓦(東アジア)',tex:'kawara',col:0x4b4f55,tile:2.6},
+ brick_red:{n:'赤煉瓦',tex:'brick_red',col:0x9b4a36,tile:3.0},
+ brick_grey:{n:'灰色の煉瓦',tex:'brick_grey',col:0x9a9a96,tile:3.0},
+ mud:{n:'日干し煉瓦・土壁',tex:'mud',col:0xb48a5c,tile:3.0},
+ tapial:{n:'版築',tex:'tapial',col:0xd9c7a2,tile:3.0},
+ sandstone:{n:'砂岩',tex:'sandstone',col:0xd8a86a,tile:3.0},
+ granite:{n:'花崗岩',tex:'granite',col:0xa8a093,tile:3.0},
+ ishigaki:{n:'石垣',tex:'ishigaki',col:0x8a857c,tile:3.0},
+ marble:{n:'大理石',tex:'marble',col:0xe9e2d2,tile:3.0},
+ obsidian:{n:'黒曜石',tex:'obsidian',col:0x2b2b30,tile:3.0},
+ metal_green:{n:'緑青の金属屋根',tex:'metal_green',col:0x4f7a68,tile:2.6},
+ bark:{n:'木の皮',tex:'bark',col:0x5a4330,tile:2.0},
+ leaf:{n:'葉',tex:'leaf',col:0x4f8a3c,tile:2.0},
+ grass:{n:'草地',tex:'grass',col:0x6c8f4a,tile:9.0},
+ earth:{n:'土',tex:'earth',col:0x7a5a3a,tile:4.0},
+ rock:{n:'岩',tex:'rock',col:0x8a847b,tile:4.0},
+ lava:{n:'溶岩',tex:'lava',col:0xc0461c,tile:4.0},
+ dark:{n:'開口の暗がり(窓・戸の奥)',tex:null,col:0x23211f,tile:1.0,note:'絵は貼らない'}
+};
+
+// ---- 文化の表(決定 21:54: 1つの表にしてつなぐ) ----
+// castle: castle_style.js の CULTURES のキー(null=城の見た目がまだ無い)。
+// regions: house_lib.js の REG(格子の家の地域)。houses: town_parts.js の CULT_HOUSES のキー。fantasy: 異世界の家(fantasy_*.js)。
+// つなぎ方(欧州の城→家の地域、異世界の城→異世界の家)は私の案。
+export const CULTURES={
+ eu:{n:'欧州の石',castle:'eu',regions:['plaster','cotswold','suffolk','plank'],houses:null,fantasy:[]},
+ eub:{n:'欧州の煉瓦',castle:'eub',regions:['brick','fachwerk'],houses:null,fantasy:[]},
+ ru:{n:'ロシア',castle:'ru',regions:[],houses:'ru',fantasy:[]},
+ jp:{n:'日本',castle:'jp',regions:[],houses:'jp',fantasy:[]},
+ cn:{n:'中国',castle:'cn',regions:[],houses:'cn',fantasy:[]},
+ kr:{n:'朝鮮',castle:'kr',regions:[],houses:'kr',fantasy:[]},
+ me:{n:'中東・イスラーム',castle:'me',regions:[],houses:'me',fantasy:[]},
+ mea:{n:'砂漠(日干し煉瓦)',castle:'mea',regions:[],houses:'mea',fantasy:[]},
+ in:{n:'インド',castle:'in',regions:[],houses:'in',fantasy:[]},
+ fant:{n:'白亜(異世界)',castle:'fant',regions:[],houses:null,fantasy:['f_crystal','f_floating','f_shell','f_treehouse','f_crooked']},
+ dark:{n:'黒い石(異世界)',castle:'dark',regions:[],houses:null,fantasy:['f_bone','f_rockcut','f_burrow','f_crooked']},
+ wood:{n:'木と石(異世界)',castle:'wood',regions:[],houses:null,fantasy:['f_mushroom','f_treehouse','f_stump','f_stilt','f_boat']},
+ gr:{n:'ギリシャ',castle:null,regions:[],houses:'gr',fantasy:[]},
+ tb:{n:'チベット',castle:null,regions:[],houses:'tb',fantasy:[]},
+ ne:{n:'北欧',castle:null,regions:[],houses:'ne',fantasy:[]},
+ rm:{n:'ローマ',castle:null,regions:[],houses:'rm',fantasy:[]},
+ an:{n:'アンデス',castle:null,regions:[],houses:'an',fantasy:[]},
+ af:{n:'アフリカ',castle:null,regions:[],houses:'af',fantasy:[]},
+ id:{n:'インドネシア',castle:null,regions:[],houses:'id',fantasy:[]},
+ alp:{n:'アルプス',castle:null,regions:[],houses:'alp',fantasy:[]},
+ bt:{n:'ブータン',castle:null,regions:[],houses:'bt',fantasy:[]},
+ oc:{n:'オセアニア',castle:null,regions:[],houses:'oc',fantasy:[]}
+};
+// 文化に属さない異世界の家(どの異世界の城でも使える): f_ice・f_yurt・f_pumpkin
+export const FANTASY_FREE=['f_ice','f_yurt','f_pumpkin'];

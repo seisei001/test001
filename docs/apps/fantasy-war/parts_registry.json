@@ -5,7 +5,7 @@
   "fantasy_parts": 15,
   "all_parts": 119,
   "house_types": 16,
-  "house_regions": 5,
+  "house_regions": 6,
   "castle_types": 31,
   "castle_real": 20,
   "castle_fantasy": 11,
@@ -105,11 +105,25 @@
    "mea",
    "ru"
   ],
-  "unused_textures": [
-   "plank"
-  ],
+  "unused_textures": [],
   "grid_parts_have_size": false,
   "light_form_declared": 0
+ },
+ "common": {
+  "materials": 31,
+  "materials_without_texture": [
+   "stone_honey",
+   "timber",
+   "thatch",
+   "dark"
+  ],
+  "materials_bad_texture": [],
+  "cultures": 22,
+  "castle_cultures_missing": [],
+  "house_cultures_missing": [],
+  "fantasy_unlinked": [],
+  "regions_unlinked": [],
+  "unknown_fantasy": []
  },
  "house_types": [
   [
@@ -193,6 +207,10 @@
   [
    "fachwerk",
    "白壁と赤茶の木骨・急な瓦(ドイツ中部)"
+  ],
+  [
+   "plank",
+   "板張りの壁・灰色の屋根"
   ],
   [
    "brick",

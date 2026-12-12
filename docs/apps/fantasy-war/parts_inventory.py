@@ -77,12 +77,33 @@ def textures():
     used = set(re.findall(r"'([a-z_]+)'", read('castle_style.js')))
     used |= set(re.findall(r"tex\('([a-z_]+)'\)", read('castle_lib.js')))
     used |= set(re.findall(r"T2\('([a-z_]+)'\)", read('castle_view3d2.js')))
+    for f in ['house_lib.js', 'town_parts.js', 'castle_town.html']:
+        used |= set(re.findall(r"castle_([a-z_]+)\.jpg", read(f)))
     return tex, [t for t in tex if t not in used]
 
 def cult_houses():
     s = read('town_parts.js')
     m = re.search(r"export const CULT_HOUSES=\{(.*?)\};", s)
     return {k: re.findall(r"'([a-z0-9_]+)'", v) for k, v in re.findall(r"([a-z]+):\[([^\]]*)\]", m[1])}
+
+def common(tex, ckeys, hkeys, fids, regs):
+    s = read('parts_common.js')
+    mt = re.findall(r"^ ([a-z_]+):\{n:'[^']*',tex:(null|'([a-z_]+)')", s, re.M)
+    seg = s[s.index('export const CULTURES'):]
+    cu = re.findall(r"^ ([a-z]+):\{n:'[^']*',castle:(null|'[a-z]+'),regions:\[([^\]]*)\],houses:(null|'[a-z]+'),fantasy:\[([^\]]*)\]", seg, re.M)
+    keys = {c[0] for c in cu}
+    used_f = set()
+    for c in cu:
+        used_f |= set(re.findall(r"'([a-z_]+)'", c[4]))
+    free = set(re.findall(r"'(f_[a-z]+)'", s[s.index('FANTASY_FREE'):]))
+    reg_used = set()
+    for c in cu:
+        reg_used |= set(re.findall(r"'([a-z_]+)'", c[2]))
+    return {'materials': len(mt), 'materials_without_texture': [m[0] for m in mt if m[1] == 'null'],
+            'materials_bad_texture': [m[0] for m in mt if m[2] and m[2] not in tex],
+            'cultures': len(cu), 'castle_cultures_missing': sorted(ckeys - keys), 'house_cultures_missing': sorted(hkeys - keys),
+            'fantasy_unlinked': sorted(set(fids) - used_f - free), 'regions_unlinked': sorted(set(regs) - reg_used),
+            'unknown_fantasy': sorted((used_f | free) - set(fids))}
 
 def main():
     grid, htypes, regs = grid_parts()
@@ -103,6 +124,7 @@ def main():
     hkeys = set(ch)
     has_model = lambda p: '手本' in p.get('role', '')
     whole = town + fant
+    cm = common(tex, ckeys, hkeys, [p['id'] for p in fant], [r[0] for r in regs])
     rep = {
         'counts': {'grid_parts': len(grid), 'town_parts': len(town), 'fantasy_parts': len(fant),
                    'all_parts': len(allp), 'house_types': len(htypes), 'house_regions': len(regs),
@@ -122,6 +144,7 @@ def main():
             'grid_parts_have_size': False,
             'light_form_declared': 0,
         },
+        'common': cm,
         'house_types': htypes, 'house_regions': regs,
         'castle_cultures': cul, 'castle_mods': mods, 'castle_types': ctypes,
         'culture_houses': ch, 'textures': tex, 'parts': allp,
@@ -142,6 +165,7 @@ def main():
     print('家だけにある文化:', k['cultures_house_only'])
     print('両方にある文化:', k['cultures_both'])
     print('使っていない素材絵:', k['unused_textures'] or 'なし')
+    print('共通の表(parts_common.js):', json.dumps(cm, ensure_ascii=False))
     print('格子の部品の大きさの記載: なし(1マスの寸法で決まる) / 軽い形を宣言した部品: 0')
 
 if __name__ == '__main__':
