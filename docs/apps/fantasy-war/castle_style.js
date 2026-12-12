@@ -10,6 +10,7 @@ export const CULTURES={
  kr:{name:'朝鮮半島',tex:{wall:'granite',rubble:'granite',roof:'kawara'},merlon:'yeo',roof:'hip',body:'hip',batter:.05,fore:'ongseong',gateTop:'pavilion'},
  me:{name:'イスラームの城塞',tex:{wall:'tapial',rubble:'tapial',roof:'tile_red'},merlon:'pointed',roof:'flat',body:'flat',batter:0,fore:'bent',dome:true},
  mea:{name:'日干し煉瓦',tex:{wall:'mud',rubble:'mud',roof:'mud'},merlon:'round',roof:'flat',body:'flat',batter:.12,fore:'bent',taper:.18},
+ id:{name:'インドネシア(石の塔と段屋根)',tex:{wall:'rubble',rubble:'rubble',roof:'tile_dark'},merlon:'none',roof:'tent',body:'hip2',batter:.1,fore:'bent'},
  alp:{name:'アルプス(シオン城)',tex:{wall:'wall',rubble:'rubble',roof:'tile_red'},merlon:'square',roof:'cone',body:'gable',batter:0,fore:'barbican'},
  af:{name:'アフリカ(ゴンダールの石の城)',tex:{wall:'rubble',rubble:'rubble',roof:'mud'},merlon:'round',roof:'flat',body:'gable',batter:.06,fore:'bent'},
  an:{name:'アンデス(インカの石積み)',tex:{wall:'granite',rubble:'granite',roof:'mud'},merlon:'none',roof:'cone',body:'gableSteep',batter:.15,fore:'bent'},
