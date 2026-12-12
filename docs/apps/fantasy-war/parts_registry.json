@@ -1,0 +1,1865 @@
+{
+ "counts": {
+  "grid_parts": 47,
+  "town_parts": 57,
+  "fantasy_parts": 15,
+  "all_parts": 119,
+  "house_types": 16,
+  "house_regions": 5,
+  "castle_types": 31,
+  "castle_real": 20,
+  "castle_fantasy": 11,
+  "castle_cultures": 12,
+  "castle_mods": 4,
+  "textures": 27,
+  "arch_db_entries": 79
+ },
+ "checks": {
+  "duplicate_ids": [],
+  "whole_parts_with_model_in_role": 15,
+  "whole_parts_without_model": [
+   "fountain",
+   "stall",
+   "church",
+   "guild",
+   "clocktower",
+   "well2",
+   "smithy",
+   "questboard",
+   "statue",
+   "lamp",
+   "windmill",
+   "gatehouse",
+   "jp_machiya",
+   "jp_kura",
+   "cn_house",
+   "kr_hanok",
+   "me_court",
+   "me_dome",
+   "in_haveli",
+   "mea_mud",
+   "mea_wind",
+   "temple",
+   "storehouse",
+   "adobe",
+   "izba",
+   "farm_jp",
+   "greek",
+   "tibet",
+   "hanseatic",
+   "roman",
+   "inca",
+   "africa",
+   "nordic",
+   "tavern",
+   "watermill",
+   "barn",
+   "lighthouse",
+   "magicshop",
+   "gassho",
+   "tulou",
+   "tongkonan",
+   "chalet",
+   "bhutan",
+   "shibam",
+   "maori",
+   "fence",
+   "woodpile",
+   "crates",
+   "cart",
+   "garden",
+   "signpost",
+   "doghouse",
+   "cottage_a",
+   "cottage_b",
+   "cottage_c",
+   "farmhouse",
+   "shophouse"
+  ],
+  "town_houses_without_culture": [],
+  "cultures_castle_only": [
+   "dark",
+   "eu",
+   "eub",
+   "fant",
+   "wood"
+  ],
+  "cultures_house_only": [
+   "af",
+   "alp",
+   "an",
+   "bt",
+   "gr",
+   "id",
+   "ne",
+   "oc",
+   "rm",
+   "tb"
+  ],
+  "cultures_both": [
+   "cn",
+   "in",
+   "jp",
+   "kr",
+   "me",
+   "mea",
+   "ru"
+  ],
+  "unused_textures": [
+   "plank"
+  ],
+  "grid_parts_have_size": false,
+  "light_form_declared": 0
+ },
+ "house_types": [
+  [
+   "I",
+   "一列"
+  ],
+  [
+   "L",
+   "L字"
+  ],
+  [
+   "T",
+   "T字"
+  ],
+  [
+   "U",
+   "コ字"
+  ],
+  [
+   "X",
+   "妻入りの翼"
+  ],
+  [
+   "G",
+   "妻入りの町家"
+  ],
+  [
+   "H",
+   "貧しい小屋"
+  ],
+  [
+   "LH",
+   "ロングハウス(人と家畜が同居)"
+  ],
+  [
+   "W",
+   "ウィールデン(真ん中がへこむ)"
+  ],
+  [
+   "LG",
+   "低地ドイツの農家(大屋根と妻の大戸)"
+  ],
+  [
+   "TW",
+   "塔の家"
+  ],
+  [
+   "B",
+   "バストル(下が家畜・外階段)"
+  ],
+  [
+   "RW",
+   "長屋"
+  ],
+  [
+   "M",
+   "商家(荷揚げ口つき)"
+  ],
+  [
+   "IN",
+   "宿屋(馬車の通り口)"
+  ],
+  [
+   "MN",
+   "屋敷(H字)"
+  ]
+ ],
+ "house_regions": [
+  [
+   "plaster",
+   "白漆喰と木骨・赤茶の瓦"
+  ],
+  [
+   "cotswold",
+   "蜂蜜色の石・石のスレート"
+  ],
+  [
+   "suffolk",
+   "黄土色の塗り壁と木骨・茅葺き"
+  ],
+  [
+   "fachwerk",
+   "白壁と赤茶の木骨・急な瓦(ドイツ中部)"
+  ],
+  [
+   "brick",
+   "赤煉瓦と階段状の破風(低地の町)"
+  ]
+ ],
+ "castle_cultures": [
+  [
+   "eu",
+   "欧州の石"
+  ],
+  [
+   "eub",
+   "欧州の煉瓦"
+  ],
+  [
+   "ru",
+   "ロシアの煉瓦"
+  ],
+  [
+   "jp",
+   "日本"
+  ],
+  [
+   "cn",
+   "中国"
+  ],
+  [
+   "kr",
+   "朝鮮半島"
+  ],
+  [
+   "me",
+   "イスラームの城塞"
+  ],
+  [
+   "mea",
+   "日干し煉瓦"
+  ],
+  [
+   "in",
+   "インドの砂岩"
+  ],
+  [
+   "fant",
+   "白亜(異世界)"
+  ],
+  [
+   "dark",
+   "黒い石(異世界)"
+  ],
+  [
+   "wood",
+   "木と石(異世界)"
+  ]
+ ],
+ "castle_mods": [
+  [
+   "tree",
+   "巨木を使う"
+  ],
+  [
+   "float",
+   "浮島に載せる"
+  ],
+  [
+   "creature",
+   "異生物の彫刻"
+  ],
+  [
+   "deform",
+   "形を異形にする"
+  ]
+ ],
+ "castle_types": [
+  {
+   "id": "summit",
+   "name": "(第1段の型)",
+   "group": "real",
+   "culture": "eu",
+   "town": "(第1段の型)"
+  },
+  {
+   "id": "spur",
+   "name": "(第1段の型)",
+   "group": "real",
+   "culture": "eu",
+   "town": "(第1段の型)"
+  },
+  {
+   "id": "water",
+   "name": "(第1段の型)",
+   "group": "real",
+   "culture": "eu",
+   "town": "(第1段の型)"
+  },
+  {
+   "id": "town",
+   "name": "(第1段の型)",
+   "group": "real",
+   "culture": "eu",
+   "town": "(第1段の型)"
+  },
+  {
+   "id": "towerhouse",
+   "name": "塔の城",
+   "group": "real",
+   "culture": "eu",
+   "town": "城だけ"
+  },
+  {
+   "id": "edw",
+   "name": "円塔の囲い城",
+   "group": "real",
+   "culture": "eu",
+   "town": "城だけ"
+  },
+  {
+   "id": "nor",
+   "name": "方形天守の城",
+   "group": "real",
+   "culture": "eu",
+   "town": "城だけ"
+  },
+  {
+   "id": "con",
+   "name": "同心円の城",
+   "group": "real",
+   "culture": "eu",
+   "town": "城だけ"
+  },
+  {
+   "id": "ridge",
+   "name": "尾根の連郭",
+   "group": "real",
+   "culture": "eu",
+   "town": "城だけ"
+  },
+  {
+   "id": "hirayama",
+   "name": "平山城",
+   "group": "real",
+   "culture": "jp",
+   "town": "城下町"
+  },
+  {
+   "id": "monastery",
+   "name": "騎士団の城",
+   "group": "real",
+   "culture": "eub",
+   "town": "城だけ"
+  },
+  {
+   "id": "island",
+   "name": "島の城",
+   "group": "real",
+   "culture": "eu",
+   "town": "城だけ"
+  },
+  {
+   "id": "palace",
+   "name": "宮殿と城塞",
+   "group": "real",
+   "culture": "me",
+   "town": "城の中に町"
+  },
+  {
+   "id": "citadel",
+   "name": "町の中の城塞",
+   "group": "real",
+   "culture": "me",
+   "town": "町の真ん中に城"
+  },
+  {
+   "id": "towncastle",
+   "name": "城の中に町",
+   "group": "real",
+   "culture": "in",
+   "town": "城の中に町"
+  },
+  {
+   "id": "longwall",
+   "name": "長い壁の山の要塞",
+   "group": "real",
+   "culture": "kr",
+   "town": "壁の中に小さな町"
+  },
+  {
+   "id": "grid",
+   "name": "格子の城壁都市",
+   "group": "real",
+   "culture": "cn",
+   "town": "城壁都市"
+  },
+  {
+   "id": "hwaseong",
+   "name": "町と要塞の一体型",
+   "group": "real",
+   "culture": "kr",
+   "town": "城壁都市"
+  },
+  {
+   "id": "bam",
+   "name": "日干し煉瓦の城塞都市",
+   "group": "real",
+   "culture": "mea",
+   "town": "城壁都市"
+  },
+  {
+   "id": "star",
+   "name": "星形の要塞都市",
+   "group": "real",
+   "culture": "eu",
+   "town": "城壁都市"
+  },
+  {
+   "id": "whiteking",
+   "name": "白亜の王城",
+   "group": "fantasy",
+   "culture": "fant",
+   "town": "城だけ"
+  },
+  {
+   "id": "demon",
+   "name": "魔王の城",
+   "group": "fantasy",
+   "culture": "dark",
+   "town": "城だけ"
+  },
+  {
+   "id": "mage",
+   "name": "魔導師の塔",
+   "group": "fantasy",
+   "culture": "fant",
+   "town": "城だけ"
+  },
+  {
+   "id": "academy",
+   "name": "魔法の学院の城",
+   "group": "fantasy",
+   "culture": "fant",
+   "town": "城だけ"
+  },
+  {
+   "id": "skycastle",
+   "name": "空に浮かぶ城",
+   "group": "fantasy",
+   "culture": "fant",
+   "town": "城だけ"
+  },
+  {
+   "id": "floatcluster",
+   "name": "浮島の群れの城",
+   "group": "fantasy",
+   "culture": "fant",
+   "town": "城だけ"
+  },
+  {
+   "id": "bigtree",
+   "name": "巨木の城",
+   "group": "fantasy",
+   "culture": "wood",
+   "town": "城だけ"
+  },
+  {
+   "id": "cliffcastle",
+   "name": "崖の城",
+   "group": "fantasy",
+   "culture": "eu",
+   "town": "城だけ"
+  },
+  {
+   "id": "barrier",
+   "name": "結界の城塞都市",
+   "group": "fantasy",
+   "culture": "fant",
+   "town": "城壁都市"
+  },
+  {
+   "id": "accretion",
+   "name": "継ぎ足しの巨城",
+   "group": "fantasy",
+   "culture": "eu",
+   "town": "城だけ"
+  },
+  {
+   "id": "overgrown",
+   "name": "自然に飲み込まれた城",
+   "group": "fantasy",
+   "culture": "eu",
+   "town": "城だけ"
+  }
+ ],
+ "culture_houses": {
+  "jp": [
+   "jp_machiya",
+   "jp_machiya",
+   "jp_kura",
+   "farm_jp",
+   "gassho"
+  ],
+  "cn": [
+   "cn_house",
+   "tulou"
+  ],
+  "kr": [
+   "kr_hanok"
+  ],
+  "me": [
+   "me_court",
+   "me_court",
+   "me_dome"
+  ],
+  "in": [
+   "in_haveli"
+  ],
+  "mea": [
+   "mea_mud",
+   "mea_mud",
+   "mea_wind",
+   "adobe",
+   "shibam"
+  ],
+  "ru": [
+   "izba"
+  ],
+  "gr": [
+   "greek"
+  ],
+  "tb": [
+   "tibet"
+  ],
+  "ne": [
+   "hanseatic",
+   "nordic"
+  ],
+  "rm": [
+   "roman"
+  ],
+  "an": [
+   "inca"
+  ],
+  "af": [
+   "africa"
+  ],
+  "id": [
+   "tongkonan"
+  ],
+  "alp": [
+   "chalet"
+  ],
+  "bt": [
+   "bhutan"
+  ],
+  "oc": [
+   "maori"
+  ]
+ },
+ "textures": [
+  "bark",
+  "brick_grey",
+  "brick_red",
+  "cobble",
+  "earth",
+  "gate",
+  "granite",
+  "grass",
+  "ishigaki",
+  "kawara",
+  "lava",
+  "leaf",
+  "marble",
+  "metal_green",
+  "mud",
+  "obsidian",
+  "plank",
+  "plaster",
+  "rock",
+  "roof",
+  "roof_dark",
+  "rubble",
+  "sandstone",
+  "slate_blue",
+  "tapial",
+  "tile_red",
+  "wall"
+ ],
+ "parts": [
+  {
+   "id": "plinth",
+   "name": "土台の石",
+   "role": "すべての壁の下(1マス)",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "pcorner",
+   "name": "土台の角",
+   "role": "土台の四隅",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "wall",
+   "name": "壁(窓なし)",
+   "role": "物置・妻の脇・裏の壁",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "win",
+   "name": "壁+窓",
+   "role": "部屋・2階の部屋",
+   "family": "grid",
+   "batch": "hh"
+  },
+  {
+   "id": "win_sh",
+   "name": "壁+窓+よろい戸",
+   "role": "部屋(家ごとに窓の型を選ぶ)",
+   "family": "grid",
+   "batch": "hh"
+  },
+  {
+   "id": "win_wide",
+   "name": "壁+大きな窓",
+   "role": "広間(明かりが要る)",
+   "family": "grid",
+   "batch": "hh"
+  },
+  {
+   "id": "win_small",
+   "name": "壁+小窓",
+   "role": "台所・物置・妻の2階",
+   "family": "grid",
+   "batch": "hh"
+  },
+  {
+   "id": "door",
+   "name": "壁+戸一式",
+   "role": "入口(戸・枠・踏み石)",
+   "family": "grid",
+   "batch": "hh"
+  },
+  {
+   "id": "shop",
+   "name": "壁+店の口",
+   "role": "街の店(1階の表だけ)",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "corner",
+   "name": "角の柱",
+   "role": "各階の四隅(壁の継ぎ目を隠す)",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "band",
+   "name": "階の帯(張り出し)",
+   "role": "2階の床の前後",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "band0",
+   "name": "階の帯(妻側)",
+   "role": "2階の床の妻側",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "gable2",
+   "name": "妻(奥行き2マス)",
+   "role": "奥行き2マスの棟の両端",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "gable3",
+   "name": "妻(奥行き3マス)",
+   "role": "奥行き3マスの棟の両端",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "roof2",
+   "name": "屋根(奥行き2マス)",
+   "role": "棟の上に1マスずつ",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "roof3",
+   "name": "屋根(奥行き3マス)",
+   "role": "棟の上に1マスずつ",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "rend2",
+   "name": "軒の出(奥行き2マス)",
+   "role": "屋根の端(ほかの棟にぶつからない端)",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "rend3",
+   "name": "軒の出(奥行き3マス)",
+   "role": "屋根の端(ほかの棟にぶつからない端)",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "chim2",
+   "name": "煙突(奥行き2マス)",
+   "role": "炉のある間(台所)",
+   "family": "grid",
+   "batch": "hh"
+  },
+  {
+   "id": "chim3",
+   "name": "煙突(奥行き3マス)",
+   "role": "炉のある間(広間・台所)",
+   "family": "grid",
+   "batch": "hh"
+  },
+  {
+   "id": "leanto",
+   "name": "差し掛け小屋",
+   "role": "台所の裏(貯蔵)",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "porch",
+   "name": "ポーチ",
+   "role": "入口(3割の家)",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "bay",
+   "name": "壁+出窓",
+   "role": "広間の表(4割の家・1軒に1つ)",
+   "family": "grid",
+   "batch": "only"
+  },
+  {
+   "id": "tower",
+   "name": "階段塔(2m角)",
+   "role": "2階建て・4マス以上の母屋の裏(上階への階段)",
+   "family": "grid",
+   "batch": "kit"
+  },
+  {
+   "id": "wall@close",
+   "name": "壁(木骨: 密な縦柱)",
+   "role": "木骨の家ごとに模様を選ぶ(英国東部に多い)",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "wall@mann",
+   "name": "壁(木骨: 人の形の筋かい)",
+   "role": "木骨の家ごとに模様を選ぶ(ドイツ中部に多い)",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "wall@herring",
+   "name": "壁(木骨: 煉瓦の詰め物)",
+   "role": "木骨の家ごとに模様を選ぶ",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "hgable2",
+   "name": "半寄棟の妻(奥行き2マス)",
+   "role": "屋根の端が半寄棟の家",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "hgable3",
+   "name": "半寄棟の妻(奥行き3マス)",
+   "role": "屋根の端が半寄棟の家",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "half2",
+   "name": "半寄棟の屋根の端(1マス)",
+   "role": "屋根の端が半寄棟の家(茅葺きに多い)",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "half3",
+   "name": "半寄棟の屋根の端(1マス)",
+   "role": "屋根の端が半寄棟の家(茅葺きに多い)",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "hip2",
+   "name": "寄棟の屋根の端(2マス)",
+   "role": "屋根の端が寄棟の家(4マス以上の棟)",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "hip3",
+   "name": "寄棟の屋根の端(2マス)",
+   "role": "屋根の端が寄棟の家(4マス以上の棟)",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "step2",
+   "name": "階段状の破風(奥行き2マス)",
+   "role": "煉瓦の町の妻",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "step3",
+   "name": "階段状の破風(奥行き3マス)",
+   "role": "煉瓦の町の妻",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "dorm2",
+   "name": "屋根窓(奥行き2マス)",
+   "role": "1階建ての屋根裏部屋(5割の家)",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "dorm3",
+   "name": "屋根窓(奥行き3マス)",
+   "role": "1階建ての屋根裏部屋(5割の家)",
+   "family": "grid",
+   "batch": "new"
+  },
+  {
+   "id": "bdoor",
+   "name": "壁+大戸(両開き)",
+   "role": "家畜・荷車の出入り(ロングハウス・低地ドイツの農家)",
+   "family": "grid",
+   "batch": "new2"
+  },
+  {
+   "id": "slit",
+   "name": "壁+細い窓(狭間)",
+   "role": "塔の家・バストルの下の階(守りの家)",
+   "family": "grid",
+   "batch": "new2"
+  },
+  {
+   "id": "cren",
+   "name": "胸壁(1マス)",
+   "role": "塔の家の屋上のふち",
+   "family": "grid",
+   "batch": "new2"
+  },
+  {
+   "id": "ccorner",
+   "name": "胸壁の角",
+   "role": "塔の家の屋上の四隅",
+   "family": "grid",
+   "batch": "new2"
+  },
+  {
+   "id": "flat2",
+   "name": "平らな屋上(奥行き2マス)",
+   "role": "塔の家",
+   "family": "grid",
+   "batch": "new2"
+  },
+  {
+   "id": "flat3",
+   "name": "平らな屋上(奥行き3マス)",
+   "role": "塔の家",
+   "family": "grid",
+   "batch": "new2"
+  },
+  {
+   "id": "stair",
+   "name": "外階段(石)",
+   "role": "バストル(2階の戸へ外から上る)",
+   "family": "grid",
+   "batch": "new2"
+  },
+  {
+   "id": "hoist",
+   "name": "荷揚げ口と梁",
+   "role": "商家の妻の上(屋根裏の倉庫)",
+   "family": "grid",
+   "batch": "new2"
+  },
+  {
+   "id": "arch",
+   "name": "壁+馬車の通り口",
+   "role": "宿屋の表(中庭へ抜ける)",
+   "family": "grid",
+   "batch": "new2"
+  },
+  {
+   "id": "sign",
+   "name": "吊り看板",
+   "role": "宿屋・店の表",
+   "family": "grid",
+   "batch": "new2"
+  },
+  {
+   "id": "fountain",
+   "name": "噴水",
+   "role": "広場の真ん中(異世界の町の定番)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 6.8,
+    "d": 6.8,
+    "h": 4.4
+   },
+   "culture": null
+  },
+  {
+   "id": "stall",
+   "name": "市場の屋台",
+   "role": "広場のまわり(縞の布の屋根)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 3.4,
+    "d": 2.6,
+    "h": 2.8
+   },
+   "culture": null
+  },
+  {
+   "id": "church",
+   "name": "教会",
+   "role": "広場に面する(鐘の塔と尖り屋根・バラ窓)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 8.0,
+    "d": 21.0,
+    "h": 23.8
+   },
+   "culture": null
+  },
+  {
+   "id": "guild",
+   "name": "冒険者ギルド",
+   "role": "広場に面する(大戸・剣と盾の吊り看板・依頼の掲示板)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 12.4,
+    "d": 11.4,
+    "h": 12.2
+   },
+   "culture": null
+  },
+  {
+   "id": "clocktower",
+   "name": "時計塔",
+   "role": "広場の角か町の真ん中(時を告げる)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 4.6,
+    "d": 4.6,
+    "h": 22.0
+   },
+   "culture": null
+  },
+  {
+   "id": "well2",
+   "name": "町の井戸",
+   "role": "通りの角・広場(屋根つき)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 2.6,
+    "d": 2.6,
+    "h": 3.0
+   },
+   "culture": null
+  },
+  {
+   "id": "smithy",
+   "name": "鍛冶屋",
+   "role": "町の外れ・門の近く(表が開いた作業場と炉の煙突)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 7.0,
+    "d": 6.0,
+    "h": 7.0
+   },
+   "culture": null
+  },
+  {
+   "id": "questboard",
+   "name": "依頼の掲示板",
+   "role": "ギルドの前・広場(貼り紙の板)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 2.6,
+    "d": 0.6,
+    "h": 2.8
+   },
+   "culture": null
+  },
+  {
+   "id": "statue",
+   "name": "英雄の像",
+   "role": "広場(台座の上の像)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 2.0,
+    "d": 2.0,
+    "h": 3.6
+   },
+   "culture": null
+  },
+  {
+   "id": "lamp",
+   "name": "街灯",
+   "role": "通りと広場(夜は灯る・魔法の灯りの見立て)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 0.8,
+    "d": 0.4,
+    "h": 3.3
+   },
+   "culture": null
+  },
+  {
+   "id": "windmill",
+   "name": "風車",
+   "role": "村の外れの丘(粉ひき)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 7.0,
+    "d": 6.0,
+    "h": 12.0
+   },
+   "culture": null
+  },
+  {
+   "id": "gatehouse",
+   "name": "衛兵の詰所",
+   "role": "町の門の内側(小さな石の番小屋)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 4.0,
+    "d": 4.0,
+    "h": 4.4
+   },
+   "culture": null
+  },
+  {
+   "id": "jp_machiya",
+   "name": "町家(日本)",
+   "role": "平山城の城下町の家(格子・瓦・2階は低い)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 6.2,
+    "d": 11.6,
+    "h": 7.4
+   },
+   "culture": "jp"
+  },
+  {
+   "id": "jp_kura",
+   "name": "土蔵(日本)",
+   "role": "城下町の蔵(白壁・黒い腰・小さな窓)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 5.6,
+    "d": 8.0,
+    "h": 7.5
+   },
+   "culture": "jp"
+  },
+  {
+   "id": "cn_house",
+   "name": "煉瓦の家(中国)",
+   "role": "格子の城壁都市の家(灰色の煉瓦・反った屋根・赤い戸)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 8.6,
+    "d": 10.6,
+    "h": 6.6
+   },
+   "culture": "cn"
+  },
+  {
+   "id": "kr_hanok",
+   "name": "韓屋(朝鮮)",
+   "role": "長い壁の山の要塞・町と要塞の一体型の家(石の基壇・木の軸組・反った屋根)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 10.2,
+    "d": 8.2,
+    "h": 6.4
+   },
+   "culture": "kr"
+  },
+  {
+   "id": "me_court",
+   "name": "中庭の家(中東)",
+   "role": "宮殿と城塞・町の中の城塞の家(平屋根・胸壁・木の出窓)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 8.0,
+    "d": 10.9,
+    "h": 7.7
+   },
+   "culture": "me"
+  },
+  {
+   "id": "me_dome",
+   "name": "丸屋根の家(中東)",
+   "role": "中東の町の家・小さな礼拝所(丸屋根)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 7.0,
+    "d": 7.0,
+    "h": 8.4
+   },
+   "culture": "me"
+  },
+  {
+   "id": "in_haveli",
+   "name": "ハヴェリ(インド)",
+   "role": "城の中に町の家(砂岩・張り出したバルコニー・屋上の小さなあずまや)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 7.2,
+    "d": 10.9,
+    "h": 11.3
+   },
+   "culture": "in"
+  },
+  {
+   "id": "mea_mud",
+   "name": "日干し煉瓦の家(砂漠)",
+   "role": "日干し煉瓦の城塞都市の家(角の丸い土の箱・突き出た梁)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 7.0,
+    "d": 9.4,
+    "h": 6.4
+   },
+   "culture": "mea"
+  },
+  {
+   "id": "mea_wind",
+   "name": "風の塔の家(砂漠)",
+   "role": "砂漠の町の大きな家(屋上の風を取りこむ塔)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 8.0,
+    "d": 10.0,
+    "h": 11.0
+   },
+   "culture": "mea"
+  },
+  {
+   "id": "temple",
+   "name": "東洋の寺",
+   "role": "町のランドマーク(朱の柱・二重の反り屋根・石の基壇)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 13.6,
+    "d": 11.7,
+    "h": 11.0
+   },
+   "culture": null
+  },
+  {
+   "id": "storehouse",
+   "name": "木の倉庫",
+   "role": "町の倉庫(板壁・荷揚げ梁と吊り荷)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 9.2,
+    "d": 9.2,
+    "h": 8.1
+   },
+   "culture": null
+  },
+  {
+   "id": "adobe",
+   "name": "青い戸のアドベの家",
+   "role": "砂漠の町の家(平屋根・角の塔・青い戸)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 9.0,
+    "d": 9.0,
+    "h": 8.6
+   },
+   "culture": "mea"
+  },
+  {
+   "id": "izba",
+   "name": "イズバ(ロシア)",
+   "role": "丸太の家(彫刻の窓枠・急な板屋根)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 8.4,
+    "d": 8.0,
+    "h": 7.3
+   },
+   "culture": "ru"
+  },
+  {
+   "id": "farm_jp",
+   "name": "日本の農家",
+   "role": "農村の家(急な茅葺き・縁側・障子)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 10.8,
+    "d": 8.6,
+    "h": 7.1
+   },
+   "culture": "jp"
+  },
+  {
+   "id": "greek",
+   "name": "ギリシャの家",
+   "role": "白壁の家(青い戸と丸屋根・屋上の日よけ棚)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 8.8,
+    "d": 7.6,
+    "h": 5.9
+   },
+   "culture": "gr"
+  },
+  {
+   "id": "tibet",
+   "name": "チベットの家",
+   "role": "台形の石壁・黒い窓枠・屋上の旗",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 8.2,
+    "d": 7.2,
+    "h": 10.3
+   },
+   "culture": "tb"
+  },
+  {
+   "id": "hanseatic",
+   "name": "ハンザの家",
+   "role": "煉瓦の商家(階段状の破風・荷揚げ梁)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 6.6,
+    "d": 11.4,
+    "h": 13.1
+   },
+   "culture": "ne"
+  },
+  {
+   "id": "roman",
+   "name": "ローマの家",
+   "role": "中庭の家(内向きの瓦屋根・店先)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 10.6,
+    "d": 12.8,
+    "h": 5.7
+   },
+   "culture": "rm"
+  },
+  {
+   "id": "inca",
+   "name": "インカの家",
+   "role": "石積みの家(台形の戸・急な茅葺き)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 7.6,
+    "d": 9.6,
+    "h": 6.2
+   },
+   "culture": "an"
+  },
+  {
+   "id": "africa",
+   "name": "アフリカの家",
+   "role": "丸い土壁の家(円錐の茅葺き)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 7.0,
+    "d": 7.0,
+    "h": 5.7
+   },
+   "culture": "af"
+  },
+  {
+   "id": "nordic",
+   "name": "北欧の家",
+   "role": "丸太の家(草の屋根)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 9.4,
+    "d": 7.6,
+    "h": 5.9
+   },
+   "culture": "ne"
+  },
+  {
+   "id": "tavern",
+   "name": "酒場",
+   "role": "広場や通りに面する(吊り看板・樽・暖かい窓明かり)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 10.7,
+    "d": 9.6,
+    "h": 9.8
+   },
+   "culture": null
+  },
+  {
+   "id": "watermill",
+   "name": "水車小屋",
+   "role": "川のほとり(大きな水車・水路)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 9.6,
+    "d": 7.2,
+    "h": 9.0
+   },
+   "culture": null
+  },
+  {
+   "id": "barn",
+   "name": "納屋",
+   "role": "村の外れ・農場(赤い壁・大きな扉・サイロ)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 12.4,
+    "d": 12.0,
+    "h": 10.2
+   },
+   "culture": null
+  },
+  {
+   "id": "lighthouse",
+   "name": "灯台",
+   "role": "港・岬(赤白の縞・守人の家)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 11.4,
+    "d": 6.4,
+    "h": 19.4
+   },
+   "culture": null
+  },
+  {
+   "id": "magicshop",
+   "name": "魔法の店",
+   "role": "町の路地(紫の屋根・星の看板・薬瓶の窓)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 7.6,
+    "d": 7.9,
+    "h": 10.1
+   },
+   "culture": null
+  },
+  {
+   "id": "gassho",
+   "name": "合掌造り(日本)",
+   "role": "雪国の村(急な茅葺きが地面近くまで)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 10.4,
+    "d": 12.6,
+    "h": 9.1
+   },
+   "culture": "jp"
+  },
+  {
+   "id": "tulou",
+   "name": "土楼(中国)",
+   "role": "山あいの村(丸い土の壁の集合住宅)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 15.2,
+    "d": 15.6,
+    "h": 9.2
+   },
+   "culture": "cn"
+  },
+  {
+   "id": "tongkonan",
+   "name": "トンコナン(インドネシア)",
+   "role": "高床の家(舟の形の大きな屋根)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 7.2,
+    "d": 12.1,
+    "h": 10.0
+   },
+   "culture": "id"
+  },
+  {
+   "id": "chalet",
+   "name": "シャレー(アルプス)",
+   "role": "山の村(広い軒・木のバルコニー)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 12.4,
+    "d": 10.0,
+    "h": 10.2
+   },
+   "culture": "alp"
+  },
+  {
+   "id": "bhutan",
+   "name": "ブータンの家",
+   "role": "ヒマラヤの村(白壁・赤い帯・彫刻の窓)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 11.2,
+    "d": 9.8,
+    "h": 8.4
+   },
+   "culture": "bt"
+  },
+  {
+   "id": "shibam",
+   "name": "シバムの高層の家(砂漠)",
+   "role": "泥煉瓦の高層住宅(白く塗った最上階)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 7.2,
+    "d": 7.2,
+    "h": 16.2
+   },
+   "culture": "mea"
+  },
+  {
+   "id": "maori",
+   "name": "マオリの集会所(オセアニア)",
+   "role": "村の集会所(彫刻の破風・前庭のポーチ)",
+   "family": "town",
+   "kind": "cult",
+   "size": {
+    "w": 8.6,
+    "d": 13.4,
+    "h": 8.5
+   },
+   "culture": "oc"
+  },
+  {
+   "id": "fence",
+   "name": "柵と門",
+   "role": "家の前庭(白い柵・門・石の小道)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 9.2,
+    "d": 7.6,
+    "h": 1.7
+   },
+   "culture": null
+  },
+  {
+   "id": "woodpile",
+   "name": "薪置き場",
+   "role": "家の脇・冬支度(積んだ丸太と斧と切り株)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 6.2,
+    "d": 3.4,
+    "h": 2.3
+   },
+   "culture": null
+  },
+  {
+   "id": "crates",
+   "name": "荷箱と樽",
+   "role": "店先・倉庫の前(積み荷)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 5.2,
+    "d": 2.6,
+    "h": 2.1
+   },
+   "culture": null
+  },
+  {
+   "id": "cart",
+   "name": "荷車",
+   "role": "村の道・農場(大きな車輪・干し草)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 6.4,
+    "d": 2.4,
+    "h": 2.3
+   },
+   "culture": null
+  },
+  {
+   "id": "garden",
+   "name": "家庭菜園",
+   "role": "家の裏・村の畑(畝・野菜・かかし)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 7.0,
+    "d": 5.6,
+    "h": 2.5
+   },
+   "culture": null
+  },
+  {
+   "id": "signpost",
+   "name": "道しるべ",
+   "role": "村の辻(行き先の板・ランタン)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 3.8,
+    "d": 2.2,
+    "h": 3.5
+   },
+   "culture": null
+  },
+  {
+   "id": "doghouse",
+   "name": "犬小屋",
+   "role": "庭の隅(小さな家・水入れ・骨)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 3.4,
+    "d": 3.2,
+    "h": 2.1
+   },
+   "culture": null
+  },
+  {
+   "id": "cottage_a",
+   "name": "見本の家A",
+   "role": "村の家(漆喰・赤い屋根・ポーチと柵)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 9.8,
+    "d": 10.0,
+    "h": 7.7
+   },
+   "culture": null
+  },
+  {
+   "id": "cottage_b",
+   "name": "見本の家B",
+   "role": "村の家(石と木骨・屋根窓・薪置き場)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 10.2,
+    "d": 8.6,
+    "h": 9.6
+   },
+   "culture": null
+  },
+  {
+   "id": "cottage_c",
+   "name": "見本の家C",
+   "role": "町の家(丸い塔つき・青い屋根)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 10.4,
+    "d": 8.8,
+    "h": 10.6
+   },
+   "culture": null
+  },
+  {
+   "id": "farmhouse",
+   "name": "農家と庭",
+   "role": "村の農家(畑・荷車・柵つき)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 11.0,
+    "d": 12.4,
+    "h": 7.6
+   },
+   "culture": null
+  },
+  {
+   "id": "shophouse",
+   "name": "店つきの家",
+   "role": "町の通り(縞の日よけ・看板・荷箱)",
+   "family": "town",
+   "kind": "civ",
+   "size": {
+    "w": 9.4,
+    "d": 9.0,
+    "h": 10.0
+   },
+   "culture": null
+  },
+  {
+   "id": "f_mushroom",
+   "name": "キノコの家",
+   "role": "森の村(手本=南部アフリカのロンダベル: 塗り壁の丸い太鼓・裾の石・彩色の帯・柱で支える深い軒・草を段に重ねて葺く円錐。草を赤く染め白い斑点でキノコの傘に)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 9.0,
+    "d": 9.0,
+    "h": 7.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech2.js"
+  },
+  {
+   "id": "f_treehouse",
+   "name": "木の上の家",
+   "role": "森の村(手本=パプアのコロワイの樹上住居: 大木の幹と細い柱と突っ張り・枝を並べた床・サゴヤシの葉柄の壁・葉を重ねた低い切妻・刻みを入れた1本のはしご)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 8.0,
+    "d": 12.0,
+    "h": 16.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech2.js"
+  },
+  {
+   "id": "f_stump",
+   "name": "切り株の家",
+   "role": "森の村(手本=北欧の丸太小屋: 鞍形に切り欠いて角を組む丸太・隙間の苔・白樺の皮と芝の屋根と押さえ木・破風板。巨大な切り株を1階に)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 13.0,
+    "d": 13.0,
+    "h": 7.5
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech2.js"
+  },
+  {
+   "id": "f_burrow",
+   "name": "土に埋もれた家",
+   "role": "丘の村(手本=アイスランドの芝の家: 石の土台・芝の塊を矢筈に積む厚い壁・板張りの妻を3つ並べる・草の屋根。真ん中の戸だけ丸い)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 16.0,
+    "d": 11.0,
+    "h": 4.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech.js"
+  },
+  {
+   "id": "f_rockcut",
+   "name": "岩をくり抜いた家",
+   "role": "岩山の村(手本=カッパドキアの岩窟住居: 玄武岩の帽子をのせた凝灰岩の塔を掘る・白く縁取った刻みの窓・鳩の巣の穴・岩の段・切石の表の壁とアーチの戸)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 11.0,
+    "d": 8.0,
+    "h": 11.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech2.js"
+  },
+  {
+   "id": "f_floating",
+   "name": "浮島の家",
+   "role": "空の村(手本=アルプスの高床の穀物小屋ラカール: 石積みの台・束の柱の頭に丸い石の円盤・角材を組んだ小屋・厚い石の板の屋根。空に浮かぶ岩の島の上)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 9.4,
+    "d": 9.4,
+    "h": 13.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech2.js"
+  },
+  {
+   "id": "f_crystal",
+   "name": "水晶の家",
+   "role": "魔法の町(手本=イタリアの八角形の洗礼堂: 八角形の平面・白と緑の大理石の板の幾何学・柱と半円アーチの飾り・八角すいの屋根と明かり取りの塔。アーチの中と頂を光る水晶に)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 9.0,
+    "d": 9.0,
+    "h": 12.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech3.js"
+  },
+  {
+   "id": "f_shell",
+   "name": "巻き貝の家",
+   "role": "乾いた丘の村(手本=プーリアのトゥルッリ: 白い石の壁に平たい石の板を持ち送りで円錐に積む・頂の飾り石・白い印。段ごとにねじれて巻き貝のよう)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 10.0,
+    "d": 7.0,
+    "h": 7.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech.js"
+  },
+  {
+   "id": "f_bone",
+   "name": "獣の骨の家",
+   "role": "荒れ地の村(手本=マンモスの骨の住居の復元: 頭の骨の輪・下あごの骨を矢筈に積む壁・長い骨の骨組み・皮の屋根・2本の牙のアーチの入口。上の部分は推定)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 8.0,
+    "d": 9.0,
+    "h": 5.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech3.js"
+  },
+  {
+   "id": "f_stilt",
+   "name": "水上の高床の家",
+   "role": "湖と川の村(手本=マレーの杭上の家: 石の礎と柱・母屋と低い縁側・はしご段・網代の壁と背の高い窓・急なヤシの葉葺きと妻の格子)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 8.0,
+    "d": 13.5,
+    "h": 9.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech.js"
+  },
+  {
+   "id": "f_boat",
+   "name": "逆さ舟の家",
+   "role": "海辺の村(手本=リンディスファーンの舟小屋: 古い漁船を逆さに据える・鎧張りの板とタール・竜骨が棟・切った船尾に板張りの妻と戸・煙突の管)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 5.0,
+    "d": 10.0,
+    "h": 3.8
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech3.js"
+  },
+  {
+   "id": "f_yurt",
+   "name": "天幕の家",
+   "role": "草原の村(手本=モンゴルのゲル: 格子の壁・放射状の屋根の棒・頂の輪・フェルトと帯の綱・彩色の戸。裾を巻き上げて格子が見える)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 6.6,
+    "d": 6.8,
+    "h": 3.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech.js"
+  },
+  {
+   "id": "f_crooked",
+   "name": "曲がった魔女の塔",
+   "role": "魔法の町のはずれ(手本=欧州の塔の家と張り出す木骨の階: 石の1階・梁を突き出す張り出しと方杖・密な柱としっくい・角の竜の梁・急な円錐の屋根。階ごとにねじれて傾く)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 6.0,
+    "d": 6.0,
+    "h": 19.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech3.js"
+  },
+  {
+   "id": "f_ice",
+   "name": "氷の館",
+   "role": "雪の村(手本=イヌイットのイグルー: 雪の塊を螺旋に積む丸屋根・つないだ小さな丸屋根・床より低い入口のトンネル・氷の窓)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 9.0,
+    "d": 11.0,
+    "h": 3.1
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech.js"
+  },
+  {
+   "id": "f_pumpkin",
+   "name": "かぼちゃの家",
+   "role": "収穫の村(手本=カメルーンのムスグムの土の家: 型枠なしで手で積む砲弾形のドーム・逆さV字と縦の畝(足がかり)・頂の穴・鍵穴の入口。かぼちゃ色と太い筋と茎の蓋)",
+   "family": "fantasy",
+   "kind": "fant",
+   "size": {
+    "w": 10.0,
+    "d": 8.0,
+    "h": 9.0
+   },
+   "culture": null,
+   "remade_by": "fantasy_tech3.js"
+  }
+ ]
+}

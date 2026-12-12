@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>家・城・街の部品の統合仕様(案)</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f4;--p:#fff;--bd:#d6d6dc;--tx:#1c1c1f;--mu:#666670;--ac:#2563eb;--wa:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#141416;--p:#1e1e22;--bd:#34343a;--tx:#ececf0;--mu:#9a9aa5;--ac:#6ea0ff;--wa:#f0a050}}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-family:-apple-system,"Hiragino Sans",sans-serif;background:var(--bg);color:var(--tx)}
+.w{max-width:780px;margin:0 auto;padding:12px 16px 40px}
+h1{font-size:1.15rem;margin:4px 0}h2{font-size:1.02rem;margin:22px 0 6px}h3{font-size:.92rem;margin:14px 0 4px}
+.note{font-size:.82rem;color:var(--mu);margin:2px 0 8px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font-size:.78rem;background:var(--p);border-radius:10px;overflow:hidden;display:block;overflow-x:auto}
+td,th{border-bottom:1px solid var(--bd);padding:5px 7px;text-align:left;vertical-align:top}th{color:var(--mu);font-weight:600;white-space:nowrap}
+.box{background:var(--p);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;font-size:.86rem;line-height:1.65;margin:6px 0}
+td:first-child{min-width:8em}
+.q{border-left:4px solid var(--wa)}
+ol,ul{margin:4px 0;padding-left:1.3em}li{margin:3px 0}
+code{font-size:.8rem;background:rgba(127,127,127,.15);padding:0 4px;border-radius:4px}
+pre{white-space:pre-wrap;font-size:.76rem;line-height:1.55;background:var(--p);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:4px 0 0}
+button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--p);color:var(--tx);margin-top:6px}
+.tag{display:inline-block;font-size:.7rem;padding:0 6px;border-radius:99px;border:1px solid var(--bd);color:var(--mu)}
+</style>
+</head><body><div class="w">
+<p class="note"><a href="index.html">← ファンタジー世界戦争のハブ</a></p>
+<h1>家・城・街の部品の統合仕様(案・12-12)</h1>
+<p class="note">項目 m-partspec(ポリゴンの作成手法の下)。この文書は<b>案</b>です。決定の正は items.json の各項目の decided だけで、ここに書いた仕様はユーザーが決めるまで決定ではありません。数は <code>parts_inventory.py</code> で実測した値(12-12 21:50 ごろ、docs ブランチ 15dbc39 の時点)。</p>
+
+<div class="box"><b>概要</b>
+<ul>
+<li>家・城・街の部品は、3つの形式(格子の部品・丸ごとの建物・城の生成)と5通りの家の作り方に分かれていて、寸法・材料・文化の表・軽い形・三角形の上限がそろっていません。</li>
+<li>「本物の建築技術を学ぶ → 部品に分ける → 組む決まりを作る」の3段を最後まで通っているのは城と格子の家だけです。丸ごとの建物72種は部品に分かれておらず、手本(実在の建物)を書いてあるのは15種だけです。</li>
+<li>統合の案は「三段の組み立て(部品 → 建物 → 配置)」「1つの台帳と受け渡しの約束」「材料キーと文化の表を1つに」「担当ごとのファイルの持ち分」です。決めていただきたい点を<a href="#q">6つの質問</a>にまとめました。</li>
+</ul></div>
+
+<h2 id="inv">1. 棚卸し(いまハブにある物)</h2>
+<h3>1-1 数(実測)</h3>
+<table><tr><th>種類</th><th>数</th><th>ファイル</th><th>担当の項目</th></tr>
+<tr><td>家の格子の部品(壁の一間・窓・戸・屋根の一間・妻・煙突など)</td><td>47</td><td>house_lib.js(KITDEF)</td><td>g-kitgram</td></tr>
+<tr><td>家の型・地域</td><td>16型・5地域</td><td>house_lib.js(TYPES・REG)</td><td>g-kitgram</td></tr>
+<tr><td>丸ごとの建物: 街の定番・文化の家・前に作った家・増やした家・小物と見本の家</td><td>57</td><td>town_parts.js</td><td>g-kitgram(21)と m-prevhouse(36)が同じ表に追記</td></tr>
+<tr><td>丸ごとの建物: 異世界の家(15種とも手本の作り方で作り直し済み)</td><td>15</td><td>fantasy_parts.js・fantasy_tech.js・fantasy_tech2.js・fantasy_tech3.js</td><td>g-kitgram</td></tr>
+<tr><td>部品の表の合計</td><td>119</td><td colspan="2">同じ id は無し(実測)。記録の「117種」(m-prevhouse)・「81種」(g-kitgram、その時点)とは数え方が違うと見られる(未確認)</td></tr>
+<tr><td>城の型・規模・文化・異世界の柱</td><td>31型(実在に学んだ20・異世界11)・5規模・12文化・4柱</td><td>castle_gen2.js・castle_style.js ほか castle_*.js</td><td>c-castle</td></tr>
+<tr><td>城の素材絵</td><td>27枚(使っていない1枚=板 plank)</td><td>assets/castle/tex(出典 CREDITS.md)</td><td>c-castle</td></tr>
+<tr><td>城の決まりの試験</td><td>114件すべて合格(実測 node)</td><td>castle_test2.js</td><td>c-castle</td></tr>
+<tr><td>城と家を並べた街</td><td>城31型すべて+家(近い60軒は部品、ほかは箱と屋根)</td><td>castle_town.html</td><td>m-castletown</td></tr>
+<tr><td>建築技法データベース(手本の辞書)</td><td>79件</td><td>arch_db.json・arch_db.html・madori_study.html</td><td>m-archdb</td></tr>
+</table>
+
+<h3>1-2 家の作り方が5通りある</h3>
+<table><tr><th>作り方</th><th>ページ・ファイル</th><th>寸法</th><th>見た目</th><th>組む決まり</th></tr>
+<tr><td>英国の家(曲がり材・二階建て・翼)</td><td>hall_house.html(単独)</td><td>1間3.9m(仮)</td><td>色+コッツウォルズの絵2枚・影・汚れ</td><td>型・間の数の切り替え</td></tr>
+<tr><td>部品庫の検証(約27点から36軒)</td><td>house_kit.html(単独)</td><td>独自</td><td>色</td><td>確率で付属を足す</td></tr>
+<tr><td>格子の部品と形の文法</td><td>house_lib.js(house_grammar.html・castle_town.html が読む)</td><td>1マス幅2m・階高2.6m・土台0.4m(どれも仮)</td><td>頂点の色(5地域)・絵は蜂蜜色の石だけ</td><td>間取りの型 → 棟 → 階 → 間 → 部品(決まり7つ+型16)</td></tr>
+<tr><td>丸ごとの建物(1つの部品が1軒)</td><td>town_parts.js・fantasy_*.js</td><td>大きさは自由(幅0.8〜15.2m・高さ1.7〜23.8m)</td><td>頂点の色(部品ごとの見立て)</td><td>無し(置き場所の文と、文化ごとの一覧だけ)</td></tr>
+<tr><td>城の中の簡単な家</td><td>castle_build.js の house()</td><td>城の区画の大きさ・高さ6〜9m</td><td>城の素材絵</td><td>城の町の区画に1軒ずつ</td></tr>
+</table>
+<p class="note">ほかに、小物の試作 deco_parts.html(地図の飾り・CC0 の部品の確認)、CC0 のランタン(assets/castle/ext)、無料素材の配布元の一覧 free_sources.html があります。sekai-hex/design/lowpoly-*.html とスキル lowpoly-order は過去の棚として読んでいません。</p>
+
+<h2 id="diff">2. 食い違いと重複(黙って直さず、ここに並べる)</h2>
+<table><tr><th>#</th><th>何が</th><th>中身</th></tr>
+<tr><td>D1</td><td>形式が3つ</td><td>格子の部品(壁1マス単位を決まりで組む)/丸ごとの建物(1つの関数で1軒、大きさ w・d・h だけ持つ)/城(材料ごとの面を直接作り、地面を読んで生成)。互いに部品を貸し借りできない。</td></tr>
+<tr><td>D2</td><td>学ぶ→分ける→組むの通り方</td><td>城=6つの軸の生成と、手本との比べの試験がある(ただし第2段の手本16の値は記憶で要確認)。格子の家=決まりはあるが手本は英国・独・低地が中心。丸ごとの建物72種は部品に分かれておらず、手本を書いたのは異世界の15だけ(街の57は手本・出典の記録が無い)。ユーザーが重視する方針から最も遠いのがここ。</td></tr>
+<tr><td>D3</td><td>寸法</td><td>家の1マス2m/英国の家の1間3.9m/城はmで自由/丸ごとの建物は自由。戸・窓・階高の釣り合いを比べる共通の物差しが無い(m-castletown・g-house の未決と同じ)。</td></tr>
+<tr><td>D4</td><td>見た目の材料</td><td>城=写真から作った素材絵を材料ごとに貼る。家=頂点の色で、絵は別の置き場(mapstyle/gv/deco/tex)の2枚だけ。並べると質感がそろわない。城の板の絵は家に板壁の地域が無く未使用。</td></tr>
+<tr><td>D5</td><td>文化の表が2つ</td><td>城12・家17で、重なりは7(日本・中国・朝鮮・中東・インド・日干し煉瓦・ロシア)。城だけ=欧州の石・欧州の煉瓦・白亜・黒い石・木と石。家だけ=ギリシャ・チベット・北欧・ローマ・アンデス・アフリカ・インドネシア・アルプス・ブータン・オセアニア。家の5地域と城の欧州の文化をつなぐ約束が無い。異世界の城(白亜・黒い石・木と石)と異世界の家15はつながっておらず、街のページは異世界の家を読んでいない。</td></tr>
+<tr><td>D6</td><td>軽い形</td><td>街のページだけが独自に「近い60軒は部品、ほかは箱と屋根」。城の家は近い・遠いの2形。丸ごとの建物は軽い形を持たない。「記号で持ち映す時だけ描く」構成はユーザーが後で考えると決めている(n-symbol、11-27)ので、この仕様では作らない。</td></tr>
+<tr><td>D7</td><td>三角形の上限</td><td>城は10万以内(c-castle 12-11 20:02 の確定)。家・街には上限が無い(街1つで8〜13万の実測がある)。</td></tr>
+<tr><td>D8</td><td>同じファイルを2つの担当が書く</td><td>town_parts.js を g-kitgram と m-prevhouse が追記し、KITDEF は全員が同じ表を入れ替える(同じ id は入れ替わる)。いまは衝突なし(実測)だが、同時に作業すると上書きの恐れ。</td></tr>
+<tr><td>D9</td><td>作り方の担い手</td><td>スキル lowpoly-order「建物は丸ごと画像AIに作らせ、Claude は3Dを作らない」と、g-polymethod の決定(11-27 17:58)「形の部品は私、表面の絵は Gemini」が食い違う(m-machi の未決、12-10 から質問中)。</td></tr>
+<tr><td>D10</td><td>異世界の扱いの古い記録</td><td>11-21 の「異世界とは何かを先に決める」は、建物・城・街については 12-11 23:48 の指示で置き換わった(m-castletown)。g-kitgram の記録に「⓪待ち」の文が残る(古い記録で、決定ではない)。</td></tr>
+<tr><td>D11</td><td>派生の子が決まっていない</td><td>家の作成方法(g-house)の子4つ(建築技法DB・英国の家・部品キットと形の文法・前に作った家の部品化)が確定もボツもしていない。名前の確認待ち: g-kitgram・m-prevhouse・c-castle。</td></tr>
+</table>
+
+<h2 id="spec">3. 統合の仕様(案)</h2>
+<h3>3-1 三段の組み立て</h3>
+<div class="box"><ol>
+<li><b>段1 部品</b>: 本物の構法から切り出した一番小さな単位(壁の一間・窓・戸・屋根の一間・塔の一段・城壁の一間・胸壁など)。</li>
+<li><b>段2 建物</b>: 段1を「組む決まり」で組んだ1軒・1棟(家・城の塔・門・天守・教会)。</li>
+<li><b>段3 配置</b>: 建物を地面と区画に置く(城の設計図・町の区画・村)。城の生成と街のページはここ。</li>
+</ol>
+いまの丸ごとの建物72種は「段2の仮置き」として台帳に載せます。手本の作り方を学んで段1に分け、決まりで組めるようになったら置き換えます(進め方は <a href="#q">質問1</a>)。</div>
+
+<h3>3-2 共通の約束(すべての部品・建物)</h3>
+<div class="box"><ul>
+<li>単位はm、+Yが上、地面は y=0。原点は地面の真ん中、表(正面・入口)は +Z。城の建物も同じにして、門は外向きを出す。</li>
+<li>three.js は <code>../sekai-hex/design/vendor/three.module.min.js</code> を importmap の "three" で読む(1つだけ)。</li>
+<li>id はハブ全体で1つだけ。新しい id は台帳の検査で重なりを確かめてから足す。</li>
+<li>他の作品の形・名前・デザインは写さない(考え方だけ学ぶ。c-castle 12-11 19:19 の指示を家と街にも当てる案)。素材の絵は CC0 など改変してよい物だけ使い、出典を CREDITS.md に書く。</li>
+</ul></div>
+
+<h3>3-3 台帳と受け渡しの形</h3>
+<div class="box">台帳は <code>parts_registry.json</code>。<code>python3 -I docs/apps/fantasy-war/parts_inventory.py --write</code> がコードから作り、手では書きません。各担当は自分の部品のファイルに、次の項目を書いた表(META)を足して受け渡します(いまのコードに無い項目は、まず「無し」のままでよい)。
+<table><tr><th>項目</th><th>中身</th><th>いま</th></tr>
+<tr><td>id・名前・役割</td><td>役割=どこに・何のために置くか</td><td>あり</td></tr>
+<tr><td>段・家族</td><td>段1/段2、格子・街・異世界・城</td><td>台帳が補う</td></tr>
+<tr><td>文化キー</td><td>3-5 の1つの表のキー</td><td>文化の家だけ</td></tr>
+<tr><td>手本</td><td>実在の建物の名前と arch_db の id。学んだ技術を一言</td><td>異世界15だけ</td></tr>
+<tr><td>出典</td><td>読んだページ(英語版Wikipedia の記事名など)</td><td>注記に一部</td></tr>
+<tr><td>大きさ</td><td>幅・奥行き・高さ(m)。段1は格子の何マスか</td><td>丸ごとの建物だけ</td></tr>
+<tr><td>材料キー</td><td>3-4 の材料の一覧(壁・屋根・骨組み・床)</td><td>無し(色を直に書いている)</td></tr>
+<tr><td>三角形の数・軽い形</td><td>軽い形を作れるか(3-6)</td><td>無し</td></tr>
+<tr><td>権利・状態・担当</td><td>自作/CC0…、試作/確定/過去、担当の項目 id</td><td>無し</td></tr>
+</table></div>
+
+<h3>3-4 材料キー</h3>
+<div class="box">部品は色を直に書かず、材料キー(切石・荒石・漆喰・木骨・茅・石のスレート・瓦・赤煉瓦・灰色の煉瓦・日干し煉瓦・板・石畳・草・異世界の材料など)で塗ります。キーごとに「素材絵(assets/castle/tex)」と「絵が無い時や遠くの色」を1つの表に持ち、城と家が同じ表を読みます。家を絵にするか色のままにするかは <a href="#q">質問3</a>。</div>
+
+<h3>3-5 文化の表を1つにする</h3>
+<div class="box">キーの1つの表(名前・城の見た目・家の地域と文化の家・異世界の家)を作り、城の12と家の17をまとめます。欠けている所(欧州の城 → 家の5地域、異世界の城 → 異世界の家15、家だけの10文化 → 城の見た目)をつなぐかは <a href="#q">質問4</a>。</div>
+
+<h3>3-6 寸法の物差しと軽い形</h3>
+<div class="box"><ul>
+<li>物差しは人の背(兵の目の高さ1.7m、b-show の決定)にそろえ、戸の高さ・階高・段の高さが許す幅に入るかを台帳で検査します(幅の数は案: 戸1.8〜2.5m・階高2.4〜3.5m・段0.15〜0.25m)。格子の大きさは <a href="#q">質問2</a>。</li>
+<li>段2の建物が「大きさ・屋根の形・壁と屋根の材料キー」を台帳に持てば、街の側が自動で箱と屋根の軽い形を作れます(各担当が別々に作らない)。必須にするかは <a href="#q">質問5</a>。</li>
+</ul></div>
+
+<h3>3-7 手本の記録</h3>
+<div class="box">建物の手本は arch_db に1件ずつ入れ(技術・寸法・出典・年代)、台帳から id で指します。これで「学ぶ(arch_db)→ 分ける(段1)→ 組む決まり(段2)」が台帳の上で追えます。</div>
+
+<h2 id="role">4. 担当分けと持ち分(案)</h2>
+<table><tr><th>担当</th><th>項目</th><th>持つファイル(ここだけ書き換える)</th><th>出す物</th></tr>
+<tr><td>A 城</td><td>c-castle</td><td>castle_*.js・castle_style.js・castle_gen*.html・assets/castle/</td><td>城の設計図(郭・門・区画・文化)と3Dの組み立て。材料キーごとの素材絵</td></tr>
+<tr><td>B 家の部品</td><td>g-kitgram・m-prevhouse</td><td>house_lib.js・town_parts.js・fantasy_*.js・house_grammar.html。新しい部品は担当ごとの新しいファイルに足す(D8 の対策)</td><td>段1の部品と段2の建物、組む決まり、META</td></tr>
+<tr><td>C 街</td><td>m-castletown</td><td>castle_town.html</td><td>段3の配置。軽い形の自動作成</td></tr>
+<tr><td>D 手本</td><td>m-archdb</td><td>arch_db.json・arch_db.html</td><td>手本の1件ずつ(B が兼ねてもよい)</td></tr>
+<tr><td>E 統合</td><td>m-partspec</td><td>parts_spec.html・parts_inventory.py・parts_registry.json</td><td>仕様・台帳・検査。部品は作らない</td></tr>
+</table>
+<p class="note">共通: 他の担当のファイルは「外へ出す名前の追記」以外は変えない(街の担当が 12-11 にしていたやり方)。直してほしい所は、その担当への依頼にする。</p>
+
+<h2 id="test">5. 検査の方法</h2>
+<div class="box"><ol>
+<li><b>台帳</b>: 作業の前後に <code>python3 -I docs/apps/fantasy-war/parts_inventory.py</code> を回し、数・同じ id 無し・足りない項目の減り方を報告に書く。</li>
+<li><b>城の決まり</b>: <code>node --input-type=module -e "const m=await import('./docs/apps/fantasy-war/castle_test2.js');const r=m.ruleTests2();console.log(r.length,r.filter(x=>x.ok).length)"</code>(リポジトリの根で。12-12 は 114件中114件合格)。</li>
+<li><b>画面</b>: docs/apps を <code>python3 -m http.server</code> で配り、Playwright の chromium を <code>--use-gl=swiftshader --enable-unsafe-swiftshader</code> で開いて house_grammar.html・castle_gen2.html・castle_town.html を撮る。コンソールのエラーが0か確かめ、前後の絵を並べる。</li>
+<li><b>数字</b>: 軒数・三角形・描く回数を画面に出して書く。</li>
+<li><b>報告</b>: 実測と目視を分け、限界を書く。iPhone 実機は測れないので「未測定」と書く。</li>
+</ol></div>
+
+<h2 id="q">6. 決めていただきたいこと(質問)</h2>
+<div class="box q"><ol>
+<li><b>丸ごとの建物72種をどうするか</b>: 手本の作り方を学んで段1の部品に分け直す(案: 異世界15 → 文化の家 → 街の定番の順に少しずつ)か、丸ごとのまま認めて手本の記録だけ足すか。</li>
+<li><b>寸法の格子</b>: 家の1マス2mを共通の格子にし、城の区画もそれにそろえるか。英国の家の1間3.9mはどうするか。</li>
+<li><b>家の見た目</b>: 家も城と同じ写真の素材絵(材料キー)にそろえるか、色のままにするか。</li>
+<li><b>文化の表</b>: 城と家の文化を1つの表にまとめ、欠けている所(欧州の城と家の5地域、異世界の城と異世界の家15)をつなぐか。</li>
+<li><b>軽い形</b>: 遠くの家の箱と屋根の形を、台帳の値から自動で作る約束をすべての建物に求めるか。</li>
+<li><b>三角形の上限</b>: 家1軒と街1つの上限を決めるか(城は10万以内が確定済み)。</li>
+</ol>
+<p class="note">前からの未決も残っています: スキル lowpoly-order と「形は私・絵は Gemini」のどちらを正にするか(D9)/家の作成方法の子4つの確定・ボツと名前の確認(D11)。</p></div>
+
+<h2 id="orders">7. 担当への依頼文(写して渡す)</h2>
+<p class="note">第1弾は、質問の答えを待たずにできる「記録と検査だけ」の作業です(形は変えない)。質問の答えが出たら、この文書を直して第2弾を出します(上位が決まる前に下位を積み上げない約束のため)。</p>
+
+<h3>共通の前置き(どの依頼文にも付ける)</h3>
+<pre id="o0">あなたは「ファンタジー世界戦争(世界ハニカム)」の作業をする。リポジトリは seisei001/test001 の docs ブランチ。
+1. docs/apps/fantasy-war/CLAUDE.md(作業規則)と、Projects の「現在地と木」を読む。決定の正は docs/apps/fantasy-war/items.json の各項目の decided だけ。案・未決を決定として扱わない。
+2. 統合仕様 docs/apps/fantasy-war/parts_spec.html(項目 m-partspec)を読む。これは案で、決定ではない。ただし「持ち分(4章)」と「検査(5章)」はこの作業で守る。
+3. python3 -I docs/apps/sekai-hex/design/check_now.py &lt;担当の項目 id&gt; を実行する。
+4. 作業の前後で python3 -I docs/apps/fantasy-war/parts_inventory.py を回し、数を報告に書く。
+5. 自分の持ち分のファイルだけを変える。他の担当のファイルは「外へ出す名前の追記」以外は変えない。食い違いを見つけたら直さずに報告する。小手先の修正は禁止。仕様に無いことは質問する。
+6. 終えたら: items.json の担当の項目(now・next・log)を更新 → コミット(末尾に帰属行)→ docs ブランチへ push → make_entry.py で「現在地と木」を作り直す → check_now.py --entry-done。
+7. 報告は日本語で、概要を先に短く。実測と目視を分け、限界を書く。iPhone は「未測定」。最後に次の一手を1つだけ。</pre>
+<button data-c="o0">写す</button>
+
+<h3>A 城の担当(c-castle)</h3>
+<pre id="oA">【依頼 第1弾: 城の部品を台帳に載せる(形は変えない)】
+- castle_style.js の文化12と、城の建物の部品(城壁の一間・塔・門・天守・大広間・胸壁など)について、統合仕様 3-3 の項目(id・名前・役割・段・文化キー・手本・出典・大きさ・材料キー・三角形・権利・状態)を書いた表 CASTLE_META を、castle_style.js か新しいファイル castle_meta.js に足して export する。
+- 素材絵27枚それぞれに、材料キーの案(切石・荒石・瓦…)を付ける。板 plank が未使用であることはそのまま書く。
+- 第2段の手本16の値が「記憶・要確認」のままの項目を一覧にする(資料で確かめられた物は出典を書く)。
+- 検査: castle_test2.js の ruleTests2 が前後で114件合格のまま/castle_gen2.html の見た目と三角形が前と同じ。
+- しないこと: 寸法・形・並べ方を変えない。家のファイルを変えない。</pre>
+<button data-c="oA">写す</button>
+
+<h3>B 家の部品の担当(g-kitgram・m-prevhouse)</h3>
+<pre id="oB">【依頼 第1弾: 家の部品を台帳に載せ、手本の記録をそろえる(形は変えない)】
+- house_lib.js の格子の部品47、town_parts.js の57、fantasy_*.js の15について、統合仕様 3-3 の項目を書いた表 HOUSE_META を新しいファイル house_meta.js に作り export する(既存の表の形は変えない)。
+- 丸ごとの建物72種それぞれに「手本(実在の建物名)・学んだ技術・出典」を書く。手本が無い物(例: 街の定番の噴水・冒険者ギルド、見本の家A/B/C)は「手本なし」と書く。分からない物は推測で埋めず「未確認」と書く。
+- 部品の数の数え方の食い違い(記録の117種・81種と、棚卸しの119)を確かめて報告する。
+- 今後の新しい部品は、担当ごとの新しいファイルに足す(town_parts.js に二人で追記しない)。
+- 検査: house_grammar.html の ① 部品の一覧と ④ 村の見た目・三角形・描く回数が前と同じ/コンソールのエラー0。
+- しないこと: 部品の分け直し・寸法・色の変更(ユーザーの答え=質問1〜3 を待つ)。城と街のファイルを変えない。</pre>
+<button data-c="oB">写す</button>
+
+<h3>C 街の担当(m-castletown)</h3>
+<pre id="oC">【依頼 第1弾: 街のページが読む物を台帳に合わせて書き出す(並べ方は変えない)】
+- castle_town.html が読んでいる部品・建物・文化の対応(CULT_HOUSES・西洋の地域ボタン・近い60軒・箱と屋根の簡略形)を、統合仕様の言葉(段3・文化キー・軽い形)で一覧にし、items.json の m-castletown の now に書く。
+- 異世界の家15(fantasy_*.js)を街のページが読んでいないこと、異世界の城(白亜・黒い石・木と石)では西洋の家になることを、絵で確かめて報告する(直さない。つなぐかはユーザーの答え=質問4 を待つ)。
+- 城と家の釣り合い(戸・窓・階の高さ、石の絵と色の差)を、同じ角度の絵を並べて報告する。
+- 検査: castle_town.html の31型のうち代表4型(town・hirayama・grid・barrier)で、軒数・三角形・描く回数とコンソールのエラー0を前後で比べる。
+- しないこと: 城と家のファイルを変えない(外へ出す名前の追記だけは可)。</pre>
+<button data-c="oC">写す</button>
+
+<h3>D 手本の担当(m-archdb)</h3>
+<pre id="oD">【依頼 第1弾: 手本の建物を建築技法データベースに入れる】
+- 異世界の家15の手本(イグルー・ゲル・アイスランドの芝の家・トゥルッリ・マレーの杭上の家・ロンダベル・コロワイの樹上住居・丸太小屋・カッパドキアの岩窟住居・ラカール・洗礼堂・マンモスの骨の住居・舟小屋・張り出す木骨の階・ムスグム)と、城の手本(コンウィ城・ロチェスター城・ボーマリス城ほか第2段の16)を、arch_db.json に1件ずつ入れる(技術・寸法・年代・出典。読めた範囲だけ。寸法が読めない物は空ける)。
+- 既にある79件と重なる物は新しく作らず、その id を報告する。
+- 時代の目安(1200〜1700年頃、m-archdb の決定)から外れる手本は、年代を注記する。
+- 検査: arch_db.html で語句の絞り込みが動く/JSON として正しい。
+- しないこと: 部品のコードを変えない。</pre>
+<button data-c="oD">写す</button>
+
+<p class="note">作成: 統合の担当(m-partspec)・12-12。直す時は、この文書と items.json の m-partspec を一緒に直す。</p>
+</div>
+<script>
+document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=async()=>{const t=document.getElementById(b.dataset.c).innerText;try{await navigator.clipboard.writeText(t);b.textContent='写しました'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById(b.dataset.c));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='選びました(長押しで写す)'}setTimeout(()=>b.textContent='写す',2000)});
+</script>
+</body></html>
