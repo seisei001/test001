@@ -137,3 +137,5 @@ const NEW={f_ice:['氷の館','雪の村(手本=イヌイットのイグルー: 
  f_stilt:['水上の高床の家','湖と川の村(手本=マレーの杭上の家: 石の礎と柱・母屋と低い縁側・はしご段・網代の壁と背の高い窓・急なヤシの葉葺きと妻の格子)',stilt,{w:8,d:13.5,h:9}]};
 export const TECH={};
 for(const id in NEW){const [name,role,fn,size]=NEW[id];const row=[id,name,role,(b)=>fn(b),'fant'];const i=KITDEF.findIndex(k=>k[0]===id);if(i>=0)KITDEF[i]=row;else KITDEF.push(row);TECH[id]=size}
+// 第2弾・第3弾(fantasy_tech2.js / fantasy_tech3.js)で使う形の道具
+export {add,qbox,rod,arch,circ,ringBlocks,K};
