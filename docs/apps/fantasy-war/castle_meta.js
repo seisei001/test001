@@ -37,14 +37,17 @@ export const MATERIAL_DIFF=[
  {what:'暗がりの色',now:'0x1e1a17',common:'dark 0x23211f',note:'ほぼ同じ'},
  {what:'絵の無い枠',now:'鉄 0x2f2f33・金 0xd8b040(光る)・光 0x9ad8ff(透ける)・水 0x4a86b0(透ける)',common:'材料キーが無い',note:'依頼: iron・gold・glow・water の材料キー'}];
 
-// ---- 城の文化12(castle_style.js の CULTURES) ----
+// ---- 城の文化(castle_style.js の CULTURES。12-12 は12、12-13 に追加) ----
 const CMODEL={eu:['ホーエンザルツブルク城','クリーブシュタイン城','ボディアム城','コンウィの町の城壁','コンウィ城','ロンドン塔(白い塔)','ボーマリス城','ブルクハウゼン城','トラカイ島城','パルマノーヴァ'],
- eub:['マルボルク城'],ru:[],jp:['姫路城'],cn:['西安の城壁'],kr:['南漢山城','水原華城'],me:['アルハンブラ','アレッポ城'],mea:['アルゲ・バム'],in:['ジャイサルメール城'],fant:null,dark:null,wood:null};
+ eub:['マルボルク城'],ru:[],jp:['姫路城'],cn:['西安の城壁'],kr:['南漢山城','水原華城'],me:['アルハンブラ','アレッポ城'],mea:['アルゲ・バム'],in:['ジャイサルメール城'],fant:null,dark:null,wood:null,
+ // 12-13 追加の文化: 手本はユーザーが渡した写真(形の手本だけ。絵には使わない)
+ bt:['プナカ・ゾン'],gr:['ロードス島の騎士団長の宮殿'],tb:['ポタラ宮'],ne:['ノルウェーとスウェーデンの城'],rm:['サンタンジェロ城'],an:['マチュ・ピチュ'],af:['ゴンダールの城(ファジル・ゲビ)'],alp:['シオン城'],id:['プランバナン','タマンサリ']};
 const CSRC={eu:'英語版Wikipedia: Hohensalzburg Fortress・Bodiam Castle・Conwy Castle・White Tower (Tower of London)・Beaumaris Castle・Burghausen Castle・Trakai Island Castle・Palmanova/ドイツ語版Wikipedia: Burg Kriebstein/Gatehouse Gazetteer',
  eub:'英語版Wikipedia: Malbork Castle',jp:'英語版Wikipedia: Himeji Castle',cn:"英語版Wikipedia: Fortifications of Xi'an",kr:'英語版Wikipedia: Hwaseong Fortress(南漢山城の門の数は未確認)',
- me:'英語版Wikipedia: Alhambra・Citadel of Aleppo',mea:'英語版Wikipedia: Arg-e Bam',in:'英語版Wikipedia: Jaisalmer Fort'};
+ me:'英語版Wikipedia: Alhambra・Citadel of Aleppo',mea:'英語版Wikipedia: Arg-e Bam',in:'英語版Wikipedia: Jaisalmer Fort',
+ bt:'ユーザーが渡した写真(12-13)',gr:'ユーザーが渡した写真(12-13)',tb:'ユーザーが渡した写真(12-13)',ne:'ユーザーが渡した検索結果の写真(12-13)',rm:'ユーザーが渡した検索結果の写真(12-13)',an:'ユーザーが渡した検索結果の写真(12-13)',af:'ユーザーが渡した検索結果の写真(12-13)',alp:'ユーザーが渡した写真(12-13)',id:'ユーザーが渡した写真(12-13)'};
 const MERLON_ID={square:'castle_merlon_square',swallow:'castle_merlon_swallow',pointed:'castle_merlon_pointed',round:'castle_merlon_round',spike:'castle_merlon_spike',yeo:'castle_merlon_yeo',none:'castle_merlon_none'};
-function cultureRow(k){const s=STYLE[k],m=CMODEL[k];
+function cultureRow(k){const s=STYLE[k],m=k in CMODEL?CMODEL[k]:[];// 表に無い文化は「未確認」
  return{id:'castle_style_'+k,key:k,name:s.name,role:'城の見た目(材料・胸壁・屋根・門の前の形)',culture:k,
   model:m===null?'異世界(手本なし)':m.length?m.join('・'):'未確認',source:m===null?'—':CSRC[k]||'未確認',size:'—(文化は大きさを持たない)',
   mat:{wall:TEX_MATERIAL[s.tex.wall],rubble:TEX_MATERIAL[s.tex.rubble],roof:TEX_MATERIAL[s.tex.roof]},
