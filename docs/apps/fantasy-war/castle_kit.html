@@ -23,7 +23,7 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <script type="importmap">{"imports":{"three":"../sekai-hex/design/vendor/three.module.min.js"}}</script>
 </head><body><div class="w">
 <h1>石造りの城の部品キット(試作)</h1>
-<p class="note">概要: 城を「部品」(城壁の一間・円塔・角塔・門・天守・大広間)に分け、手本にした実在の城の並べ方に沿って組みます。石・屋根・石畳・草地・城門の絵は、無料の画像AI(Z-Image Turbo)で作り、つなぎ目が目立たないように整えて貼っています。近くで見る前提で、胸壁・狭間・持ち送り・門の落とし格子まで形にしてあります。寸法・色・並べ方はすべて私の案で、まだ決まっていません。</p>
+<p class="note">概要: 城を「部品」(城壁の一間・円塔・角塔・門・天守・大広間)に分け、手本にした実在の城の並べ方に沿って組みます。切石・荒石・石畳・城門の絵は Unsplash の写真から、屋根と草地の絵は無料の画像AI(Z-Image Turbo)で作り、つなぎ目が目立たないように整えて貼っています。近くで見る前提で、胸壁・狭間・持ち送り・門の落とし格子まで形にしてあります。寸法・色・並べ方はすべて私の案で、まだ決まっていません。</p>
 <canvas id="stage"></canvas>
 <div class="bar"><span class="lab">城の型</span><button data-t="edw" class="on">円塔の城(コンウィ城)</button><button data-t="nor">方形の天守(ロチェスター城)</button><button data-t="con">二重の城壁(ボーマリス城)</button><button data-t="kit">部品の一覧</button></div>
 <div class="bar"><span class="lab">塔の上</span><button data-r="flat" class="on">胸壁(英国式)</button><button data-r="cone">円錐屋根(フランス式)</button></div>
@@ -55,7 +55,7 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 </ul><p class="note">形は概説(英語版Wikipediaの各城の記事)から読み取った大まかな並びで、実測図ではありません。</p></div>
 
 <h2>素材の絵</h2>
-<p class="note">Hugging Face の Z-Image Turbo(利用条件 Apache 2.0。作った絵は商用も含めて自由に使える)で作成。文字・記号は入れていない。大きな明暗のむらをならし、上下は横の目地で、左右は段ごとに縦の目地で切って、つなぎ目が石や瓦を割らないようにした(道具: assets/castle/tools/)。</p>
+<p class="note">切石・荒石・石畳・城門の4枚は Unsplash の写真から作った(12-12 差し替え。撮影者とページは castle_gen2.html の表と assets/castle/tex/CREDITS.md)。スレートと草地は Hugging Face の Z-Image Turbo(利用条件 Apache 2.0。作った絵は商用も含めて自由に使える)で作成。文字・記号は入れていない。大きな明暗のむらをならし、上下は横の目地で、左右は段ごとに縦の目地で切って、つなぎ目が石や瓦を割らないようにした(道具: assets/castle/tools/)。</p>
 <div class="tex">
 <figure><img src="assets/castle/tex/castle_wall.jpg" alt=""><div>切石(城壁・塔)</div></figure>
 <figure><img src="assets/castle/tex/castle_rubble.jpg" alt=""><div>荒石(根元の台・床)</div></figure>
