@@ -56,7 +56,10 @@ import * as THREE from 'three';
 import {C,H,Y0,J,TW,REG,DARK,SRC,PB,PAT,wallBase,win,roofSlopes,STONE,BRICK,fc,hhWin,hhDoor,KITDEF,rp,face,KH,hgable,halfEnd,hipEnd,stepg,dorm,gable,rend,chim,KITS,geoOf,kit,relevant,RNG,pick,TYPES,TN,wp,P_re,makePlan,M4,UP,tr,bMat,aabb,hiddenBy,WK,grammar,MAT,initMat,texMat,drawPlaced,houseJit,footprint,setSRC,setOnTex,POOL,ONE} from './house_lib.js';
 import {SIZE as TSIZE} from './town_parts.js';
 import {FSIZE,FPARTS} from './fantasy_parts.js';
-const SIZE={...TSIZE,...FSIZE};
+import {TECH} from './fantasy_tech.js';
+// 本物の建築技術で作り直した部品(12-12)は、その大きさで並べる
+FPARTS.forEach(f=>{if(TECH[f.id])f.size=TECH[f.id]});
+const SIZE={...TSIZE,...FSIZE,...TECH};
 const $=id=>document.getElementById(id),cv=$('stage');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
 const S=new THREE.Scene();S.background=new THREE.Color(0xcfd8e3);
@@ -111,7 +114,7 @@ function buildKit(){
  const KK=kit(reg),RW=KITDEF.filter(d=>KK[d[0]]&&relevant(d,REG[reg])),RO=RW.filter(d=>d[4]!=='civ'&&d[4]!=='cult'&&d[4]!=='fant'),nr=Math.ceil(RO.length/cols);
  // 街の部品(大きい)は、元の部品の下に大きさに合わせて並べる
  let cx=-24,cz=(nr-1)/2*8+12,rowD=0;const pos=d=>{const i=RO.indexOf(d);if(i>=0)return[(i%cols-(cols-1)/2)*7,(Math.floor(i/cols)-(nr-1)/2)*8];const z0=SIZE[d[0]]||{w:8,d:8};if(cx+z0.w>34){cx=-24;cz+=rowD+5;rowD=0}const x=cx+z0.w/2;cx+=z0.w+4;rowD=Math.max(rowD,z0.d);return[x,cz+z0.d/2]};
- RW.forEach((d,i)=>{const [x,z]=pos(d);list.push({key:d[0],m:tr(x,0,z,0)});
+ window.__kitpos={};RW.forEach((d,i)=>{const [x,z]=pos(d);window.__kitpos[d[0]]=[x,z];list.push({key:d[0],m:tr(x,0,z,0)});
   let my=0;['m','w','r'].forEach(c=>{const g=KK[d[0]][c];if(g){g.computeBoundingBox();my=Math.max(my,g.boundingBox.max.y)}});const s=sprite(String(i+1));s.position.set(x,my+1.2,z);ROOT.add(s)});
  const st=drawPlaced(list,reg,ROOT);
  info('<b>① 部品の一覧</b>('+REG[reg].n+'・'+(SRC==='hh'?'英国の家から移した部品':'キットの元の部品')+'): '+RW.length+'種。すべて幅2mの格子に合わせてあり、横に並べると継ぎ目がぴったり合います。三角形は全種類で '+Math.round(st.tri).toLocaleString()+'。番号は下の表と同じです。');
@@ -141,6 +144,6 @@ document.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{setSRC(b.datas
 $('ptype').onclick=()=>{ptype=(ptype+1)%TYPES.length;build()};
 let FV=false;$('fv').onclick=()=>{FV=!FV;$('fv').textContent='村の家: '+(FV?'異世界ものらしい家':'普通の家');$('fv').classList.toggle('on',FV);if(mode!=='vil')mode='vil';build()};
 $('reseed').onclick=()=>{seed=seed%97+1;build()};
-window.__set=(o)=>{if(o.fv!=null){FV=!!o.fv;$('fv').textContent='村の家: '+(FV?'異世界ものらしい家':'普通の家');$('fv').classList.toggle('on',FV)}if(o.src)setSRC(o.src);if(o.mode)mode=o.mode;if(o.reg)reg=o.reg;if(o.step)step=o.step;if(o.ptype!=null)ptype=o.ptype;if(o.seed)seed=o.seed;build();if(o.az!=null){az=o.az;}if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;draw()};
+window.__set=(o)=>{if(o.fv!=null){FV=!!o.fv;$('fv').textContent='村の家: '+(FV?'異世界ものらしい家':'普通の家');$('fv').classList.toggle('on',FV)}if(o.src)setSRC(o.src);if(o.mode)mode=o.mode;if(o.reg)reg=o.reg;if(o.step)step=o.step;if(o.ptype!=null)ptype=o.ptype;if(o.seed)seed=o.seed;build();if(o.az!=null){az=o.az;}if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;if(o.tgt)tgt.set(...o.tgt);draw()};
 setOnTex(()=>draw());build();window.__ready=true;
 </script></body></html>
