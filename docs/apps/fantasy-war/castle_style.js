@@ -10,6 +10,7 @@ export const CULTURES={
  kr:{name:'朝鮮半島',tex:{wall:'granite',rubble:'granite',roof:'kawara'},merlon:'yeo',roof:'hip',body:'hip',batter:.05,fore:'ongseong',gateTop:'pavilion'},
  me:{name:'イスラームの城塞',tex:{wall:'tapial',rubble:'tapial',roof:'tile_red'},merlon:'pointed',roof:'flat',body:'flat',batter:0,fore:'bent',dome:true},
  mea:{name:'日干し煉瓦',tex:{wall:'mud',rubble:'mud',roof:'mud'},merlon:'round',roof:'flat',body:'flat',batter:.12,fore:'bent',taper:.18},
+ bt:{name:'ブータン(ゾン)',tex:{wall:'plaster',rubble:'rubble',roof:'tile_red'},merlon:'none',roof:'hip2',body:'hip',batter:.18,fore:'bent'},
  in:{name:'インドの砂岩',tex:{wall:'sandstone',rubble:'sandstone',roof:'sandstone'},merlon:'round',roof:'chhatri',body:'flat',batter:.05,fore:'bent'},
  fant:{name:'白亜(異世界)',tex:{wall:'marble',rubble:'marble',roof:'slate_blue'},merlon:'square',roof:'spire',body:'gableSteep',batter:0,fore:'barbican'},
  dark:{name:'黒い石(異世界)',tex:{wall:'obsidian',rubble:'obsidian',roof:'roof_dark'},merlon:'spike',roof:'spike',body:'gableSteep',batter:.06,fore:'barbican'},
