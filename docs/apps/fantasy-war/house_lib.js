@@ -32,6 +32,8 @@ function PB(R,src){
   poly(pts,col){const v=[];for(let i=1;i<pts.length-1;i++){v.push(...pts[0],...pts[i],...pts[i+1],...pts[0],...pts[i+1],...pts[i])}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();put(g,col,0,0,0,0,0,0);return b},
   cyl(r0,r1,h,seg,x,y,z,col,ry=0){put(new THREE.CylinderGeometry(r0,r1,h,seg),col,x,y,z,0,ry,0);return b},
+  // 三角形の並び(x,y,z の平らな配列)をそのまま足す(fantasy_kit1.js の段1の部品が使う・12-12)
+  raw(pos,col){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();put(g,col,0,0,0,0,0,0);return b},
   geo(){const m=a=>a.length?mergeGeometries(a):null;return{m:m(parts),w:m(tw),r:m(tr_)}}
  };return b}
 // 壁の地(木骨なら柱・桁・土台の横木。rail=中の横木の高さ、brace=筋かい)

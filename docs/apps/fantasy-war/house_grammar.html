@@ -23,7 +23,7 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <h1>家の部品キットと形の文法(試作)</h1>
 <p class="note">概要(12-10 更新: 地域5つ・型6つ・木骨の模様4種・屋根の端の形4種・屋根窓): 部品はすべて同じ格子(1マス=幅2m・1階=高さ2.6m、仮の寸法)で作ってあり、端と端がぴったり合います(部品キット)。どこにどの部品を置くかは、間取りから決まりに沿って決めます(形の文法)。下の3つの見方で確かめられます。寸法・色・決まりはすべて私の案で、まだ決まっていません。</p>
 <canvas id="stage"></canvas>
-<div class="bar"><span class="lab">見方</span><button id="m-kit">① 部品の一覧</button><button id="m-step">② 1軒の組み立て</button><button id="m-town" class="on">③ 町に並べる</button><button id="m-vil">④ 村に並べる</button></div>
+<div class="bar"><span class="lab">見方</span><button id="m-kit">① 部品の一覧</button><button id="m-step">② 1軒の組み立て</button><button id="m-town" class="on">③ 町に並べる</button><button id="m-vil">④ 村に並べる</button><button id="m-fk">⑤ 部品から組む(異世界の家)</button></div>
 <div class="bar"><span class="lab">地域</span><button data-r="plaster" class="on">白漆喰と木骨</button><button data-r="cotswold">蜂蜜色の石</button><button data-r="suffolk">木骨と茅葺き</button><button data-r="fachwerk">白壁と赤茶の木骨(独)</button><button data-r="brick">赤煉瓦と階段破風</button><button data-r="plank">板張り</button></div>
 <div class="bar"><span class="lab">部品</span><button data-src="kit">キットの元の部品</button><button data-src="hh" class="on">英国の家から移した部品</button></div>
 <div class="bar" id="stepbar" style="display:none"><span class="lab">段階</span><button data-s="1">1 箱</button><button data-s="2">2 階</button><button data-s="3">3 間</button><button data-s="4">4 壁の部品</button><button data-s="5" class="on">5 屋根まで</button><button id="ptype">間取りの型を変える</button></div>
@@ -46,6 +46,7 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <li><b>英国の家から移した部品だけの決まり</b>: 広間の表の大きな窓を、4割の家で1つだけ出窓にする。2階建てで4マス以上の母屋には、入口の裏に階段塔(2m角=ちょうど1マス)を付ける(上階への階段が要る大きな家だけ。11-28 の決定)。</li>
 <li><b>検索で足した決まり(12-10)</b>: 家ごとに、木骨の模様(四角の枠・密な縦柱・人の形の筋かい・煉瓦の詰め物)と、屋根の端の形(切妻・半寄棟・寄棟・階段状の破風)を、地域ごとの割合で選ぶ。寄棟は端の2マスを使うので、短い棟では半寄棟にする。1階建ての家は5割で屋根窓を付ける(屋根裏部屋)。新しい型「妻入りの町家」は、妻を通りに向け、妻の真ん中に戸、両脇に店か窓を置く(煉瓦とドイツの町に多い)。</li>
 <li><b>検索で足した型(12-10 その2)</b>: 形・大きさ・用途がひと目で違う家を10型足した。貧しい小屋(2×2マス・煙突なし)/ロングハウス(細長い平屋の片側が家畜小屋で大戸つき)/ウィールデン(両端の2階だけ張り出し、真ん中の広間がへこむ・寄棟)/低地ドイツの農家(大きな半寄棟の屋根の下に人と家畜、妻に大戸)/塔の家(4階建ての石の塔・屋上に胸壁・下は細い窓)/バストル(下の階が家畜で窓は細く、2階の戸へ外階段)/長屋(2マスずつ戸と窓をくり返し、戸ごとに煙突)/商家(3階建ての妻入り・妻の上に荷揚げ口と梁)/宿屋(表の真ん中に馬車の通り口と吊り看板・裏に2つの翼)/屋敷(H字。広間の棟の両側に2階建ての翼)。町には町の型、村には村の型を並べる。</li>
+<li><b>⑤ 本物の構法で部品化した異世界の家(12-12・第1回5種)</b>: 手本の建物の作り方を調べ(建築技法DB a55・a80〜a83)、段1の部品41種に分け、組む決まりで1軒を組む。イグルー=主の丸屋根2マス・小部屋0〜2・入口のトンネル1〜2マス/ゲル=径3か4マス・格子の壁5〜6枚・戸は南/芝の家=板の妻2〜4(1つ2マス)・奥行き3〜4マス・芝の壁1m/トゥルッリ=四角い室(2×2マス)2〜4・主の円すいだけねじれ/マレーの家=母屋3×3〜4マス・縁側1〜2マス・柱は格子の交点・半分の家に台所の別棟。色は材料キーで塗る。前の丸ごとの版は fantasy_tech.js の OLD1 に残す。</li>
 <li><b>ばらつき</b>: 家ごとに大きさを±4%、色を±4%だけ変える(11-28 の決定)。部品どうしの継ぎ目は、家全体をまとめて伸び縮みさせるのでずれない。</li>
 </ol></div>
 <p class="note" id="lim">限界: 屋根どうしがぶつかる所(L字・T字・翼)は、屋根の板が互いに食い込んだままです(④ 屋根の自動生成で直す予定)。表面の絵は「蜂蜜色の石」×「英国の家から移した部品」の時だけ、コッツウォルズの石壁と石の屋根の絵を貼っています(ほかの地域は色だけ)。絵は位置から貼るので部品をまたいでつながりますが、屋根の絵は棟から軒への1枚貼りではなく繰り返しです。影は付けていません。iPhone実機での速さは未測定です。1マス=2m は仮の寸法です(本来はその土地の計り方で決める。11-28 の決定)。</p>
@@ -59,8 +60,9 @@ import {FSIZE,FPARTS} from './fantasy_parts.js';
 import {TECH} from './fantasy_tech.js';
 import {TECH2} from './fantasy_tech2.js';
 import {TECH3} from './fantasy_tech3.js';
+import {KIT1,RULE_IDS,assemble,PARTS1,triCount} from './fantasy_kit1.js';
 // 本物の建築技術で作り直した部品(12-12)は、その大きさで並べる
-Object.assign(TECH,TECH2,TECH3);FPARTS.forEach(f=>{if(TECH[f.id])f.size=TECH[f.id]});
+Object.assign(TECH,TECH2,TECH3,KIT1);FPARTS.forEach(f=>{if(TECH[f.id])f.size=TECH[f.id]});
 const SIZE={...TSIZE,...FSIZE,...TECH};
 const $=id=>document.getElementById(id),cv=$('stage');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
@@ -76,11 +78,14 @@ function clear(){ROOT.traverse(o=>{if(o.isInstancedMesh)o.dispose()});ROOT.clear
 
 let mode='town',reg='plaster',seed=3,step=5,ptype=1;
 function info(h){$('info').innerHTML=h}
+// 部品の置き場所 → 行列(本物の構法で部品化した異世界の家・12-12)
+const pm=it=>{const m=tr(it.x,it.y,it.z,it.ry||0);if(it.rx)m.multiply(new THREE.Matrix4().makeRotationX(it.rx));return m};
 function buildTown(){
  const vil=mode==='vil',r=RNG(seed*7919+(vil?29:11)),list=[];let n=0,types={},used={};clear();
  const pool=()=>{const o={},lk=REG[reg].like||{};for(const k in POOL[vil?'vil':'town']){if(ONE.has(k)&&used[k])continue;o[k]=POOL[vil?'vil':'town'][k]*(lk[k]||1)}return o};
- if(vil&&FV)[-1,1].forEach(row=>{let x=-60;while(x<56){const f=FPARTS[Math.floor(r()*FPARTS.length)],z0=f.size,w=z0.w;if(x+w>62)break;
-  const c=.95+r()*.1,ry=row<0?0:Math.PI,hx=x+w/2,hz=row<0?-(3.5+z0.d/2+1):(3.5+z0.d/2+1);list.push({key:f.id,m:tr(hx,0,hz,ry),col:new THREE.Color(c,c,c)});
+ if(vil&&FV)[-1,1].forEach(row=>{let x=-60;while(x<56){const f=FPARTS[Math.floor(r()*FPARTS.length)],A=RULE_IDS.includes(f.id)?assemble(f.id,1+Math.floor(r()*1000)):null,z0=A?A.size:f.size,w=z0.w;if(x+w>62)break;
+  const c=.95+r()*.1,ry=row<0?0:Math.PI,hx=x+w/2,hz=row<0?-(3.5+z0.d/2+1):(3.5+z0.d/2+1),Mh=tr(hx,0,hz,ry),col=new THREE.Color(c,c,c);
+  if(A)A.L.forEach(it=>list.push({key:it.key,m:Mh.clone().multiply(pm(it)),col}));else list.push({key:f.id,m:Mh,col});
   types[f.name]=(types[f.name]||0)+1;n++;x+=w+3+r()*4}});
  else [-1,1].forEach(row=>{let x=-60;while(x<56){const tk=wp(r,pool()),t=TN(tk),P=makePlan(tk,r,!vil,reg),fp=footprint(P),w=fp[1]-fp[0];used[tk]=1;
   if(x+w>62)break;const j=houseJit(r),ry=row<0?0:Math.PI,cx=x-fp[0]*(row<0?1:-1)+(row<0?0:w)*0;
@@ -113,7 +118,7 @@ function sprite(txt){const c=document.createElement('canvas');c.width=c.height=6
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(1.3,1.3,1);return s}
 function buildKit(){
  clear();street.visible=false;const list=[],cols=6;
- const KK=kit(reg),RW=KITDEF.filter(d=>KK[d[0]]&&relevant(d,REG[reg])),RO=RW.filter(d=>d[4]!=='civ'&&d[4]!=='cult'&&d[4]!=='fant'),nr=Math.ceil(RO.length/cols);
+ const KK=kit(reg),RW=KITDEF.filter(d=>KK[d[0]]&&relevant(d,REG[reg])),RO=RW.filter(d=>d[4]!=='civ'&&d[4]!=='cult'&&d[4]!=='fant'&&d[4]!=='fkit'),nr=Math.ceil(RO.length/cols);
  // 街の部品(大きい)は、元の部品の下に大きさに合わせて並べる
  let cx=-24,cz=(nr-1)/2*8+12,rowD=0;const pos=d=>{const i=RO.indexOf(d);if(i>=0)return[(i%cols-(cols-1)/2)*7,(Math.floor(i/cols)-(nr-1)/2)*8];const z0=SIZE[d[0]]||{w:8,d:8};if(cx+z0.w>34){cx=-24;cz+=rowD+5;rowD=0}const x=cx+z0.w/2;cx+=z0.w+4;rowD=Math.max(rowD,z0.d);return[x,cz+z0.d/2]};
  window.__kitpos={};RW.forEach((d,i)=>{const [x,z]=pos(d);window.__kitpos[d[0]]=[x,z];list.push({key:d[0],m:tr(x,0,z,0)});
@@ -123,10 +128,18 @@ function buildKit(){
  tgt.set(0,1.5,RW.length>RO.length?cz/2:0);dist=RW.length>RO.length?120:62;el=.6;draw();
 }
 const ntri=o=>['m','w','r'].reduce((a,c)=>a+(o[c]?o[c].attributes.position.count/3:0),0);
-function fillTable(){const t=$('kit');while(t.rows.length>1)t.deleteRow(1);const k=kit(reg);KITDEF.filter(d=>k[d[0]]&&relevant(d,REG[reg])).forEach((d,i)=>{const r=t.insertRow();r.innerHTML='<td>'+(i+1)+'</td><td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+(d[4]==='new'?'検索で追加(12-10)':d[4]==='new2'?'検索で追加(12-10 その2)':d[4]==='civ'?'異世界の城下町の定番(12-12)':d[4]==='cult'?'城の文化に合わせた家(12-12)':d[4]==='fant'?'異世界ものらしい家(12-12)':d[4]&&SRC==='hh'?'英国の家':'キット')+'</td><td>'+ntri(k[d[0]])+'</td>'})}
+function fillTable(){const t=$('kit');while(t.rows.length>1)t.deleteRow(1);const k=kit(reg);KITDEF.filter(d=>k[d[0]]&&relevant(d,REG[reg])).forEach((d,i)=>{const r=t.insertRow();r.innerHTML='<td>'+(i+1)+'</td><td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+(d[4]==='new'?'検索で追加(12-10)':d[4]==='new2'?'検索で追加(12-10 その2)':d[4]==='civ'?'異世界の城下町の定番(12-12)':d[4]==='cult'?'城の文化に合わせた家(12-12)':d[4]==='fkit'?'異世界の家の段1の部品(本物の構法・12-12)':d[4]==='fant'?'異世界ものらしい家(12-12)':d[4]&&SRC==='hh'?'英国の家':'キット')+'</td><td>'+ntri(k[d[0]])+'</td>'})}
+// ⑤ 本物の構法で部品化した異世界の家: 列ごとに 段1の部品(左)→ 決まりで組んだ1軒を3通り(右)
+function buildFK(){clear();const list=[],white=new THREE.Color(1,1,1);let z=0,tris=[];
+ RULE_IDS.forEach(id=>{const keys=[...new Set(assemble(id,1).L.map(it=>it.key))].concat(Object.keys(PARTS1).filter(k=>PARTS1[k].model===PARTS1[assemble(id,1).L[0].key].model&&!assemble(id,1).L.some(it=>it.key===k)));
+  let x=-70;keys.forEach(k=>{list.push({key:k,m:tr(x,0,z,0),col:white});x+=5});x=Math.max(x,-20)+6;
+  [1,2,3].forEach(sd=>{const A=assemble(id,sd);x+=A.size.w/2;A.L.forEach(it=>list.push({key:it.key,m:tr(x,0,z,0).multiply(pm(it)),col:white}));tris.push(id+' '+sd+':'+triCount(id,sd));x+=A.size.w/2+4});z+=16});
+ const st=drawPlaced(list,reg,ROOT);street.visible=false;
+ info('<b>⑤ 部品から組む(異世界の家・本物の構法)</b>: 1列が1つの手本。左=段1の部品('+Object.keys(PARTS1).length+'種)、右=決まりで組んだ1軒を3通り。<br>1軒の三角形: '+RULE_IDS.map(id=>[1,2,3].map(sd=>triCount(id,sd)).join('/')).map((t,i)=>['氷の館','天幕の家','土に埋もれた家','巻き貝の家','水上の高床の家'][i]+' '+t).join('・')+'<br>置いた部品 '+st.pieces+'個・種類 '+st.kinds+'種・まとめて描く回数 '+st.calls+'回');
+ tgt.set(-15,2,30);dist=110;el=.7;draw()}
 function build(){fillTable();$('stepbar').style.display=mode==='step'?'flex':'none';$('townbar').style.display=(mode==='town'||mode==='vil')?'flex':'none';
- ['kit','step','town','vil'].forEach(m=>$('m-'+m).classList.toggle('on',m===mode));
- (mode==='town'||mode==='vil')?buildTown():mode==='step'?buildStep():buildKit()}
+ ['kit','step','town','vil','fk'].forEach(m=>$('m-'+m).classList.toggle('on',m===mode));
+ mode==='fk'?buildFK():(mode==='town'||mode==='vil')?buildTown():mode==='step'?buildStep():buildKit()}
 // ---- カメラ ----
 let az=.55,el=.62,dist=95;const tgt=new THREE.Vector3();
 function size(){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -139,7 +152,7 @@ cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=pt
 const up=e=>{ptr.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(6,Math.min(260,dist*(1+e.deltaY*.001)));draw()},{passive:false});
 addEventListener('resize',draw);
-$('m-kit').onclick=()=>{mode='kit';build()};$('m-step').onclick=()=>{mode='step';build()};$('m-town').onclick=()=>{mode='town';build()};$('m-vil').onclick=()=>{mode='vil';build()};
+$('m-kit').onclick=()=>{mode='kit';build()};$('m-step').onclick=()=>{mode='step';build()};$('m-town').onclick=()=>{mode='town';build()};$('m-vil').onclick=()=>{mode='vil';build()};$('m-fk').onclick=()=>{mode='fk';build()};
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reg=b.dataset.r;document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b));build()});
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{step=+b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b));build()});
 document.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{setSRC(b.dataset.src);document.querySelectorAll('[data-src]').forEach(x=>x.classList.toggle('on',x===b));build()});
