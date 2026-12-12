@@ -31,7 +31,7 @@ export const TEX_TO_MATERIAL={wall:'stone_cut',rubble:'rubble',roof:'slate',bric
  metal_green:'metal_green',plaster:'plaster',ishigaki:'ishigaki',kawara:'kawara',brick_grey:'brick_grey',
  tapial:'tapial',tile_red:'tile_red',mud:'mud',sandstone:'sandstone',granite:'granite',marble:'marble',
  slate_blue:'slate_blue',obsidian:'obsidian',roof_dark:'roof_dark',leaf:'leaf',cobble:'cobble',
- grass:'grass',earth:'earth',rock:'rock',lava:'lava',bark:'bark',plank:'plank',gate:'door_wood'};
+ grass:'grass',earth:'earth',rock:'rock',lava:'lava',bark:'bark',plank:'plank',gate:'door_wood',tile_dark:'tile_dark'};
 // 異世界の4つの柱(どの型にも足せる)
 export const MODS={tree:'巨木を使う',float:'浮島に載せる',creature:'異生物の彫刻',deform:'形を異形にする'};
 
