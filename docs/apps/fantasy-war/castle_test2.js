@@ -11,21 +11,21 @@ export const FIXED=['island','mage','town','demon'];
 // out: 測る囲い('wards'=郭だけ / 'town'=町の囲い / 'all'=郭と町を合わせた外形)
 export const REF2={
  towerhouse:{name:'塔の家(スコットランド・アイルランドの小領主の型)',src:MEM,out:'wards',wards:1,towers:null,gates:1},
- edw:{name:'コンウィ城',src:MEM+': 塔8・内と外の郭の2つ',out:'wards',wards:2,towers:8},
- nor:{name:'ロンドン塔の白い塔の型(大きな四角い天守と囲い)',src:MEM,out:'wards',wards:1,keep:true},
- con:{name:'ボーマリス城',src:MEM+': 囲いの中に高い囲い(2重)',out:'wards',wards:2},
- ridge:{name:'ブルクハウゼン城',src:MEM+': 尾根に沿って約1km・郭が6つ',out:'wards',wards:6,len:1050},
- hirayama:{name:'姫路城',src:MEM+': 丘の上の天守群・渦巻きの郭・城下町',out:'wards',tenshuFloors:5},
- monastery:{name:'マルボルク城',src:MEM+': 高い城・中の城・低い城の3つ',out:'wards',wards:3},
- island:{name:'トラカイ島城',src:MEM+': 湖の島・長い橋',out:'wards',bridge:true},
- palace:{name:'アルハンブラ',src:MEM+': 長さ約740m・幅約205m、城塞・宮殿・町の3つ',out:'all',len:740,wid:205,parts:3},
- citadel:{name:'アレッポ城',src:MEM+': 町の真ん中の盛り土の丘・石張りの斜面と堀',out:'wards',glacis:true,moat:true},
- towncastle:{name:'ジャイサルメール城',src:MEM+': 長さ約460m・幅約230m・稜堡99',out:'all',len:460,wid:230},
- longwall:{name:'南漢山城',src:MEM+': 尾根を一周する壁・大きな門4つ',out:'town',mainGates:4},
- grid:{name:'西安の城壁',src:MEM+': 周り約13.7km・門4つ・張り出しの間隔約120m',out:'town',perimeter:13700,mainGates:4,spacing:120},
- hwaseong:{name:'水原華城',src:MEM+': 周り約5.7km・大きな門4つ・水門2つ',out:'town',perimeter:5740,mainGates:4,waterGates:2},
- bam:{name:'アルゲ・バム',src:MEM+': 囲いの中が約18ha・町と岩の上の城塞',out:'town',area:180000},
- star:{name:'パルマノーヴァ',src:MEM+': 九角形・稜堡9・門3つ',out:'town',bastions:9,gates:3}};
+ edw:{name:'コンウィ城',src:'英語版Wikipedia「Conwy Castle」(12-12 確認): 大きな塔8・内と外の郭の2つ',out:'wards',wards:2,towers:8},
+ nor:{name:'ロンドン塔の白い塔の型(大きな四角い天守と囲い)',src:'英語版Wikipedia「White Tower (Tower of London)」(12-12 確認): 天守 36×32m。囲いが1つかは'+MEM,out:'wards',wards:1,keep:true},
+ con:{name:'ボーマリス城',src:'英語版Wikipedia「Beaumaris Castle」(12-12 確認): 同心円の城(外の郭の中に内の郭)',out:'wards',wards:2},
+ ridge:{name:'ブルクハウゼン城',src:'英語版Wikipedia「Burghausen Castle」(12-12 確認): 長さ1051m・主の城と外の庭5つ',out:'wards',wards:6,len:1050},
+ hirayama:{name:'姫路城',src:'英語版Wikipedia「Himeji Castle」(12-12 確認): 丘の上の天守群・天守は外から見て5層。渦巻きの郭・城下町は'+MEM,out:'wards',tenshuFloors:5},
+ monastery:{name:'マルボルク城',src:'英語版Wikipedia「Malbork Castle」(12-12 確認): 高い城・中の城・低い城の3つ',out:'wards',wards:3},
+ island:{name:'トラカイ島城',src:'英語版Wikipedia「Trakai Island Castle」(12-12 確認): 湖の島・門の館へ渡る橋。橋の長さは'+MEM,out:'wards',bridge:true},
+ palace:{name:'アルハンブラ',src:'英語版Wikipedia「Alhambra」(12-12 確認): 長さ約700〜740m・幅約200〜205m。3つに分かれることは'+MEM,out:'all',len:740,wid:205,parts:3},
+ citadel:{name:'アレッポ城',src:'英語版Wikipedia「Citadel of Aleppo」(12-12 確認): 旧市街の中心の丘・斜面の石張り・深さ22m幅30mの堀',out:'wards',glacis:true,moat:true},
+ towncastle:{name:'ジャイサルメール城',src:'英語版Wikipedia「Jaisalmer Fort」(12-12 確認): 長さ460m・幅230m・稜堡99',out:'all',len:460,wid:230},
+ longwall:{name:'南漢山城',src:'英語版Wikipedia「Namhansanseong」(12-12 確認): 山の上・長さ12km。大きな門4つは'+MEM,out:'town',mainGates:4},
+ grid:{name:'西安の城壁',src:'英語版Wikipedia「Fortifications of Xi\'an」(12-12 確認): 長さ13.74km・門4つ・張り出しの間隔120m',out:'town',perimeter:13700,mainGates:4,spacing:120},
+ hwaseong:{name:'水原華城',src:'英語版Wikipedia「Hwaseong Fortress」(12-12 確認): 城壁5.74km・大きな門4つ・水門2つ',out:'town',perimeter:5740,mainGates:4,waterGates:2},
+ bam:{name:'アルゲ・バム',src:'英語版Wikipedia「Arg-e Bam」(12-12 確認): 囲いの中 約18万平方m(約18ha)',out:'town',area:180000},
+ star:{name:'パルマノーヴァ',src:'英語版Wikipedia「Palmanova」(12-12 確認): 稜堡9・門3つ',out:'town',bastions:9,gates:3}};
 
 const within=(v,ref,tol=.2)=>Math.abs(v-ref)<=ref*tol;
 const fmt=v=>typeof v==='number'?(Math.abs(v)>=1000?Math.round(v).toLocaleString('ja-JP'):Math.round(v*10)/10):v;

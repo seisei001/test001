@@ -1,7 +1,7 @@
 // 城を自動で組む(第2段): 31の型(実在20・異世界11)・文化・異世界の4つの柱。3Dの道具を使わない。
 // 第1段の4つの型は castle_gen.js をそのまま使い(結果は第1段と同じ)、ここでは残りの型と、柱と文化を足す。
 // 寸法の多くは手本の城の値から決めている(試験で手本と比べる)。位置はすべてm。
-import {generate as gen1,TYPES as TYPES1,setCT,area,perimeter,centroid,pointIn,obb,dirv,angOf,r1,simplify,segD,radial,ringPts,hitEdge,median,insetPoly,nearWater,enclose,retaining,bld,innerSpot,highest,attackDir,angDiff} from './castle_gen.js';
+import {generate as gen1,TYPES as TYPES1,setCT,area,perimeter,centroid,pointIn,obb,dirv,angOf,r1,simplify,segD,radial,ringPts,hitEdge,median,insetPoly,nearWater,enclose,retaining,bld,innerSpot,highest,attackDir,angDiff,lotGrid,gridUp} from './castle_gen.js';
 import {rng,hAt,wAt,lavaAt,inside,slopeAt,makeTerrain} from './castle_terrain.js';
 import {CULTURES} from './castle_style.js';
 export {area,perimeter,centroid,pointIn,obb};
@@ -93,16 +93,17 @@ function encl(D,ward,P,C,o){const nw=D.walls.length,nt=D.towers.length,prev=o.de
  if(o.extraT)for(const x of T2)if(x.i>=nt)Object.assign(x.t,o.extraT);
  if(o.extraW)for(let i=0;i<D.walls.length;i++)if(D.walls[i].enc===(o.enc||ward)&&i>=nw-0)Object.assign(D.walls[i],o.extraW)}
 // 町の区画: 道の両側に家を並べる(重なり・壁・水・急な斜面を避ける)
-function lots(D,T,streets,o){const grid=new Map(),key=(x,z)=>Math.floor(x/12)+','+Math.floor(z/12);
+function lots(D,T,streets,o){const hitR=gridUp(o.lw)+.3,grid=new Map(),key=(x,z)=>Math.floor(x/12)+','+Math.floor(z/12);
  for(const l of D.town.lots){const k=key(...l.pos);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(l)}
- const hit=(x,z)=>{const gx=Math.floor(x/12),gz=Math.floor(z/12);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=grid.get((gx+i)+','+(gz+j));if(L&&L.some(l=>Math.hypot(l.pos[0]-x,l.pos[1]-z)<o.lw+.3))return true}return false};
+ const hit=(x,z)=>{const gx=Math.floor(x/12),gz=Math.floor(z/12);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=grid.get((gx+i)+','+(gz+j));if(L&&L.some(l=>Math.hypot(l.pos[0]-x,l.pos[1]-z)<hitR))return true}return false};// 重なりの検査は区画の幅+0.3m
  const walls=o.walls||D.walls;
  for(const st of streets){const v=sub(st.b,st.a),L=len(v);if(L<o.lw*2)continue;const u=nrm(v),n=perp(u);let cnt=0;
-  for(let s=o.lw;s<L-o.lw/2;s+=o.gap)for(const sg of[1,-1]){if(D.town.lots.length>=o.max)return;if(o.perSt&&cnt>=o.perSt)continue;const off=st.w/2+1+o.ld/2,x=st.a[0]+u[0]*s+n[0]*off*sg,z=st.a[1]+u[1]*s+n[1]*off*sg;
+  const G=lotGrid(o.lw,o.ld,o.gap,st.w,o.lw,hitR);// 格子2mにそろえた幅・奥行き・間隔・位置(castle_gen.js の lotGrid)
+  for(let e=G.e0;e+G.w/2<L-o.lw/2;e+=G.gap)for(const sg of[1,-1]){if(D.town.lots.length>=o.max)return;if(o.perSt&&cnt>=o.perSt)continue;const s=e+G.w/2,off=G.off,x=st.a[0]+u[0]*s+n[0]*off*sg,z=st.a[1]+u[1]*s+n[1]*off*sg;
    if(!inside(T,x,z)||!pointIn(o.in,x,z)||(o.avoid||[]).some(P=>pointIn(P,x,z))||wAt(T,x,z)||lavaAt(T,x,z)||slopeAt(T,x,z)>(o.slope||.45))continue;
    if(o.rmax&&Math.hypot(x-o.c[0],z-o.c[1])>o.rmax)continue;
    if(walls.some(w=>segD([x,z],w.a,w.b)<(o.wallGap||9)))continue;if(hit(x,z))continue;
-   cnt++;const l={pos:[r1(x),r1(z)],face:[r1(-n[0]*sg*1000)/1000,r1(-n[1]*sg*1000)/1000],w:o.lw,d:o.ld,h:r1(hAt(T,x,z))};D.town.lots.push(l);const k=key(x,z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(l)}}}
+   cnt++;const l={pos:[r1(x),r1(z)],face:[r1(-n[0]*sg*1000)/1000,r1(-n[1]*sg*1000)/1000],w:G.w,d:G.d,h:r1(hAt(T,x,z)),grid:{street:streets.indexOf(st),along:e,front:G.front*sg}};D.town.lots.push(l);const k=key(x,z);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(l)}}}
 const street=(a,b,w)=>({a:rp([a])[0],b:rp([b])[0],w});
 function gateBy(D,kind){return D.gates.find(g=>g.kind===kind)}
 // 門の外へ、堀を渡る橋と跳ね橋

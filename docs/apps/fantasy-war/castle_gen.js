@@ -1,6 +1,15 @@
 // 城を自動で組む: 工程2〜4(立地を読む・郭の骨組み・細部)。3Dの道具を使わない。
 // 入れるもの: 型(立地と並べ方)・規模・種・地面。出すもの: 城の設計図(位置はすべてm)。
 import {rng,hAt,wAt,inside,slopeAt,makeTerrain} from './castle_terrain.js';
+import {GRID} from './parts_common.js';
+// 町の区画を共通の格子(1マス GRID.cell=2m)にそろえる(12-12 ユーザー決定「共通の格子は1マス幅2m」・第2弾の依頼③)。
+// 格子は通りごとに取る: 通りの始点から通りに沿って測る位置と、通りの中心線から横へ測る位置を、どちらも2mの倍数にする。
+// 区画の幅・奥行きは2mの倍数へ切り上げる(いまの家が入らなくならないように)。間隔は2mの倍数で、元の間隔と重なりの検査の距離の両方以上。
+// 返す物: w・d=区画の幅と奥行き、gap=間隔、e0=通りに沿った最初の区画の端、front=区画の前の端(中心線から)、off=区画の中心までの横の距離。
+// s0=元の最初の区画の中心(そこより手前には置かない)、stw=通りの幅、hitR=重なりの検査の距離。
+export const gridUp=(v,c=GRID.cell)=>Math.ceil(v/c-1e-9)*c;
+export function lotGrid(lw,ld,gap,stw,s0,hitR){const c=GRID.cell,w=gridUp(lw),d=gridUp(ld);
+ return{w,d,gap:gridUp(Math.max(gap,hitR)),e0:gridUp(s0-w/2),front:gridUp(stw/2+1),get off(){return this.front+d/2}}}
 // いま組んでいる地面(大きさが地形ごとに違うので、道具はこれを読む)
 let CT=null;export function setCT(T){CT=T}export function getCT(){return CT}
 
@@ -244,14 +253,15 @@ export function generate(opt){const type=opt.type,TY=TYPES[type],scale=opt.scale
   if(mg&&cg){const s0=[mg.pos[0]-mg.out[0]*6,mg.pos[1]-mg.out[1]*6],s1=[cg.pos[0]+cg.out[0]*8,cg.pos[1]+cg.out[1]*8];D.town.streets.push({a:s0.map(r1),b:s1.map(r1),w:7});
    const mid=[(s0[0]+s1[0])/2,(s0[1]+s1[1])/2],dv=[s1[0]-s0[0],s1[1]-s0[1]],dl=Math.hypot(...dv),pv=[-dv[1]/dl,dv[0]/dl];
    const hc=hitEdge(TP,mid,angOf(pv)),hd=hitEdge(TP,mid,angOf(pv)+Math.PI);if(hc&&hd)D.town.streets.push({a:hd.pt.map(r1),b:hc.pt.map(r1),w:6});
-   // 区画: 通りの両側に、幅8m・奥行14mを9mおき
+   // 区画: 通りの両側に、幅8m・奥行14m(格子にそろえて 幅8m・奥行14m・10mおき)
    const wallsT=D.walls.filter(w=>w.enc==='town'||w.enc==='castle'||w.enc==='castle-inner');
    const farFromWalls=(x,z,m)=>wallsT.every(w=>segD([x,z],w.a,w.b)>m);
    for(const st of D.town.streets){const v=[st.b[0]-st.a[0],st.b[1]-st.a[1]],L=Math.hypot(...v),u=[v[0]/L,v[1]/L],n=[-u[1],u[0]];
-    for(let s=10;s<L-10;s+=9)for(const sg of[1,-1]){const off=st.w/2+1+7,x=st.a[0]+u[0]*s+n[0]*off*sg,z=st.a[1]+u[1]*s+n[1]*off*sg;
+    const G=lotGrid(8,14,9,st.w,10,8.5);// 元は 幅8m・奥行14m・9mおき・最初の中心10m
+    for(let e=G.e0;e+G.w/2<L-10;e+=G.gap)for(const sg of[1,-1]){const s=e+G.w/2,off=G.off,x=st.a[0]+u[0]*s+n[0]*off*sg,z=st.a[1]+u[1]*s+n[1]*off*sg;
      if(!pointIn(TP,x,z)||cIn(x,z)||pointIn(insetPoly(CP,-12),x,z)||!farFromWalls(x,z,10))continue;
      if(D.town.lots.some(l=>Math.hypot(l.pos[0]-x,l.pos[1]-z)<8.5))continue;
-     D.town.lots.push({pos:[r1(x),r1(z)],face:[r1(-n[0]*sg*1000)/1000,r1(-n[1]*sg*1000)/1000],w:8,d:14,h:r1(hAt(T,x,z))})}}}
+     D.town.lots.push({pos:[r1(x),r1(z)],face:[r1(-n[0]*sg*1000)/1000,r1(-n[1]*sg*1000)/1000],w:G.w,d:G.d,h:r1(hAt(T,x,z)),grid:{street:D.town.streets.indexOf(st),along:e,front:G.front*sg}})}}}
   // 城の建物
   bld(D,'residence','k0',centroid(inn),dirv(angOf(sd)),24,10,4,14);bld(D,'hall','k1',centroid(out),dirv(angOf(sd)),30,9,1,8.5);
   bld(D,'chapel','k0',[centroid(inn)[0]+back[0]*8,centroid(inn)[1]+back[1]*8],dirv(angOf(sd)),12,7,1,9);bld(D,'well','k0',[centroid(inn)[0]-back[0]*8,centroid(inn)[1]-back[1]*8],[1,0],3,3,0,1);
