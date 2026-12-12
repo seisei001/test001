@@ -10,6 +10,7 @@ export const CULTURES={
  kr:{name:'朝鮮半島',tex:{wall:'granite',rubble:'granite',roof:'kawara'},merlon:'yeo',roof:'hip',body:'hip',batter:.05,fore:'ongseong',gateTop:'pavilion'},
  me:{name:'イスラームの城塞',tex:{wall:'tapial',rubble:'tapial',roof:'tile_red'},merlon:'pointed',roof:'flat',body:'flat',batter:0,fore:'bent',dome:true},
  mea:{name:'日干し煉瓦',tex:{wall:'mud',rubble:'mud',roof:'mud'},merlon:'round',roof:'flat',body:'flat',batter:.12,fore:'bent',taper:.18},
+ an:{name:'アンデス(インカの石積み)',tex:{wall:'granite',rubble:'granite',roof:'mud'},merlon:'none',roof:'cone',body:'gableSteep',batter:.15,fore:'bent'},
  rm:{name:'ローマ(サンタンジェロ城)',tex:{wall:'sandstone',rubble:'brick_red',roof:'tile_red'},merlon:'swallow',roof:'flat',body:'gable',batter:.05,fore:'barbican'},
  ne:{name:'北欧(赤煉瓦と緑の銅屋根)',tex:{wall:'brick_red',rubble:'brick_red',roof:'metal_green'},merlon:'square',roof:'tent',body:'gable',batter:0,fore:'barbican'},
  tb:{name:'チベット(ポタラ宮)',tex:{wall:'plaster',rubble:'plaster',roof:'tile_red'},merlon:'none',roof:'flat',body:'flat',batter:.22,fore:'bent'},
