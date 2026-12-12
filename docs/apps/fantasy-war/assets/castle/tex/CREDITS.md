@@ -21,7 +21,7 @@ Unsplash License: 無料。表示の義務なし。改変してよく、ゲー�
 - castle_lava.jpg: Pexels の写真 ID 27245757(Pexels License)。tools/castle_tex_lava.py。
 - castle_roof.jpg・castle_grass.jpg: 画像AI(Z-Image Turbo)で作った絵(元: ../raw/)。
 
-## 足りない材料キーを埋めた14枚(2026-12-13・項目 m-collect)
+## 足りない材料キーを埋めた13枚(2026-12-13・項目 m-collect)
 
 どれも CC0(パブリックドメイン相当。表示の義務なし・改変と商用可)。色の絵(1K)を 512四方に縮めただけで、色は変えていない。
 作り方: assets/castle/tools/castle_tex_cc0.py(落とすところから作り直せる)。
@@ -29,7 +29,6 @@ Unsplash License: 無料。表示の義務なし。改変してよく、ゲー�
 | 素材 | 配布元 | 元の名前 | 元のページ | 埋めた所 |
 |---|---|---|---|---|
 | castle_slate.jpg | Poly Haven | roof_slates_03 | https://polyhaven.com/a/roof_slates_03 | オセアニアの城の屋根(castle_style.js が参照していて 404 だった) |
-| castle_tile_dark.jpg | Poly Haven | roof_tiles_14 | https://polyhaven.com/a/roof_tiles_14 | インドネシアの城の屋根(同上) |
 | castle_stone_honey.jpg | Poly Haven | sandstone_blocks_05 | https://polyhaven.com/a/sandstone_blocks_05 | 材料キー stone_honey(蜂蜜色の石。実物より色が淡い) |
 | castle_timber.jpg | Poly Haven | rough_wood | https://polyhaven.com/a/rough_wood | 材料キー timber(柱・梁) |
 | castle_thatch.jpg | Poly Haven | reed_roof_04 | https://polyhaven.com/a/reed_roof_04 | 材料キー thatch(茅) |

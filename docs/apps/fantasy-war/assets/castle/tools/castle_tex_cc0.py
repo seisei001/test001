@@ -8,7 +8,6 @@ WORK, OUT = sys.argv[1], sys.argv[2]
 UA = {'User-Agent': 'texture-fetch/0.1'}
 MAP = {  # 出力の名前: (配布元, 元の名前)
  'slate': ('ph', 'roof_slates_03'),          # オセアニアの城の屋根(castle_style.js が参照・404 だった)
- 'tile_dark': ('ph', 'roof_tiles_14'),       # インドネシアの城の屋根(同上)
  'stone_honey': ('ph', 'sandstone_blocks_05'),
  'timber': ('ph', 'rough_wood'),
  'thatch': ('ph', 'reed_roof_04'),
