@@ -9,7 +9,7 @@ let R,S,cam,sun,hemi,ROOT,cv,az=.6,el=.5,dist=400,MAXD=1100;const tgt=new THREE.
 const T2=n=>TC[n]||(TC[n]=tex(n));
 // 素材(文化ごとに絵を入れ替える)
 function mats(cul){const t=CULTURES[cul].tex,L=(o)=>new THREE.MeshLambertMaterial({side:THREE.DoubleSide,...o}),warm=t.roof==='roof';
- return{wall:L({map:T2(t.wall)}),rubble:L({map:T2(t.rubble),color:new THREE.Color(1.3,1.28,1.24)}),roof:L({map:T2(t.roof),color:warm?new THREE.Color(1.42,1.25,.98):new THREE.Color(1.1,1.1,1.1)}),
+ return{wall:L({map:T2(t.wall)}),rubble:L({map:T2(t.rubble),color:new THREE.Color(1.3,1.28,1.24)}),roof:L({map:T2(t.roof),color:CULTURES[cul].tint?.roof?new THREE.Color(...CULTURES[cul].tint.roof):warm?new THREE.Color(1.42,1.25,.98):new THREE.Color(1.1,1.1,1.1)}),
   cobble:L({map:T2('cobble')}),wood:L({map:T2('gate'),color:new THREE.Color(1.2,1.2,1.2)}),dark:L({color:0x1e1a17}),iron:L({color:0x2f2f33}),
   leaf:L({map:T2('leaf')}),bark:L({map:T2('bark')}),rock:L({map:T2('rock')}),earth:L({map:T2('earth')}),gold:L({color:0xd8b040,emissive:0x3a2a00}),
   glow:new THREE.MeshLambertMaterial({color:0x9ad8ff,emissive:0x4a90c0,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}),
