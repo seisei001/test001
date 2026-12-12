@@ -58,8 +58,9 @@ import {SIZE as TSIZE} from './town_parts.js';
 import {FSIZE,FPARTS} from './fantasy_parts.js';
 import {TECH} from './fantasy_tech.js';
 import {TECH2} from './fantasy_tech2.js';
+import {TECH3} from './fantasy_tech3.js';
 // 本物の建築技術で作り直した部品(12-12)は、その大きさで並べる
-Object.assign(TECH,TECH2);FPARTS.forEach(f=>{if(TECH[f.id])f.size=TECH[f.id]});
+Object.assign(TECH,TECH2,TECH3);FPARTS.forEach(f=>{if(TECH[f.id])f.size=TECH[f.id]});
 const SIZE={...TSIZE,...FSIZE,...TECH};
 const $=id=>document.getElementById(id),cv=$('stage');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
