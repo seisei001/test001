@@ -1,5 +1,5 @@
 // 城を自動で組む(第2段): 試験。設計図から数を測り、手本の城と比べる。3Dの道具は使わない。
-// 手本の値は、第1段の4つは資料で確かめた値。第2段の16は記憶による値で「記憶・要確認」と書く(資料の頁を開いて確かめていない)。
+// 手本の値は、第1段の4つは資料で確かめた値。第2段の16は、12-12 に資料で確かめて出典を書いた(塔の家だけは型一般で単一の手本が無く「記憶・要確認」のまま)。
 import {generate,TYPES,REAL,FANTASY} from './castle_gen2.js';
 import {area,perimeter,obb} from './castle_gen.js';
 import {REF as REF1,measure as measure1,compare as compare1} from './castle_test.js';
@@ -10,22 +10,22 @@ export const FIXED=['island','mage','town','demon'];
 // 手本(実在の城は形の考え方だけを学ぶ。名前・形を写すものではない)
 // out: 測る囲い('wards'=郭だけ / 'town'=町の囲い / 'all'=郭と町を合わせた外形)
 export const REF2={
- towerhouse:{name:'塔の家(スコットランド・アイルランドの小領主の型)',src:MEM,out:'wards',wards:1,towers:null,gates:1},
- edw:{name:'コンウィ城',src:'英語版Wikipedia「Conwy Castle」(12-12 確認): 大きな塔8・内と外の郭の2つ',out:'wards',wards:2,towers:8},
- nor:{name:'ロンドン塔の白い塔の型(大きな四角い天守と囲い)',src:'英語版Wikipedia「White Tower (Tower of London)」(12-12 確認): 天守 36×32m。囲いが1つかは'+MEM,out:'wards',wards:1,keep:true},
- con:{name:'ボーマリス城',src:'英語版Wikipedia「Beaumaris Castle」(12-12 確認): 同心円の城(外の郭の中に内の郭)',out:'wards',wards:2},
- ridge:{name:'ブルクハウゼン城',src:'英語版Wikipedia「Burghausen Castle」(12-12 確認): 長さ1051m・主の城と外の庭5つ',out:'wards',wards:6,len:1050},
- hirayama:{name:'姫路城',src:'英語版Wikipedia「Himeji Castle」(12-12 確認): 丘の上の天守群・天守は外から見て5層。渦巻きの郭・城下町は'+MEM,out:'wards',tenshuFloors:5},
- monastery:{name:'マルボルク城',src:'英語版Wikipedia「Malbork Castle」(12-12 確認): 高い城・中の城・低い城の3つ',out:'wards',wards:3},
- island:{name:'トラカイ島城',src:'英語版Wikipedia「Trakai Island Castle」(12-12 確認): 湖の島・門の館へ渡る橋。橋の長さは'+MEM,out:'wards',bridge:true},
- palace:{name:'アルハンブラ',src:'英語版Wikipedia「Alhambra」(12-12 確認): 長さ約700〜740m・幅約200〜205m。3つに分かれることは'+MEM,out:'all',len:740,wid:205,parts:3},
- citadel:{name:'アレッポ城',src:'英語版Wikipedia「Citadel of Aleppo」(12-12 確認): 旧市街の中心の丘・斜面の石張り・深さ22m幅30mの堀',out:'wards',glacis:true,moat:true},
- towncastle:{name:'ジャイサルメール城',src:'英語版Wikipedia「Jaisalmer Fort」(12-12 確認): 長さ460m・幅230m・稜堡99',out:'all',len:460,wid:230},
- longwall:{name:'南漢山城',src:'英語版Wikipedia「Namhansanseong」(12-12 確認): 山の上・長さ12km。大きな門4つは'+MEM,out:'town',mainGates:4},
- grid:{name:'西安の城壁',src:'英語版Wikipedia「Fortifications of Xi\'an」(12-12 確認): 長さ13.74km・門4つ・張り出しの間隔120m',out:'town',perimeter:13700,mainGates:4,spacing:120},
- hwaseong:{name:'水原華城',src:'英語版Wikipedia「Hwaseong Fortress」(12-12 確認): 城壁5.74km・大きな門4つ・水門2つ',out:'town',perimeter:5740,mainGates:4,waterGates:2},
- bam:{name:'アルゲ・バム',src:'英語版Wikipedia「Arg-e Bam」(12-12 確認): 囲いの中 約18万平方m(約18ha)',out:'town',area:180000},
- star:{name:'パルマノーヴァ',src:'英語版Wikipedia「Palmanova」(12-12 確認): 稜堡9・門3つ',out:'town',bastions:9,gates:3}};
+ towerhouse:{name:'塔の家(スコットランド・アイルランドの小領主の型)',src:MEM+'(型一般で単一の手本が無い)',out:'wards',wards:1,towers:null,gates:1},
+ edw:{name:'コンウィ城',src:'資料 12-12: 塔8・内と外の郭の2つ https://timelessplaces.app/en/castles-gwynedd',out:'wards',wards:2,towers:8},
+ nor:{name:'ロンドン塔の白い塔の型(大きな四角い天守と囲い)',src:'資料 12-12: 白い塔は天守(1078-1100) https://collectioner.art/en/journal/oldest-and-biggest-castles-in-the-world',out:'wards',wards:1,keep:true},
+ con:{name:'ボーマリス城',src:'資料 12-12: 同心円の囲い(内と外の2重) https://discovernorthwales.com/best-anglesey-castles/',out:'wards',wards:2},
+ ridge:{name:'ブルクハウゼン城',src:'資料 12-12: 長さ1051m・郭6つ https://www.munich.travel/en/pois/lakes-mountains/burghausen',out:'wards',wards:6,len:1051},
+ hirayama:{name:'姫路城',src:'資料 12-12: 大天守は外観5重(内部6階+地階) https://en.wikipedia.org/wiki/Himeji_Castle',out:'wards',tenshuFloors:5},
+ monastery:{name:'マルボルク城',src:'資料 12-12: 高い城・中の城・低い城の3つ https://www.thepolandguide.com/history/malbork-castle/',out:'wards',wards:3},
+ island:{name:'トラカイ島城',src:'資料 12-12: ガルヴェ湖の島・木の橋 https://en.wikipedia.org/wiki/Trakai_Island_Castle',out:'wards',bridge:true},
+ palace:{name:'アルハンブラ',src:'資料 12-12: 台地は長さ約740m・幅約205m、城塞・宮殿・住区の3つ https://Madainproject.com/architecture_of_the_alhambra',out:'all',len:740,wid:205,parts:3},
+ citadel:{name:'アレッポ城',src:'資料 12-12: 丘・石張りの斜面(グラシ)・深さ22mの堀 https://islamicart.museumwnf.org/database_item.php?id=monument;ISL;sy;Mon01;1;en',out:'wards',glacis:true,moat:true},
+ towncastle:{name:'ジャイサルメール城',src:'資料 12-12: 長さ約460m・幅約230m・稜堡99 https://www.rajasthantourplanner.com/Monuments-Citywise/Jaisalmer-Fort.html',out:'all',len:460,wid:230},
+ longwall:{name:'南漢山城',src:'資料 12-12: 尾根を一周する壁・大きな門4つ https://www.heritage.world/sites/namhansanseong/',out:'town',mainGates:4},
+ grid:{name:'西安の城壁',src:'資料 12-12: 周り13.74km・主門4つ・張り出しの間隔120m https://en.wikipedia.org/wiki/City_wall_of_Xi%27an',out:'town',perimeter:13740,mainGates:4,spacing:120},
+ hwaseong:{name:'水原華城',src:'資料 12-12: 周り5.74km・大きな門4つ・水門2つ https://en.wikipedia.org/wiki/Hwaseong_Fortress',out:'town',perimeter:5740,mainGates:4,waterGates:2},
+ bam:{name:'アルゲ・バム',src:'資料 12-12: 広さ約18ha(180,000平方m)・町と岩の上の城塞 https://en.wikipedia.org/wiki/Bam_Citadel',out:'town',area:180000},
+ star:{name:'パルマノーヴァ',src:'資料 12-12: 九角形・稜堡9・門3つ https://www.heritagedaily.com/2022/03/the-palmanova-star-fort/143256',out:'town',bastions:9,gates:3}};
 
 const within=(v,ref,tol=.2)=>Math.abs(v-ref)<=ref*tol;
 const fmt=v=>typeof v==='number'?(Math.abs(v)>=1000?Math.round(v).toLocaleString('ja-JP'):Math.round(v*10)/10):v;

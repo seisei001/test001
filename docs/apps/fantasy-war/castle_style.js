@@ -15,5 +15,13 @@ export const CULTURES={
  dark:{name:'黒い石(異世界)',tex:{wall:'obsidian',rubble:'obsidian',roof:'roof_dark'},merlon:'spike',roof:'spike',body:'gableSteep',batter:.06,fore:'barbican'},
  wood:{name:'木と石(異世界)',tex:{wall:'wall',rubble:'rubble',roof:'leaf'},merlon:'round',roof:'cone',body:'gableSteep',batter:0,fore:'barbican'}};
 export const CULTURE_KEYS=Object.keys(CULTURES);
+// 絵の名前(tex)と共通の表(parts_common.js MATERIALS)の材料キーの対応(12-12 統合仕様)。
+// 見た目は変えない。これから新しく貼る物は材料キーで呼ぶ。
+export const TEX_TO_MATERIAL={wall:'stone_cut',rubble:'rubble',roof:'slate',brick_red:'brick_red',
+ metal_green:'metal_green',plaster:'plaster',ishigaki:'ishigaki',kawara:'kawara',brick_grey:'brick_grey',
+ tapial:'tapial',tile_red:'tile_red',mud:'mud',sandstone:'sandstone',granite:'granite',marble:'marble',
+ slate_blue:'slate_blue',obsidian:'obsidian',roof_dark:'roof_dark',leaf:'leaf',cobble:'cobble',
+ grass:'grass',earth:'earth',rock:'rock',lava:'lava',bark:'bark',plank:'plank',gate:'door_wood'};
 // 異世界の4つの柱(どの型にも足せる)
 export const MODS={tree:'巨木を使う',float:'浮島に載せる',creature:'異生物の彫刻',deform:'形を異形にする'};
+
