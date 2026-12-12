@@ -14,7 +14,7 @@ export const META_FIELDS={id:'id',name:'名前',role:'役割',culture:'文化キ
 export const TEX_MATERIAL={wall:'stone_cut',rubble:'rubble',cobble:'cobble',roof:'slate',slate_blue:'slate_blue',roof_dark:'roof_dark',
  plaster:'plaster',plank:'plank',gate:'door_wood',tile_red:'tile_red',kawara:'kawara',brick_red:'brick_red',brick_grey:'brick_grey',
  mud:'mud',tapial:'tapial',sandstone:'sandstone',granite:'granite',ishigaki:'ishigaki',marble:'marble',obsidian:'obsidian',
- metal_green:'metal_green',bark:'bark',leaf:'leaf',grass:'grass',earth:'earth',rock:'rock',lava:'lava',tile_dark:'tile_dark'};
+ metal_green:'metal_green',bark:'bark',leaf:'leaf',grass:'grass',earth:'earth',rock:'rock',lava:'lava'};
 // 絵の権利(assets/castle/tex/CREDITS.md と castle_gen2.html の表から)
 export const TEX_RIGHTS={wall:'Unsplash License(ユーザーが渡した写真)',rubble:'Unsplash License(ユーザーが渡した写真)',cobble:'Unsplash License(ユーザーが渡した写真)',
  gate:'Unsplash License(ユーザーが渡した写真)',plank:'Unsplash License(ユーザーが渡した写真)',lava:'Pexels License',roof:'画像AIで作った絵(Z-Image Turbo)',grass:'画像AIで作った絵(Z-Image Turbo)'};

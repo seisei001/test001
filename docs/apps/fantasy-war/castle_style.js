@@ -11,7 +11,7 @@ export const CULTURES={
  me:{name:'イスラームの城塞',tex:{wall:'tapial',rubble:'tapial',roof:'tile_red'},merlon:'pointed',roof:'flat',body:'flat',batter:0,fore:'bent',dome:true},
  mea:{name:'日干し煉瓦',tex:{wall:'mud',rubble:'mud',roof:'mud'},merlon:'round',roof:'flat',body:'flat',batter:.12,fore:'bent',taper:.18},
  oc:{name:'オセアニア(砂岩の植民地ゴシック)',tex:{wall:'sandstone',rubble:'sandstone',roof:'slate'},merlon:'square',roof:'tent',body:'gable',batter:0,fore:'barbican'},
- id:{name:'インドネシア(石の塔と段屋根)',tex:{wall:'rubble',rubble:'rubble',roof:'tile_dark'},merlon:'none',roof:'tent',body:'hip2',batter:.1,fore:'bent'},
+ id:{name:'インドネシア(石の塔と段屋根)',tex:{wall:'rubble',rubble:'rubble',roof:'kawara'},merlon:'none',roof:'tent',body:'hip2',batter:.1,fore:'bent'},
  alp:{name:'アルプス(シオン城)',tex:{wall:'wall',rubble:'rubble',roof:'tile_red'},merlon:'square',roof:'cone',body:'gable',batter:0,fore:'barbican'},
  af:{name:'アフリカ(ゴンダールの石の城)',tex:{wall:'rubble',rubble:'rubble',roof:'mud'},merlon:'round',roof:'dome',body:'gable',batter:.06,fore:'bent'},
  an:{name:'アンデス(インカの石積み)',tex:{wall:'granite',rubble:'granite',roof:'mud'},merlon:'none',roof:'cone',body:'gableSteep',batter:.15,fore:'bent'},
@@ -31,7 +31,7 @@ export const TEX_TO_MATERIAL={wall:'stone_cut',rubble:'rubble',roof:'slate',bric
  metal_green:'metal_green',plaster:'plaster',ishigaki:'ishigaki',kawara:'kawara',brick_grey:'brick_grey',
  tapial:'tapial',tile_red:'tile_red',mud:'mud',sandstone:'sandstone',granite:'granite',marble:'marble',
  slate_blue:'slate_blue',obsidian:'obsidian',roof_dark:'roof_dark',leaf:'leaf',cobble:'cobble',
- grass:'grass',earth:'earth',rock:'rock',lava:'lava',bark:'bark',plank:'plank',gate:'door_wood',tile_dark:'tile_dark'};
+ grass:'grass',earth:'earth',rock:'rock',lava:'lava',bark:'bark',plank:'plank',gate:'door_wood'};
 // 異世界の4つの柱(どの型にも足せる)
 export const MODS={tree:'巨木を使う',float:'浮島に載せる',creature:'異生物の彫刻',deform:'形を異形にする'};
 

@@ -17,7 +17,6 @@ Unsplash License: 無料。表示の義務なし。改変してよく、ゲー�
 | castle_plank.jpg | Michael Oeser | https://unsplash.com/photos/a-close-up-of-a-wooden-surface-with-knots-V5nGhxuovig | 城下町の「板張り」の家の壁(house_lib.js の plank。板の幅を実物に近づけるため絵の中で2×2に並べた) |
 
 ## ほかの素材
-- 20枚: Poly Haven の実写(CC0)。一覧と元の名前は castle_gen2.html の表と tools/castle_tex_photo.py。
-  - castle_tile_dark.jpg(12-13 追加): Poly Haven「Roof Tiles 14」(roof_tiles_14、作者 Rob Tuytel、CC0、https://polyhaven.com/a/roof_tiles_14)。入手元は Hugging Face のデータセット hanshuo123i/polyhaven-textures-1k の写し。512四方に縮めただけで色は変えていない。インドネシアの城の屋根。
+- 19枚: Poly Haven の実写(CC0)。一覧と元の名前は castle_gen2.html の表と tools/castle_tex_photo.py。
 - castle_lava.jpg: Pexels の写真 ID 27245757(Pexels License)。tools/castle_tex_lava.py。
 - castle_roof.jpg・castle_grass.jpg: 画像AI(Z-Image Turbo)で作った絵(元: ../raw/)。

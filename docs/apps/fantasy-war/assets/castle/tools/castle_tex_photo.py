@@ -1,7 +1,7 @@
 # 城の素材絵を、Poly Haven の実写テクスチャ(CC0)から作る。
 # 入手元: Hugging Face のデータセット hanshuo123i/polyhaven-textures-1k(Poly Haven の 1K 版の写し。CC0)。
 # 使い方: python3 -I castle_tex_photo.py 元画像のフォルダ 出力フォルダ [作る素材名,…]
-# 3つ目を付けると、その素材だけを作る(例: tile_dark)。
+# 3つ目を付けると、その素材だけを作る(例: kawara)。
 # 元画像は <フォルダ>/<Poly Havenの名前>.jpg(色の絵 diff_1k)。512四方に縮めて保存する。
 # 色を変えるのは3枚だけ(灰色の煉瓦・瓦・葉): 地域の色に合う実写が無かったため、明るさはそのままで色味だけ寄せる。
 import sys, numpy as np
@@ -27,7 +27,6 @@ MAP = {  # 城の素材名: (Poly Haven の名前, 色の寄せ方)
  'bark': ('bark_brown_02', None),
  'rock': ('rock_face', None),
  'earth': ('dirt', None),
- 'tile_dark': ('roof_tiles_14', None),  # 12-13 インドネシアの暗い瓦屋根
 }
 def tint(a, base, k):
     # 明るさ(輝度)を残し、色味を base に寄せる。k=寄せる割合
