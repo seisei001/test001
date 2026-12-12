@@ -20,3 +20,27 @@ Unsplash License: 無料。表示の義務なし。改変してよく、ゲー�
 - 19枚: Poly Haven の実写(CC0)。一覧と元の名前は castle_gen2.html の表と tools/castle_tex_photo.py。
 - castle_lava.jpg: Pexels の写真 ID 27245757(Pexels License)。tools/castle_tex_lava.py。
 - castle_roof.jpg・castle_grass.jpg: 画像AI(Z-Image Turbo)で作った絵(元: ../raw/)。
+
+## 足りない材料キーを埋めた14枚(2026-12-13・項目 m-collect)
+
+どれも CC0(パブリックドメイン相当。表示の義務なし・改変と商用可)。色の絵(1K)を 512四方に縮めただけで、色は変えていない。
+作り方: assets/castle/tools/castle_tex_cc0.py(落とすところから作り直せる)。
+
+| 素材 | 配布元 | 元の名前 | 元のページ | 埋めた所 |
+|---|---|---|---|---|
+| castle_slate.jpg | Poly Haven | roof_slates_03 | https://polyhaven.com/a/roof_slates_03 | オセアニアの城の屋根(castle_style.js が参照していて 404 だった) |
+| castle_tile_dark.jpg | Poly Haven | roof_tiles_14 | https://polyhaven.com/a/roof_tiles_14 | インドネシアの城の屋根(同上) |
+| castle_stone_honey.jpg | Poly Haven | sandstone_blocks_05 | https://polyhaven.com/a/sandstone_blocks_05 | 材料キー stone_honey(蜂蜜色の石。実物より色が淡い) |
+| castle_timber.jpg | Poly Haven | rough_wood | https://polyhaven.com/a/rough_wood | 材料キー timber(柱・梁) |
+| castle_thatch.jpg | Poly Haven | reed_roof_04 | https://polyhaven.com/a/reed_roof_04 | 材料キー thatch(茅) |
+| castle_snow.jpg | ambientCG | Snow014 | https://ambientcg.com/view?id=Snow014 | snow(イグルー) |
+| castle_ice.jpg | ambientCG | Ice004 | https://ambientcg.com/view?id=Ice004 | ice(氷の窓) |
+| castle_felt.jpg | ambientCG | Fabric034 | https://ambientcg.com/view?id=Fabric034 | felt(ユルトの覆い) |
+| castle_rope.jpg | ambientCG | Rope001 | https://ambientcg.com/view?id=Rope001 | rope(ユルトの帯) |
+| castle_weave.jpg | ambientCG | Wicker010A | https://ambientcg.com/view?id=Wicker010A | weave(マレーの家の竹の網代) |
+| castle_paint_red.jpg | ambientCG | PaintedWood003 | https://ambientcg.com/view?id=PaintedWood003 | paint_red |
+| castle_paint_white.jpg | ambientCG | PaintedPlaster017 | https://ambientcg.com/view?id=PaintedPlaster017 | paint_white |
+| castle_paint_orange.jpg | ambientCG | PaintedWood006A | https://ambientcg.com/view?id=PaintedWood006A | paint_orange |
+| castle_brass.jpg | ambientCG | Metal048C | https://ambientcg.com/view?id=Metal048C | brass(金色の金属で代用) |
+
+glass(窓のガラス)は絵を作っていない(透ける物は色と透明度で表すのが普通のため)。
