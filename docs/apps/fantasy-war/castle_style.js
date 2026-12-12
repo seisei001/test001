@@ -1,6 +1,7 @@
 // 城を自動で組む: 文化ごとの見た目(形は変えず、部品の作り方と材料だけを変える)。3Dの道具を使わない。
 // tex: 材料ごとの絵(assets/castle/tex/castle_<名>.jpg)。merlon: 胸壁の形。roof: 塔の屋根。body: 建物の屋根。
 // batter: 壁の根元の張り出し(高さに対する割合)。fore: 門の前の囲い。gateTop: 門の上の建物。
+// tint: 絵に掛ける色(省くと今までどおり)。{roof:[赤,緑,青]} の倍率で、絵は共通の表のまま色だけ写真に合わせる(12-13)。
 export const CULTURES={
  eu:{name:'欧州の石',tex:{wall:'wall',rubble:'rubble',roof:'roof'},merlon:'square',roof:'cone',body:'gable',batter:0,fore:'barbican',lib:true},
  eub:{name:'欧州の煉瓦',tex:{wall:'brick_red',rubble:'brick_red',roof:'roof'},merlon:'square',roof:'tent',body:'gable',batter:0,fore:'barbican'},
@@ -11,7 +12,7 @@ export const CULTURES={
  me:{name:'イスラームの城塞',tex:{wall:'tapial',rubble:'tapial',roof:'tile_red'},merlon:'pointed',roof:'flat',body:'flat',batter:0,fore:'bent',dome:true},
  mea:{name:'日干し煉瓦',tex:{wall:'mud',rubble:'mud',roof:'mud'},merlon:'round',roof:'flat',body:'flat',batter:.12,fore:'bent',taper:.18},
  oc:{name:'オセアニア(砂岩の植民地ゴシック)',tex:{wall:'sandstone',rubble:'sandstone',roof:'slate'},merlon:'square',roof:'tent',body:'gable',batter:0,fore:'barbican'},
- id:{name:'インドネシア(石の塔と段屋根)',tex:{wall:'rubble',rubble:'rubble',roof:'kawara'},merlon:'none',roof:'tent',body:'hip2',batter:.1,fore:'bent'},
+ id:{name:'インドネシア(石の塔と段屋根)',tex:{wall:'rubble',rubble:'rubble',roof:'kawara'},tint:{roof:[1.05,.74,.37]},merlon:'none',roof:'tent',body:'hip2',batter:.1,fore:'bent'},
  alp:{name:'アルプス(シオン城)',tex:{wall:'wall',rubble:'rubble',roof:'tile_red'},merlon:'square',roof:'cone',body:'gable',batter:0,fore:'barbican'},
  af:{name:'アフリカ(ゴンダールの石の城)',tex:{wall:'rubble',rubble:'rubble',roof:'mud'},merlon:'round',roof:'dome',body:'gable',batter:.06,fore:'bent'},
  an:{name:'アンデス(インカの石積み)',tex:{wall:'granite',rubble:'granite',roof:'mud'},merlon:'none',roof:'cone',body:'gableSteep',batter:.15,fore:'bent'},

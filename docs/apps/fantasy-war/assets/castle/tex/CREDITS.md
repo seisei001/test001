@@ -18,6 +18,7 @@ Unsplash License: 無料。表示の義務なし。改変してよく、ゲー�
 
 ## ほかの素材
 - 19枚: Poly Haven の実写(CC0)。一覧と元の名前は castle_gen2.html の表と tools/castle_tex_photo.py。
+- 色だけ借りた物(絵は置いていない): インドネシアの城の屋根の色(castle_style.js の id の tint)は、Poly Haven「Roof Tiles 14」(roof_tiles_14、作者 Rob Tuytel、CC0、https://polyhaven.com/a/roof_tiles_14)の平均の色に合わせた(12-13)。絵は共通の表の瓦 kawara。
 - castle_lava.jpg: Pexels の写真 ID 27245757(Pexels License)。tools/castle_tex_lava.py。
 - castle_roof.jpg・castle_grass.jpg: 画像AI(Z-Image Turbo)で作った絵(元: ../raw/)。
 

@@ -50,7 +50,7 @@ const MERLON_ID={square:'castle_merlon_square',swallow:'castle_merlon_swallow',p
 function cultureRow(k){const s=STYLE[k],m=k in CMODEL?CMODEL[k]:[];// 表に無い文化は「未確認」
  return{id:'castle_style_'+k,key:k,name:s.name,role:'城の見た目(材料・胸壁・屋根・門の前の形)',culture:k,
   model:m===null?'異世界(手本なし)':m.length?m.join('・'):'未確認',source:m===null?'—':CSRC[k]||'未確認',size:'—(文化は大きさを持たない)',
-  mat:{wall:TEX_MATERIAL[s.tex.wall],rubble:TEX_MATERIAL[s.tex.rubble],roof:TEX_MATERIAL[s.tex.roof]},
+  mat:{wall:TEX_MATERIAL[s.tex.wall],rubble:TEX_MATERIAL[s.tex.rubble],roof:TEX_MATERIAL[s.tex.roof]},tint:s.tint||null,
   merlon:MERLON_ID[s.merlon],tri:'胸壁の行を見る('+MERLON_ID[s.merlon]+')',
   rights:'形は自作。絵: '+[...new Set([s.tex.wall,s.tex.rubble,s.tex.roof])].map(t=>t+'='+texRights(t)).join('・'),status:'試作'}}
 
