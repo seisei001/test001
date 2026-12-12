@@ -55,9 +55,8 @@ function dome(b,r,y0,col,sy=1,seg=12,st=5,x=0,z=0){for(let i=0;i<st;i++){const a
 // 小物(樽・荷箱・ベンチ・看板)で家を作る。ここでは小物と、共通の小部品(柵・ポーチ・煙突・花窓)を
 // 組み合わせて完成させた見本の家を足す。
 function fenceRun(b,x,z,len,ry=0,col=0xe8e2d2){const c=Math.cos(ry),s=Math.sin(ry),P=(lx,lz)=>[x+lx*c+lz*s,z-lx*s+lz*c];
- const n=Math.max(2,Math.round(len/.52));
- for(let i=0;i<=n;i++){const lx=-len/2+len*i/n,[px,pz]=P(lx,0);b.box(.13,1.05,.05,px,.52,pz,col,0,ry,0);
-  b.box(.16,.14,.07,px,1.1,pz,col,0,ry,0)}
+ const n=Math.max(2,Math.round(len/.8));
+ for(let i=0;i<=n;i++){const lx=-len/2+len*i/n,[px,pz]=P(lx,0);b.box(.13,1.05,.05,px,.52,pz,col,0,ry,0)}
  [.32,.78].forEach(y=>{const[px,pz]=P(0,-.05);b.box(len,.09,.04,px,y,pz,col,0,ry,0)});
  [-len/2,len/2].forEach(lx=>{const[px,pz]=P(lx,0);b.box(.17,1.2,.17,px,.6,pz,K.woodD,0,ry,0);b.cyl(.02,.14,.22,4,px,1.31,pz,K.woodD,Math.PI/4)})}
 function porchUnit(b,x,z,w,col){b.box(w,.22,1.7,x,.11,z+.85,K.wood);
@@ -66,13 +65,13 @@ function porchUnit(b,x,z,w,col){b.box(w,.22,1.7,x,.11,z+.85,K.wood);
  b.box(w*.5,.16,.5,x,.08,z+1.95,K.stone);b.box(w*.5,.16,.34,x,.24,z+1.78,K.stone)}
 function chimneyUnit(b,x,y,z,col=K.stoneD){blk(b,.85,2.4,.85,x,z,col,y);b.box(1.05,.2,1.05,x,y+2.5,z,K.stone);
  [-.22,.22].forEach(dx=>b.cyl(.13,.17,.55,8,x+dx,y+2.85,z,0x9b4a36))}
-function flowerWin(b,x,y,z,frame,shut){b.box(.95,1.15,.06,x,y,z+.03,DARK);b.box(.07,1.15,.07,x,y,z+.06,frame);b.box(.95,.07,.07,x,y,z+.06,frame);
+function flowerWin(b,x,y,z,frame,shut){b.box(.95,1.15,.06,x,y,z+.03,DARK);b.box(.07,1.15,.07,x,y,z+.06,frame);
  [-1,1].forEach(s=>b.box(.42,1.15,.05,x+s*.72,y,z+.03,shut));
- b.box(1.15,.24,.3,x,y-.72,z+.16,K.wood);[-.38,0,.38].forEach(dx=>b.cyl(.13,.09,.2,7,x+dx,y-.52,z+.16,0xc45a7a))}
-function barrel(b,x,z){b.cyl(.34,.38,.88,10,x,.44,z,K.wood);b.cyl(.4,.4,.09,10,x,.68,z,K.woodD);b.cyl(.39,.39,.09,10,x,.2,z,K.woodD)}
+ b.box(1.15,.24,.3,x,y-.72,z+.16,K.wood);[-.3,.3].forEach(dx=>b.cyl(.14,.1,.2,6,x+dx,y-.52,z+.16,0xc45a7a))}
+function barrel(b,x,z){b.cyl(.34,.38,.88,8,x,.44,z,K.wood);b.cyl(.4,.4,.09,8,x,.68,z,K.woodD);b.cyl(.39,.39,.09,8,x,.2,z,K.woodD)}
 function crate(b,x,y,z,s,ry=0){b.box(s,s,s,x,y+s/2,z,K.plank,0,ry,0);
  b.box(s+.04,.1,s+.04,x,y+s-.05,z,K.woodD,0,ry,0);b.box(s+.04,.1,s+.04,x,y+.05,z,K.woodD,0,ry,0)}
-function logZ(b,x,y,z,len,r,col,endCol){const P=[];for(let i=0;i<10;i++){const a=2*Math.PI*i/10;P.push([r*Math.cos(a),r*Math.sin(a)])}
+function logZ(b,x,y,z,len,r,col,endCol){const P=[];for(let i=0;i<6;i++){const a=2*Math.PI*i/6;P.push([r*Math.cos(a),r*Math.sin(a)])}
  b.shape(P,len,col,x,y,z-len/2);if(endCol!=null)b.shape(P.map(p=>[p[0]*.82,p[1]*.82]),.04,endCol,x,y,z+len/2)}
 const ROWS=[
  // 異世界ものの城下町の定番
@@ -129,10 +128,10 @@ const ROWS=[
  // 前に作った家
  ['temple','東洋の寺','町のランドマーク(朱の柱・二重の反り屋根・石の基壇)',b=>{const w=10,d=8;blk(b,12,1,10,0,0,K.stoneD);blk(b,11.4,.25,9.4,0,0,K.stone,1);
   [0,1,2].forEach(i=>b.box(4,.34,.5,0,.17+i*.34,5.1-i*.45,K.stone));blk(b,w,3.6,d,0,-.4,K2.templeWall,1.25);
-  for(let i=0;i<6;i++)b.cyl(.22,.24,3.6,8,-w/2+.4+i*(w-.8)/5,3.05,d/2+.15,K2.redPillar);b.box(w+.4,.35,.3,0,4.95,d/2+.15,K2.redPillar);
+  for(let i=0;i<6;i++)b.cyl(.22,.24,3.6,6,-w/2+.4+i*(w-.8)/5,3.05,d/2+.15,K2.redPillar);b.box(w+.4,.35,.3,0,4.95,d/2+.15,K2.redPillar);
   [-2.6,0,2.6].forEach(x=>{b.box(1.9,2.9,.08,x,2.75,d/2-.38,DARK);for(let i=0;i<5;i++)b.box(.06,2.9,.05,x-.8+i*.4,2.75,d/2-.32,K2.redPillar)});
   curvedHip(b,w+1.6,d+1.6,5.1,1.5,1.0,K2.templeRoof,.5);blk(b,7.6,1.5,5.6,0,-.4,K2.templeWall,6.0);
-  for(let i=0;i<5;i++)b.cyl(.18,.2,1.5,8,-3.4+i*1.7,6.75,2.75,K2.redPillar);
+  for(let i=0;i<5;i++)b.cyl(.18,.2,1.5,6,-3.4+i*1.7,6.75,2.75,K2.redPillar);
   curvedHip(b,8.6,6.6,7.5,2.6,1.1,K2.templeRoof,.55);b.box(3.4,.35,.4,0,10.35,-.4,K2.templeRoof);[-1,1].forEach(s=>b.box(.35,.7,.35,s*1.7,10.5,-.4,K2.templeRoof))},'civ',{w:13.6,d:11.7,h:11}],
  ['storehouse','木の倉庫','町の倉庫(板壁・荷揚げ梁と吊り荷)',b=>{const w=8,d=7;blk(b,w,.8,d,0,0,K.stoneD);blk(b,w,4.6,d,0,0,K2.plank,.8);
   for(let i=0;i<9;i++)b.box(.07,4.6,.05,-w/2+.5+i*.875,3.1,d/2+.02,K2.plankD);
@@ -142,13 +141,13 @@ const ROWS=[
   b.box(1.2,1.4,.1,0,6.3,d/2+.06,K2.plankD);b.box(.22,.22,1.6,0,7.6,d/2+.6,K.woodD);b.box(.05,1.1,.05,0,7.0,d/2+1.25,0x333333);b.box(.7,.7,.7,0,6.15,d/2+1.25,K.wood)},'civ',{w:9.2,d:9.2,h:8.1}],
  ['adobe','青い戸のアドベの家','砂漠の町の家(平屋根・角の塔・青い戸)',b=>{const w=8,d=8;blk(b,w,4.6,d,0,0,K.mud);parapet(b,w,d,4.6,.6,K.mud,.35);b.box(w-.7,.1,d-.7,0,4.62,0,K.mudD);
   blk(b,3.4,2.2,3.4,-1.8,-1.8,K.mud,4.6);b.box(3.7,.18,3.7,-1.8,6.9,-1.8,K.mudD);
-  b.cyl(1.3,1.45,7.2,10,3.2,3.6,3.2,K.mud);b.cyl(1.5,1.5,.35,10,3.2,7.35,3.2,K.mudD);b.cyl(.85,1.2,1.0,10,3.2,8.0,3.2,K2.adobeBlue);
+  b.cyl(1.3,1.45,7.2,8,3.2,3.6,3.2,K.mud);b.cyl(1.5,1.5,.35,8,3.2,7.35,3.2,K.mudD);b.cyl(.85,1.2,1.0,8,3.2,8.0,3.2,K2.adobeBlue);
   for(let i=0;i<6;i++)b.box(.16,.16,.7,-w/2+.7+i*1.15,4.15,d/2+.25,K.woodD);
   b.box(1.2,2.3,.1,-1.8,1.15,d/2+.04,K2.adobeBlue);b.box(1.5,.18,.14,-1.8,2.4,d/2+.06,K.woodD);
   fwin(b,1.2,2.6,.7,.9,d/2,K2.adobeBlue);b.box(.35,.8,.08,3.2,5.6,4.52,DARK)},'cult',{w:9,d:9,h:8.6},'mea'],
  ['izba','イズバ(ロシア)','丸太の家(彫刻の窓枠・急な板屋根)',b=>{const w=7,d=6;blk(b,w,.5,d,0,0,K.stoneD);blk(b,w,3.4,d,0,0,K2.log,.5);
   for(let i=0;i<7;i++){const y=.75+i*.48;b.box(w,.06,.04,0,y,d/2+.02,K2.logD);b.box(w,.06,.04,0,y,-d/2-.02,K2.logD)}
-  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{for(let i=0;i<7;i++)b.cyl(.17,.17,.42,8,sx*(w/2+.08),.75+i*.48,sz*(d/2+.08),i%2?K2.log:K2.logD)});
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{for(let i=0;i<5;i++)b.cyl(.17,.17,.6,6,sx*(w/2+.08),.85+i*.68,sz*(d/2+.08),i%2?K2.log:K2.logD)});
   [-.2,2.1].forEach(x=>{b.box(1.0,1.25,.06,x,2.3,d/2+.04,DARK);b.box(1.24,.16,.1,x,3.0,d/2+.06,K2.carved);b.box(1.24,.14,.12,x,1.6,d/2+.07,K2.carved);[-1,1].forEach(s=>b.box(.14,1.4,.09,x+s*.57,2.3,d/2+.05,K2.carved))});
   b.box(1.05,2.1,.1,-2.4,1.55,d/2+.05,K.woodD);b.box(1.35,.16,.14,-2.4,2.68,d/2+.07,K2.carved);
   [-1,1].forEach(s=>b.box(.13,2.5,.13,-2.4+s*.85,1.25,d/2+1.0,K2.logD));b.box(2.1,.1,1.5,-2.4,2.85,d/2+.55,K2.plankD,.42);
@@ -159,7 +158,7 @@ const ROWS=[
   gableR(b,w,d,3.3,3.4,.9,K2.thatch,K.jpWall,'x');
   b.box(w+1.8,.35,.3,0,3.35,d/2+.85,K2.thatchD);b.box(w+1.8,.35,.3,0,3.35,-d/2-.85,K2.thatchD);b.box(w+1.2,.4,.7,0,6.85,0,K2.thatchD)},'cult',{w:10.8,d:8.6,h:7.1},'jp'],
  ['greek','ギリシャの家','白壁の家(青い戸と丸屋根・屋上の日よけ棚)',b=>{const w=7,d=7;blk(b,w,3.4,d,0,0,K2.white);parapet(b,w,d,3.4,.45,K2.white,.3);b.box(w-.6,.08,d-.6,0,3.42,0,0xd8d2c4);
-  b.cyl(1.15,1.25,.7,12,-1.9,3.75,-1.6,K2.white);dome(b,1.15,4.1,K2.blue,.95,12,5,-1.9,-1.6);b.cyl(.05,.05,.7,4,-1.9,5.45,-1.6,K.gold);
+  b.cyl(1.15,1.25,.7,9,-1.9,3.75,-1.6,K2.white);dome(b,1.15,4.1,K2.blue,.95,12,5,-1.9,-1.6);b.cyl(.05,.05,.7,4,-1.9,5.45,-1.6,K.gold);
   [[.6,1.2],[3.1,1.2],[.6,3.0],[3.1,3.0]].forEach(([x,z])=>b.box(.12,1.9,.12,x,4.35,z,K.wood));
   for(let i=0;i<5;i++)b.box(3.0,.08,.14,1.85,5.35,1.1+i*.5,K.wood);
   arch(b,-1.6,0,1.1,2.3,d/2,K2.blue);fwin(b,1.4,2.0,.9,1.2,d/2,K2.blue);[-1,1].forEach(s=>b.box(.45,1.25,.05,1.4+s*.72,2.0,d/2+.05,K2.blue));
@@ -194,13 +193,13 @@ const ROWS=[
   gableR(b,w,d,3.0,2.9,.8,K2.thatch,null,'z');
   b.poly([[-w/2+.2,3.0,d/2-.5],[w/2-.2,3.0,d/2-.5],[0,5.55,d/2-.5]],K2.incaStone);b.poly([[w/2-.2,3.0,-d/2+.5],[-w/2+.2,3.0,-d/2+.5],[0,5.55,-d/2+.5]],K2.incaStone);
   b.box(.45,.35,d+1.4,0,5.95,0,K2.thatchD)},'cult',{w:7.6,d:9.6,h:6.2},'an'],
- ['africa','アフリカの家','丸い土壁の家(円錐の茅葺き)',b=>{b.cyl(2.5,2.65,2.6,14,0,1.3,0,K.mud);b.cyl(2.68,2.68,.35,14,0,2.45,0,K.mudD);
-  b.cyl(.15,3.5,2.7,14,0,3.95,0,K2.thatch);b.cyl(.3,.3,.5,8,0,5.45,0,K2.thatchD);
+ ['africa','アフリカの家','丸い土壁の家(円錐の茅葺き)',b=>{b.cyl(2.5,2.65,2.6,10,0,1.3,0,K.mud);b.cyl(2.68,2.68,.35,10,0,2.45,0,K.mudD);
+  b.cyl(.15,3.5,2.7,10,0,3.95,0,K2.thatch);b.cyl(.3,.3,.5,8,0,5.45,0,K2.thatchD);
   b.box(.95,1.85,.1,0,.93,2.58,K.woodD);b.box(1.25,.16,.14,0,1.95,2.6,K.wood);
   [[-1.9,1.75],[1.9,1.75]].forEach(([x,z])=>b.box(.55,.65,.08,x,1.7,z,DARK,0,Math.atan2(x,z),0))},'cult',{w:7,d:7,h:5.7},'af'],
  ['nordic','北欧の家','丸太の家(草の屋根)',b=>{const w=8,d=6;blk(b,w,.6,d,0,0,K.stoneD);blk(b,w,2.6,d,0,0,K2.logD,.6);
   for(let i=0;i<5;i++)b.box(w,.06,.04,0,.95+i*.5,d/2+.02,K2.log);
-  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{for(let i=0;i<5;i++)b.cyl(.16,.16,.4,8,sx*(w/2+.07),.95+i*.5,sz*(d/2+.07),K2.log)});
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{for(let i=0;i<4;i++)b.cyl(.16,.16,.55,6,sx*(w/2+.07),1.05+i*.62,sz*(d/2+.07),K2.log)});
   gableR(b,w,d,3.2,1.9,.7,K2.turf,K2.logD,'x');
   b.box(w+1.4,.32,.34,0,3.28,d/2+.62,K2.turfD);b.box(w+1.4,.32,.34,0,3.28,-d/2-.62,K2.turfD);b.box(w+.8,.3,.8,0,5.2,0,K2.turfD);
   b.box(1.05,2.0,.1,-2.2,1.6,d/2+.05,K.woodD);[0,2.2].forEach(x=>fwin(b,x,2.1,.85,.95,d/2,K.plaster));
@@ -215,7 +214,7 @@ const ROWS=[
   [-3.4,-.6,2.2].forEach(x=>{b.box(1.0,1.1,.06,x,4.9,d/2+.28,0xf3c96a);b.box(.07,1.1,.08,x,4.9,d/2+.3,K.woodD)});
   b.box(.1,.1,1.5,1.4,3.9,d/2+.75,K.woodD);b.box(.08,.7,.08,1.4,3.5,d/2+1.45,K.woodD);
   b.box(.75,.85,.07,1.4,2.95,d/2+1.45,K.wood);b.cyl(.2,.16,.42,8,1.4,2.95,d/2+1.52,0xd9a441);
-  [[-4.1,d/2+.55],[-3.45,d/2+.6],[4.0,d/2+.55]].forEach(([x,z])=>{b.cyl(.34,.38,.85,10,x,.93,z,K.wood);b.cyl(.4,.4,.08,10,x,1.2,z,K.woodD)})},'civ',{w:10.7,d:9.6,h:9.8}],
+  [[-4.1,d/2+.55],[-3.45,d/2+.6],[4.0,d/2+.55]].forEach(([x,z])=>{b.cyl(.34,.38,.85,8,x,.93,z,K.wood);b.cyl(.4,.4,.08,8,x,1.2,z,K.woodD)})},'civ',{w:10.7,d:9.6,h:9.8}],
  ['watermill','水車小屋','川のほとり(大きな水車・水路)',b=>{const w=7,d=6;blk(b,w,.6,d,0,0,K.stoneD);blk(b,w,3.0,d,0,0,K.stone,.6);
   blk(b,w,2.4,d,0,0,K.plaster,3.6);for(let i=0;i<5;i++)b.box(.16,2.4,.08,-w/2+.4+i*(w-.8)/4,4.8,d/2+.04,K.woodD);
   gableR(b,w,d,6.0,2.8,.55,K.slate,K.plaster,'x');blk(b,.7,1.8,.7,-2.6,0,K.stoneD,7.2);
@@ -223,7 +222,7 @@ const ROWS=[
   fwin(b,0,4.9,.85,.95,d/2,K.woodD);
   const cx=w/2+.55,cy=2.6,cz=.4,R=2.3;
   for(let i=0;i<12;i++){const a=i*Math.PI/6;b.box(.16,2*R,.14,cx,cy,cz,K.woodD,a,0,0)}
-  for(let i=0;i<12;i++){const a=(i+.5)*Math.PI/6;b.box(.85,.5,.1,cx,cy+Math.sin(a)*R,cz+Math.cos(a)*R,K.plank,a,0,0)}
+  for(let i=0;i<10;i++){const a=(i+.5)*Math.PI/5;b.box(.85,.5,.1,cx,cy+Math.sin(a)*R,cz+Math.cos(a)*R,K.plank,a,0,0)}
   b.cyl(.3,.3,1.3,8,cx,cy,cz,K.woodD);b.box(.18,2.8,.18,cx+.45,1.4,cz-1.6,K.woodD);b.box(.18,2.8,.18,cx+.45,1.4,cz+1.6,K.woodD);
   b.box(1.5,.18,4.6,cx+.1,.25,cz,K.wood);b.box(1.3,.1,4.4,cx+.1,.38,cz,K.water)},'civ',{w:9.6,d:7.2,h:9.0}],
  ['barn','納屋','村の外れ・農場(赤い壁・大きな扉・サイロ)',b=>{const w=8,d=11,h=3.6;blk(b,w,h,d,0,0,0x9c3b2c);
@@ -236,16 +235,16 @@ const ROWS=[
    b.box(2.2,.16,.06,x,3.05,d/2+.12,K.plaster);b.box(2.2,.16,.06,x,.12,d/2+.12,K.plaster)});
   b.box(1.3,1.5,.1,0,4.6,d/2+.06,K.wood);b.bar(-.6,3.9,.6,5.3,.13,d/2+.13,K.plaster);b.bar(-.6,5.3,.6,3.9,.13,d/2+.13,K.plaster);
   fwin(b,0,6.1,.7,.7,d/2,K.plaster);
-  b.cyl(1.5,1.5,8.6,14,w/2+2.1,4.3,-2.5,0xcac2b2);dome(b,1.55,8.6,K.slate,.75,14,4,w/2+2.1,-2.5);
-  for(let i=0;i<4;i++)b.cyl(1.53,1.53,.12,14,w/2+2.1,1.6+i*1.9,-2.5,0xa89f8d)},'civ',{w:12.4,d:12,h:10.2}],
+  b.cyl(1.5,1.5,8.6,10,w/2+2.1,4.3,-2.5,0xcac2b2);dome(b,1.55,8.6,K.slate,.75,10,4,w/2+2.1,-2.5);
+  for(let i=0;i<4;i++)b.cyl(1.53,1.53,.12,10,w/2+2.1,1.6+i*1.9,-2.5,0xa89f8d)},'civ',{w:12.4,d:12,h:10.2}],
  ['lighthouse','灯台','港・岬(赤白の縞・守人の家)',b=>{blk(b,5.5,2.8,4.5,2.6,-.6,K.plaster);gableR(b,5.5,4.5,2.8,1.7,.4,K.red,K.plaster,'x');
   b.box(.95,1.9,.1,1.6,.95,1.68,K.woodD);fwin(b,3.6,1.7,.8,.9,1.65,K.woodD);blk(b,.6,1.4,.6,4.2,-.6,K.stoneD,3.9);
   const tx=-2.2,tz=-.6;let y=0;const bands=[[2.05,K2.white],[1.9,0xb03a2e],[1.75,K2.white],[1.6,0xb03a2e],[1.45,K2.white]];
-  bands.forEach(([r,c])=>{b.cyl(r-.12,r,2.9,16,tx,y+1.45,tz,c);y+=2.9});
-  b.cyl(1.75,1.75,.35,16,tx,y+.17,tz,K.stoneD);
+  bands.forEach(([r,c])=>{b.cyl(r-.12,r,2.9,12,tx,y+1.45,tz,c);y+=2.9});
+  b.cyl(1.75,1.75,.35,12,tx,y+.17,tz,K.stoneD);
   for(let i=0;i<10;i++){const a=i*Math.PI/5;b.box(.07,.8,.07,tx+Math.sin(a)*1.68,y+.75,tz+Math.cos(a)*1.68,K2.black)}
-  b.cyl(1.72,1.72,.07,16,tx,y+1.15,tz,K2.black);
-  b.cyl(1.05,1.05,1.5,10,tx,y+1.1,tz,0xf3c96a);b.cyl(.15,1.35,1.3,10,tx,y+2.5,tz,K.slate);b.cyl(.06,.06,.9,6,tx,y+3.5,tz,K.gold);
+  b.cyl(1.72,1.72,.07,12,tx,y+1.15,tz,K2.black);
+  b.cyl(1.05,1.05,1.5,8,tx,y+1.1,tz,0xf3c96a);b.cyl(.15,1.35,1.3,8,tx,y+2.5,tz,K.slate);b.cyl(.06,.06,.9,6,tx,y+3.5,tz,K.gold);
   b.box(.8,1.7,.1,tx,.85,tz+2.0,K.woodD);[4.4,8.7,11.6].forEach(yy=>b.box(.5,.8,.08,tx,yy,tz+1.62,DARK))},'civ',{w:11.4,d:6.4,h:19.4}],
  ['magicshop','魔法の店','町の路地(紫の屋根・星の看板・薬瓶の窓)',b=>{const w=6.5,d=6;blk(b,w,.5,d,0,0,K.stoneD);blk(b,w,3.1,d,0,0,0xe6ddca,.5);
   blk(b,w-.4,2.5,d-.4,.25,0,0xdfd2ba,3.6);b.box(w-.4,.2,d-.4,.25,3.65,0,K.woodD);
@@ -254,7 +253,7 @@ const ROWS=[
   arch(b,-1.9,0,1.15,2.5,d/2,0x4a3a6e);
   b.box(2.2,1.5,.07,1.5,1.95,d/2+.04,0x2e3a4a);b.box(2.35,.14,.12,1.5,2.76,d/2+.06,K.woodD);b.box(2.35,.14,.12,1.5,1.14,d/2+.06,K.woodD);
   [[.85,0x4fae62],[1.5,0xc45a7a],[2.15,0x4f8fbf]].forEach(([x,c])=>{b.cyl(.17,.21,.55,8,x,1.55,d/2+.14,c);b.cyl(.07,.07,.22,6,x,1.93,d/2+.14,c)});
-  b.cyl(.55,.55,.08,16,.25,5.0,d/2-.16,0xf3c96a);b.box(.09,1.0,.06,.25,5.0,d/2-.1,K.woodD);b.box(1.0,.09,.06,.25,5.0,d/2-.1,K.woodD);
+  b.cyl(.55,.55,.08,12,.25,5.0,d/2-.16,0xf3c96a);b.box(.09,1.0,.06,.25,5.0,d/2-.1,K.woodD);b.box(1.0,.09,.06,.25,5.0,d/2-.1,K.woodD);
   b.box(.09,.09,1.4,2.9,3.9,d/2+.7,K.woodD);b.box(.07,.6,.07,2.9,3.55,d/2+1.35,K.woodD);
   const star=[];for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.34:.8;star.push([r*Math.cos(a),r*Math.sin(a)])}
   b.shape(star,.09,K.gold,2.9,2.45,d/2+1.32)},'civ',{w:7.6,d:7.9,h:10.1}],
@@ -268,14 +267,14 @@ const ROWS=[
   b.box(.55,.5,d+1.6,0,8.75,0,K2.thatchD);
   for(let i=0;i<6;i++)b.box(1.3,.14,.3,0,8.95,-d/2+.8+i*(d-1.6)/5,K.woodD)},'cult',{w:10.4,d:12.6,h:9.1},'jp'],
  ['tulou','土楼(中国)','山あいの村(丸い土の壁の集合住宅)',b=>{const R=7.2;
-  b.cyl(R-.5,R,7.6,24,0,3.8,0,0xb59a72);
+  b.cyl(R-.5,R,7.6,18,0,3.8,0,0xb59a72);
   for(let i=0;i<24;i++){const a0=i*Math.PI/12,a1=(i+1)*Math.PI/12;
    b.poly([[Math.sin(a0)*(R+.35),7.45,Math.cos(a0)*(R+.35)],[Math.sin(a1)*(R+.35),7.45,Math.cos(a1)*(R+.35)],
     [Math.sin(a1)*(R-2.4),9.15,Math.cos(a1)*(R-2.4)],[Math.sin(a0)*(R-2.4),9.15,Math.cos(a0)*(R-2.4)]],K.cnRoof)}
-  b.cyl(R-2.6,R-2.6,.25,24,0,6.9,0,0x8a6f4d);b.cyl(R-2.75,R-2.75,1.1,24,0,6.35,0,0xa8895f);
-  b.cyl(1.6,1.6,.3,12,0,7.05,0,K.stoneD);
+  b.cyl(R-2.6,R-2.6,.25,18,0,6.9,0,0x8a6f4d);b.cyl(R-2.75,R-2.75,1.1,18,0,6.35,0,0xa8895f);
+  b.cyl(1.6,1.6,.3,9,0,7.05,0,K.stoneD);
   for(let i=0;i<20;i++){const a=i*Math.PI/10;if(Math.abs(Math.sin(a))<.2&&Math.cos(a)>0)continue;
-   [5.6,6.9].forEach(y=>b.box(.55,.75,.09,Math.sin(a)*(R-.28-(y-5.6)*.13),y,Math.cos(a)*(R-.28-(y-5.6)*.13),DARK,0,a,0))}
+   [5.6,6.9].forEach((y,ri)=>{if(i%2)return;b.box(.55,.75,.09,Math.sin(a)*(R-.28-(y-5.6)*.13),y,Math.cos(a)*(R-.28-(y-5.6)*.13),DARK,0,a,0)})}
   blk(b,2.6,3.2,1.0,0,R-.4,K.stoneD);arch(b,0,0,1.5,2.7,R+.12,K.woodD);
   b.box(3.0,.3,1.3,0,3.35,R-.35,K.cnRoof);[-.45,.45].forEach(x=>b.cyl(.11,.11,.12,8,x,1.5,R+.2,K.gold))},'cult',{w:15.2,d:15.6,h:9.2},'cn'],
  ['tongkonan','トンコナン(インドネシア)','高床の家(舟の形の大きな屋根)',b=>{const w=5,d=8;
@@ -294,7 +293,7 @@ const ROWS=[
   for(let i=0;i<8;i++)b.box(.09,4.8,.05,-w/2+.6+i*(w-1.2)/7,5.0,d/2+.03,K.woodD);
   gableR(b,w,d,7.4,2.0,1.5,K2.plankD,K2.plank,'x');b.box(w+3.2,.28,.5,0,9.55,0,K.woodD);
   [2.6,5.2].forEach(y=>{b.box(w+.7,.18,1.15,0,y+.05,d/2+.55,K.wood);
-   for(let i=0;i<13;i++)b.box(.08,.85,.08,-w/2+.2+i*(w-.4)/12,y+.55,d/2+1.05,K.woodD);
+   for(let i=0;i<9;i++)b.box(.08,.85,.08,-w/2+.2+i*(w-.4)/8,y+.55,d/2+1.05,K.woodD);
    b.box(w+.7,.1,.1,0,y+1.0,d/2+1.05,K.woodD)});
   b.box(1.15,2.1,.1,-2.8,1.05,d/2+.05,K.woodD);
   [[.4,1.5],[2.9,1.5],[-2.8,3.9],[.4,3.9],[2.9,3.9],[-1.6,6.3],[1.6,6.3]].forEach(([x,y])=>{fwin(b,x,y,.85,.95,d/2,K.plaster);
@@ -325,7 +324,7 @@ const ROWS=[
   [-1,1].forEach(s=>b.poly([[-w/2,3.3,s*d/2],[w/2,3.3,s*d/2],[0,6.25,s*d/2]],0x8a4a34));
   b.box(.4,.45,d+1.8,0,6.55,0,0xa3302a);
   [-1,1].forEach(s=>{b.bar(s*(w/2+.55),3.15,0,6.6,.34,d/2+.55,0xa3302a);b.bar(s*(w/2+.55),3.15,0,6.6,.34,-d/2-.55,0xa3302a)});
-  b.box(.5,1.15,.18,0,7.35,d/2+.7,0xa3302a);b.cyl(.3,.3,.16,10,0,8.15,d/2+.7,K2.black);
+  b.box(.5,1.15,.18,0,7.35,d/2+.7,0xa3302a);b.cyl(.3,.3,.16,8,0,8.15,d/2+.7,K2.black);
   b.box(w+.6,.16,2.2,0,3.05,d/2+1.05,K2.thatchD);
   [-2.9,2.9].forEach(x=>{b.box(.34,3.05,.34,x,1.52,d/2+1.95,0xa3302a);b.box(.55,.8,.4,x,2.5,d/2+1.95,K2.black)});
   b.box(1.25,2.15,.1,0,1.48,d/2+.06,K.woodD);
@@ -337,12 +336,12 @@ const ROWS=[
   for(let i=0;i<4;i++)b.box(.11,.95,.05,-.55+i*.37,.5,.06,0xe8e2d2);
   b.box(1.35,.09,.04,0,.78,.02,0xe8e2d2);b.box(1.35,.09,.04,0,.3,.02,0xe8e2d2);
   fenceRun(b,-4.4,-1.8,3.6,Math.PI/2);fenceRun(b,4.4,-1.8,3.6,Math.PI/2);
-  for(let i=0;i<4;i++)b.cyl(.42,.46,.09,9,(i%2?.14:-.14),.05,.9+i*.85,K.stone)},'civ',{w:9.2,d:7.6,h:1.7}],
+  for(let i=0;i<4;i++)b.cyl(.42,.46,.09,7,(i%2?.14:-.14),.05,.9+i*.85,K.stone)},'civ',{w:9.2,d:7.6,h:1.7}],
  ['woodpile','薪置き場','家の脇・冬支度(積んだ丸太と斧と切り株)',b=>{[-1.7,1.7].forEach(x=>b.box(.16,1.9,.16,x,.95,-.55,K.woodD));
   b.poly([[-2.1,2.15,-1.0],[2.1,2.15,-1.0],[2.1,1.85,.75],[-2.1,1.85,.75]],K2.plankD);
-  for(let r=0;r<4;r++)for(let i=0;i<7-r;i++){const x=-1.35+i*.45+r*.22,y=.24+r*.4;
+  for(let r=0;r<4;r++)for(let i=0;i<6-r;i++){const x=-1.15+i*.46+r*.23,y=.24+r*.4;
    logZ(b,x,y,0,1.15,.2,K2.log,0xd9c9a0)}
-  b.cyl(.42,.48,.55,11,2.35,.28,.7,K2.logD);b.cyl(.4,.4,.06,11,2.35,.58,.7,0xd9c9a0);
+  b.cyl(.42,.48,.55,9,2.35,.28,.7,K2.logD);b.cyl(.4,.4,.06,9,2.35,.58,.7,0xd9c9a0);
   b.box(.07,1.0,.07,2.5,1.0,.7,K.wood,0,0,.5);b.box(.3,.22,.06,2.28,.62,.7,0x8f8a80,0,0,.5);
   [[-2.3,.8],[-1.95,1.05]].forEach(([x,z])=>logZ(b,x,.17,z,1.0,.17,K2.log,0xd9c9a0))},'civ',{w:6.2,d:3.4,h:2.3}],
  ['crates','荷箱と樽','店先・倉庫の前(積み荷)',b=>{crate(b,-1.1,0,-.4,1.1,.12);crate(b,-1.0,1.1,-.35,.85,-.18);crate(b,.15,0,-.5,.95,-.08);
@@ -353,23 +352,23 @@ const ROWS=[
   [-1,1].forEach(s=>{b.box(2.6,.55,.09,0,1.4,s*.82,K2.plankD);
    for(let i=0;i<5;i++)b.box(.11,.55,.06,-1.15+i*.58,1.4,s*.88,K.woodD)});
   [-1.28,1.28].forEach(x=>b.box(.09,.55,1.7,x,1.4,0,K2.plankD));
-  [-1,1].forEach(s=>{const cz=s*.95;for(let i=0;i<6;i++){const a=i*Math.PI/6;
+  [-1,1].forEach(s=>{const cz=s*.95;for(let i=0;i<4;i++){const a=i*Math.PI/4;
     b.box(.12,1.9,.1,0,.95,cz,K.woodD,0,0,a)}
-   for(let i=0;i<12;i++){const a=i*Math.PI/6;b.box(.34,.16,.09,Math.sin(a)*.92,.95+Math.cos(a)*.92,cz,K.wood,0,0,-a)}
+   for(let i=0;i<10;i++){const a=i*Math.PI/5;b.box(.34,.16,.09,Math.sin(a)*.92,.95+Math.cos(a)*.92,cz,K.wood,0,0,-a)}
    b.cyl(.2,.2,.22,9,0,.95,cz,K.woodD)});
   b.cyl(.09,.09,2.0,7,0,.95,0,K.woodD);
   [-1,1].forEach(s=>b.box(1.9,.11,.11,2.1,.62,s*.55,K.woodD,0,s*.1,-.32));
-  b.cyl(.75,1.05,.75,10,-.4,1.75,0,0xd9b95e);b.cyl(.5,.8,.6,10,.65,1.7,.15,0xc9a94e);
+  b.cyl(.75,1.05,.75,8,-.4,1.75,0,0xd9b95e);b.cyl(.5,.8,.6,8,.65,1.7,.15,0xc9a94e);
   b.box(.12,.95,.12,-1.05,.48,.6,K.woodD,0,0,.18)},'civ',{w:6.4,d:2.4,h:2.3}],
  ['garden','家庭菜園','家の裏・村の畑(畝・野菜・かかし)',b=>{b.box(6.4,.18,4.4,0,.09,0,0x6e5233);
   for(let r=0;r<4;r++){const z=-1.65+r*1.1;b.box(5.8,.3,.62,0,.3,z,0x7d5f3d);
-   for(let i=0;i<7;i++){const x=-2.55+i*.85;
-    if(r===1)b.cyl(.2,.26,.42,8,x,.62,z,0xe07b2e);
-    else if(r===3)b.cyl(.24,.3,.4,8,x,.6,z,0x8fae4a);
-    else{b.cyl(.05,.07,.55,6,x,.68,z,0x4d7a3a);b.cyl(.2,.28,.45,8,x,1.05,z,r?0x5d8a42:0x6c9a4a)}}}
+   for(let i=0;i<6;i++){const x=-2.4+i*.96;
+    if(r===1)b.cyl(.2,.26,.42,6,x,.62,z,0xe07b2e);
+    else if(r===3)b.cyl(.24,.3,.4,6,x,.6,z,0x8fae4a);
+    else b.cyl(.14,.3,.9,6,x,.75,z,r?0x5d8a42:0x6c9a4a)}}
   b.box(.11,2.1,.11,2.95,1.05,-1.9,K.woodD);b.box(1.15,.09,.09,2.95,1.62,-1.9,K.woodD);
   b.box(.62,.85,.3,2.95,1.25,-1.9,0x7a8aa8);b.cyl(.24,.24,.3,9,2.95,1.95,-1.9,0xd9c9a0);
-  b.cyl(.45,.14,.3,10,2.95,2.22,-1.9,0xd9b95e);
+  b.cyl(.45,.14,.3,8,2.95,2.22,-1.9,0xd9b95e);
   fenceRun(b,0,2.55,6.4,0,K2.plank)},'civ',{w:7.0,d:5.6,h:2.5}],
  ['signpost','道しるべ','村の辻(行き先の板・ランタン)',b=>{b.box(.2,3.1,.2,0,1.55,0,K.woodD);
   b.cyl(.5,.62,.35,9,0,.17,0,K.stoneD);b.cyl(.03,.2,.34,4,0,3.27,0,K.woodD,Math.PI/4);
@@ -382,7 +381,7 @@ const ROWS=[
   for(let i=0;i<4;i++)b.box(.06,1.15,.04,-w/2+.25+i*.4,.57,d/2+.02,K.woodD);
   gableR(b,w,d,1.15,.75,.28,K.red,0x9c5a3c,'z');b.box(.24,.2,d+.7,0,1.95,0,K.woodD);
   arch(b,0,0,.72,1.0,d/2,K2.black);b.box(1.0,.14,.5,0,.07,d/2+.3,K.wood);
-  b.cyl(.34,.26,.2,10,1.25,.1,1.15,0x4f8fbf);b.cyl(.3,.3,.05,10,1.25,.2,1.15,K.water);
+  b.cyl(.34,.26,.2,8,1.25,.1,1.15,0x4f8fbf);b.cyl(.3,.3,.05,8,1.25,.2,1.15,K.water);
   b.box(.55,.11,.16,-1.25,.06,1.2,0xf0ece2,0,.5,0);
   [[-1.5,1.08],[-1.0,1.32]].forEach(([x,z])=>b.cyl(.11,.11,.12,7,x,.07,z,0xf0ece2))},'civ',{w:3.4,d:3.2,h:2.1}],
  ['cottage_a','見本の家A','村の家(漆喰・赤い屋根・ポーチと柵)',b=>{const w=7,d=6;blk(b,w,.45,d,0,-.6,K.stoneD);blk(b,w,2.9,d,0,-.6,K.plaster,.45);
@@ -393,7 +392,7 @@ const ROWS=[
   [-3.53,3.53].forEach(x=>b.box(.06,.95,.85,x,2.1,-.6,DARK));
   fenceRun(b,-3.1,5.6,3.4);fenceRun(b,3.1,5.6,3.4);
   [-1.15,1.15].forEach(x=>b.box(.18,1.3,.18,x,.65,5.6,K.woodD));
-  for(let i=0;i<3;i++)b.cyl(.4,.44,.09,9,-1.6+(i%2?.12:-.12),.05,4.35+i*.62,K.stone)},'civ',{w:9.8,d:10.0,h:7.7}],
+  for(let i=0;i<3;i++)b.cyl(.4,.44,.09,7,-1.6+(i%2?.12:-.12),.05,4.35+i*.62,K.stone)},'civ',{w:9.8,d:10.0,h:7.7}],
  ['cottage_b','見本の家B','村の家(石と木骨・屋根窓・薪置き場)',b=>{const w=7.5,d=6;blk(b,w,2.7,d,0,-.6,K.stone);blk(b,w+.4,2.5,d+.4,0,-.6,K.plaster,2.7);
   for(let i=0;i<6;i++)b.box(.17,2.5,.08,-w/2-.1+i*(w+.4)/5,3.95,2.64,K.woodD);
   b.box(w+.4,.2,d+.4,0,2.78,-.6,K.woodD);
@@ -403,27 +402,27 @@ const ROWS=[
   [-2.2,2.2].forEach(x=>flowerWin(b,x,4.15,2.6,K.woodD,0x9c3b2c));
   blk(b,1.3,1.25,1.1,0,1.55,K.plaster,5.55);gableR(b,1.3,1.1,6.8,.75,.22,K.slate,K.plaster,'z');
   b.box(.7,.85,.06,0,6.15,2.13,DARK);
-  for(let r=0;r<3;r++)for(let i=0;i<5-r;i++)logZ(b,4.35,.22+r*.38,-1.9+i*.42+r*.2,1.0,.19,K2.log,0xd9c9a0);
+  for(let r=0;r<3;r++)for(let i=0;i<4-r;i++)logZ(b,4.35,.22+r*.38,-1.75+i*.44+r*.22,1.0,.19,K2.log,0xd9c9a0);
   barrel(b,-3.3,2.9)},'civ',{w:10.2,d:8.6,h:9.6}],
  ['cottage_c','見本の家C','町の家(丸い塔つき・青い屋根)',b=>{const w=6.5,d=6;blk(b,w,.45,d,-.8,-.5,K.stoneD);blk(b,w,5.4,d,-.8,-.5,0xead9b8,.45);
   gableR(b,w,d,5.85,2.9,.55,0x3d6fa8,0xead9b8,'x');chimneyUnit(b,-3.2,6.6,-.5);
-  b.cyl(1.55,1.7,7.6,14,2.9,3.8,1.6,0xead9b8);b.cyl(1.78,1.78,.3,14,2.9,7.05,1.6,K.stoneD);
-  b.cyl(.12,2.05,2.6,14,2.9,8.5,1.6,0x3d6fa8);b.cyl(.05,.05,.8,6,2.9,10.1,1.6,K.gold);
+  b.cyl(1.55,1.7,7.6,10,2.9,3.8,1.6,0xead9b8);b.cyl(1.78,1.78,.3,10,2.9,7.05,1.6,K.stoneD);
+  b.cyl(.12,2.05,2.6,10,2.9,8.5,1.6,0x3d6fa8);b.cyl(.05,.05,.8,6,2.9,10.1,1.6,K.gold);
   [2.6,4.6,6.4].forEach(y=>b.box(.55,.85,.08,2.9,y,3.28,DARK));
   b.box(1.15,2.2,.1,-2.2,1.55,2.55,0x2f5d8a);porchUnit(b,-2.2,2.5,2.6,0x3d6fa8);
   flowerWin(b,.2,2.1,2.5,K.plaster,0x3d6fa8);flowerWin(b,-2.2,4.5,2.5,K.plaster,0x3d6fa8);flowerWin(b,.2,4.5,2.5,K.plaster,0x3d6fa8);
-  b.cyl(.5,.5,.08,14,-1.0,6.9,2.55,0xf3c96a)},'civ',{w:10.4,d:8.8,h:10.6}],
+  b.cyl(.5,.5,.08,10,-1.0,6.9,2.55,0xf3c96a)},'civ',{w:10.4,d:8.8,h:10.6}],
  ['farmhouse','農家と庭','村の農家(畑・荷車・柵つき)',b=>{const w=9,d=6;blk(b,w,.45,d,0,-1.6,K.stoneD);blk(b,w,2.9,d,0,-1.6,0xf0e2c4,.45);
   gableR(b,w,d,3.35,2.8,.6,K2.thatch,0xf0e2c4,'x');chimneyUnit(b,3.3,4.5,-1.6,K.stone);
   b.box(1.2,2.15,.1,0,1.52,1.45,K.wood);porchUnit(b,0,1.4,3.0,K2.thatchD);
   flowerWin(b,-2.9,2.0,1.4,K.plaster,0xc45a7a);flowerWin(b,2.9,2.0,1.4,K.plaster,0xc45a7a);
   b.box(5.6,.16,2.6,-1.9,.08,4.6,0x6e5233);
   for(let r=0;r<2;r++)for(let i=0;i<6;i++){const x=-4.3+i*.95,z=4.05+r*1.1;
-   b.cyl(.05,.07,.5,6,x,.42,z,0x4d7a3a);b.cyl(.19,.26,.42,8,x,.78,z,r?0x8fae4a:0x5d8a42)}
+   b.cyl(.13,.28,.8,6,x,.55,z,r?0x8fae4a:0x5d8a42)}
   fenceRun(b,-1.9,6.25,5.8,0,K2.plank);
   b.box(2.3,.15,1.5,3.6,.95,4.3,K.plank);
-  [-1,1].forEach(s=>{for(let i=0;i<6;i++){const a=i*Math.PI/6;b.box(.11,1.7,.09,3.6,.85,4.3+s*.85,K.woodD,0,0,a)}});
-  b.cyl(.65,.95,.65,10,3.5,1.55,4.3,0xd9b95e);
+  [-1,1].forEach(s=>{for(let i=0;i<4;i++){const a=i*Math.PI/4;b.box(.11,1.7,.09,3.6,.85,4.3+s*.85,K.woodD,0,0,a)}});
+  b.cyl(.65,.95,.65,8,3.5,1.55,4.3,0xd9b95e);
   barrel(b,-4.9,2.2)},'civ',{w:11.0,d:12.4,h:7.6}],
  ['shophouse','店つきの家','町の通り(縞の日よけ・看板・荷箱)',b=>{const w=8,d=6.5;blk(b,w,.45,d,0,-.7,K.stoneD);blk(b,w,3.0,d,0,-.7,K.stone,.45);
   blk(b,w,2.7,d,0,-.7,0xe8dcc0,3.45);b.box(w,.2,d,0,3.52,-.7,K.woodD);
