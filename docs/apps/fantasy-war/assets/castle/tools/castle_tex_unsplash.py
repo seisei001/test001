@@ -10,7 +10,7 @@ MAP = {
  'rubble': ('james-park-byusInyc910',         (430, 0, 2147, 1717),   0, 72, 1024),
  'cobble': ('etienne-girardet-tanX_eNYfI4',   (300, 100, 1712, 1512), 0, 104, 1024),
  'gate':   ('joshua-bartell-6vvIBTvL90A',     (430, 0, 2147, 1717),  90, 52, 512),
- 'plank':  ('michael-oeser-V5nGhxuovig',      (430, 0, 2147, 1717),   0, 92, 512),
+ 'plank':  ('michael-oeser-V5nGhxuovig',      (430, 0, 2147, 1717),   0, 92, 1024),
 }
 def seamless(a, k=2.6):
     n = a.shape[0]
@@ -47,5 +47,10 @@ for name, (key, box, rot, mean, size) in MAP.items():
     a = np.clip(a * (mean / a.mean()), 0, 255)
     o = Image.fromarray(seamless(a).astype(np.uint8)).resize((size, size), Image.LANCZOS)
     if name == 'gate': o = gate_iron(o)
+    if name == 'plank':
+        # 家の壁は 1枚=3m で貼るので、板の幅が実物(30cm 前後)に近づくよう、半分の大きさで2×2に並べる
+        q = o.resize((size // 2, size // 2), Image.LANCZOS); o = Image.new('RGB', (size, size))
+        for x in (0, size // 2):
+            for y in (0, size // 2): o.paste(q, (x, y))
     o.save(os.path.join(out, 'castle_' + name + '.jpg'), quality=78, optimize=True)
     print('ok', name)

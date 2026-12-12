@@ -11,6 +11,7 @@ const REG={
  cotswold:{n:'蜂蜜色の石・石のスレート',tex:{wall:'mapstyle/gv/deco/tex/cotswolds_wall.jpg',roof:'mapstyle/gv/deco/tex/cotswolds_roof.jpg'},wall:0xcdac70,beam:0x5a4630,roof:0x7a7368,rt:.13,pitch:1.05,trim:0xb39a67,timber:false,jetty:false,door:0x4d5a52,chim:0xc2a066,re:{gable:.85,half:.15},like:{B:3,TW:2,LH:2}},
  suffolk:{n:'黄土色の塗り壁と木骨・茅葺き',wall:0xe2c48f,beam:0x3b2a1c,roof:0xb0925a,rt:.42,pitch:1.15,trim:0x8f8a80,timber:true,jetty:true,door:0x4a3322,chim:0x9a5a46,pat:{close:.5,sq:.5},re:{gable:.3,half:.35,hip:.35},like:{W:2,H:3,LH:1.5}},
  fachwerk:{n:'白壁と赤茶の木骨・急な瓦(ドイツ中部)',wall:0xf0e8d6,beam:0x7a3422,roof:0x8c3b2c,rt:.1,pitch:1.4,trim:0xa8a29a,timber:true,jetty:true,door:0x5b3b22,chim:0x9a5a46,pat:{mann:.6,sq:.4},re:{gable:.8,half:.2},gfront:.4,like:{LG:4,G:2,M:2}},
+ plank:{n:'板張りの壁・灰色の屋根',tex:{wall:'assets/castle/tex/castle_plank.jpg',roof:'assets/castle/tex/castle_roof_dark.jpg'},wall:0x8a5a3c,beam:0x3a2a1c,roof:0x4f4d4a,rt:.1,pitch:1.0,trim:0x5a4636,timber:false,jetty:false,door:0x3e2e20,chim:0x8a857c,re:{gable:.8,half:.2}},
  brick:{n:'赤煉瓦と階段状の破風(低地の町)',wall:0x9b4a36,beam:0x4a3524,roof:0x8e3f2e,rt:.1,pitch:1.3,trim:0xd8d0c0,timber:false,jetty:false,door:0x2f4a3a,chim:0x8a3e2e,re:{step:1},gfront:.65,like:{LG:2,G:3,M:3,RW:2}}
 };
 const DARK=0x23211f;
