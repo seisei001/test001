@@ -23,20 +23,29 @@ tr.ck{cursor:pointer}#chk td:nth-child(2){white-space:nowrap}tr.ck.sel{backgroun
 .tg{position:absolute;transform:translate(-50%,-100%);font:600 11px/1.25 -apple-system,sans-serif;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.9);color:#111;white-space:nowrap;pointer-events:none}
 .tg.bad{background:var(--ng);color:#fff}.tg.hs{background:#fde68a}
 iframe{width:100%;height:82dvh;border:1px solid var(--bd);border-radius:12px;background:#fff}
-.hide{display:none}code{font-size:.78rem;background:rgba(127,127,127,.15);padding:0 4px;border-radius:4px}
+.hide{display:none}.lvr{display:flex;gap:6px;align-items:center;margin:4px 0}.lk{flex:0 0 3.6em;font-size:.74rem;color:var(--mu);text-align:right}.chips{display:flex;gap:5px;overflow-x:auto;padding:2px 0;flex:1}.chips button{flex:0 0 auto;font-size:.8rem;padding:5px 10px}.chips button.cf{box-shadow:inset 0 0 0 2px var(--ok)}
+#stamp{position:absolute;left:6px;top:6px;right:6px;font:600 11px/1.35 -apple-system,sans-serif;color:#111;background:rgba(255,255,255,.82);border-radius:6px;padding:3px 6px;pointer-events:none;white-space:pre-wrap}#stamp .ng{color:#b91c1c}#stamp .ok{color:#15803d}
+#stage2{width:100%;height:52vh;min-height:300px;max-height:620px;border-radius:12px;touch-action:none;display:block}#stage2.hide{display:none}code{font-size:.78rem;background:rgba(127,127,127,.15);padding:0 4px;border-radius:4px}
 </style></head><body><div class="w">
 <p class="note"><a href="index.html">← ファンタジー世界戦争のハブ</a></p>
 <h1>部品の作業台(確認ページはこの1枚)</h1>
 <p class="note">12-14 ユーザー決定: 家・城・街・部品の確認はこの1枚で行い、新しい確認はページでなくタブで足す。家は「部品の組み合わせ表(データ)」で、自動の検査(K1〜K9)を通す。仕様は <a href="parts_spec.html#unity">統合仕様 0章</a>。検査の数値は案です。</p>
-<div class="tabs" id="tabs"><button data-t="house" class="on">家</button><button data-t="part">部品</button><button data-t="castle">城</button><button data-t="town">街</button><button data-t="old">前の画面</button></div>
+<div class="tabs" id="tabs"><button data-t="house" class="on">見る(家・城)</button><button data-t="part">部品</button><button data-t="town">街</button><button data-t="old">前の画面</button></div>
 
 <div id="v3d">
-<div class="bar" id="hbar">
- <select id="cult"></select><select id="hsel"></select>
- <button id="seed">種 1</button>
+<div id="hbar">
+ <div class="lvr"><span class="lk">親の親</span><div class="chips" id="L0"></div></div>
+ <div class="lvr"><span class="lk">親</span><div class="chips" id="L1"></div></div>
+ <div class="lvr"><span class="lk">子</span><div class="chips" id="L2"></div></div>
+ <div class="lvr"><span class="lk">孫</span><div class="chips" id="L3"></div></div>
+ <div class="lvr"><span class="lk">ひ孫</span><div class="chips" id="L4"></div></div>
+ <div class="lvr"><span class="lk">ひ孫の下</span><div class="chips" id="L5"></div></div>
+ <select id="cult" class="hide"></select><select id="hsel" class="hide"></select>
+ <div class="bar"><button id="seed" class="hide">種 1</button><button id="rand">ランダム</button><button id="conf">この孫を確定</button><button id="confcp">確定の記録を写す</button></div>
+ <p class="note" id="confnote"></p>
 </div>
 <div class="bar hide" id="pbar"><select id="pmodel"></select><select id="psel"></select></div>
-<canvas id="stage"></canvas>
+<canvas id="stage"></canvas><canvas id="stage2" class="hide"></canvas>
 <div class="bar"><button id="panb">1本指: 回す</button><button id="home">はじめの視点</button><button id="tagb" class="on">番号: 出す</button><button id="texb" class="on">絵: 貼る</button><button id="badb" class="on">検査の色: 出す</button></div>
 <div class="bar" id="mbar"><span class="lab">材料の差し替え</span><select id="mfrom"></select><span class="lab">→</span><select id="mto"></select><button id="mreset">元に戻す</button></div>
 <div class="bar" id="cbar"></div>
@@ -57,10 +66,13 @@ import {checkHouse} from './parts_check.js';
 import {REG,TYPES,RNG,makePlan,grammar,geoOf} from './house_lib.js';
 import {TOWNPARTS} from './town_parts.js';
 import {toRecipe,fromRecipe,choicesOf} from './recipe.js';
+import {generate as cGen,TYPES as CTYPES,makeTerrain} from './castle_gen2.js';
+import {CULTURES as CCUL,CULTURE_KEYS as CKEYS} from './castle_style.js';
+import {compare2,fantasyChecks} from './castle_test2.js';
 const $=id=>document.getElementById(id);
 // ---- 前の確認ページ(12-14 決定: 作業台に引き継いでから過去へ。ファイルは残す) ----
-const OLD=[['house_grammar.html','家の部品キットと形の文法(①〜⑤)'],['house_kit.html','家の部品庫の検証'],['hall_house.html','英国の家'],['castle_kit.html','城の部品キット'],['deco_parts.html','小物'],['castle_gen.html','城 第1段(過去)']];
-const FR={castle:['castle_gen2.html','城の31型と文化(城の生成はそのまま。いまは前の画面をこのタブで開く)'],town:['castle_town.html','城と家の街(区画と並べ方はそのまま。いまは前の画面をこのタブで開く)']};
+const OLD=[['castle_gen2.html','城の生成(31型・手本との比べ・試験の表)'],['castle_town.html','城と家の街'],['house_grammar.html','家の部品キットと形の文法(①〜⑤)'],['house_kit.html','家の部品庫の検証'],['hall_house.html','英国の家'],['castle_kit.html','城の部品キット'],['deco_parts.html','小物'],['castle_gen.html','城 第1段(過去)']];
+const FR={town:['castle_town.html','城と家の街(区画と並べ方はそのまま。いまは前の画面をこのタブで開く)']};
 // ---- 家の一覧: 組み合わせ表(データ)+ 組む決まりの家(書き出し前。決まりから表を作って見せる) ----
 const META={};HOUSE_META.forEach(m=>META[m.id]=m);
 // ---- 前の作り方の家も読む(12-14 ユーザー「欧州の石 木造の平屋 部品がうまく使われていない 前の家もでない なぜ？」への対応) ----
@@ -80,9 +92,10 @@ const HOUSES=[...Object.keys(RECS).map(id=>({id,data:true,name:RECS[id].name,cul
  ...RULE_IDS.filter(id=>!RECS[id]).map(id=>({id,data:false,name:(HOUSE_NAMES[id]||[id])[0],cult:cultOf(id)})),
  ...Object.keys(REG).flatMap(reg=>TYPES.map(t=>({id:'grid:'+reg+':'+t[0],data:false,grid:[reg,t[0]],name:'格子の家 '+t[1]+'('+REG[reg].n+')',cult:[REGCULT[reg]||'other']}))),
  ...TOWNPARTS.filter(t=>!RULE_IDS.includes(t.id)&&!RECS[t.id]).map(t=>({id:'whole:'+t.id,data:false,whole:t.id,name:'丸ごと '+t.name,cult:[t.culture||(META[t.id]&&META[t.id].culture)||'town']}))];
+HOUSES.forEach(h=>h.m=h.grid?'grid':h.whole?'whole':'kit');
 const CN={...Object.fromEntries(Object.entries(CULTURES).map(([k,v])=>[k,v.n])),free:'異世界(どこでも)',town:'街の定番・ほか(丸ごと)',other:'その他'};
 $('cult').innerHTML='<option value="">文化: すべて</option>'+Object.keys(CN).filter(k=>HOUSES.some(h=>h.cult.includes(k))).map(k=>'<option value="'+k+'">'+CN[k]+'</option>').join('');
-function fillHouses(){const c=$('cult').value,L=HOUSES.filter(h=>!c||h.cult.includes(c)),grp=[['◆ 組み合わせ表(データ)',h=>h.data],['部品キットの家(組む決まり)',h=>!h.data&&!h.grid&&!h.whole],['前の作り方: 格子の家',h=>h.grid],['前の作り方: 丸ごとの建物(部品に分かれていない)',h=>h.whole]];
+function fillHouses(){const c=$('cult').value,L=HOUSES.filter(h=>!c||h.cult.includes(c)),/* 12-14 から見る物は4段の選択(LV)で決める。この一覧は __bench.set のために残す */grp=[['◆ 組み合わせ表(データ)',h=>h.data],['部品キットの家(組む決まり)',h=>!h.data&&!h.grid&&!h.whole],['前の作り方: 格子の家',h=>h.grid],['前の作り方: 丸ごとの建物(部品に分かれていない)',h=>h.whole]];
  $('hsel').innerHTML=grp.map(([n,f])=>{const a=L.filter(f);return a.length?'<optgroup label="'+n+'">'+a.map(h=>'<option value="'+h.id+'">'+(h.data?'◆ ':'')+h.name+'</option>').join('')+'</optgroup>':''}).join('')}
 // 部品の一覧(手本ごと)
 const MODELS=[...new Set(Object.values(PARTS1).map(p=>p.model))];
@@ -116,6 +129,7 @@ function drawList(L,bad){ROOT.traverse(o=>{if(o.isMesh)o.geometry.dispose()});RO
 // ---- 番号の札 ----
 const wrap=document.createElement('div');wrap.style.position='relative';cv.parentNode.insertBefore(wrap,cv);wrap.appendChild(cv);
 const LAY=document.createElement('div');LAY.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:12px';wrap.appendChild(LAY);let TAGS=[];
+wrap.appendChild($('stage2'));const STP=document.createElement('div');STP.id='stamp';wrap.appendChild(STP);
 function setTags(a){LAY.innerHTML='';TAGS=a.map(o=>{const d=document.createElement('div');d.className='tg '+(o.c||'');d.textContent=o.t;LAY.appendChild(d);return{v:new THREE.Vector3(...o.p),d,c:o.c}})}
 function placeTags(){const w=cv.clientWidth,h=cv.clientHeight,q=new THREE.Vector3();for(const t of TAGS){const show=TAGON&&(t.c==='bad'||t.c==='hs'||dist<SPAN*1.6);if(!show){t.d.style.display='none';continue}
  q.copy(t.v).project(cam);const x=(q.x+1)/2*w,y=(1-q.y)/2*h;if(q.z>1||x<-40||x>w+40||y<-20||y>h+30){t.d.style.display='none';continue}t.d.style.display='block';t.d.style.left=x+'px';t.d.style.top=y+'px'}}
@@ -137,14 +151,16 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(1+e.deltaY*.001,e.clie
 addEventListener('resize',draw);
 // ---- 家を組んで検査する ----
 let TAB='house',seed=1,PICK={},MATS={},CUR=null;
-function curRecipe(id=$('hsel').value){const h=HOUSES.find(x=>x.id===id);if(!h)return null;
+function curRecipe(id=LV.i){const h=HOUSES.find(x=>x.id===id);if(!h)return null;
  if(h.data)return{rec:RECS[id],src:'◆ 組み合わせ表(データ) recipes/'+id+'.json'};
  if(h.grid){const [reg,t]=h.grid,P=makePlan(t,RNG(seed*7919+11),false,reg),L=grammar(P,reg).out.map(p=>fromMatrix(p.m,'g::'+reg+'::'+p.key));
   return{rec:toRecipe(id,L,{name:h.name,culture:h.cult[0],from:'格子の家(house_lib.js の形の文法・種'+seed+')から書き出し'}),src:'前の作り方の格子の家(house_grammar.html の家)。種 '+seed+' の1軒を組み合わせ表にして見せています。色で直に塗っているので K6 が外れます'}}
  if(h.whole)return{rec:toRecipe(id,[{key:'g::plaster::'+h.whole,x:0,y:0,z:0,ry:0}],{name:h.name,culture:h.cult[0],from:'丸ごとの建物(town_parts.js)'}),src:'前の作り方の丸ごとの建物(1つの部品が1軒。部品に分かれていない=段2の仮置き)'};
  const A=assemble(id,seed);return{rec:toRecipe(id,A.L,{name:h.name,culture:h.cult[0],from:'組む決まり(種'+seed+')から書き出し'}),src:'組む決まりの家(まだ書き出していない)。種 '+seed+' の1軒を組み合わせ表にして見せています'}}
 function bbTop(it){const P=geoAny(it.key);let m=[1e9,1e9,1e9],M=[-1e9,-1e9,-1e9];for(const k in P.g){const a=P.g[k];for(let j=0;j<a.length;j+=3){let p=[a[j],a[j+1],a[j+2]];if(it.rx)p=rotX(p,it.rx);if(it.ry)p=rotY(p,it.ry);for(let q=0;q<3;q++){m[q]=Math.min(m[q],p[q]);M[q]=Math.max(M[q],p[q])}}}return[it.x+(m[0]+M[0])/2,it.y+M[1]+.15,it.z+(m[2]+M[2])/2,m,M]}
-function build(keepCam){const geo=geoAny,mats={...MATERIALS,...LOCAL};let L,rec=null,title,src='';
+function build(keepCam){if(TAB==='house'&&LV.el==='castle'){buildCastle();return}
+ cv.style.display='';$('stage2').classList.add('hide');['mbar','cbar'].forEach(x=>$(x).classList.remove('hide'));
+ const geo=geoAny,mats={...MATERIALS,...LOCAL};let L,rec=null,title,src='';
  if(TAB==='part'){const k=$('psel').value;L=[{key:k,x:0,y:0,z:0,ry:0,rx:0,mat:MATS}];const p=PARTS1[k];title='<b>部品 '+p.name+'</b>('+k+')<br>'+p.role+'<br>手本: '+p.model}
  else{const c=curRecipe();if(!c)return;rec=c.rec;src=c.src;L=fromRecipe(rec,seed,PICK).map(it=>({...it,mat:{...it.mat,...MATS}}));title='<b>'+rec.name+'</b>('+rec.id+')<br>'+((HOUSE_NAMES[rec.id]||[])[1]||rec.from||'')}
  const ids=HOUSES.map(h=>h.id),dup=ids.filter((x,i)=>ids.indexOf(x)!==i);
@@ -166,6 +182,7 @@ function build(keepCam){const geo=geoAny,mats={...MATERIALS,...LOCAL};let L,rec=
  $('cbar').innerHTML='';if(rec)choicesOf(rec).forEach(c=>{const b=document.createElement('button');const k=PICK[c.i]!=null?PICK[c.i]:-1;b.textContent=c.name+': '+(k<0?'種で選ぶ':c.opts[k]);b.onclick=()=>{PICK[c.i]=k+1>=c.opts.length?undefined:k+1;if(PICK[c.i]==null)delete PICK[c.i];build(true)};$('cbar').appendChild(b)});
  $('recsrc').textContent=src;$('recbox').classList.toggle('hide',TAB==='part');
  const md=rec&&rec.model;$('model').innerHTML=md?('手本: '+(md.arch||'未記入')+'<br>見た写真: '+((md.photos||[]).join('・')||'未記入')+'<br>確かめた記録: '+(md.checked||'未記入')):'';
+ STAMP={path:TAB==='part'?['部品',PARTS1[$('psel').value].model,PARTS1[$('psel').value].name]:levelPath(),n:L.length,tri:Math.round(tri),ng:R0.res.filter(r=>r.lvl==='ng').map(r=>r.k.split(' ')[0]),warn:R0.res.filter(r=>r.lvl==='warn').map(r=>r.k.split(' ')[0]),code:TAB==='part'?'part/'+$('psel').value:code()};stamp();
  draw()}
 // ---- タブとボタン ----
 function setTab(t){TAB=t;SEL=null;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
@@ -175,9 +192,53 @@ function setTab(t){TAB=t;SEL=null;document.querySelectorAll('#tabs button').forE
   $('fnote').textContent='作業台に引き継ぐまでの前の確認ページ。引き継いだら過去へ移す(ファイルは残す。12-14 決定)。'}
  else{$('fr').src=FR[t][0];$('fnote').textContent=FR[t][1]}}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+// ---- 4段の選択(12-14 ユーザー「選択ボタンは親、子供、孫、ひ孫が限界」「それとは別にランダムボタン」「確認用のチェックボタンがあれば孫の確定はできるだけする」) ----
+// 12-14 ユーザー「親の親も作っといた方が後々良いよ ひ孫の下もね 拡張は常にある 六段階のボタン」→ 6段。
+// 親の親=分野(いまは建物だけ。拡張の口)/親=要素(家・城)/子=組み立て方/孫=文化(確定する単位)/ひ孫=1つの家・城の型/ひ孫の下=ばらつき(種1〜9)。
+const EL={house:'家',castle:'城'},MH={kit:'部品キット(組む決まり・組み合わせ表)',grid:'格子の家(形の文法・前の作り方)',whole:'丸ごとの建物(前の作り方)'},MC={real:'実在に学んだ型',fantasy:'異世界の型'};
+const KEYS=['g','el','m','c','i','s'],FIELD={bld:'建物'};let LV={g:'bld',el:'house',m:'kit',c:null,i:null,s:'1'};
+function opts(k){if(k===0)return Object.entries(FIELD);k--;if(k===0)return Object.entries(EL);if(k===1)return Object.entries(LV.el==='house'?MH:MC);if(k===4)return [1,2,3,4,5,6,7,8,9].map(n=>[String(n),'種'+n]);
+ if(k===2){if(LV.el==='house'){const cs=new Set(HOUSES.filter(h=>h.m===LV.m).flatMap(h=>h.cult));return Object.keys(CN).filter(c=>cs.has(c)).map(c=>[c,CN[c]])}return CKEYS.map(c=>[c,CCUL[c].name])}
+ if(LV.el==='house')return HOUSES.filter(h=>h.m===LV.m&&h.cult.includes(LV.c)).map(h=>[h.id,(h.data?'◆ ':'')+h.name.replace(/^格子の家 |^丸ごと /,'')]);
+ return Object.keys(CTYPES).filter(t=>CTYPES[t].group===LV.m).map(t=>[t,CTYPES[t].name])}
+function fixLv(from){for(let k=from;k<6;k++){const o=opts(k);if(!o.some(x=>x[0]===LV[KEYS[k]]))LV[KEYS[k]]=o.length?o[0][0]:null}}
+const nameAt=k=>{const o=opts(k).find(x=>x[0]===LV[KEYS[k]]);return o?o[1]:'?'};
+function levelPath(){return [0,1,2,3,4,5].map(nameAt)}
+const code=()=>KEYS.map(k=>LV[k]).join('/');
+function drawLevels(){seed=+LV.s||1;for(let k=0;k<6;k++){const box=$('L'+k);box.innerHTML='';for(const [v,n] of opts(k)){const b=document.createElement('button');b.textContent=n;b.classList.toggle('on',LV[KEYS[k]]===v);if(k===3&&isConf(LV.el+'/'+LV.m+'/'+v))b.classList.add('cf');
+  b.onclick=()=>{LV[KEYS[k]]=v;fixLv(k+1);PICK={};MATS={};SEL=null;drawLevels();build()};box.appendChild(b)}
+ const on=box.querySelector('.on');if(on)box.scrollLeft=on.offsetLeft-box.offsetLeft-box.clientWidth/2+on.clientWidth/2}updConf()}
+// 確定(孫の単位)。まずこの端末に残し、「写す」でClaudeに送るとハブ(bench_confirmed.json と items.json)に記録する
+let CONF_FILE={};try{CONF_FILE=await (await fetch('bench_confirmed.json',{cache:'no-store'})).json()}catch(e){}
+const confLocal=()=>{try{return JSON.parse(localStorage.getItem('bench_conf')||'{}')}catch(e){return{}}};
+const confKey=()=>LV.el+'/'+LV.m+'/'+LV.c,isConf=k=>!!(CONF_FILE[k]||confLocal()[k]);
+function confState(){const k=confKey();return CONF_FILE[k]?'確定(ハブに記録済み)':confLocal()[k]?'確定(この端末だけ・未記録)':'未確定'}
+function updConf(){const k=confKey(),f=CONF_FILE[k],l=confLocal()[k];$('conf').textContent=f?'この孫は確定済み':l?'この孫の確定を取り消す':'この孫を確定';$('conf').classList.toggle('on',!!(f||l));
+ const n=Object.keys(confLocal()).filter(x=>!CONF_FILE[x]).length;$('confnote').textContent='孫(緑の枠)=確定。確定はまずこの端末に残ります。「確定の記録を写す」で写してClaudeに送ると、ハブに記録します。この端末だけ: '+n+'件/ハブに記録済み: '+Object.keys(CONF_FILE).length+'件'}
+$('conf').onclick=()=>{const k=confKey();if(CONF_FILE[k])return;const o=confLocal();if(o[k])delete o[k];else o[k]={at:new Date().toLocaleString('ja-JP'),path:levelPath().slice(1,4).join(' › ')};localStorage.setItem('bench_conf',JSON.stringify(o));drawLevels();stamp()};
+$('confcp').onclick=async()=>{const o=confLocal(),L=Object.entries(o).filter(([k])=>!CONF_FILE[k]).map(([k,v])=>'作業台の確定: '+v.path+'('+k+')'+v.at);const t=L.length?L.join('\n'):'(この端末だけの確定はありません)';
+ try{await navigator.clipboard.writeText(t);$('confcp').textContent='写しました'}catch(e){prompt('写してください',t)}setTimeout(()=>$('confcp').textContent='確定の記録を写す',2000)};
+$('rand').onclick=()=>{const rp=a=>a[Math.floor(Math.random()*a.length)];for(let k=0;k<6;k++){const o=opts(k);LV[KEYS[k]]=o.length?rp(o)[0]:null}PICK={};MATS={};SEL=null;drawLevels();build()};
+// 絵の中の札(12-14 ユーザー「おかしいと思うのはシュクショを取ってくる」): 画面の写しだけで、どの家・城の、どの種の、どの検査結果かが分かるようにする
+let STAMP={};
+function stamp(){const s=STAMP;if(!s.path){STP.textContent='';return}history.replaceState(null,'','#'+s.code);
+ STP.innerHTML=s.path.join(' › ')+'\n'+(s.n!=null?'部品 '+s.n+'個 · ':'')+'三角形 '+s.tri+' · 検査 '+(s.ng.length?'<span class="ng">不合格 '+s.ng.join(',')+'</span>':'<span class="ok">不合格なし</span>')+(s.warn&&s.warn.length?' · 警告 '+s.warn.join(','):'')+'\n'+(TAB==='house'?'孫: '+confState()+' · ':'')+'#'+s.code+' · 作業台 12-14'}
+// 城(城の生成 castle_gen2.js と、その3Dの画面 castle_view3d2.js をそのまま使う。城の担当のファイルは変えない)
+let CV3=null;
+async function buildCastle(){cv.style.display='none';$('stage2').classList.remove('hide');setTags([]);['mbar','cbar','recbox'].forEach(x=>$(x).classList.add('hide'));
+ if(!CV3){CV3=await import('./castle_view3d2.js');CV3.init($('stage2'))}
+ const T=makeTerrain(CTYPES[LV.i].terrain,seed),D=cGen({type:LV.i,seed,terrain:T,culture:LV.c}),st=CV3.show(D,T,'flat');
+ const cr=compare2(LV.i,D),fc=fantasyChecks(D),rows=[...cr.rows.map(x=>({k:'手本との比べ: '+x.item,lvl:x.ok==null?'info':x.ok?'ok':'ng',msg:x.val+(x.ref!=null?'(手本 '+x.ref+')':'')})),...fc.map(x=>({k:'異世界の柱: '+x.item,lvl:x.ok==null?'info':x.ok?'ok':'ng',msg:String(x.val||'')}))];
+ if(!rows.length)rows.push({k:'(この型は比べる項目なし)',lvl:'info',msg:''});
+ $('info').innerHTML='<b>'+CTYPES[LV.i].name+'</b>('+LV.i+'・'+CCUL[LV.c].name+')<br>'+(CTYPES[LV.i].site||'')+'<br><span class="lab">三角形 約'+st.tri.toLocaleString('ja-JP')+'(城)+'+st.ttri.toLocaleString('ja-JP')+'(地面)・手本: '+cr.ref+'</span>';
+ const ng=rows.filter(r=>r.lvl==='ng');$('verdict').innerHTML=ng.length?'<span class="lv ng">外れあり</span>':'<span class="lv ok">合格</span>';
+ $('chk').innerHTML=rows.map(r=>'<tr><td><span class="lv '+r.lvl+'">'+{ng:'外れ',ok:'合格',info:'参考'}[r.lvl]+'</span></td><td>'+r.k+'</td><td>'+r.msg+'</td></tr>').join('');
+ STAMP={path:levelPath(),n:null,tri:st.tri,ng:ng.map(r=>r.k.replace(/^.*: /,'')).slice(0,3),warn:[],code:code()};stamp()}
 $('cult').onchange=()=>{fillHouses();PICK={};MATS={};SEL=null;build()};$('hsel').onchange=()=>{PICK={};MATS={};SEL=null;build()};
 $('pmodel').onchange=()=>{fillParts();MATS={};build()};$('psel').onchange=()=>{MATS={};build()};
-$('seed').onclick=()=>{seed=seed%9+1;$('seed').textContent='種 '+seed;SEL=null;build(true)};
+$('seed').onclick=()=>{LV.s=String(seed%9+1);SEL=null;drawLevels();build(true)};
+addEventListener('hashchange',()=>{if(fromHash())build()});
+function fromHash(){const h=decodeURIComponent(location.hash.slice(1)).split('/');if(h.length<6||!FIELD[h[0]]||!EL[h[1]])return false;if(h.join('/')===code())return false;LV=Object.fromEntries(KEYS.map((k,i)=>[k,h[i]]));fixLv(1);drawLevels();return true}
 $('mto').onchange=()=>{const f=$('mfrom').value;if(f){MATS[f]=$('mto').value;build(true)}};$('mreset').onclick=()=>{MATS={};build(true)};
 $('panb').onclick=()=>{PAN1=!PAN1;$('panb').textContent='1本指: '+(PAN1?'ずらす':'回す');$('panb').classList.toggle('on',PAN1)};
 $('home').onclick=()=>{if(HOME){tgt.copy(HOME[0]);[dist,el,az]=[HOME[1],HOME[2],HOME[3]];draw()}};
@@ -189,6 +250,6 @@ $('dl').onclick=async()=>{if(!CUR||!CUR.rec)return;const t=JSON.stringify(CUR.re
 window.__bench={HOUSES,geoAny,RECS,assemble,toRecipe,checkHouse,partBag,MATERIALS,LOCAL,fromRecipe,
  checkAll(){return HOUSES.map(h=>{const rec=curRecipe(h.id).rec;const r=checkHouse(fromRecipe(rec,1),geoAny,{...MATERIALS,...LOCAL},rec);return{id:h.id,name:h.name,data:h.data,tris:r.tris,res:r.res.map(x=>[x.k,x.lvl,x.msg])}})},
  bake(id,seed=1,info={}){return toRecipe(id,assemble(id,seed).L,{name:(HOUSE_NAMES[id]||[id])[0],culture:cultOf(id)[0],from:'組む決まり(種'+seed+')から書き出し 12-14',...info})},
- set(o){if(o.tab)setTab(o.tab);if(o.cult!=null){$('cult').value=o.cult;fillHouses()}if(o.house){$('hsel').value=o.house}if(o.seed)seed=o.seed;if(o.part){$('pmodel').value=PARTS1[o.part].model;fillParts();$('psel').value=o.part}if(o.sel!=null)SEL=o.sel;build();if(o.az!=null)az=o.az;if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;draw()}};
-fillHouses();fillParts();build();window.__ready=true;
+ set(o){if(o.tab)setTab(o.tab);if(o.lv){LV={...LV,...o.lv};fixLv(1);drawLevels()}if(o.house){const h=HOUSES.find(x=>x.id===o.house);LV={...LV,el:'house',m:h.m,c:o.cult||h.cult[0],i:o.house};drawLevels()}if(o.seed){LV.s=String(o.seed);drawLevels()}if(o.part){$('pmodel').value=PARTS1[o.part].model;fillParts();$('psel').value=o.part}if(o.sel!=null)SEL=o.sel;build();if(o.az!=null)az=o.az;if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;draw()}};
+fillHouses();fillParts();fixLv(1);fromHash();drawLevels();build();window.__ready=true;
 </script></body></html>
