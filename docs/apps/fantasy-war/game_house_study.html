@@ -30,6 +30,7 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 <li>ゲームの家は、どの作品も「<b>決まった大きさの格子</b>に乗る、少ない種類の部品」を組んで作っています。部品は ①壁(無地・窓・戸・半分)②角(出隅・入り隅)③床と階の帯 ④屋根(1マス・端・谷・隅)⑤付けもの(煙突・屋根窓・庇・よろい戸)⑥土台(平らと坂の段)にほぼ分かれます。</li>
 <li>違いを出す手は5つ: 部品の組み合わせ/<b>材料(絵)の入れ替え</b>/決まりと乱数(種)で置く/付けものを後から足す/汚れなどの上塗り。形を増やすより、<b>同じ形に違う材料</b>を貼るのが基本です。</li>
 <li>私たちの仕様(格子2m・階高2.6m・壁の厚さ0.25m・材料キーで塗る・原点は地面の真ん中・表は+Z)は、ゲームの作り方とほぼ同じ考えです。<b>足りないのは</b>「入り隅の柱」「L字の家の谷と隅の屋根」「半マス(1m)の部品」「坂の土台」「材料の入れ替えの組」です。</li>
+<li><b>12-14</b>: Unity の無料キットも調べました(1-2)。Unity ストアの品は利用規約のためハブに置けず、学ぶだけです。依頼文の中身(木骨の家の部品24点と見本の家3軒)は私が作りました(7章)。</li>
 <li>MUSE 宛の依頼文は、そこを埋める欧州の木骨の家のキット19点と見本の家3軒を、プログラムで作って JSON で渡してもらう形にしました(6章)。</li>
 </ul></div>
 
@@ -48,6 +49,25 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 </table>
 <p class="note">数は各資料に書かれた値。読めたのは公開の解説・説明書・販売ページの文だけで、ゲームの中身(データ)は見ていません。Townscaper の部品の数、Kingdom Come・Manor Lords などの家の部品の一覧は、資料が見つからず未確認です。</p>
 
+<h2>1-2. Unity の無料の部品キットと、ほかの無料の部品キット(12-14 追記)</h2>
+<div class="box"><b>要点</b>
+<ul>
+<li>Unity のアセットストアには、無料の家の部品キットがあります(例: 「Medieval Village Building Kit」無料)。ただしライセンスは<b>Unity の標準の利用規約</b>で、<b>ハブには置けません</b>(学ぶだけ)。</li>
+<li>理由: 標準の利用規約は Unity 以外で使うことは許していますが、「元のファイルを単体で配ること」と「使う人が元のファイルを取り出せること」を禁じています。ハブは GitHub で公開しているので、置いたファイルは誰でも取り出せてしまいます。</li>
+<li>一方、Quaternius と Kenney のキットは <b>CC0</b>(誰でも自由に使ってよい)で、法律の上ではハブに置けます。ただし 11-28 のユーザーの決定は「部品の作り方は参考として取り入れるだけ」なので、いまは学ぶだけにしています。</li>
+</ul></div>
+<table>
+<tr><th>キット</th><th>値段・ライセンス</th><th>中身(ページに書かれた範囲)</th><th>ハブで</th></tr>
+<tr><td>Medieval Village Building Kit(Unity ストア)</td><td>無料・Unity の標準の利用規約</td><td>部品の一覧・格子・重さはページに書かれていない(中身は Unity で開かないと見えない)</td><td>学ぶだけ</td></tr>
+<tr><td>Free PBR Modular Medieval Townhouse(Unity ストア)</td><td>無料だったが販売終了・同上</td><td>一覧なし</td><td>学ぶだけ</td></tr>
+<tr><td>Modular Medieval Village Megapack の無料の見本の家(Unity ストア)</td><td>ページの表示は有料 14.99ドル(名前は無料の見本)・同上</td><td>一覧なし</td><td>学ぶだけ</td></tr>
+<tr><td>Fantasy Medieval House Kit・Medieval House Modular Pack・Medieval Town Modular Kit・Village Exteriors Kit(Unity ストア)</td><td>有料 15〜60ドル・同上</td><td>説明文が空で、一覧なし</td><td>学ぶだけ</td></tr>
+<tr><td>Quaternius Medieval Village MegaKit</td><td>無料版170点(全部で300点以上は有料)・<b>CC0</b></td><td>壁(外と内を1つの部品に)・床・階段・屋根・戸・窓・つた。格子にぴったり乗る作り(格子の大きさは書かれていない)。汚れの色を変えられる仕掛け(有料版)</td><td>法律上は可。決定(11-28)は学ぶだけ</td></tr>
+<tr><td>Kenney Building Kit</td><td>無料・CC0</td><td>80点以上: 壁・床・戸と窓の種類</td><td>同上</td></tr>
+<tr><td>Kenney Castle Kit/Retro Medieval Kit/Medieval Town (Base)</td><td>無料・CC0</td><td>75点/100点/65点。部品の名前と格子はページに無い</td><td>同上</td></tr>
+</table>
+<p class="note">確かめ方: 各配布ページと、Unity の公式の説明(他のエンジンで使えるか・利用規約のよくある質問)を読んだだけです。部品のファイルそのものは開いていません。Unity ストアの品は Unity のアカウントと Unity の画面が無いと中を見られず、Quaternius と Kenney の配布先はこの作業場のネットの許可に入っていません。どの Unity の無料キットも、ページから部品の名前・格子・重さは読めませんでした(実測なし)。</p>
+<p class="note">分かったこと(1章に足す): 無料キットも、部品の分け方は 1章と同じ(壁・床・階段・屋根・戸・窓)。Quaternius は「壁の外と内を1つの部品」にしています。私たちの依頼文は外の面だけを作る(近くで外から見るため)ので、ここは違いとして残します。</p>
 <h2>2. ゲームの家に共通する部品(どの作品にもある物)</h2>
 <table>
 <tr><th>分類</th><th>部品</th><th>私たちのキット(house_lib.js)</th></tr>
@@ -112,6 +132,7 @@ MUSE さんへ。3Dの家の「部品」と、部品から組んだ「見本の�
 8) 絵(テクスチャ)は作らない。UVも付けない(こちらで材料キーごとに写真の素材絵を貼る)。窓のガラスは glass、窓や戸の奥の暗がりは dark。
 9) 形にするのは、その家の働きとして要る物だけ(戸=出入り、窓=採光、煙突=炉、柱・梁=骨組み、よろい戸=窓を守る)。飾りの足し算はしない。
 10) 他のゲームや作品の形・名前・デザインを写さない。使うのは「部品の分け方・格子・組み方」という考え方だけ。
+11) ほかの人が配っている3Dのファイル(Unity のアセットストアの品、無料のキットを含む)を読み込んだり、なぞったりしない。形はすべて自分のプログラムで数字から作る。
 
 使える材料キー(キー=意味):
 stone_cut=切石 / rubble=荒石 / cobble=石畳
@@ -209,7 +230,34 @@ JSONの形:
 - できなかったこと・決まりに合わなかったこと・欲しい材料キーは、隠さずに書く。勝手に寸法や決まりを変えない。分からないことは質問として書く。
 </pre>
 
-<h2>7. 限界</h2>
+<h2>7. 依頼文の部品を私が作った(12-14)</h2>
+<div class="box"><b>要点</b>
+<ul>
+<li>ユーザーの指示(「MUSEではなくても君ができるなら進めてよ」)で、6章の依頼文の中身を私が作りました。新しいファイル <code>timber_kit1.js</code> に、欧州の木骨と漆喰の家の部品24点と、決まりで組む見本の家3軒を入れました。既存の部品は変えていません。</li>
+<li>足りなかった5つ(入り隅の柱・L字の谷と出隅の屋根・半マスの壁・坂の土台・張り出しの横の継ぎ足し)は全部入っています。</li>
+<li>見る所: 家の部品キットのページの「⑤ 部品から組む」の一番下の3列(木骨の平屋・張り出しの町家・L字の木骨の家)。「⑤の絵: 貼る」で写真の素材絵になります。</li>
+</ul></div>
+<p class="note"><a href="house_grammar.html">家の部品キットと形の文法(試作)を開く</a></p>
+<img src="assets/gamehouse/mu_front.png" alt="木骨の家3軒(表)" style="width:100%;border-radius:10px">
+<img src="assets/gamehouse/mu_back.png" alt="L字の家と張り出しの町家(裏)" style="width:100%;border-radius:10px;margin-top:6px">
+<img src="assets/gamehouse/mu_valley.png" alt="L字の家(谷の屋根)" style="width:100%;border-radius:10px;margin-top:6px">
+<p class="note">絵は色だけの簡易な描画(自作の確認用)。左から 平屋(2×2マス)・張り出しの町家(3×2マス・2階)・L字の家(2階)。</p>
+<table>
+<tr><th>部品</th><th>三角形(実測)</th></tr>
+<tr><td>壁(窓なし)・半マスの壁</td><td>12・12</td></tr>
+<tr><td>壁+窓・壁+戸</td><td>38・32</td></tr>
+<tr><td>出隅の柱(2階)・出隅の柱(1階・土台の角つき)・入り隅の柱</td><td>8・18・4</td></tr>
+<tr><td>張り出しの帯・張り出しの横の継ぎ足し</td><td>44・6</td></tr>
+<tr><td>土台の石・坂の土台(0.8m)・坂の土台(1.2m)</td><td>4・6・8</td></tr>
+<tr><td>屋根の1マス・屋根の端・妻壁(張り出しの家用も同じ数)</td><td>18・48・7</td></tr>
+<tr><td>L字の谷の屋根・L字の出隅の屋根</td><td>45・46</td></tr>
+<tr><td>煙突・屋根窓・よろい戸・戸口の庇</td><td>30・13・16・28</td></tr>
+<tr><td><b>1軒</b>(種1〜5)</td><td>平屋 501〜585/張り出しの町家 1,065〜1,228/L字の家 1,274〜1,466</td></tr>
+</table>
+<p class="note">確かめたこと(実測): node で部品24点と3軒×種20通りを組み、数の誤り・面積0の三角形・表に無い材料キーが0。家の部品キットのページ(⑤)をブラウザで開いてエラー0。目視: 簡易描画で表・裏・L字の角を見た。</p>
+<p class="note">依頼文と変えた所(理由つき): ①張り出しの家は上の階の奥行きが4.4mになり2マスの屋根が合わないので、張り出しの家用の屋根・屋根の端・妻壁を別の部品にした(張り出しの0.4mは本物の寸法で、格子に乗らない)。②煙突は屋根の下が見えないので、地面からでなく壁の上の端から作った。③出隅の柱は1階用(土台の角の石つき)を分けた。④張り出しの下の戸には庇を付けない決まりにした(張り出しが雨よけになり、庇とぶつかるため)。</p>
+<p class="note">限界: 谷の屋根の右の妻の上に、小さな隙間が見える所がある(目視)。坂の土台は見本の家では使っていない(地面が平ら)。家の中・iPhone の重さは未測定。寸法は私の見立てで、決定ではありません。</p>
+<h2>8. 調べの限界</h2>
 <ul>
 <li>読めたのは公開の解説・説明書・販売ページの文だけで、絵は見ていません(目視なし)。ゲームの中身のデータは調べていません。</li>
 <li>市販のキット(Fab・Unity のストア)の部品一覧は、ページが読めず未確認です。</li>
@@ -229,6 +277,13 @@ JSONの形:
 <li><a href="https://create.roblox.com/docs/en-us/resources/beyond-the-dark/building-architecture">Building architecture(Roblox)</a></li>
 <li><a href="https://ianlondon.github.io/posts/modular-level-kit-geometry">Modular level kit design considerations(Ian London)</a></li>
 <li><a href="https://80.lv/articles/005cg-001agt-sanxia-street-1940-modular-approach-trim-sheets-decals">SanXia Street 1940: modular approach, trim sheets, decals(80.lv)</a></li>
+<li><a href="https://support.unity.com/hc/en-us/articles/34387186019988-Can-I-use-assets-from-the-Asset-Store-with-other-engines">Can I use assets from the Asset Store with other engines?(Unity)</a></li>
+<li><a href="https://assetstore.unity.com/browse/eula-faq">Asset Store EULA FAQ(Unity)</a></li>
+<li><a href="https://assetstore.unity.com/packages/3d/environments/medieval-village-building-kit-116540">Medieval Village Building Kit(Unity ストア)</a></li>
+<li><a href="https://assetstore.unity.com/packages/3d/props/free-pbr-modular-medieval-townhouse-198106">Free PBR Modular Medieval Townhouse(Unity ストア)</a></li>
+<li><a href="https://quaternius.itch.io/medieval-village-megakit">Medieval Village MegaKit(Quaternius)</a></li>
+<li><a href="https://kenney-assets.itch.io/building-kit">Building Kit(Kenney)</a></li>
+<li><a href="https://kenney.nl/assets/castle-kit">Castle Kit(Kenney)</a></li>
 <li><a href="https://digitalproduction.com/2025/08/22/unity-6-2-welcomes-ai-but-pace-caution-user-liability-on-copyright/">Unity 6.2 welcomes AI(Muse の終了と Unity AI)</a></li>
 </ul>
 <p class="note">作成: m-gamehouse・2026-12-13。</p>
