@@ -63,8 +63,10 @@ import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';im
 import {MATERIALS,CULTURES,FANTASY_FREE} from './parts_common.js';
 import {HOUSE_META} from './house_meta.js';
 import {checkHouse} from './parts_check.js';
-import {REG,TYPES,RNG,makePlan,grammar,geoOf} from './house_lib.js';
-import {TOWNPARTS} from './town_parts.js';
+import {REG,TYPES,RNG,makePlan,grammar,geoOf,PB} from './house_lib.js';
+import {TOWNPARTS,wholeTrace,WHOLE_SIZED} from './town_parts.js';
+// 12-14 街の小物(家でない・1つの部品で1つの物)。それ以外の丸ごとの建物は、形の道具の呼び出しごとに部品へ分けて組む(split)
+const PROPS=new Set(['fountain','stall','well2','questboard','statue','lamp','fence','woodpile','crates','cart','garden','signpost','doghouse']);
 import {GRID_MAT,WHOLE_MAT} from './grid_mat.js';
 import {toRecipe,fromRecipe,choicesOf} from './recipe.js';
 import {generate as cGen,TYPES as CTYPES,makeTerrain} from './castle_gen2.js';
@@ -86,11 +88,12 @@ const GB={},WHOLESET=new Set(TOWNPARTS.map(t=>t.id));
 // 12-14 色だけの面を材料キーへ(grid_mat.js)。col# は three の内側の色(線形)なので、画面の色(sRGB)に直して表を引く。表に無い色は col# のまま(K6 で出る)
 const l2s=v=>{const c=v/255,s=c<=.0031308?c*12.92:1.055*Math.pow(c,1/2.4)-.055;return Math.round(s*255)};
 const toKey=(k,reg,whole)=>{let h=k;if(k.startsWith('col#'))h='#'+[1,3,5].map(i=>l2s(parseInt(k.slice(3+i,5+i),16)).toString(16).padStart(2,'0')).join('');const T=whole?WHOLE_MAT:(GRID_MAT[reg]||{});return T[h]||(GRID_MAT[reg]||{})[h]||k};
-function gridBag(key){if(GB[key])return GB[key];const [,reg,k]=key.split('::'),G=geoOf(reg,k),B={g:{}};if(!G){console.warn('部品が無い',key);return GB[key]=B}
+const tpGeo=k=>{const b=PB(null,'tp'),[m,a]=JSON.parse(k);b[m](...a);return b.geo()};
+function gridBag(key){if(GB[key])return GB[key];const [,reg,k]=key.split('::'),G=reg==='tp'?tpGeo(k):geoOf(reg,k),B={g:{}};if(!G){console.warn('部品が無い',key);return GB[key]=B}
  const take=(geo,kk)=>{if(!geo)return;const g=geo.index?geo.toNonIndexed():geo,p=g.attributes.position.array,c=g.attributes.color&&g.attributes.color.array;
   for(let i=0;i<p.length;i+=9){const key2=kk||('col#'+[0,1,2].map(j=>Math.round(c[i+j]*255).toString(16).padStart(2,'0')).join(''));(B.g[key2]||(B.g[key2]=[])).push(...Array.from(p.slice(i,i+9)))}};
  take(G.m,null);take(G.w,'wall@'+reg);take(G.r,'roof@'+reg);
- const wh=WHOLESET.has(k),B2={g:{}};for(const kk in B.g){const nk=toKey(kk,reg,wh);const a=B2.g[nk]||(B2.g[nk]=[]);for(const v of B.g[kk])a.push(v)}return GB[key]=B2}
+ const wh=reg==='tp'||WHOLESET.has(k),B2={g:{}};for(const kk in B.g){const nk=toKey(kk,reg,wh);const a=B2.g[nk]||(B2.g[nk]=[]);for(const v of B.g[kk])a.push(v)}return GB[key]=B2}
 const geoAny=k=>k.startsWith('g::')?gridBag(k):partBag(k);
 const fromMatrix=(m,key)=>{const e=m.elements;return{key,x:e[12],y:e[13],z:e[14],ry:Math.atan2(e[8],e[0]),rx:0}};
 const REGCULT={};for(const c in CULTURES)for(const r of CULTURES[c].regions)REGCULT[r]=c;
@@ -100,7 +103,7 @@ const HOUSES=[...Object.keys(RECS).map(id=>({id,data:true,name:RECS[id].name,cul
  ...RULE_IDS.filter(id=>!RECS[id]).map(id=>({id,data:false,name:(HOUSE_NAMES[id]||[id])[0],cult:cultOf(id)})),
  ...Object.keys(REG).flatMap(reg=>TYPES.map(t=>({id:'grid:'+reg+':'+t[0],data:false,grid:[reg,t[0]],name:'格子の家 '+t[1]+'('+REG[reg].n+')',cult:[REGCULT[reg]||'other']}))),
  ...TOWNPARTS.filter(t=>!RULE_IDS.includes(t.id)&&!RECS[t.id]).map(t=>({id:'whole:'+t.id,data:false,whole:t.id,name:'丸ごと '+t.name,cult:[t.culture||(META[t.id]&&META[t.id].culture)||'town']}))];
-HOUSES.forEach(h=>h.m=h.grid?'grid':h.whole?'whole':'kit');
+HOUSES.forEach(h=>h.m=h.grid?'grid':h.whole?(PROPS.has(h.whole)?'whole':'split'):'kit');
 const CN={...Object.fromEntries(Object.entries(CULTURES).map(([k,v])=>[k,v.n])),free:'異世界(どこでも)',town:'街の定番・ほか(丸ごと)',other:'その他'};
 $('cult').innerHTML='<option value="">文化: すべて</option>'+Object.keys(CN).filter(k=>HOUSES.some(h=>h.cult.includes(k))).map(k=>'<option value="'+k+'">'+CN[k]+'</option>').join('');
 function fillHouses(){const c=$('cult').value,L=HOUSES.filter(h=>!c||h.cult.includes(c)),/* 12-14 から見る物は4段の選択(LV)で決める。この一覧は __bench.set のために残す */grp=[['◆ 組み合わせ表(データ)',h=>h.data],['部品キットの家(組む決まり)',h=>!h.data&&!h.grid&&!h.whole],['前の作り方: 格子の家',h=>h.grid],['前の作り方: 丸ごとの建物(部品に分かれていない)',h=>h.whole]];
@@ -165,6 +168,9 @@ function curRecipe(id=LV.i){const h=HOUSES.find(x=>x.id===id);if(!h)return null;
  if(h.data){const r=RECS[id];if(seed!==1&&RULE_IDS.includes(id)&&!choicesOf(r).length){const A=assemble(id,seed);return{rec:{...toRecipe(id,A.L,{name:h.name,culture:h.cult[0],from:'組む決まり(種'+seed+')で自動で組んだ1軒'}),model:r.model},src:'◆ 組み合わせ表は種1の1軒(recipes/'+id+'.json)。種'+seed+' は組む決まりで自動で組んだ1軒'}}return{rec:r,src:'◆ 組み合わせ表(データ) recipes/'+id+'.json'+(choicesOf(r).length?'(選びは種で選ぶ)':'')}}
  if(h.grid){const [reg,t]=h.grid,P=makePlan(t,RNG(seed*7919+11),false,reg),L=grammar(P,reg).out.map(p=>fromMatrix(p.m,'g::'+reg+'::'+p.key));
   return{rec:toRecipe(id,L,{name:h.name,culture:h.cult[0],from:'格子の家(house_lib.js の形の文法・種'+seed+')から書き出し'}),src:'前の作り方の格子の家(house_grammar.html の家)。種 '+seed+' の1軒を組み合わせ表にして見せています。色で直に塗っているので K6 が外れます'}}
+ if(h.m==='split'){const sz=WHOLE_SIZED.includes(h.whole)&&!(POOL[id]&&POOL[id].size==='fixed'),r=RNG(seed*104729+7),P=seed===1||!sz?{}:{sw:Math.round((.85+.3*r())*20)/20,sd:Math.round((.85+.3*r())*20)/20};
+  const L=wholeTrace(h.whole,P).map(c=>({key:'g::tp::'+JSON.stringify(c),x:0,y:0,z:0,ry:0}));
+  return{rec:toRecipe(id,L,{name:h.name,culture:h.cult[0],from:'丸ごとの建物を部品に分けて組んだ1軒(town_parts.js の形の道具の呼び出し1つ=部品1つ'+(sz?'・幅×'+(P.sw||1)+' 奥行×'+(P.sd||1):'・大きさは1通り')+'・種'+seed+')'}),src:'丸ごとの建物を部品に分けた物(12-14)。'+(sz?'種で幅と奥行きが変わる':WHOLE_SIZED.includes(h.whole)?'大きさを変えると部品が浮いたので、大きさは1通りに固定':'作り方に幅・奥行きの値が無いので、形は1通り')}}
  if(h.whole)return{rec:toRecipe(id,[{key:'g::plaster::'+h.whole,x:0,y:0,z:0,ry:0}],{name:h.name,culture:h.cult[0],from:'丸ごとの建物(town_parts.js)'}),src:'前の作り方の丸ごとの建物(1つの部品が1軒。部品に分かれていない=段2の仮置き)。ばらつきが無いので種を変えても同じ'};
  const A=assemble(id,seed);return{rec:toRecipe(id,A.L,{name:h.name,culture:h.cult[0],from:'組む決まり(種'+seed+')から書き出し'}),src:'組む決まりの家(まだ書き出していない)。種 '+seed+' の1軒を組み合わせ表にして見せています'}}
 function bbTop(it){const P=geoAny(it.key);let m=[1e9,1e9,1e9],M=[-1e9,-1e9,-1e9];for(const k in P.g){const a=P.g[k];for(let j=0;j<a.length;j+=3){let p=[a[j],a[j+1],a[j+2]];if(it.rx)p=rotX(p,it.rx);if(it.ry)p=rotY(p,it.ry);for(let q=0;q<3;q++){m[q]=Math.min(m[q],p[q]);M[q]=Math.max(M[q],p[q])}}}return[it.x+(m[0]+M[0])/2,it.y+M[1]+.15,it.z+(m[2]+M[2])/2,m,M]}
@@ -205,7 +211,7 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.data
 // ---- 4段の選択(12-14 ユーザー「選択ボタンは親、子供、孫、ひ孫が限界」「それとは別にランダムボタン」「確認用のチェックボタンがあれば孫の確定はできるだけする」) ----
 // 12-14 ユーザー「親の親も作っといた方が後々良いよ ひ孫の下もね 拡張は常にある 六段階のボタン」→ 6段。
 // 親の親=分野(いまは建物だけ。拡張の口)/親=要素(家・城)/子=組み立て方/孫=文化(確定する単位)/ひ孫=1つの家・城の型/ひ孫の下=ばらつき(種1〜9)。
-const EL={house:'家',castle:'城'},MH={kit:'部品キット(組む決まり・組み合わせ表)',grid:'格子の家(形の文法・前の作り方)',whole:'丸ごと(建物は過去・街に出さない／小物は街の飾り)'},MC={real:'実在に学んだ型',fantasy:'異世界の型'};
+const EL={house:'家',castle:'城'},MH={kit:'部品キット(組む決まり・組み合わせ表)',grid:'格子の家(形の文法・前の作り方)',whole:'街の小物(1つの部品で1つの物)',split:'丸ごとの建物を部品に分けた物(12-14)'},MC={real:'実在に学んだ型',fantasy:'異世界の型'};
 const KEYS=['g','el','m','c','i','s'],FIELD={bld:'建物'};let LV={g:'bld',el:'house',m:'kit',c:null,i:null,s:'1'};
 function opts(k){if(k===0)return Object.entries(FIELD);k--;if(k===0)return Object.entries(EL);if(k===1)return Object.entries(LV.el==='house'?MH:MC);if(k===4){const a=[1,2,3,4,5,6,7,8,9].map(n=>[String(n),'種'+n]);if(+LV.s>9)a.unshift([LV.s,'種'+LV.s+'(くじ)']);return a}
  if(k===2){if(LV.el==='house'){const cs=new Set(HOUSES.filter(h=>h.m===LV.m).flatMap(h=>h.cult));return Object.keys(CN).filter(c=>cs.has(c)).map(c=>[c,CN[c]])}return CKEYS.map(c=>[c,CCUL[c].name])}
