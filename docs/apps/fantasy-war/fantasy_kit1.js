@@ -9,8 +9,8 @@ import {GRID,MATERIALS} from './parts_common.js';
 
 const C=GRID.cell,FL=GRID.floor,PL=GRID.plinth,TAU=Math.PI*2;
 // ---- 材料キー ----
-// 共通の表(MATERIALS)に無いキーは LOCAL に色だけ置く(表への追加は統合の担当 m-partspec へ依頼中。勝手に表へは足さない)。
-export const LOCAL={snow:0xf2f6f8,ice:0xbfe3f2,felt:0xeee8da,rope:0x7a5a3a,weave:0xc9ad72,paint_red:0x8c2f24,paint_white:0xf0ece2,paint_orange:0xd2691e,brass:0xc9a23a,glass:0x9ad0e8};
+// 12-13: 足りなかった10キー(雪・氷・フェルト・綱・網代・塗り3色・真鍮・ガラス)を共通の表に移した(m-collect の絵)。LOCAL は表に無いキーの置き場として残す(いまは空)。
+export const LOCAL={};
 // 「キー|明るさ」で、同じ材料の塊ごとの色目のばらつき(11-28 の決定: 色目は大きくは変えない)を表す。絵を貼る時は | の前だけを読む。
 export function colorOf(k){const [key,sh]=k.split('|'),m=MATERIALS[key],c=m?m.col:LOCAL[key];if(c==null)throw new Error('材料キーが無い: '+key);
  if(!sh)return c;const f=+sh;return (Math.min(255,((c>>16)&255)*f)<<16)|(Math.min(255,((c>>8)&255)*f)<<8)|Math.min(255,(c&255)*f)}
@@ -47,7 +47,8 @@ const X=[1,0,0],Y=[0,1,0];
 
 // ==================== 段1の部品(本物の構法から切り出した一番小さな単位) ====================
 const PARTS={};
-const part=(id,name,role,model,fn)=>{PARTS[id]={id,name,role,model,fn}};
+// 段1の部品を1つ足す(部品の表 KITDEF にも、その場で行を足す。第2回以降のファイルからも呼ぶ)
+const part=(id,name,role,model,fn)=>{PARTS[id]={id,name,role,model,fn};const row=[id,name,role+'(手本: '+model+')',b=>emit(b,partBag(id)),'fkit'];const i=KITDEF.findIndex(k=>k[0]===id);if(i>=0)KITDEF[i]=row;else KITDEF.push(row)};
 
 // ---- 1) イヌイットのイグルー(arch_db a80) ----
 // 構法: 固めた雪の塊を内へ傾けて螺旋に積む・頂に要の塊・入口は床より低いトンネル(冷気だまり)・明かり取りに真水の氷の板・
@@ -218,18 +219,22 @@ function emit(b,B){for(const k in B.g)b.raw(B.g[k],colorOf(k))}
 // 組んだ1軒を1つの形にまとめる(街のページなど、1軒を1つの部品として読む所のため)
 function mergeHouse(list){const B=new Bag;for(const it of list){const P=partBag(it.key);for(const k in P.g){const a=P.g[k],o=B.g[k]||(B.g[k]=[]);
  for(let i=0;i<a.length;i+=3){let p=[a[i],a[i+1],a[i+2]];if(it.rx){const c=Math.cos(it.rx),s=Math.sin(it.rx);p=[p[0],p[1]*c-p[2]*s,p[1]*s+p[2]*c]}p=rotY(p,it.ry||0);o.push(p[0]+it.x,p[1]+it.y,p[2]+it.z)}}}return B}
-export const RULE_IDS=Object.keys(RULES);
+export const RULE_IDS=[];
 // 同じ種なら同じ家。seed=1 が部品の表の代表の1軒
 export function assemble(id,seed=1){let s=(seed*2654435761+id.length*97)>>>0;const r=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};/* mulberry32 */r();r();const o=RULES[id](r);
  if(o.cz)o.L.forEach(it=>it.z-=o.cz);return o}
-for(const id in PARTS){const p=PARTS[id],row=[id,p.name,p.role+'(手本: '+p.model+')',b=>emit(b,partBag(id)),'fkit'];const i=KITDEF.findIndex(k=>k[0]===id);if(i>=0)KITDEF[i]=row;else KITDEF.push(row)}
 const NAMES={f_ice:['氷の館','雪の村(手本=イヌイットのイグルー。部品7種を決まりで組む: 主の丸屋根・小さな丸屋根0〜2・床より低い入口のトンネル1〜2マス・つなぎのトンネル・氷の窓・雪の土手)'],
  f_yurt:['天幕の家','草原の村(手本=モンゴルのゲル。部品を決まりで組む: 径3マスか4マス・格子の壁ハナ5〜6枚・南の戸・屋根と頂の輪・床の台)'],
  f_burrow:['土に埋もれた家','丘の村(手本=アイスランドの芝の家 burstabær。部品を決まりで組む: 板の妻2〜4・奥行き3〜4マス・芝の壁と角・芝の屋根の一間。戸の妻は半分の家で丸い戸)'],
  f_shell:['巻き貝の家','乾いた丘の村(手本=プーリアのトゥルッリ。部品を決まりで組む: 白い石積みの室2〜4・石の板の円すい(主はねじれ)・飾り石3型・戸口・窓・煙突・白い印)'],
  f_stilt:['水上の高床の家','湖と川の村(手本=マレーの杭上の家。部品を決まりで組む: 母屋3×3〜4マス・縁側1〜2マス・格子の交点ごとの柱・窓と網代の壁・葉葺きの屋根の一間・X の破風板・半分の家に台所の別棟)']};
 export const KIT1={};// 代表の1軒(seed=1)の大きさ
-for(const id in NAMES){const o=assemble(id,1),row=[id,NAMES[id][0],NAMES[id][1],b=>emit(b,mergeHouse(o.L)),'fant'];const i=KITDEF.findIndex(k=>k[0]===id);if(i>=0)KITDEF[i]=row;else KITDEF.push(row);KIT1[id]=o.size}
-export const PARTS1=PARTS;
+// 部品化した家を1軒足す(組む決まり・名前・役割)。第2回以降(fantasy_kit2.js ほか)もこれで足す
+export function addHouse(id,name,role,rule){if(rule)RULES[id]=rule;NAMES[id]=[name,role];if(!RULE_IDS.includes(id))RULE_IDS.push(id);const o=assemble(id,1),row=[id,name,role,b=>emit(b,mergeHouse(o.L)),'fant'];
+ for(const k of new Set(o.L.map(it=>it.key)))partBag(k);const i=KITDEF.findIndex(k=>k[0]===id);if(i>=0)KITDEF[i]=row;else KITDEF.push(row);KIT1[id]=o.size}
+for(const id in NAMES)addHouse(id,NAMES[id][0],NAMES[id][1]);
+export const PARTS1=PARTS,HOUSE_NAMES=NAMES;
+// 第2回以降が使う形の道具
+export {Bag,obox,box,rod,ring,plate,archPts,X,Y,part,add,nrm};
 // 1軒の三角形の数(部品の表の代表)。報告と台帳のため
 export function triCount(id,seed=1){const o=assemble(id,seed);return o.L.reduce((a,it)=>a+partBag(it.key).tris(),0)}

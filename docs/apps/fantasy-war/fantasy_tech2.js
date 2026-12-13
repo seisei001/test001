@@ -130,6 +130,8 @@ function raccard(b){const y=7,W=4.2,D=4.6;
    const tl=Math.atan2(rise,a);qbox(b,[x,yy,Math.min(z,c-.2)],[-s*Math.cos(tl)*a/rows*.62,Math.sin(tl)*a/rows*.62,0],[0,0,c/cols*.98],[s*Math.sin(tl)*.09,Math.cos(tl)*.09,0],(j+k)%3?K.lauze:K.slabD)}}});
  [-D/2,D/2].forEach(z=>b.poly([[-W/2,yt,z],[W/2,yt,z],[0,yt+rise-.1,z]],K.larch));b.box(.25,.18,2*c,0,yt+rise+.12,0,K.slabD)}
 
+// 丸ごとの版は辞書として残す(fantasy_kit2.js が同じ id の行を部品化した版に置き換えた後も、ここから呼べる・12-13)
+export const OLD2={f_mushroom:rondavel,f_treehouse:korowai,f_stump:logcabin,f_rockcut:cappadocia,f_floating:raccard};
 const NEW={f_mushroom:['キノコの家','森の村(手本=南部アフリカのロンダベル: 塗り壁の丸い太鼓・裾の石・彩色の帯・柱で支える深い軒・草を段に重ねて葺く円錐。草を赤く染め白い斑点でキノコの傘に)',rondavel,{w:9,d:9,h:7}],
  f_treehouse:['木の上の家','森の村(手本=パプアのコロワイの樹上住居: 大木の幹と細い柱と突っ張り・枝を並べた床・サゴヤシの葉柄の壁・葉を重ねた低い切妻・刻みを入れた1本のはしご)',korowai,{w:8,d:12,h:16}],
  f_stump:['切り株の家','森の村(手本=北欧の丸太小屋: 鞍形に切り欠いて角を組む丸太・隙間の苔・白樺の皮と芝の屋根と押さえ木・破風板。巨大な切り株を1階に)',logcabin,{w:13,d:13,h:7.5}],

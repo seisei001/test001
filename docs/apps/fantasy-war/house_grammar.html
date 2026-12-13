@@ -23,7 +23,7 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <h1>家の部品キットと形の文法(試作)</h1>
 <p class="note">概要(12-10 更新: 地域5つ・型6つ・木骨の模様4種・屋根の端の形4種・屋根窓): 部品はすべて同じ格子(1マス=幅2m・1階=高さ2.6m、仮の寸法)で作ってあり、端と端がぴったり合います(部品キット)。どこにどの部品を置くかは、間取りから決まりに沿って決めます(形の文法)。下の3つの見方で確かめられます。寸法・色・決まりはすべて私の案で、まだ決まっていません。</p>
 <canvas id="stage"></canvas>
-<div class="bar"><span class="lab">見方</span><button id="m-kit">① 部品の一覧</button><button id="m-step">② 1軒の組み立て</button><button id="m-town" class="on">③ 町に並べる</button><button id="m-vil">④ 村に並べる</button><button id="m-fk">⑤ 部品から組む(異世界の家)</button></div>
+<div class="bar"><span class="lab">見方</span><button id="m-kit">① 部品の一覧</button><button id="m-step">② 1軒の組み立て</button><button id="m-town" class="on">③ 町に並べる</button><button id="m-vil">④ 村に並べる</button><button id="m-fk">⑤ 部品から組む(異世界の家)</button><button id="texf" class="on">⑤の絵: 貼る</button></div>
 <div class="bar"><span class="lab">地域</span><button data-r="plaster" class="on">白漆喰と木骨</button><button data-r="cotswold">蜂蜜色の石</button><button data-r="suffolk">木骨と茅葺き</button><button data-r="fachwerk">白壁と赤茶の木骨(独)</button><button data-r="brick">赤煉瓦と階段破風</button><button data-r="plank">板張り</button></div>
 <div class="bar"><span class="lab">部品</span><button data-src="kit">キットの元の部品</button><button data-src="hh" class="on">英国の家から移した部品</button></div>
 <div class="bar" id="stepbar" style="display:none"><span class="lab">段階</span><button data-s="1">1 箱</button><button data-s="2">2 階</button><button data-s="3">3 間</button><button data-s="4">4 壁の部品</button><button data-s="5" class="on">5 屋根まで</button><button id="ptype">間取りの型を変える</button></div>
@@ -60,7 +60,9 @@ import {FSIZE,FPARTS} from './fantasy_parts.js';
 import {TECH} from './fantasy_tech.js';
 import {TECH2} from './fantasy_tech2.js';
 import {TECH3} from './fantasy_tech3.js';
-import {KIT1,RULE_IDS,assemble,PARTS1,triCount} from './fantasy_kit1.js';
+import {KIT1,RULE_IDS,assemble,PARTS1,triCount,partBag,colorOf,HOUSE_NAMES} from './fantasy_kit1.js';
+import './fantasy_kit2.js';
+import {MATERIALS} from './parts_common.js';
 // 本物の建築技術で作り直した部品(12-12)は、その大きさで並べる
 Object.assign(TECH,TECH2,TECH3,KIT1);FPARTS.forEach(f=>{if(TECH[f.id])f.size=TECH[f.id]});
 const SIZE={...TSIZE,...FSIZE,...TECH};
@@ -74,7 +76,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshLambe
 const street=new THREE.Mesh(new THREE.PlaneGeometry(240,7),new THREE.MeshLambertMaterial({color:0xa58f6c}));street.rotation.x=-Math.PI/2;S.add(street);
 
 const ROOT=new THREE.Group();S.add(ROOT);initMat();
-function clear(){ROOT.traverse(o=>{if(o.isInstancedMesh)o.dispose()});ROOT.clear()}
+function clear(){ROOT.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh)o.geometry.dispose()});ROOT.clear()}
 
 let mode='town',reg='plaster',seed=3,step=5,ptype=1;
 function info(h){$('info').innerHTML=h}
@@ -129,13 +131,29 @@ function buildKit(){
 }
 const ntri=o=>['m','w','r'].reduce((a,c)=>a+(o[c]?o[c].attributes.position.count/3:0),0);
 function fillTable(){const t=$('kit');while(t.rows.length>1)t.deleteRow(1);const k=kit(reg);KITDEF.filter(d=>k[d[0]]&&relevant(d,REG[reg])).forEach((d,i)=>{const r=t.insertRow();r.innerHTML='<td>'+(i+1)+'</td><td>'+d[1]+'</td><td>'+d[2]+'</td><td>'+(d[4]==='new'?'検索で追加(12-10)':d[4]==='new2'?'検索で追加(12-10 その2)':d[4]==='civ'?'異世界の城下町の定番(12-12)':d[4]==='cult'?'城の文化に合わせた家(12-12)':d[4]==='fkit'?'異世界の家の段1の部品(本物の構法・12-12)':d[4]==='fant'?'異世界ものらしい家(12-12)':d[4]&&SRC==='hh'?'英国の家':'キット')+'</td><td>'+ntri(k[d[0]])+'</td>'})}
+// 材料キーごとに城と同じ素材絵(assets/castle/tex)を貼る(12-13)。絵は世界の位置から箱の6方向に投げて貼る(部品をまたいでつながる)
+const TXL=new THREE.TextureLoader(),TXM={};
+function keyMat(k){if(TXM[k])return TXM[k];const m=MATERIALS[k];const mt=new THREE.MeshLambertMaterial({vertexColors:true});
+ if(m&&m.tex){const t=TXL.load('assets/castle/tex/castle_'+m.tex+'.jpg',()=>draw());t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;mt.map=t}
+ else mt.color=new THREE.Color(m?m.col:0x888888);return TXM[k]=mt}
+function drawTex(list){const G={},v=new THREE.Vector3();let tri=0;
+ list.forEach(p=>{const P=partBag(p.key);for(const kk in P.g){const [k,sh]=kk.split('|'),m=MATERIALS[k],a=P.g[kk],g=G[k]||(G[k]={pos:[],col:[]}),f=sh?+sh:1,base=m&&m.tex?null:null;
+  for(let i=0;i<a.length;i+=3){v.set(a[i],a[i+1],a[i+2]).applyMatrix4(p.m);g.pos.push(v.x,v.y,v.z);g.col.push(f,f,f)}}});
+ for(const k in G){const g=G[k],n=g.pos.length/3,uv=new Float32Array(n*2),T=(MATERIALS[k]&&MATERIALS[k].tile)||2;
+  for(let t=0;t<n;t+=3){const p=i=>[g.pos[(t+i)*3],g.pos[(t+i)*3+1],g.pos[(t+i)*3+2]],a=p(0),b=p(1),c=p(2),e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],
+   nx=Math.abs(e1[1]*e2[2]-e1[2]*e2[1]),ny=Math.abs(e1[2]*e2[0]-e1[0]*e2[2]),nz=Math.abs(e1[0]*e2[1]-e1[1]*e2[0]);
+   [a,b,c].forEach((q,i)=>{const [u,w]=nx>=ny&&nx>=nz?[q[2],q[1]]:ny>=nz?[q[0],q[2]]:[q[0],q[1]];uv[(t+i)*2]=u/T;uv[(t+i)*2+1]=w/T})}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.col,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.computeVertexNormals();
+  ROOT.add(new THREE.Mesh(geo,keyMat(k)));tri+=n/3}
+ return{tri,calls:Object.keys(G).length,pieces:list.length,kinds:new Set(list.map(p=>p.key)).size}}
+let TEXF=true;
 // ⑤ 本物の構法で部品化した異世界の家: 列ごとに 段1の部品(左)→ 決まりで組んだ1軒を3通り(右)
 function buildFK(){clear();const list=[],white=new THREE.Color(1,1,1);let z=0,tris=[];
  RULE_IDS.forEach(id=>{const keys=[...new Set(assemble(id,1).L.map(it=>it.key))].concat(Object.keys(PARTS1).filter(k=>PARTS1[k].model===PARTS1[assemble(id,1).L[0].key].model&&!assemble(id,1).L.some(it=>it.key===k)));
   let x=-70;keys.forEach(k=>{list.push({key:k,m:tr(x,0,z,0),col:white});x+=5});x=Math.max(x,-20)+6;
   [1,2,3].forEach(sd=>{const A=assemble(id,sd);x+=A.size.w/2;A.L.forEach(it=>list.push({key:it.key,m:tr(x,0,z,0).multiply(pm(it)),col:white}));tris.push(id+' '+sd+':'+triCount(id,sd));x+=A.size.w/2+4});z+=16});
- const st=drawPlaced(list,reg,ROOT);street.visible=false;
- info('<b>⑤ 部品から組む(異世界の家・本物の構法)</b>: 1列が1つの手本。左=段1の部品('+Object.keys(PARTS1).length+'種)、右=決まりで組んだ1軒を3通り。<br>1軒の三角形: '+RULE_IDS.map(id=>[1,2,3].map(sd=>triCount(id,sd)).join('/')).map((t,i)=>['氷の館','天幕の家','土に埋もれた家','巻き貝の家','水上の高床の家'][i]+' '+t).join('・')+'<br>置いた部品 '+st.pieces+'個・種類 '+st.kinds+'種・まとめて描く回数 '+st.calls+'回');
+ const st=TEXF?drawTex(list):drawPlaced(list,reg,ROOT);street.visible=false;
+ info('<b>⑤ 部品から組む(異世界の家・本物の構法)</b>'+(TEXF?'(材料キーごとに城と同じ素材絵を貼る)':'(色だけ)')+': 1列が1つの手本。左=段1の部品('+Object.keys(PARTS1).length+'種)、右=決まりで組んだ1軒を3通り。<br>1軒の三角形: '+RULE_IDS.map(id=>[1,2,3].map(sd=>triCount(id,sd)).join('/')).map((t,i)=>HOUSE_NAMES[RULE_IDS[i]][0]+' '+t).join('・')+'<br>置いた部品 '+st.pieces+'個・種類 '+st.kinds+'種・まとめて描く回数 '+st.calls+'回');
  tgt.set(-15,2,30);dist=110;el=.7;draw()}
 function build(){fillTable();$('stepbar').style.display=mode==='step'?'flex':'none';$('townbar').style.display=(mode==='town'||mode==='vil')?'flex':'none';
  ['kit','step','town','vil','fk'].forEach(m=>$('m-'+m).classList.toggle('on',m===mode));
@@ -152,7 +170,7 @@ cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=pt
 const up=e=>{ptr.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(6,Math.min(260,dist*(1+e.deltaY*.001)));draw()},{passive:false});
 addEventListener('resize',draw);
-$('m-kit').onclick=()=>{mode='kit';build()};$('m-step').onclick=()=>{mode='step';build()};$('m-town').onclick=()=>{mode='town';build()};$('m-vil').onclick=()=>{mode='vil';build()};$('m-fk').onclick=()=>{mode='fk';build()};
+$('m-kit').onclick=()=>{mode='kit';build()};$('m-step').onclick=()=>{mode='step';build()};$('m-town').onclick=()=>{mode='town';build()};$('m-vil').onclick=()=>{mode='vil';build()};$('m-fk').onclick=()=>{mode='fk';build()};$('texf').onclick=()=>{TEXF=!TEXF;$('texf').textContent='⑤の絵: '+(TEXF?'貼る':'色だけ');$('texf').classList.toggle('on',TEXF);mode='fk';build()};
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{reg=b.dataset.r;document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===b));build()});
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{step=+b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b));build()});
 document.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{setSRC(b.dataset.src);document.querySelectorAll('[data-src]').forEach(x=>x.classList.toggle('on',x===b));build()});

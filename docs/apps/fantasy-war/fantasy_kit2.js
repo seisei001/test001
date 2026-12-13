@@ -1,0 +1,122 @@
+// 異世界の家の部品化・第2回(12-13・5種)。手順は fantasy_kit1.js と同じ(手本の構法 → 段1の部品 → 組む決まり)。
+// 12-13 ユーザー「部品作りに活かそう」: m-collect が集めた素材絵(共通の表の材料キー)と手本(arch_db a86 ラカール ほか)を使う。
+// 前の丸ごとの版(fantasy_tech2.js の rondavel・korowai・logcabin・cappadocia・raccard)は消さず、fantasy_tech2.js の OLD2 から呼べる(辞書)。
+// 原点=地面の真ん中・表=+Z・単位m。寸法は概説の目安と私の見立て(arch_db a45・a86・a99〜a102 に記録)。
+import {GRID} from './parts_common.js';
+import {box,rod,ring,plate,archPts,obox,X,Y,part,addHouse,add,nrm} from './fantasy_kit1.js';
+import './fantasy_tech2.js';
+const C=GRID.cell,FL=GRID.floor,TAU=Math.PI*2;
+// 丸太を横に寝かせた六角の棒(x 方向・中心 y,z・長さ L・径 d)。端は作らない(隣の丸太・角の組みに隠れる)
+const log=(B,k,L,d,x,y,z,ry=0)=>{const a=[-L/2,0,0],b=[L/2,0,0],c=Math.cos(ry),s=Math.sin(ry),R=p=>[x+p[0]*c,y+p[1],z-p[0]*s];
+ for(let i=0;i<6;i++){const t0=TAU*i/6,t1=TAU*(i+1)/6,P=(e,t)=>R([e,d/2*Math.sin(t),d/2*Math.cos(t)]);B.push(k,P(-L/2,t0),P(L/2,t0),P(L/2,t1),R([0,0,0]));B.push(k,P(-L/2,t0),P(L/2,t1),P(-L/2,t1),R([0,0,0]))}};
+
+// ---- 6) キノコの家(手本: 南部アフリカのロンダベル。arch_db a99) ----
+// 構法: 丸い壁(石・日干し煉瓦を積み、泥と漆喰で塗る)・裾に石の帯・円すいの屋根は放射の垂木に草の束を段に重ねて葺く・軒を大きく出して柱で受ける縁側・頂に草の束の飾り・壁に彩色の帯。
+// 格子: 径2マス(4m)か3マス(6m)。異世界らしさ=主の家だけ屋根を赤く染め白い斑点(キノコの傘)。2棟目は本来の草の色。
+for(const n of[2,3]){const R=n*C/2,Hw=2.2;
+ part('rd_wall'+n,'塗り壁の丸い太鼓(径'+n+'マス)','泥で塗った丸い壁・裾の石の帯・彩色の帯','ロンダベル',B=>{ring(B,'rubble',R+.06,R+.04,0,.4,14,{});ring(B,'mud',R,R,.4,Hw,14,{});ring(B,'paint_white|0.95',R+.01,R+.01,1.2,1.45,14,{})});
+ for(const red of[0,1])part('rd_roof'+n+(red?'r':''),(red?'赤く染めた':'')+'草葺きの円すい(径'+n+'マス)','垂木に草の束を3段に重ねて葺く・深い軒','ロンダベル',B=>{const k=red?'paint_red':'thatch',E=R+.9,H=R*1.35;
+  [[E,E*.66,0,.42],[E*.72,E*.36,.36,.74],[E*.42,.05,.68,1]].forEach(([r0,r1,f0,f1],i)=>ring(B,i%2?k+'|0.9':k,r0,r1,Hw-.1+H*f0,Hw-.1+H*f1,14,{}));
+  ring(B,red?'paint_white':'thatch|0.8',.22,.05,Hw-.1+H*.98,Hw+H+.4,6,{})});
+ part('rd_post'+n,'縁側の柱(径'+n+'マス)','深い軒を受ける柱を輪に6本','ロンダベル',B=>{for(let i=0;i<6;i++){const t=TAU*(i+.5)/6;box(B,'timber',.14,Hw-.1,.14,Math.cos(t)*(R+.75),0,Math.sin(t)*(R+.75),0,'b')}})}
+part('rd_door','戸口と木の戸','壁の表','ロンダベル',B=>{plate(B,'dark',archPts(1.0,1.9),[0,0,0],X,Y);box(B,'door_wood',.8,1.65,.05,.02,0,.02,0,'')});
+part('rd_win','小さな窓','壁の横','ロンダベル',B=>{box(B,'dark',.45,.45,.05,0,0,0,0,'');box(B,'timber',.55,.06,.12,0,-.06,.04,0,'')});
+part('rd_spot','白い斑点','赤い傘に散らす(異世界らしさ)','ロンダベル',B=>{const P=[];for(let i=0;i<8;i++){const a=TAU*i/8;P.push([.32*Math.cos(a),.24*Math.sin(a)])}plate(B,'paint_white',P,[0,0,0],X,Y)});
+part('rd_wallc','囲いの土の塀(1マス)','2棟をつなぐ低い塀','ロンダベル',B=>{box(B,'mud',C,1.3,.35,0,0,0);box(B,'mud|0.85',C+.05,.1,.42,0,1.3,0,0,'')});
+const rondavel=r=>{const n=r()<.5?2:3,R=n*C/2,L=[{key:'rd_wall'+n,x:0,y:0,z:0},{key:'rd_roof'+n+'r',x:0,y:0,z:0},{key:'rd_post'+n,x:0,y:0,z:0},{key:'rd_door',x:0,y:.4,z:R+.03},{key:'rd_win',x:0,y:1.3,z:0,ry:0}];
+ L[4]={key:'rd_win',x:Math.cos(.9)*(R+.03),y:1.4,z:Math.sin(.9)*(R+.03),ry:Math.PI/2-.9};
+ const ns=6+Math.floor(r()*4),E=R+.9,H=R*1.35;for(let i=0;i<ns;i++){const t=Math.PI/2+(r()-.5)*2.6,f=.15+r()*.55,rr=E*(1-.85*f)+.1,y=2.1+H*f;L.push({key:'rd_spot',x:Math.cos(t)*rr,y,z:Math.sin(t)*rr,ry:Math.PI/2-t,rx:-Math.atan2(H,E)})}
+ let w=n*C+1.8;if(r()<.6){const s=r()<.5?-1:1,x2=s*(R+C+1.2);L.push({key:'rd_wall2',x:x2,y:0,z:-C},{key:'rd_roof2',x:x2,y:0,z:-C},{key:'rd_door',x:x2,y:.4,z:-C+C+.03});L.push({key:'rd_wallc',x:s*(R+.4),y:0,z:R*.6,ry:0});w+=2*C+2}
+ return{L,size:{w,d:n*C+1.8,h:2.2+R*1.35+.5}}};
+addHouse('f_mushroom','キノコの家','森の村(手本=南部アフリカのロンダベル。部品を決まりで組む: 径2か3マスの塗り壁の太鼓・3段の草葺き(主は赤く染め白い斑点)・軒の柱6本・6割の家で2棟目と土の塀)',rondavel);
+
+// ---- 7) 木の上の家(手本: パプアのコロワイの樹上住居。arch_db a100) ----
+// 構法: 大木の幹を柱にして上に床を組む・まわりに細い柱を何本も立て、斜めの突っ張りで固める・床は枝を並べて縛る・壁はサゴヤシの葉柄を並べる・
+// 屋根はサゴヤシの葉を重ねた低い切妻・上り下りは刻みを入れた1本の長い棒。格子: 床は2×3マス・床の高さ3〜4階分(7.8〜10.4m)。異世界らしさ=幹を切らずに葉を茂らせる。
+for(const f of[3,4]){const Hf=f*FL;
+ part('kw_trunk'+f,'大木の幹('+f+'階の床)','家の真ん中を通る幹と、床の上に残した枝と葉の茂み','コロワイの樹上住居',B=>{ring(B,'bark',.9,.65,0,Hf,9,{});ring(B,'bark',.65,.4,Hf,Hf+5,9,{});
+  [[3.2,1.6],[2.4,-1.4],[2.8,.2]].forEach(([r,t],i)=>{ring(B,'leaf|'+(i?0.85:1),r,r*.75,Hf+3.6+i*.7,Hf+4.6+i*.7,9,{cx:Math.cos(t*2)*1.2,cz:Math.sin(t*2)*1.2,cap:false});ring(B,'leaf|'+(i?0.85:1),r*.75,.2,Hf+4.6+i*.7,Hf+5.8+i*.7,9,{cx:Math.cos(t*2)*1.2,cz:Math.sin(t*2)*1.2})})});
+ part('kw_pole'+f,'細い柱('+f+'階の床)','格子の交点ごとに床を支える','コロワイの樹上住居',B=>box(B,'timber',.14,Hf,.14,0,0,0,0,'b'));
+ part('kw_brace'+f,'斜めの突っ張り('+f+'階の床)','柱を地面から斜めに支える','コロワイの樹上住居',B=>rod(B,'timber|0.85',[0,0,1.8],[0,Hf*.55,0],.1,.1))}
+part('kw_floor','枝の床(1マス)','枝を並べて縛った床','コロワイの樹上住居',B=>{box(B,'timber|0.8',C,.18,C,0,-.18,0,0,'');for(let i=0;i<4;i++)log(B,'timber',C,.1,0,.03,-C/2+.25+i*.5)});
+part('kw_wall','葉柄の壁(1マス)','サゴヤシの葉柄を縦に並べた壁','コロワイの樹上住居',B=>{box(B,'weave',C,1.8,.06,0,0,0,0,'b');for(let i=0;i<6;i++)box(B,'bark|1.2',.05,1.8,.04,-C/2+.17+i*.33,0,.04,0,'b')});
+part('kw_door','戸口の壁(1マス)','はしごが着く入口','コロワイの樹上住居',B=>{box(B,'weave',.55,1.8,.06,-.72,0,0,0,'b');box(B,'weave',.55,1.8,.06,.72,0,0,0,'b');box(B,'weave',.9,.3,.06,0,1.5,0,0,'b');box(B,'dark',.9,1.5,.03,0,0,-.03,0,'')});
+part('kw_roof','葉を重ねた低い切妻(幅2マス×奥1マス)','屋根の一間','コロワイの樹上住居',B=>{const a=C+.5,d=C/2,y=1.8,ri=1.1;[-1,1].forEach(s=>{for(let t=0;t<2;t++){const f0=t/2,f1=(t+1)/2+.08,p=(f,z)=>[s*a*(1-f),y+ri*f,z];B.two('thatch',p(f0,-d),p(f1,-d),p(f1,d));B.two('thatch',p(f0,-d),p(f1,d),p(f0,d))}})});
+part('kw_gable','妻の葉柄(幅2マス)','妻の三角','コロワイの樹上住居',B=>plate(B,'weave',[[-C,1.8],[C,1.8],[0,2.85]],[0,0,0],X,Y));
+for(const f of[3,4])part('kw_ladder'+f,'刻みを入れた1本のはしご('+f+'階の床)','地面から入口へ斜めに','コロワイの樹上住居',B=>{const Hf=f*FL;rod(B,'timber',[0,0,3.4],[0,Hf,0],.16,.16);for(let i=1;i<f*3;i++){const t=i/(f*3);box(B,'timber|0.7',.32,.05,.1,0,Hf*t,3.4*(1-t),0,'')}});
+const korowai=r=>{const f=r()<.5?3:4,Hf=f*FL,nx=2,nz=3,L=[{key:'kw_trunk'+f,x:0,y:0,z:0}];
+ for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)if(!(i===1&&(j===1||j===2)))L.push({key:'kw_pole'+f,x:(i-1)*C,y:0,z:(j-1.5)*C});
+ [[-C,-1.5*C,-Math.PI*.75],[C,-1.5*C,Math.PI*.75],[-C,1.5*C,-Math.PI*.25],[C,1.5*C,Math.PI*.25]].forEach(([x,z,ry])=>L.push({key:'kw_brace'+f,x,y:0,z,ry}));
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)L.push({key:'kw_floor',x:(i-.5)*C,y:Hf,z:(j-1)*C});
+ for(let i=0;i<nx;i++){L.push({key:i===0?'kw_door':'kw_wall',x:(i-.5)*C,y:Hf,z:1.5*C});L.push({key:'kw_wall',x:(i-.5)*C,y:Hf,z:-1.5*C,ry:Math.PI})}
+ for(let j=0;j<nz;j++)[-1,1].forEach(s=>L.push({key:'kw_wall',x:s*C,y:Hf,z:(j-1)*C,ry:s*Math.PI/2}));
+ for(let j=0;j<nz;j++)L.push({key:'kw_roof',x:0,y:Hf,z:(j-1)*C+(j===0?-.4:j===nz-1?.4:0)});[1,-1].forEach(s=>L.push({key:'kw_gable',x:0,y:Hf,z:s*1.5*C,ry:s>0?0:Math.PI}));
+ L.push({key:'kw_ladder'+f,x:-C/2,y:0,z:1.5*C+.1});return{L,size:{w:nx*C+5,d:nz*C+6,h:Hf+6.5}}};
+addHouse('f_treehouse','木の上の家','森の村(手本=パプアのコロワイの樹上住居。部品を決まりで組む: 床2×3マス・床の高さ3〜4階分・格子の交点の細い柱と斜めの突っ張り・枝の床・葉柄の壁・葉の切妻・刻みのはしご。幹は切らずに葉を茂らせる)',korowai);
+
+// ---- 8) 切り株の家(手本: 北欧の丸太小屋。arch_db a45・a101) ----
+// 構法: 皮をむいた丸太を横に積み、角は鞍形に切り欠いて直交する丸太にかぶせ端を突き出す・最下段は石の礎の上・隙間に苔・
+// 屋根は板の上に白樺の皮を敷き芝をのせ、軒の押さえ木で芝を止める・妻に破風板と小さな窓。格子: 小屋は幅2×奥2〜3マス・丸太の径0.28m。
+// 異世界らしさ=巨大な切り株(径4マス・高さ1階分)を土台にした。
+const LD=.28,LH=2.2,NLOG=Math.round(LH/LD);
+part('lc_stump','巨大な切り株(径4マス)','土台。中は1階の部屋・張り出す根','丸太小屋',B=>{const R=4*C/2;ring(B,'bark',R+.3,R,0,FL,12,{});ring(B,'timber|1.25',R,R*.15,FL,FL+.06,12,{cap:true});
+ for(let i=0;i<7;i++){const t=TAU*i/7+.2;rod(B,'bark|0.85',[Math.cos(t)*(R-.2),1.2,Math.sin(t)*(R-.2)],[Math.cos(t)*(R+1.6),0,Math.sin(t)*(R+1.6)],.7,.6,'')}});
+part('lc_sdoor','切り株の戸口','切り株の表','丸太小屋',B=>{plate(B,'dark',archPts(1.1,2.0),[0,0,0],X,Y);box(B,'door_wood',.9,1.75,.05,0,0,.02,0,'')});
+part('lc_swin','切り株の丸窓','切り株の横','丸太小屋',B=>{const P=[];for(let i=0;i<8;i++){const a=TAU*i/8;P.push([.38*Math.cos(a),.38*Math.sin(a)])}plate(B,'glass',P,[0,0,0],X,Y);box(B,'timber',.9,.08,.1,0,-.42,.03,0,'')});
+part('lc_wall','丸太の壁(1マス)','丸太を横に積む。段ごとに色目と苔の目地','丸太小屋',B=>{for(let i=0;i<NLOG;i++)log(B,i%3?'timber':'timber|0.85',C,LD,0,LD/2+i*LD,0)});
+part('lc_corner','角の組み(鞍形の切り欠き)','角で直交する丸太の端が段ごとに交互に突き出る','丸太小屋',B=>{for(let i=0;i<NLOG;i++){const y=LD/2+i*LD+(i%2?LD/2:0);if(i%2)log(B,'timber|0.8',.7,LD,0,y,0,Math.PI/2);else log(B,'timber|0.8',.7,LD,0,y,0)}});
+part('lc_gable','丸太の妻と破風板(2マス)','妻の三角を短くなる丸太で・小さな窓','丸太小屋',B=>{const W=2*C,ri=1.3;for(let i=0;i*LD<ri;i++){const y=LH+LD/2+i*LD,w=W*(1-(i*LD+LD/2)/ri);if(w>.2)log(B,'timber',w,LD,0,y,0)}
+ [-1,1].forEach(s=>rod(B,'plank',[s*(W/2+.3),LH-.1,.18],[0,LH+ri+.15,.18],.22,.05));box(B,'glass',.4,.4,.06,0,LH+.3,.12,0,'')});
+part('lc_roof','芝の屋根(幅2マス×奥1マス)','板・白樺の皮・芝・軒の押さえ木','丸太小屋',B=>{const a=C+.4,d=C/2,ri=1.3,th=.18;[-1,1].forEach(s=>{const c=[s*a/2,LH+ri*(1-a/(2*C))+th,0];
+ obox(B,'grass',c,[s*a/2,-ri*a/(2*C),0],nrm([s*ri,C,0]).map(x=>x*th/2),[0,0,d],'');log(B,'bark',C,.14,s*(a-.05),LH+ri*(1-a/C)+.12,0,Math.PI/2)})});
+part('lc_door','丸太小屋の戸','小屋の表の戸(板)','丸太小屋',B=>{box(B,'door_wood',.85,1.7,.08,0,0,.12,0,'');box(B,'timber|0.7',1.05,.12,.14,0,1.7,.12,0,'')});
+part('lc_ladder','外のはしご','切り株の上の小屋へ','丸太小屋',B=>{[-.3,.3].forEach(o=>rod(B,'timber',[o,0,1.4],[o,FL+.1,0],.08,.08));for(let i=1;i<7;i++){const t=i/7;box(B,'timber|0.8',.6,.05,.06,0,(FL+.1)*t,1.4*(1-t),0,'')}});
+const logcabin=r=>{const nx=2,nz=r()<.5?2:3,Rs=4*C/2,y0=FL+.06,W=nx*C,D=nz*C,L=[{key:'lc_stump',x:0,y:0,z:0},{key:'lc_sdoor',x:0,y:0,z:Rs+.32},{key:'lc_swin',x:-(Rs+.18),y:1.5,z:0,ry:-Math.PI/2}];
+ // 小屋: 妻(幅2マス)を表と裏に置き、奥行き2〜3マスに屋根の一間を並べる
+ for(let i=0;i<nx;i++){L.push({key:'lc_wall',x:-W/2+C/2+i*C,y:y0,z:D/2});L.push({key:'lc_wall',x:-W/2+C/2+i*C,y:y0,z:-D/2})}
+ for(let j=0;j<nz;j++)[-1,1].forEach(s=>L.push({key:'lc_wall',x:s*W/2,y:y0,z:-D/2+C/2+j*C,ry:Math.PI/2}));
+ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>L.push({key:'lc_corner',x:a*W/2,y:y0,z:b*D/2}));
+ L.push({key:'lc_gable',x:0,y:y0,z:D/2+.02},{key:'lc_gable',x:0,y:y0,z:-D/2-.02,ry:Math.PI});for(let j=0;j<nz;j++)L.push({key:'lc_roof',x:0,y:y0,z:-D/2+C/2+j*C+(j===0?-.35:j===nz-1?.35:0)});
+ L.push({key:'lc_door',x:-.4,y:y0,z:D/2},{key:'lc_ladder',x:-.4,y:0,z:D/2+.4});return{L,size:{w:4*C+3.5,d:4*C+3.5,h:y0+LH+1.6}}};
+addHouse('f_stump','切り株の家','森の村(手本=北欧の丸太小屋。部品を決まりで組む: 巨大な切り株(径4マス)の上に幅2×奥2〜3マスの丸太小屋・鞍形の角の組み・丸太の妻と破風板・芝の屋根と白樺の皮の押さえ・外のはしご)',logcabin);
+
+// ---- 9) 岩をくり抜いた家(手本: カッパドキアの岩窟住居。arch_db a102) ----
+// 構法: 火山灰が固まった柔らかい凝灰岩の塔(頂に硬い玄武岩の帽子)を内へ掘って部屋にする・戸と窓は刻んで開け、まわりを白く塗る・上の部屋へは刻んだ段・
+// 鳩の巣の穴が列に並ぶ(糞を畑の肥料に)・下の入口に切石を積んだ表の壁とアーチの戸。格子: 塔の足元は2×2マス・高さは2〜4階分。
+for(const f of[2,3,4]){const H=f*FL;
+ part('cp_cone'+f,'凝灰岩の塔と玄武岩の帽子('+f+'階)','掘って部屋にする塔。段ごとに細る・頂に硬い帽子','カッパドキアの岩窟住居',B=>{const R=C*.98,n=f+1;
+  for(let i=0;i<n;i++){const f0=i/n,f1=(i+1)/n;ring(B,i%2?'sandstone|0.92':'sandstone',R*(1-f0*.55)+.05,R*(1-f1*.55),H*f0,H*f1,10,{ph:i*.3})}
+  ring(B,'rock|0.6',R*.5,R*.62,H,H+.35,9,{});ring(B,'rock|0.55',R*.62,R*.15,H+.35,H+1.3,9,{})})}
+part('cp_win','刻んだ窓(白い縁)','塔の表。石灰で白く縁取る','カッパドキアの岩窟住居',B=>{plate(B,'paint_white',archPts(.85,1.15),[0,-.1,0],X,Y);plate(B,'dark',archPts(.55,.85),[0,0,.03],X,Y)});
+part('cp_dove','鳩の巣の穴の列','上の階。小さな穴を白い帯で','カッパドキアの岩窟住居',B=>{box(B,'paint_white',1.5,.5,.04,0,0,0,0,'');for(let i=0;i<5;i++)box(B,'dark',.14,.22,.04,-.56+i*.28,.14,.03,0,'')});
+part('cp_front','切石の表の壁とアーチの戸(2マス)','塔の足元の入口','カッパドキアの岩窟住居',B=>{box(B,'stone_cut',2*C,2.6,.5,0,0,0);plate(B,'dark',archPts(1.1,2.1),[0,0,.27],X,Y);box(B,'door_wood',.9,1.7,.05,0,0,.28,0,'');box(B,'stone_cut|0.85',2*C+.15,.2,.6,0,2.6,0,0,'')});
+part('cp_steps','岩に刻んだ段','上の部屋へ(4段ずつ)','カッパドキアの岩窟住居',B=>{for(let i=0;i<4;i++)box(B,'sandstone|0.8',.7,.22,.35,i*.25,i*.25,0,0,'b')});
+const cappadocia=r=>{const n=1+Math.floor(r()*3),pos=[[0,0],[-2*C,-1],[2*C,-.5]].slice(0,n),L=[];let hmax=0;
+ pos.forEach(([x,z],i)=>{const f=i?2+Math.floor(r()*2):3+Math.floor(r()*2),R=C*.98;hmax=Math.max(hmax,f*FL);L.push({key:'cp_cone'+f,x,y:0,z});
+  for(let k=1;k<f;k++){const rr=R*(1-(k*FL+.6)/(f*FL)*.55)+.02;L.push({key:k===f-1?'cp_dove':'cp_win',x:x+(k%2?.3:-.3),y:k*FL+.6,z:z+rr,rx:-.2})}
+  if(i){L.push({key:'cp_win',x,y:.6,z:z+R+.03})}else{L.push({key:'cp_front',x,y:0,z:z+R-.1});L.push({key:'cp_steps',x:x+1.2,y:2.6,z:z+R+.1,ry:0})}});
+ const xs=pos.map(p=>p[0]);return{L,size:{w:Math.max(...xs)-Math.min(...xs)+2*C+.5,d:2*C+1,h:hmax+1.4}}};
+addHouse('f_rockcut','岩をくり抜いた家','岩山の村(手本=カッパドキアの岩窟住居。部品を決まりで組む: 凝灰岩の塔1〜3(2〜4階分・頂に玄武岩の帽子)・階ごとの白い縁の窓・最上階に鳩の巣の穴・主の塔の足元に切石の表の壁とアーチの戸・刻んだ段)',cappadocia);
+
+// ---- 10) 浮島の家(手本: アルプスの穀物小屋ラカール/マゾ。arch_db a86) ----
+// 構法: 丸太組みの小さな小屋を木の脚で地面から上げ、脚と小屋の間に丸い石の円盤をはさんで鼠を防ぐ・脚(石の柱)は高さ約50cm・窓が無く戸は1つ・
+// 屋根は石の板(スレート)の切妻・下は石積みの台。格子: 小屋は2×2マス(4m角)・脚は格子の交点(1m おき)。異世界らしさ=全体を空に浮かぶ岩の島にのせる。
+const RCH=.5,RCW=2.0;// 脚の高さ・小屋の壁の高さ
+part('rc_island','浮かぶ岩の島(径4マス)','島。上は草と土、下はとがった岩','ラカール',B=>{const R=4*C/2;ring(B,'grass',R+.3,R,0,.35,12,{cap:true});ring(B,'earth',R+.3,R+.1,-.6,0,12,{});ring(B,'rock',R+.1,R*.35,-4.4,-.6,10,{});ring(B,'rock|0.8',R*.35,.15,-6.5,-4.4,8,{});ring(B,'rock|0.85',1.1,.1,-4.6,-2.6,6,{cx:2.2,cz:1.2})});
+part('rc_base','石積みの台(2×2マス)','小屋の下の台','ラカール',B=>box(B,'rubble',2*C+.4,.45,2*C+.4,0,0,0));
+part('rc_leg','脚と石の円盤','台の上・格子の交点ごと。鼠よけの円盤','ラカール',B=>{box(B,'stone_cut',.22,RCH-.08,.22,0,0,0,0,'b');ring(B,'granite',.34,.34,RCH-.08,RCH,8,{cap:true})});
+part('rc_wall','角材を積んだ壁(1マス)','校倉に似た角材の段','ラカール',B=>{const n=10,h=RCW/n;for(let i=0;i<n;i++)box(B,i%2?'timber':'timber|0.82',C,h-.02,.16,0,i*h,0,0,'b')});
+part('rc_corner','角材の端の組み','角で交互に突き出る角材の端','ラカール',B=>{const n=10,h=RCW/n;for(let i=0;i<n;i++)box(B,'timber|0.75',i%2?.5:.18,h-.02,i%2?.18:.5,0,i*h,0,0,'b')});
+part('rc_door','板の戸','小屋に1つだけ(窓は無い)','ラカール',B=>{box(B,'door_wood',.8,1.5,.06,0,0,.1,0,'');box(B,'brass',.08,.08,.03,.28,.75,.14,0,'')});
+part('rc_roof','石の板の屋根(幅2マス×奥1マス)','厚い石の板を2段に重ねた切妻','ラカール',B=>{const a=C+.45,d=C/2,ri=1.4,th=.12;[-1,1].forEach(s=>{for(let t=0;t<2;t++){const f0=t*.5,f1=t*.5+.56,c=[s*a*(1-(f0+f1)/2),RCW+ri*(f0+f1)/2+th+.04*t,0];
+ obox(B,t?'slate':'slate|0.88',c,[s*a*(f1-f0)/2,-ri*(f1-f0)/2,0].map(x=>-x),nrm([s*ri,a,0]).map(x=>x*th/2),[0,0,d],'')}})});
+part('rc_gable','板の妻(2マス)','妻の三角','ラカール',B=>plate(B,'plank',[[-C,RCW],[C,RCW],[0,RCW+1.4]],[0,0,0],X,Y));
+part('rc_stair','木の段','戸へ上がる','ラカール',B=>{for(let i=0;i<3;i++)box(B,'timber',.8,.08,.28,0,(i+1)*.2,.6-i*.25,0,'');[-.4,.4].forEach(o=>rod(B,'timber',[o,0,.8],[o,.7,0],.07,.07))});
+const raccard=r=>{const y0=3*FL,L=[{key:'rc_island',x:0,y:y0,z:0},{key:'rc_base',x:0,y:y0+.35,z:0}],yb=y0+.8,yc=yb+RCH,ns=r()<.5;
+ for(let i=0;i<=2;i++)for(let j=0;j<=2;j++)L.push({key:'rc_leg',x:(i-1)*C*.95,y:yb,z:(j-1)*C*.95});
+ for(let i=0;i<2;i++){L.push({key:'rc_wall',x:(i-.5)*C,y:yc,z:C});L.push({key:'rc_wall',x:(i-.5)*C,y:yc,z:-C,ry:Math.PI})}
+ for(let j=0;j<2;j++)[-1,1].forEach(s=>L.push({key:'rc_wall',x:s*C,y:yc,z:(j-.5)*C,ry:s*Math.PI/2}));
+ [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>L.push({key:'rc_corner',x:a*C,y:yc,z:b*C}));
+ L.push({key:'rc_gable',x:0,y:yc,z:C+.02},{key:'rc_gable',x:0,y:yc,z:-C-.02,ry:Math.PI});for(let j=0;j<2;j++)L.push({key:'rc_roof',x:0,y:yc,z:(j-.5)*C+(j?.3:-.3)});
+ L.push({key:'rc_door',x:ns?.5:-.5,y:yc,z:C},{key:'rc_stair',x:ns?.5:-.5,y:yb-.1,z:C+.2});return{L,size:{w:4*C+1,d:4*C+1,h:yc+RCW+1.7}}};
+addHouse('f_floating','浮島の家','空の村(手本=アルプスの穀物小屋ラカール。部品を決まりで組む: 浮かぶ岩の島(径4マス)・石積みの台・格子の交点の脚9本と鼠よけの石の円盤・角材を積んだ2×2マスの小屋・窓の無い板の戸1つ・石の板の切妻・木の段)',raccard);
