@@ -51,6 +51,11 @@ export const MATERIALS={
  paint_red:{n:'赤く塗った板',tex:'paint_red',col:0x8c2f24,tile:2.0},
  paint_white:{n:'白く塗った面',tex:'paint_white',col:0xf0ece2,tile:2.0},
  paint_orange:{n:'橙に塗った板',tex:'paint_orange',col:0xd2691e,tile:1.0},
+ // 12-14 Claude が手続きで描いた絵(写真なし・assets/castle/tools/claude_tex.py)。色で直に塗っていた前の作り方の家を材料キーで塗るため(ユーザー「色だけの部品を探して君が描いた絵を使って部品にして」)
+ plaster_ochre:{n:'黄土色の塗り壁',tex:'plaster_ochre',col:0xe2c48f,tile:3.0,note:'12-14 Claude が描いた絵'},
+ timber_red:{n:'赤茶に塗った木骨',tex:'timber_red',col:0x7a3522,tile:1.0,note:'12-14 Claude が描いた絵(ドイツ中部の木骨)'},
+ paint_blue:{n:'青く塗った板',tex:'paint_blue',col:0x3f6ea3,tile:2.0,note:'12-14 Claude が描いた絵'},
+ paint_purple:{n:'紫に塗った板',tex:'paint_purple',col:0x6a4a86,tile:2.0,note:'12-14 Claude が描いた絵'},
  brass:{n:'真鍮・金色の金属',tex:'brass',col:0xc9a23a,tile:.5},
  glass:{n:'窓のガラス',tex:null,col:0x9ad0e8,tile:1.0,note:'絵は貼らない(透ける物は色で表す)'},
  dark:{n:'開口の暗がり(窓・戸の奥)',tex:null,col:0x23211f,tile:1.0,note:'絵は貼らない'}

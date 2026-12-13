@@ -76,3 +76,15 @@ glass(窓のガラス)は絵を作っていない(透ける物は色と透明度
 | castle_brick_grey.jpg | seamless/bricks3.png | 512 | 灰色の煉瓦(差し替え) |
 | castle_earth.jpg | seamless/dirt2.png | 512 | 土(差し替え) |
 | castle_rock.jpg | seamless/stone2.png | 512 | 岩(差し替え) |
+
+
+## 12-14 Claude が描いた絵(写真を使わない自作)
+ユーザーの依頼「色だけの部品を探して君が描いた絵を使って部品にして」(項目 m-unity)。写真も他の作品も使わず、揺らぎ(フーリエの雑音)と波だけで描いた。上下左右がつながる。権利=自作(このハブの物)。
+作り方: assets/castle/tools/claude_tex.py(種 20261214 で毎回同じ絵)。
+
+| 素材 | 大きさ | 使う所(材料キー) |
+|---|---|---|
+| castle_plaster_ochre.jpg | 512 | 黄土色の塗り壁 plaster_ochre(格子の家のサフォーク) |
+| castle_timber_red.jpg | 512 | 赤茶に塗った木骨 timber_red(格子の家のドイツ中部) |
+| castle_paint_blue.jpg | 512 | 青く塗った板 paint_blue(丸ごとの建物の青い板・戸) |
+| castle_paint_purple.jpg | 512 | 紫に塗った板 paint_purple(魔法の店など) |

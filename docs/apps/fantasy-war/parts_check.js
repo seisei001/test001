@@ -57,6 +57,6 @@ export function checkHouse(L,geo,mats,rec=null,opts={}){const T=LIMITS,res=[],bx
  if(opts.dupIds&&opts.dupIds.length)add('K7 id','ng','重なる id: '+opts.dupIds.join('・'));else add('K7 id','ok','重なりなし');
  // K8 写真と常識(人の目の記録)
  const md=rec&&rec.model,ph=md&&md.photos&&md.photos.length,ck=md&&md.checked;
- ph&&ck?add('K8 写真と常識','ok','写真'+md.photos.length+'件・確かめた記録あり: '+ck):add('K8 写真と常識','ng','記録が無い(model.photos・model.checked)。公開しない');
+ const jd=opts.judge;ph&&ck?add('K8 写真と常識','ok','写真'+md.photos.length+'件・確かめた記録あり: '+ck):jd?add('K8 写真と常識',jd.v==='ng'?'ng':'ok','写真は無い。'+(jd.by||'Claude(感性)')+'の判定で'+(jd.v==='ng'?'不合格':'合格')+': '+jd.why):add('K8 写真と常識','ng','記録が無い(model.photos・model.checked)。公開しない');
  add('K9 三角形','info',Math.round(tris)+'(上限なし。測るだけ)');
  return{res,tris:Math.round(tris),pass:!res.some(r=>r.lvl==='ng')}}
