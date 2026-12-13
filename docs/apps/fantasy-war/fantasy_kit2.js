@@ -36,8 +36,13 @@ addHouse('f_mushroom','キノコの家','森の村(手本=南部アフリカの�
 for(const f of[3,4]){const Hf=f*FL;
  part('kw_trunk'+f,'大木の幹('+f+'階の床)','家の真ん中を通る幹と、床の上に残した枝と葉の茂み','コロワイの樹上住居',B=>{ring(B,'bark',.9,.65,0,Hf,9,{});ring(B,'bark',.65,.4,Hf,Hf+5,9,{});
   [[3.2,1.6],[2.4,-1.4],[2.8,.2]].forEach(([r,t],i)=>{ring(B,'leaf|'+(i?0.85:1),r,r*.75,Hf+3.6+i*.7,Hf+4.6+i*.7,9,{cx:Math.cos(t*2)*1.2,cz:Math.sin(t*2)*1.2,cap:false});ring(B,'leaf|'+(i?0.85:1),r*.75,.2,Hf+4.6+i*.7,Hf+5.8+i*.7,9,{cx:Math.cos(t*2)*1.2,cz:Math.sin(t*2)*1.2})})});
- part('kw_pole'+f,'細い柱('+f+'階の床)','格子の交点ごとに床を支える','コロワイの樹上住居',B=>box(B,'timber',.14,Hf,.14,0,0,0,0,'b'));
- part('kw_brace'+f,'斜めの突っ張り('+f+'階の床)','柱を地面から斜めに支える','コロワイの樹上住居',B=>rod(B,'timber|0.85',[0,0,1.8],[0,Hf*.55,0],.1,.1))}
+ // 12-13 ユーザー「写真を見なよ。物理的に可能かどうかなんて常識で分からないの？」: 写真(Wikimedia Commons「Korowai Treehouse 5」)では、細くまっすぐな若木の柱を
+ // 何本も立て、途中を横木で縛ってつないでいる。柱は太さ約16cm。8m を超える時は2本を重ねて縛って継ぐ(1本は約6mまで=私の見立て)。長い斜めの突っ張りは使わない。
+ part('kw_pole'+f,'若木の柱('+f+'階の床)','格子の交点ごとに床を支える。'+(f>3?'2本を0.6m重ねて籐で縛って継ぐ':'1本(7.8m)'),'コロワイの樹上住居',B=>{
+  if(f===3){box(B,'timber',.16,Hf,.16,0,0,0,0,'b');return}
+  const j=5.4;box(B,'timber',.16,j+.6,.16,0,0,0,0,'b');box(B,'timber|0.9',.14,Hf-j,.14,.15,j,0,0,'b');[j+.1,j+.45].forEach(y=>box(B,'rope',.36,.07,.2,.07,y,0,0,''))});
+ part('kw_brace'+f,'斜めの突っ張り('+f+'階の床・12-13から使わない)','柱を地面から斜めに支える(写真に無いので組む決まりから外した。辞書として残す)','コロワイの樹上住居',B=>rod(B,'timber|0.85',[0,0,1.8],[0,Hf*.55,0],.1,.1))}
+part('kw_tie','横木(1マス)','柱と柱・柱と幹を、1階分ごとの高さで籐で縛ってつなぐ','コロワイの樹上住居',B=>{box(B,'timber|0.85',C+.2,.1,.1,0,-.05,0,0,'');[-1,1].forEach(s=>box(B,'rope',.14,.16,.16,s*C/2,-.08,0,0,''))});
 part('kw_floor','枝の床(1マス)','枝を並べて縛った床','コロワイの樹上住居',B=>{box(B,'timber|0.8',C,.18,C,0,-.18,0,0,'');for(let i=0;i<4;i++)log(B,'timber',C,.1,0,.03,-C/2+.25+i*.5)});
 part('kw_wall','葉柄の壁(1マス)','サゴヤシの葉柄を縦に並べた壁','コロワイの樹上住居',B=>{box(B,'weave',C,1.8,.06,0,0,0,0,'b');for(let i=0;i<6;i++)box(B,'bark|1.2',.05,1.8,.04,-C/2+.17+i*.33,0,.04,0,'b')});
 part('kw_door','戸口の壁(1マス)','はしごが着く入口','コロワイの樹上住居',B=>{box(B,'weave',.55,1.8,.06,-.72,0,0,0,'b');box(B,'weave',.55,1.8,.06,.72,0,0,0,'b');box(B,'weave',.9,.3,.06,0,1.5,0,0,'b');box(B,'dark',.9,1.5,.03,0,0,-.03,0,'')});
@@ -90,13 +95,16 @@ part('kw_crownA','樹冠(大枝3本)','股から3本の大枝が斜め上へ伸�
 part('kw_crownB','樹冠(大枝2本・横に広い)','股から2本の大枝が左右へ大きく開く樹冠','熱帯雨林の大木',B=>crown(B,2,1.1,30));
 const korowai=r=>{const f=r()<.5?3:4,Hf=f*FL,nx=2,nz=3,L=[{key:'kw_root',x:0,y:0,z:0},{key:'kw_bole'+f,x:0,y:0,z:0},{key:r()<.6?'kw_crownA':'kw_crownB',x:0,y:Hf+YC,z:0,ry:r()*TAU}];
  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)if(!(i===1&&(j===1||j===2)))L.push({key:'kw_pole'+f,x:(i-1)*C,y:0,z:(j-1.5)*C});
- [[-C,-1.5*C,-Math.PI*.75],[C,-1.5*C,Math.PI*.75],[-C,1.5*C,-Math.PI*.25],[C,1.5*C,Math.PI*.25]].forEach(([x,z,ry])=>L.push({key:'kw_brace'+f,x,y:0,z,ry}));
+ // 横木: 1階分(2.6m)ごとの高さで、外まわりの柱どうしと、真ん中の列の柱から幹へ(12-13。長い斜めの突っ張りの代わり)
+ for(let k=1;k<f;k++){const y=k*FL;for(const z of[-1.5*C,1.5*C])L.push({key:'kw_tie',x:-C/2,y,z},{key:'kw_tie',x:C/2,y,z});
+  for(const x of[-C,C])for(let j=0;j<3;j++)L.push({key:'kw_tie',x,y,z:(j-1)*C,ry:Math.PI/2});
+  for(const x of[-C/2,C/2])for(const z of[-.5*C,.5*C])L.push({key:'kw_tie',x,y,z})}
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)L.push({key:'kw_floor',x:(i-.5)*C,y:Hf,z:(j-1)*C});
  for(let i=0;i<nx;i++){L.push({key:i===0?'kw_door':'kw_wall',x:(i-.5)*C,y:Hf,z:1.5*C});L.push({key:'kw_wall',x:(i-.5)*C,y:Hf,z:-1.5*C,ry:Math.PI})}
  for(let j=0;j<nz;j++)[-1,1].forEach(s=>L.push({key:'kw_wall',x:s*C,y:Hf,z:(j-1)*C,ry:s*Math.PI/2}));
  for(let j=0;j<nz;j++)L.push({key:'kw_roof',x:0,y:Hf,z:(j-1)*C+(j===0?-.4:j===nz-1?.4:0)});[1,-1].forEach(s=>L.push({key:'kw_gable',x:0,y:Hf,z:s*1.5*C,ry:s>0?0:Math.PI}));
  L.push({key:'kw_ladder'+f,x:-C/2,y:0,z:1.5*C+.1});return{L,size:{w:15,d:15,h:Hf+YC+8.0}}};
-addHouse('f_treehouse','木の上の家','森の村(手本=パプアのコロワイの樹上住居。部品を決まりで組む: 床2×3マス・床の高さ3〜4階分・格子の交点の細い柱と斜めの突っ張り・枝の床・葉柄の壁・葉の切妻・刻みのはしご。木は熱帯雨林の大木の作り(a106): 板根・枝の無い細る幹・股で大枝に分かれ、枝先の葉の塊で丸い樹冠)',korowai);
+addHouse('f_treehouse','木の上の家','森の村(手本=パプアのコロワイの樹上住居。部品を決まりで組む: 床2×3マス・床の高さ3〜4階分・格子の交点の若木の柱(8mを超えると2本を縛って継ぐ)と1階分ごとの横木・枝の床・葉柄の壁・葉の切妻・刻みのはしご。木は熱帯雨林の大木の作り(a106): 板根・枝の無い細る幹・股で大枝に分かれ、枝先の葉の塊で丸い樹冠)',korowai);
 
 // ---- 8) 切り株の家(手本: 北欧の丸太小屋。arch_db a45・a101) ----
 // 構法: 皮をむいた丸太を横に積み、角は鞍形に切り欠いて直交する丸太にかぶせ端を突き出す・最下段は石の礎の上・隙間に苔・
