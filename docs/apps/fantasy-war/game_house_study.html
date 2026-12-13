@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ゲームの家の部品の研究とMUSE宛の依頼文</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f4;--p:#fff;--bd:#d6d6dc;--tx:#1c1c1f;--mu:#666670;--ac:#2563eb;--wa:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#141416;--p:#1e1e22;--bd:#34343a;--tx:#ececf0;--mu:#9a9aa5;--ac:#6ea0ff;--wa:#f0a050}}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-family:-apple-system,"Hiragino Sans",sans-serif;background:var(--bg);color:var(--tx)}
+.w{max-width:780px;margin:0 auto;padding:12px 16px 40px}
+h1{font-size:1.15rem;margin:4px 0}h2{font-size:1.02rem;margin:22px 0 6px}h3{font-size:.92rem;margin:14px 0 4px}
+.note{font-size:.82rem;color:var(--mu);margin:2px 0 8px;line-height:1.55}
+table{border-collapse:collapse;width:100%;font-size:.78rem;background:var(--p);border-radius:10px;overflow:hidden;display:block;overflow-x:auto}
+td,th{border-bottom:1px solid var(--bd);padding:5px 7px;text-align:left;vertical-align:top}th{color:var(--mu);font-weight:600;white-space:nowrap}
+.box{background:var(--p);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;font-size:.86rem;line-height:1.65;margin:6px 0}
+td:first-child{min-width:8em}
+.q{border-left:4px solid var(--wa)}
+ol,ul{margin:4px 0;padding-left:1.3em}li{margin:3px 0}
+code{font-size:.8rem;background:rgba(127,127,127,.15);padding:0 4px;border-radius:4px}
+pre{white-space:pre-wrap;font-size:.76rem;line-height:1.55;background:var(--p);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:4px 0 0}
+button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--p);color:var(--tx);margin-top:6px}
+.tag{display:inline-block;font-size:.7rem;padding:0 6px;border-radius:99px;border:1px solid var(--bd);color:var(--mu)}
+</style>
+</head><body><div class="w">
+<p class="note"><a href="index.html">← ファンタジー世界戦争のハブ</a></p>
+<h1>ゲームの家はどんな部品でできているか(研究)と、MUSE 宛の制作の依頼文</h1>
+<p class="note">項目 m-gamehouse(家の作成方法の下)。12-13 の調べ。研究だけで、既存の部品は変えていません。ここに書いた比べ方・依頼文の中身は<b>案</b>で、決定の正は items.json の decided だけです。</p>
+
+<div class="box"><b>概要</b>
+<ul>
+<li>ゲームの家は、どの作品も「<b>決まった大きさの格子</b>に乗る、少ない種類の部品」を組んで作っています。部品は ①壁(無地・窓・戸・半分)②角(出隅・入り隅)③床と階の帯 ④屋根(1マス・端・谷・隅)⑤付けもの(煙突・屋根窓・庇・よろい戸)⑥土台(平らと坂の段)にほぼ分かれます。</li>
+<li>違いを出す手は5つ: 部品の組み合わせ/<b>材料(絵)の入れ替え</b>/決まりと乱数(種)で置く/付けものを後から足す/汚れなどの上塗り。形を増やすより、<b>同じ形に違う材料</b>を貼るのが基本です。</li>
+<li>私たちの仕様(格子2m・階高2.6m・壁の厚さ0.25m・材料キーで塗る・原点は地面の真ん中・表は+Z)は、ゲームの作り方とほぼ同じ考えです。<b>足りないのは</b>「入り隅の柱」「L字の家の谷と隅の屋根」「半マス(1m)の部品」「坂の土台」「材料の入れ替えの組」です。</li>
+<li>MUSE 宛の依頼文は、そこを埋める欧州の木骨の家のキット19点と見本の家3軒を、プログラムで作って JSON で渡してもらう形にしました(6章)。</li>
+</ul></div>
+
+<h2>1. 調べたゲームと部品の作り方</h2>
+<table>
+<tr><th>作品・資料</th><th>格子(1マス)</th><th>部品の分け方</th><th>違いの出し方</th></tr>
+<tr><td>Skyrim(Bethesda)の洞窟・建物のキット</td><td>人の背128単位(約1.8m)に対し、床の大きさ256・512単位。大きさは互いの倍数にする(384だと隙間が出る)。置く時は大きさの半分で合わせる</td><td>7つのキットで400以上の場所。洞窟のキットは小キット7つ、細い通路の小キットだけで約50部品。名前は「まっすぐ・角・三叉・十字」「内角・外角」「左右反転」「01/02/03 の見た目違い」</td><td>キットどうしを混ぜる。つなぎ専用の部品。<b>まず1つを完成させてから見た目違いを作る</b>。繰り返しは小物から気づかれ、建物の繰り返しは許されやすい</td></tr>
+<tr><td>Fortnite の建物の決まり(Epic の公開資料)</td><td>壁 幅5.12m・高さ3.84m・<b>厚さ0.24m</b>。床 5.12m角。半分・4分の1の高さの壁もある</td><td>壁(無地・窓・戸・出入口・角・屋根の端の妻・欄干・アーチ)/床/階段/屋根(1マスを斜めに横切る面が基本)。軒や雨どいは<b>別の部品</b>にする</td><td>土台の壁に縁取りや窓を足して変種を作る。<b>貼る絵は繰り返しの絵を世界の座標で貼る</b>(つなぎ目が出ない)。同じ部品は何回置いてもデータは1回分。壁1枚の重さの上限(頂点700〜2000)</td></tr>
+<tr><td>Valheim(建てる遊び)</td><td>壁 2×2m、半分 1×2、4分の1 1×1。梁と柱 1・2・4m</td><td>壁・梁・柱・床・屋根(26度・45度・67度)・アーチ・階段・戸・窓</td><td>角度の違う屋根と、木・暗い木・丸太の材料違い</td></tr>
+<tr><td>Townscaper(個人制作の町づくり)</td><td>六角を四角に割ってゆがめた不規則な格子</td><td>建物を丸ごとでなく<b>角の小片</b>で組む(隣の形で角の部品が決まる)。窓・煙突・木・ベンチは後から足す</td><td>隣との条件で部品を選ぶ仕組み(波動関数の崩壊)と、色を選ばせること。まれな形を「レシピ」として出す</td></tr>
+<tr><td>Fortnite の自動の建物(作る人向け)</td><td>格子のマス(大きさは作る人が決める)</td><td>マスを大きな箱にまとめ、決まりで「角」と「壁」に割って部品を置く(形の文法)</td><td>決まりの木と、同じ種なら同じ家になる仕組み</td></tr>
+<tr><td>中世の村の自動キット(Blender 向けの市販品)</td><td><b>2mの間</b>。1〜4階</td><td>47部品: 壁(窓の多さ・広い窓/狭い窓・よろい戸・筋かい・裏口・石の1階)/床/屋根(茅か板・勾配・軒とけらばの出・たわみ・屋根窓・垂木の端)/ポーチと階段/坂の土台/煙突(外か内)</td><td>種の数と44の設定。<b>煙突を戸・窓・角の上に置かない</b>決まり。材料は家全体で1枚の帯の絵(トリムシート)+屋根の絵、きれい版と古び版の切り替え</td></tr>
+<tr><td>Roblox の公開教材(宇宙ステーションの建物)</td><td>一定の格子(16単位≒4.5m)</td><td>少ない部品。壁は小さな壁の組み合わせで作り、一品物を作らない</td><td>建物の約9割を<b>数枚の帯の絵の入れ替え</b>で塗る。壁の1部品を1000回以上使った</td></tr>
+<tr><td>部品の形の決まり(制作者の解説)</td><td>3m の箱を基本、置く格子はその半分の1.5m</td><td>壁・床・天井・出入口・内角・外角・面取り・柱(中の繰り返し+両端)</td><td>原点は<b>足元の四角の真ん中</b>。壁に厚みを持たせて背中合わせのちらつきを防ぐ。左右対称にして多くの向きで使う</td></tr>
+<tr><td>街並みの作例(教材の作品)</td><td>—</td><td>正面を「広い中央」と「細い両脇」の2部品に。窓は壁と一体にして部品を減らす</td><td>帯の絵2枚(石・煉瓦用と木用)と、ひび・汚れ・看板の貼り絵(デカール)</td></tr>
+</table>
+<p class="note">数は各資料に書かれた値。読めたのは公開の解説・説明書・販売ページの文だけで、ゲームの中身(データ)は見ていません。Townscaper の部品の数、Kingdom Come・Manor Lords などの家の部品の一覧は、資料が見つからず未確認です。</p>
+
+<h2>2. ゲームの家に共通する部品(どの作品にもある物)</h2>
+<table>
+<tr><th>分類</th><th>部品</th><th>私たちのキット(house_lib.js)</th></tr>
+<tr><td>壁</td><td>無地・窓・戸・大戸・店の口・<b>半分の幅</b></td><td>あり(wall・win 系・door・bdoor・shop)。半分の幅は<b>無し</b></td></tr>
+<tr><td>角</td><td>出隅(外の角)・<b>入り隅(内の角)</b></td><td>出隅=corner あり。入り隅は<b>無し</b>(L字の家が組めない)</td></tr>
+<tr><td>床・階</td><td>階の帯・張り出し・床</td><td>band・band0 あり</td></tr>
+<tr><td>屋根</td><td>1マス・端(妻・寄棟・半寄棟)・<b>谷と隅(L字・T字)</b>・棟・軒の出</td><td>1マス・端・軒の出・寄棟・半寄棟・階段破風あり。谷と隅は<b>無し</b></td></tr>
+<tr><td>付けもの</td><td>煙突・屋根窓・庇・よろい戸・出窓・看板・外階段</td><td>ほぼあり(chim・dorm・porch・win_sh・bay・sign・stair)</td></tr>
+<tr><td>土台</td><td>平ら・角・<b>坂の段</b></td><td>平らと角はあり。坂の段は<b>無し</b></td></tr>
+<tr><td>つなぎ</td><td>キットどうしの継ぎ・張り出しの横の継ぎ足し</td><td>無し(張り出しの横はいまどう埋めているか未確認)</td></tr>
+</table>
+
+<h2>3. 格子と寸法を比べる</h2>
+<table>
+<tr><th>項目</th><th>ゲーム</th><th>私たち(parts_common.js の GRID・house_lib.js)</th></tr>
+<tr><td>1マスの幅</td><td>2m(Valheim・村のキット)/3m(解説)/約5m(Fortnite)</td><td>2.0m(12-12 決定)。人の目で見る近くの家には小さめの格子が合う</td></tr>
+<tr><td>階の高さ</td><td>3.84m(Fortnite)/2m×1〜(Valheim)</td><td>2.6m</td></tr>
+<tr><td>壁の厚さ</td><td>0.24m(Fortnite)/0.125mずつ内へ(解説)</td><td>0.25m(TW)。ほぼ同じ</td></tr>
+<tr><td>置く刻み</td><td>大きさの半分(Skyrim・解説)</td><td>決まりなし。<b>1m(半マス)</b>を許すと、ゲームと同じ使いやすさになる(案)</td></tr>
+<tr><td>原点</td><td>足元の四角の真ん中</td><td>地面の真ん中・表は+Z(同じ)</td></tr>
+<tr><td>重さ</td><td>壁1枚 頂点700〜2000まで(Fortnite の上限)</td><td>上限は決めない・測って書く(12-12 決定)。異世界の家1軒 582〜1,400 三角形(12-13 実測)</td></tr>
+</table>
+
+<h2>4. 違いの出し方(私たちに使える物)</h2>
+<ol>
+<li><b>材料の入れ替え</b>: 同じ形に、漆喰→蜂蜜色の石、茅→スレートのように材料キーを差し替える。私たちは材料キーで塗るので、<b>入れ替えの組(どのキーをどれに替えるか)</b>を表にするだけで家の種類が増える。ゲームで一番多く使われる手。</li>
+<li><b>決まりと種で置く</b>: 戸は表に1つ、窓と無地の割合、煙突は戸・窓・角の上に置かない、など。私たちの形の文法(house_lib.js の grammar)と同じ考え。</li>
+<li><b>付けものを後から足す</b>: よろい戸・庇・看板・植木を、決まった家に後から付ける(Townscaper・村のキット)。</li>
+<li><b>一品物を作らない</b>: 小さな部品の組み合わせで大きな壁を作る。新しい部品は、何回も使える物だけ。</li>
+<li><b>上塗り(汚れ・ひび・苔)</b>: ゲームでは貼り絵や頂点の色で足す。私たちはまだ持たない(近くで見る時に効く。今回は依頼文に入れていない)。</li>
+</ol>
+<p class="note">帯の絵(トリムシート: 1枚の絵を横の帯に分け、梁・窓枠・縁取りなど細い部品を帯に合わせて貼る)は、ゲームでは標準ですが、私たちの「材料キーごとに写真の絵を貼る」決まり(12-12)と作り方が違うので、取り入れるかは決まっていません。</p>
+
+<h2>5. 私たちの仕様と比べて(まとめ)</h2>
+<table>
+<tr><th></th><th>中身</th></tr>
+<tr><td>同じ</td><td>格子に乗る部品・原点と向き・壁の厚さ・材料で塗る・決まりで組む・付けものは働きのある物だけ</td></tr>
+<tr><td>足りない</td><td>入り隅の柱/L字の谷と隅の屋根/半マス(1m)の部品/坂の土台/張り出しの横の継ぎ足し/材料の入れ替えの組の表</td></tr>
+<tr><td>違う(決まっていない)</td><td>帯の絵(トリムシート)/汚れの上塗り/遠くの軽い形(12-12 に「後で別の方法」と決定済み)</td></tr>
+</table>
+
+<h2>6. MUSE 宛の制作の依頼文(第1便)</h2>
+<p class="note">MUSE がどのAIかは分からないので、<b>プログラムを書いて実行できるAIなら、どれでもそのまま使える形</b>にしました(仮定)。Unity の「Muse」なら2025年に終わって Unity AI に変わり、3Dの形は作れないので、その場合は素材の絵を頼む文に作り替えます。中身は、5章の「足りない」を埋める欧州の木骨の家のキット19点と見本の家3軒です。</p>
+<button data-c="oM">写す</button>
+<pre id="oM">【制作の依頼: ファンタジーの街の家を組む「部品キット」第1便(欧州の木骨と漆喰の家)】
+
+MUSE さんへ。3Dの家の「部品」と、部品から組んだ「見本の家」を作ってください。形は手で描かず、座標の数字から形を作るプログラム(Python か JavaScript)を書いて実行し、その結果のファイルを渡してください。
+
+■ 0. 目的
+- 中世の終わりから近世(1200〜1700年頃)の実在の構法を手本にした、異世界ファンタジーの街の家を、小さな部品の組み合わせで作る。部品の置き方と材料の入れ替えだけで、たくさんの違う家ができることがねらい。
+- 見るのは近く(人の目の高さ1.7mから、数m〜数十m先)。遠くから見る軽い形は今回は作らない。
+- 部品はなるべく軽く(三角形を少なく)作る。細かい飾りや模様は形にせず、こちらで貼る写真の素材絵に任せる。
+
+■ 1. 共通の約束(必ず守る)
+1) 単位はm。+Y が上、地面は y=0。表(道に面する外側)は +Z。
+2) 格子: 1マス=幅2.0m。階高2.6m。土台(石の基礎)の高さ0.4m(1階の床は y=0.4)。部品の幅・奥行きは2mの倍数。半端は1.0m(半マス)だけ許す。
+3) 壁の厚さは0.25m。壁の部品は、壁の厚みの真ん中の線を z=0、幅を x=-1.0〜+1.0、下の端を y=0(取り付ける階の床の高さを0とする)に置く。外の面は z=+0.125、内の面は z=-0.125。
+4) 部品の原点: 壁・柱=上の 3) のとおり。床や屋根など広さを持つ部品=その広さ(足元の四角)の真ん中で、取り付く高さを y=0 とする。部品ごとに「原点がどこか」を一行で書く。
+5) 隣の部品と接する面(つなぎ目)は格子の線の上にぴったり置く。同じ平面に2枚の面を重ねない(ちらつきの原因)。隙間も作らない。
+6) 三角形は外から見て反時計回り(表の面だけ)。地面に隠れる底や、隣の部品に隠れる端の面は作らない。ただし壁の上の端(天端)は、上に何も載らない部品だけ作る。
+7) 色を直に書かない。三角形を下の「材料キー」ごとに分けて出す。使えるのは下の表のキーだけ。表に無い材料が要るときは、近いキーで代わりにせず、報告に「欲しい材料」として書く。
+8) 絵(テクスチャ)は作らない。UVも付けない(こちらで材料キーごとに写真の素材絵を貼る)。窓のガラスは glass、窓や戸の奥の暗がりは dark。
+9) 形にするのは、その家の働きとして要る物だけ(戸=出入り、窓=採光、煙突=炉、柱・梁=骨組み、よろい戸=窓を守る)。飾りの足し算はしない。
+10) 他のゲームや作品の形・名前・デザインを写さない。使うのは「部品の分け方・格子・組み方」という考え方だけ。
+
+使える材料キー(キー=意味):
+stone_cut=切石 / rubble=荒石 / cobble=石畳
+cobble_square=石畳(四角い敷石) / stone_honey=蜂蜜色の石 / slate=石のスレート
+slate_blue=青いスレート / roof_dark=黒い屋根 / plaster=漆喰
+timber=木骨(柱・梁) / plank=板 / door_wood=戸・門の板 / thatch=茅
+tile_red=赤い瓦 / kawara=瓦(東アジア) / brick_red=赤煉瓦
+brick_grey=灰色の煉瓦 / mud=日干し煉瓦・土壁 / tapial=版築 / sandstone=砂岩
+granite=花崗岩 / ishigaki=石垣 / marble=大理石 / obsidian=黒曜石
+metal_green=緑青の金属屋根 / bark=木の皮 / leaf=葉 / grass=草地
+grass_lawn=草地(芝) / earth=土 / rock=岩 / lava=溶岩 / snow=雪の塊
+ice=氷 / felt=フェルト・布の覆い / rope=綱・紐 / weave=竹・籐の網代
+paint_red=赤く塗った板 / paint_white=白く塗った面 / paint_orange=橙に塗った板
+brass=真鍮・金色の金属 / glass=窓のガラス / dark=開口の暗がり(窓・戸の奥)
+
+■ 2. 作る部品(第1便・19点。id は mu_ で始める)
+手本: イングランドとドイツの木骨の町家(1400〜1650年頃)。柱と梁の木骨(timber)、壁の面は漆喰(plaster)、土台は荒石(rubble)、屋根は茅(thatch)。屋根の勾配は45度、棟は家の幅の向き(X)に通す。家の奥行きは2マス(4m)を基本にする。
+
+壁(1階分=高さ2.6m、幅1マス=2m。木骨は柱の太さ0.2m・梁の高さ0.2m程度で、漆喰の面より0.02m外へ出す):
+ 1 mu_wall      壁(窓なし)。下の梁・上の梁・両端の柱の半分・中に斜めの筋かい1本。
+ 2 mu_wall_win  壁+窓。窓は幅0.8m・高さ1.0m・下の端は床から0.9m。窓枠(timber)・ガラス(glass)。ガラスは壁の外の面より0.08m奥。
+ 3 mu_wall_door 壁+戸。戸は幅1.0m・高さ2.0m。戸の板(door_wood)は壁の外の面より0.05m奥。上に横木。
+ 4 mu_wall_half 半マスの壁(幅1m・窓なし)。半端な長さの家と、つなぎに使う。
+ 5 mu_post_out  出隅の柱(家の外の角。0.25m角・高さ2.6m)。2枚の壁の端をふさぐ。
+ 6 mu_post_in   入り隅の柱(L字の家の内の角)。
+ 7 mu_jetty     張り出しの帯(1マス)。上の階を表へ0.4m出す床の帯と、根太の端の並び(4本まで)。
+ 8 mu_plinth    土台の石(1マス・高さ0.4m・厚さ0.35m)。
+ 9 mu_plinth_step 坂の土台(1マス・高さ0.8mと1.2mの2つ。0.4mずつ段)。坂の町で家の下を埋める。
+屋根(奥行き2マスの家用。軒の出0.4m・茅の厚さ0.3m):
+10 mu_roof      屋根の1マス(棟と直角の幅2mの帯。表と裏の2面と棟の覆い)。
+11 mu_roof_end  妻側の屋根の端(けらばの出0.3mと破風板 timber)。左右どちらにも使えるよう、向きを回して使う形にする。
+12 mu_gable     妻壁(三角の壁。木骨+漆喰。1階分の壁の上に載る)。
+13 mu_roof_valley L字の家の内の角の屋根(谷)。2つの棟が直角に会う所。
+14 mu_roof_hip_out L字の家の外の角の屋根(出隅の屋根)。
+付けもの:
+15 mu_chimney   煙突(荒石、0.8m角。棟より1.0m上まで。屋根を貫く。下は地面から)。
+16 mu_dormer    屋根窓(幅1.2m。小さな切妻屋根・窓・枠)。屋根の1マスに載る。
+17 mu_shutter   よろい戸1組(板 plank。窓の両脇に開いた形)。mu_wall_win に足す。
+18 mu_hood      戸口の小屋根(庇。幅1.6m・出0.8m・腕木2本)。mu_wall_door に足す。
+19 mu_jetty_side 張り出した階の横の継ぎ足し(幅0.4m・高さ2.6mの壁と、その下の帯の端)。2階を0.4m前へ出した時に、横の壁の隙間をふさぐ。
+
+三角形の目安(上限ではない。実際の数を必ず書く): 壁 30以下/窓・戸つきの壁 80以下/柱・土台 12以下/屋根の1マス 24以下/谷・隅の屋根 40以下/煙突・屋根窓 60以下。
+
+■ 3. 組む決まりと見本の家(3軒)
+組む決まり(この順で置く。見本の家もこの決まりで作る):
+ a) 間取り=マスの並び(長方形かL字)。
+ b) 外周の各マスの辺に土台 → 1階の壁 → 角に柱(出隅・入り隅)。
+ c) 1階の表(+Z)のどこか1マスに戸を1つ。ほかの外の壁は、窓:窓なし をおよそ 6:4 で混ぜる(種の数で決まるようにする)。
+ d) 2階があれば、表の側だけ張り出しの帯を入れ、2階の壁を0.4m前へ出す。
+ e) 最上階の妻側に妻壁、上に屋根の1マスを並べ、両端に屋根の端。L字の角は谷と出隅の屋根。
+ f) 煙突は1軒に1本。戸・窓・角の真上には置かない。屋根窓は2マス以上の屋根にだけ、0〜1個。
+ g) よろい戸と庇は、半分ほどの窓と戸に付ける。
+見本の家:
+ A mu_house_a 平屋・2×2マス(幅4m・奥行き4m)。茅。
+ B mu_house_b 2階建て・3×2マス。表に張り出し。
+ C mu_house_c 2階建て・L字(3×2マスに、右の奥へ1×2マスを足す)。谷と出隅の屋根を使う。
+材料の入れ替え(同じ形で違う家に見せる。1軒ごとに選べるようにする):
+ S1 そのまま(漆喰・木骨・茅・荒石)
+ S2 石の家: plaster→stone_honey、thatch→slate
+ S3 煉瓦の家: plaster→brick_red、thatch→tile_red
+
+■ 4. 渡す物
+1) 1つのJSONファイル muse_kit_eu1.json(形は下)。
+2) それを作ったプログラムの全文(こちらで作り直せるように)。
+3) 部品と見本の家を、斜め上から見た絵(各1枚)。
+ファイルで渡せないときは、JSON とプログラムの全文をコードブロックで出す(省略しない。「…」で切らない)。
+
+JSONの形:
+{
+ &quot;kit&quot;:&quot;muse_eu1&quot;, &quot;unit&quot;:&quot;m&quot;, &quot;up&quot;:&quot;+Y&quot;, &quot;front&quot;:&quot;+Z&quot;,
+ &quot;grid&quot;:{&quot;cell&quot;:2.0,&quot;floor&quot;:2.6,&quot;plinth&quot;:0.4,&quot;wall&quot;:0.25},
+ &quot;parts&quot;:[
+  {&quot;id&quot;:&quot;mu_wall&quot;,&quot;name&quot;:&quot;壁(窓なし)&quot;,&quot;role&quot;:&quot;家の外の壁の1マス&quot;,
+   &quot;cells&quot;:{&quot;w&quot;:1,&quot;d&quot;:0,&quot;h&quot;:1}, &quot;origin&quot;:&quot;壁の厚みの真ん中・下の端の真ん中&quot;,
+   &quot;bbox&quot;:{&quot;min&quot;:[x,y,z],&quot;max&quot;:[x,y,z]},
+   &quot;snaps&quot;:[{&quot;name&quot;:&quot;left&quot;,&quot;p&quot;:[-1,0,0]},{&quot;name&quot;:&quot;right&quot;,&quot;p&quot;:[1,0,0]},{&quot;name&quot;:&quot;top&quot;,&quot;p&quot;:[0,2.6,0]}],
+   &quot;mats&quot;:{&quot;plaster&quot;:[x,y,z, x,y,z, x,y,z, ...], &quot;timber&quot;:[...]},
+   &quot;tris&quot;:28,
+   &quot;model&quot;:&quot;手本の構法を一言(例: 英国の木骨、柱の間に筋かい)&quot;}
+ ],
+ &quot;swaps&quot;:[{&quot;id&quot;:&quot;S2&quot;,&quot;name&quot;:&quot;石の家&quot;,&quot;map&quot;:{&quot;plaster&quot;:&quot;stone_honey&quot;,&quot;thatch&quot;:&quot;slate&quot;}}],
+ &quot;houses&quot;:[
+  {&quot;id&quot;:&quot;mu_house_a&quot;,&quot;name&quot;:&quot;平屋の家&quot;,&quot;seed&quot;:1,
+   &quot;place&quot;:[{&quot;part&quot;:&quot;mu_plinth&quot;,&quot;x&quot;:-1,&quot;y&quot;:0,&quot;z&quot;:2,&quot;ry&quot;:0}, ...],
+   &quot;tris&quot;:420}
+ ]
+}
+- mats の配列は、三角形の3つの頂点の座標を順に並べた平らな数の並び(1つの三角形=9個の数)。番号の表(indices)は使わない。
+- 数は小数3桁まで。ry は Y軸まわりの回転で、度(0・90・180・270)。
+
+■ 5. 自分で確かめて報告する(表にして)
+- 部品ごと: 三角形の数/bbox が実際の頂点の範囲と合うか/幅・奥行き・高さが格子(2m・2.6m・0.4m・半マス1m)に合うか/使った材料キーが表にあるか/裏向きの三角形・面積0の三角形・重なった面が無いか。
+- つなぎ目: 壁を左右に3枚並べ、上に2階を積んだ時に、隙間と重なりが無いか(数で確かめる)。
+- 見本の家ごと: 三角形の合計/使った部品の数と種類/煙突が戸・窓・角の真上に無いか。
+- できなかったこと・決まりに合わなかったこと・欲しい材料キーは、隠さずに書く。勝手に寸法や決まりを変えない。分からないことは質問として書く。
+</pre>
+
+<h2>7. 限界</h2>
+<ul>
+<li>読めたのは公開の解説・説明書・販売ページの文だけで、絵は見ていません(目視なし)。ゲームの中身のデータは調べていません。</li>
+<li>市販のキット(Fab・Unity のストア)の部品一覧は、ページが読めず未確認です。</li>
+<li>依頼文の寸法(窓0.8×1.0m・戸1.0×2.0m・勾配45度・張り出し0.4m など)は、いまのキットと手本からの私の見立てで、決定ではありません。</li>
+<li>MUSE が出した物をハブの部品に取り込む作業(検査・格子の確かめ・部品の表への登録)は、まだ作っていません。</li>
+</ul>
+
+<h2>出典</h2>
+<ul class="note">
+<li><a href="https://gamedeveloper.com/design/skyrim-s-modular-approach-to-level-design">Skyrim's modular approach to level design(Game Developer)</a></li>
+<li><a href="https://80.lv/articles/building-huge-open-worlds-modularity-kits-art-fatigue">Building huge open worlds: modularity, kits, art fatigue(80.lv)</a></li>
+<li><a href="https://dev.epicgames.com/documentation/en-us/fortnite/architectural-modeling-guidelines-in-unreal-editor-for-fortnite">Architectural modeling guidelines in UEFN(Epic)</a></li>
+<li><a href="https://dev.epicgames.com/documentation/en-us/fortnite/procedural-building-template-in-unreal-editor-for-fortnite">Procedural building template in UEFN(Epic)</a></li>
+<li><a href="https://www.bamboogaming.net/valheim/building/pieces">Valheim building pieces</a></li>
+<li><a href="https://www.gamedeveloper.com/game-platforms/how-townscaper-works-a-story-four-games-in-the-making">How Townscaper works(Game Developer)</a></li>
+<li><a href="https://superhivemarket.com/products/timber-and-thatch">Timber &amp; Thatch – Procedural Medieval Village Kit(Superhive)</a></li>
+<li><a href="https://create.roblox.com/docs/en-us/resources/beyond-the-dark/building-architecture">Building architecture(Roblox)</a></li>
+<li><a href="https://ianlondon.github.io/posts/modular-level-kit-geometry">Modular level kit design considerations(Ian London)</a></li>
+<li><a href="https://80.lv/articles/005cg-001agt-sanxia-street-1940-modular-approach-trim-sheets-decals">SanXia Street 1940: modular approach, trim sheets, decals(80.lv)</a></li>
+<li><a href="https://digitalproduction.com/2025/08/22/unity-6-2-welcomes-ai-but-pace-caution-user-liability-on-copyright/">Unity 6.2 welcomes AI(Muse の終了と Unity AI)</a></li>
+</ul>
+<p class="note">作成: m-gamehouse・2026-12-13。</p>
+</div>
+<script>
+document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=async()=>{const t=document.getElementById(b.dataset.c).innerText;try{await navigator.clipboard.writeText(t);b.textContent='写しました'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById(b.dataset.c));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='選びました(長押しで写す)'}setTimeout(()=>b.textContent='写す',2000)});
+</script>
+</body></html>
