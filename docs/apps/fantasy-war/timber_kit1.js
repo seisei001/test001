@@ -30,9 +30,10 @@ function frame(B,hw,skip){const s=.18,hp=.1;
  tb(B,[-hw,FL-s],[hw,FL]);tb(B,[-hw,s],[-hw+hp,FL-s]);tb(B,[hw-hp,s],[hw,FL-s])}
 
 // ==================== 壁(1階分・高さ2.6m) ====================
-part('mu_wall','壁(窓なし・1マス)','家の外の壁の1マス。漆喰の面に、土台梁・桁・柱の半分・斜めの筋かい',M,B=>{
+part('mu_wall','壁(窓なし・1マス)','家の外の壁の1マス。漆喰の面に、土台梁・桁・柱の半分・真ん中の間柱・中の貫・下の小間の筋かい',M,B=>{
  fq(B,'plaster',[-1,0],[1,FL],t);frame(B,1);
- const a=[-.9,.18],b=[.9,FL-.18],w=.09,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),nx=-dy/l*w,ny=dx/l*w;// 筋かい(左下→右上)
+ tb(B,[-.06,.18],[.06,FL-.18]);tb(B,[-.9,1.22],[.9,1.36]);// 真ん中の間柱と中の貫(12-14 写真と比べて: 2m×2.2mの小間は大きすぎる)
+ const a=[-.12,.18],b=[-.9,1.22],w=.08,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy),nx=-dy/l*w,ny=dx/l*w;// 筋かい(下の左の小間・約53度)
  q4(B,'timber',[a[0]-nx,a[1]-ny,TF],[b[0]-nx,b[1]-ny,TF],[b[0]+nx,b[1]+ny,TF],[a[0]+nx,a[1]+ny,TF],[0,FL/2,-1])});
 part('mu_wall_win','壁+窓(1マス)','窓 幅0.8m・高さ1.0m・下の端は床から0.9m。窓枠・ガラス(壁の面より0.08m奥)・十字の桟',M,B=>{
  const x0=-.4,x1=.4,y0=.9,y1=1.9,zg=t-.08;
@@ -46,7 +47,7 @@ part('mu_wall_door','壁+戸(1マス)','戸 幅1.0m・高さ2.0m(戸の板は壁
  reveal(B,'plaster|0.85',x0,x1,0,y1,t,zd,false);
  fq(B,'door_wood',[x0,0],[x1,y1],zd);fq(B,'timber',[x0,1.0],[x1,1.08],zd+.01);
  frame(B,1,[x0-.1,x1+.1]);tb(B,[x0-.1,0],[x0,y1]);tb(B,[x1,0],[x1+.1,y1]);tb(B,[x0-.1,y1],[x1+.1,y1+.15])});
-part('mu_wall_half','半マスの壁(幅1m)','家の長さが半端な所と、つなぎに使う(1m)',M,B=>{fq(B,'plaster',[-.5,0],[.5,FL],t);frame(B,.5);tb(B,[-.05,.18],[.05,FL-.18])});
+part('mu_wall_half','半マスの壁(幅1m)','家の長さが半端な所と、つなぎに使う(1m)',M,B=>{fq(B,'plaster',[-.5,0],[.5,FL],t);frame(B,.5);tb(B,[-.05,.18],[.05,FL-.18]);tb(B,[-.4,1.22],[.4,1.36])});
 // ==================== 角の柱・張り出し・土台 ====================
 // 出隅: 格子の点に立つ柱(0.29m角)。下に土台の角の石も持つ(y=-0.4〜0)。原点=格子の点・その階の床
 part('mu_post_out','出隅の柱','家の外の角。2枚の壁の端をふさぐ。1階の柱は土台の角の石も持つ',M,B=>{const h=TF;
@@ -60,7 +61,8 @@ const JET=.4;
 part('mu_jetty','張り出しの帯(1マス)','上の階を表へ0.4m出す床の帯。胴差しと下の板、根太の端4本',M,B=>{
  box(B,'timber',2,.22,JET+.04,0,-.22,t+JET/2-.0,0,'k');// 胴差し(上の階の壁の下・前へ出る)
  q4(B,'plank|0.8',[-1,-.22,t],[1,-.22,t],[1,-.22,t+JET],[-1,-.22,t+JET],[0,0,t+JET/2]);// 下から見える板
- for(let i=0;i<4;i++)box(B,'timber|0.85',.12,.14,JET+.02,-.75+i*.5,-.36,t+JET/2,0,'kt')});
+ for(let i=0;i<4;i++)box(B,'timber|0.85',.15,.15,JET+.02,-.75+i*.5,-.37,t+JET/2,0,'kt')});// 根太の端(0.15m角・0.5m間隔)
+part('mu_jetty_bracket','張り出しの角の腕木','張り出しの角の下で、下の階の柱から胴差しを支える斜めの材(写真の英国の家にある)',M,B=>rod(B,'timber',[0,-1.0,t],[0,-.3,t+JET-.06],.16,.14,''));
 part('mu_jetty_side','張り出しの横の継ぎ足し','2階を0.4m前へ出した時、横の壁の前の端の隙間をふさぐ(幅0.4m)',M,B=>{
  fq(B,'plaster',[-JET/2,0],[JET/2,FL],t);tb(B,[-JET/2,0],[JET/2,.18]);tb(B,[-JET/2,FL-.18],[JET/2,FL])});
 part('mu_plinth','土台の石(1マス)','壁の下の荒石の基礎(高さ0.4m・厚さ0.35m)。上の0.05mの棚',M,B=>{
@@ -70,25 +72,27 @@ for(const [n,h] of[['2',.8],['3',1.2]])part('mu_plinth_s'+n,'坂の土台(1マ�
  for(let y=-(h-PL);y<0;y+=PL)fq(B,'rubble|0.8',[-1,y],[1,y+.06],.2)});
 // ==================== 屋根(勾配45度・茅・軒の出0.4m・けらばの出0.3m) ====================
 // 屋根の高さ: 壁の外の面(奥行きの真ん中から D/2+t)で下の面が0、内へ1対1で上がる。茅の厚さ0.3m(上の面は0.42上)
-const EAV=.4,VG=.3,TH=.42;
-const ridgeUp=D=>D/2+t;// 棟の下の面の高さ(壁の上の端から)
+// 12-14 本物の写真(英国の茅葺きの木骨の家)と比べて直した: 茅の屋根は45度では緩い(写真は50度ほど)ので勾配を50度(高さ/長さ=1.2)に、
+// 茅の厚さを0.35m(縦に0.55m)に。茅の屋根には破風板を付けない(けらばは茅を丸めて納める)。
+const K=1.2,EAV=.4,VG=.3,TH=.55,DE=K*EAV;// DE=軒先の下がり
+const ridgeUp=D=>K*(D/2+t);// 棟の下の面の高さ(壁の上の端から)
 // 奥行き D の家の屋根の1マス(棟は X 向き)。zc=屋根の真ん中のずれ(張り出しの家)
 function roofCell(B,D,w=2,k='thatch'){const R=ridgeUp(D),E=D/2+t+EAV,x0=-w/2,x1=w/2;
  for(const s of[1,-1]){const ref=[0,-5,0];
-  q4(B,k,[x0,R+TH,0],[x1,R+TH,0],[x1,TH-EAV,s*E],[x0,TH-EAV,s*E],[0,-5,0]);// 上の面
-  q4(B,k+'|0.75',[x0,R,0],[x0,-EAV,s*E],[x1,-EAV,s*E],[x1,R,0],[0,R+5,0]);// 下の面(軒下)
-  q4(B,k+'|0.85',[x0,-EAV,s*E],[x0,TH-EAV,s*E],[x1,TH-EAV,s*E],[x1,-EAV,s*E],[0,0,0])}// 軒の切り口
+  q4(B,k,[x0,R+TH,0],[x1,R+TH,0],[x1,TH-DE,s*E],[x0,TH-DE,s*E],[0,-5,0]);// 上の面
+  q4(B,k+'|0.75',[x0,R,0],[x0,-DE,s*E],[x1,-DE,s*E],[x1,R,0],[0,R+5,0]);// 下の面(軒下)
+  q4(B,k+'|0.85',[x0,-DE,s*E],[x0,TH-DE,s*E],[x1,TH-DE,s*E],[x1,-DE,s*E],[0,0,0])}// 軒の切り口
  box(B,k+'|0.8',w,.22,.5,0,R+TH-.12,0,0,'bpxnx')}// 棟の覆い
 function roofEnd(B,D,k='thatch'){const R=ridgeUp(D),E=D/2+t+EAV,x0=0,x1=t+VG;
- for(const s of[1,-1]){q4(B,k,[x0,R+TH,0],[x1,R+TH,0],[x1,TH-EAV,s*E],[x0,TH-EAV,s*E],[0,-5,0]);
-  q4(B,k+'|0.75',[x0,R,0],[x0,-EAV,s*E],[x1,-EAV,s*E],[x1,R,0],[0,R+5,0]);
-  q4(B,k+'|0.85',[x0,-EAV,s*E],[x0,TH-EAV,s*E],[x1,TH-EAV,s*E],[x1,-EAV,s*E],[0,0,0]);
-  q4(B,k+'|0.85',[x1,R+TH,0],[x1,TH-EAV,s*E],[x1,-EAV,s*E],[x1,R,0],[0,R/2,0]);// けらばの切り口
-  rod(B,'timber',[x1-.06,R+.05,0],[x1-.06,-EAV+.05,s*E],.06,.22,'')}// 破風板
+ for(const s of[1,-1]){q4(B,k,[x0,R+TH,0],[x1,R+TH,0],[x1,TH-DE,s*E],[x0,TH-DE,s*E],[0,-5,0]);
+  q4(B,k+'|0.75',[x0,R,0],[x0,-DE,s*E],[x1,-DE,s*E],[x1,R,0],[0,R+5,0]);
+  q4(B,k+'|0.85',[x0,-DE,s*E],[x0,TH-DE,s*E],[x1,TH-DE,s*E],[x1,-DE,s*E],[0,0,0]);
+  q4(B,k+'|0.85',[x1,R+TH,0],[x1,TH-DE,s*E],[x1,-DE,s*E],[x1,R,0],[0,R/2,0]);// けらばの切り口
+}
  box(B,k+'|0.8',x1,.22,.5,x1/2,R+TH-.12,0,0,'bnx')}
 function gable(B,D){const R=ridgeUp(D),hw=D/2+t,ref=[0,R/3,-1];
  B.push('plaster',[-hw,0,t],[hw,0,t],[0,R,t],ref);
- tb(B,[-hw,0],[hw,.18]);tb(B,[-.06,.18],[.06,R-.1]);tb(B,[-R*.5,R*.5-.08],[R*.5,R*.5+.08])}// 桁・束(真ん中の柱)・つなぎ梁
+ tb(B,[-hw,0],[hw,.18]);tb(B,[-.06,.18],[.06,R-.1]);for(const x of[-1,1])tb(B,[x-.05,.18],[x+.05,R-Math.abs(x)*R/hw-.05]);tb(B,[-R*.5,R*.5-.08],[R*.5,R*.5+.08])}// 桁・束(真ん中の柱)・つなぎ梁
 part('mu_roof','屋根の1マス(奥行き2マスの家)','棟と直角の幅2mの帯。表と裏の茅の面・軒下・軒の切り口・棟の覆い',M,B=>roofCell(B,2*C));
 part('mu_roof_end','屋根の端(けらばと破風板)','妻の側の屋根の出0.3mと破風板。右の端は ry=0、左の端は ry=180度で置く',M,B=>roofEnd(B,2*C));
 part('mu_gable','妻壁(奥行き2マス)','最上階の妻の側の壁の上の三角。漆喰に桁・束・つなぎ梁',M,B=>gable(B,2*C));
@@ -98,32 +102,32 @@ part('mu_roof_end_j','屋根の端(張り出しの家)','張り出しの家の�
 part('mu_gable_j','妻壁(張り出しの家)','張り出しの家の妻の三角(奥行き4.4m)',M,B=>gable(B,2*C+JET));
 // L字の角の屋根(2×2マスの角の四角に置く)。u=右(+X)・v=表(+Z)。主屋の棟が左(-X)から、翼の棟が奥(-Z)から来て真ん中で会う。
 // 高さは「棟の下の面からの距離」で、各面の平面の式から作る(下の面は作らない。角の四角の内側は他の屋根と壁に隠れる)
-function cornerRoof(B,facets,k='thatch'){const R=ridgeUp(2*C)+TH,top=(pl,u,v)=>R-(pl==='F'?v:pl==='B'?-v:pl==='Rt'?u:-u);
+function cornerRoof(B,facets,k='thatch'){const R=ridgeUp(2*C)+TH,top=(pl,u,v)=>R-K*(pl==='F'?v:pl==='B'?-v:pl==='Rt'?u:-u);
  for(const [pl,pts,two] of facets){const P=pts.map(([u,v])=>[u,top(pl,u,v),v]);for(let i=1;i<P.length-1;i++)two?B.two(k,P[0],P[i],P[i+1]):B.push(k,P[0],P[i],P[i+1],[P[0][0],-9,P[0][2]])}}// two=裏も作る(けらばの下から見える所)
 const E2=2+t+EAV;// 角の四角の外の端(軒の出まで)
 part('mu_roof_valley','L字の内の角の屋根(谷・2×2マス)','主屋の屋根はそのまま右の妻まで通し、奥から来る翼の屋根が2本の谷で主屋の裏の面に入る。右の端は妻(mu_gable を置く)',M,B=>{
  const V=t+VG;// 右の端(けらば)の出
  cornerRoof(B,[['F',[[-2,0],[2+V,0],[2+V,E2],[-2,E2]]],['B',[[-2,0],[0,0],[-2,-2]]],['B',[[0,0],[2+V,0],[2+V,-2-V]],true],['L',[[0,0],[-2,-2],[0,-2]]],['Rt',[[0,0],[0,-2],[2,-2]]]]);
- const R=ridgeUp(2*C);q4(B,'thatch|0.85',[2+V,R+TH,0],[2+V,TH-EAV,E2],[2+V,-EAV,E2],[2+V,R,0],[0,R/2,0]);// けらばの切り口(表の側)
- q4(B,'thatch|0.75',[-2,R,0],[-2,-EAV,E2],[2+V,-EAV,E2],[2+V,R,0],[0,R+5,0]);// 表の軒下
- q4(B,'thatch|0.85',[-2,-EAV,E2],[-2,TH-EAV,E2],[2+V,TH-EAV,E2],[2+V,-EAV,E2],[0,0,0]);// 表の軒の切り口
- rod(B,'timber',[2+V-.06,R+.05,0],[2+V-.06,-EAV+.05,E2],.06,.22,'');
+ const R=ridgeUp(2*C);q4(B,'thatch|0.85',[2+V,R+TH,0],[2+V,TH-DE,E2],[2+V,-DE,E2],[2+V,R,0],[0,R/2,0]);// けらばの切り口(表の側)
+ q4(B,'thatch|0.75',[-2,R,0],[-2,-DE,E2],[2+V,-DE,E2],[2+V,R,0],[0,R+5,0]);// 表の軒下
+ q4(B,'thatch|0.85',[-2,-DE,E2],[-2,TH-DE,E2],[2+V,TH-DE,E2],[2+V,-DE,E2],[0,0,0]);// 表の軒の切り口
  box(B,'thatch|0.8',2+V+2,.22,.5,V/2,R+TH-.12,0,0,'b');box(B,'thatch|0.8',.5,.22,2,0,R+TH-.12,-1,0,'b')});
 part('mu_roof_hip_out','L字の外の角の屋根(出隅・2×2マス)','屋根を角で回す。表と右の面が隅棟で会い、裏の側は谷で翼の屋根に入る',M,B=>{
  cornerRoof(B,[['F',[[-2,0],[0,0],[E2,E2],[-2,E2]]],['Rt',[[0,0],[0,-2],[E2,-2],[E2,E2]]],['B',[[0,0],[-2,0],[-2,-2]]],['L',[[0,0],[-2,-2],[0,-2]]]]);
  const R=ridgeUp(2*C);
- q4(B,'thatch|0.75',[-2,R,0],[-2,-EAV,E2],[E2,-EAV,E2],[0,R,0],[0,R+5,0]);q4(B,'thatch|0.75',[0,R,0],[E2,-EAV,E2],[E2,-EAV,-2],[0,R,-2],[0,R+5,0]);// 軒下(大まか)
- q4(B,'thatch|0.85',[-2,-EAV,E2],[-2,TH-EAV,E2],[E2,TH-EAV,E2],[E2,-EAV,E2],[0,0,0]);q4(B,'thatch|0.85',[E2,-EAV,E2],[E2,TH-EAV,E2],[E2,TH-EAV,-2],[E2,-EAV,-2],[0,0,0]);
- rod(B,'thatch|0.8',[0,R+TH,0],[E2,TH-EAV,E2],.4,.2,'');box(B,'thatch|0.8',2,.22,.5,-1,R+TH-.12,0,0,'b');box(B,'thatch|0.8',.5,.22,2,0,R+TH-.12,-1,0,'b')});
+ q4(B,'thatch|0.75',[-2,R,0],[-2,-DE,E2],[E2,-DE,E2],[0,R,0],[0,R+5,0]);q4(B,'thatch|0.75',[0,R,0],[E2,-DE,E2],[E2,-DE,-2],[0,R,-2],[0,R+5,0]);// 軒下(大まか)
+ q4(B,'thatch|0.85',[-2,-DE,E2],[-2,TH-DE,E2],[E2,TH-DE,E2],[E2,-DE,E2],[0,0,0]);q4(B,'thatch|0.85',[E2,-DE,E2],[E2,TH-DE,E2],[E2,TH-DE,-2],[E2,-DE,-2],[0,0,0]);
+ rod(B,'thatch|0.8',[0,R+TH,0],[E2,TH-DE,E2],.4,.2,'');box(B,'thatch|0.8',2,.22,.5,-1,R+TH-.12,0,0,'b');box(B,'thatch|0.8',.5,.22,2,0,R+TH-.12,-1,0,'b')});
 // ==================== 付けもの ====================
-part('mu_chimney','煙突(荒石・0.8m角)','棟の上で、格子の線(柱の上)に立てる。屋根の下は壁と屋根に隠れるので、壁の上の端から作る。棟より1.0m上まで',M,B=>{
- const h=ridgeUp(2*C)+TH+1.0;box(B,'rubble',.8,h,.8,0,0,0,0,'b');box(B,'rubble|0.8',.95,.18,.95,0,h-.35,0,0,'b');box(B,'dark',.4,.02,.4,0,h,0,0,'b')});
+// 12-14 煙突は1階の炉から地面に立つ石の筒にした(屋根の下で浮かない。前は壁の上の端からだった)
+for(const F of[1,2])part('mu_chimney'+F,'煙突(荒石・0.8m角・'+F+'階建て用)','家の中の炉から立ち上がり、棟の上で格子の線(柱の上)に出る。棟より1.0m上まで',M,B=>{
+ const h=PL+F*FL+ridgeUp(2*C)+TH+1.0;box(B,'rubble',.8,h,.8,0,0,0,0,'b');box(B,'rubble|0.8',.95,.18,.95,0,h-.35,0,0,'b');box(B,'dark',.4,.02,.4,0,h,0,0,'b')});
 part('mu_dormer','屋根窓(幅1.2m)','屋根の1マスの表の面に載る小さな切妻と窓',M,B=>{
- const R=ridgeUp(2*C)+TH,zf=1.4,yb=R-zf,ye=2.0,w=.6,yr=2.5,zr=R-yr;// 表の面 z=1.4、屋根の上の面の高さ y=R-z
+ const R=ridgeUp(2*C)+TH,zf=1.4,yb=R-K*zf,ye=yb+.85,w=.6,yr=ye+.5,zr=(R-yr)/K;// 表の面 z=1.4、屋根の上の面の高さ y=R-K*z
  fq(B,'plaster',[-w,yb],[w,ye],zf);fq(B,'glass',[-.35,yb+.15],[.35,ye-.1],zf+.005);tb(B,[-.4,yb+.1],[.4,yb+.15]);
  B.push('plaster',[-w,ye,zf],[w,ye,zf],[0,yr-.05,zf],[0,ye,zf-1]);
- for(const s of[1,-1]){B.push('plaster|0.9',[s*w,yb,zf],[s*w,ye,zf],[s*w,ye,R-ye],[0,ye,zf/2]);// 横の三角(頬)
-  q4(B,'thatch',[0,yr,zf+.2],[s*(w+.15),ye-.15,zf+.2],[s*(w+.15),ye-.15,R-ye+.15],[0,yr,zr],[0,-5,0])}});
+ for(const s of[1,-1]){B.push('plaster|0.9',[s*w,yb,zf],[s*w,ye,zf],[s*w,ye,(R-ye)/K],[0,ye,zf/2]);// 横の三角(頬)
+  q4(B,'thatch',[0,yr,zf+.2],[s*(w+.15),ye-.15,zf+.2],[s*(w+.15),ye-.15,(R-ye+.15)/K],[0,yr,zr],[0,-5,0])}});
 part('mu_shutter','よろい戸1組','窓の両脇に開いた板の戸(mu_wall_win に足す)',M,B=>{for(const s of[1,-1])box(B,'plank',.38,.98,.04,s*.66,.91,TF+.02,0,'bk')});
 part('mu_hood','戸口の小屋根(庇)','戸の上の板葺きの庇(幅1.6m・出0.8m)と腕木2本(mu_wall_door に足す)',M,B=>{
  const y0=2.25,y1=2.55,z0=TF,z1=TF+.8;q4(B,'plank|0.8',[-.8,y1,z0],[.8,y1,z0],[.8,y0,z1],[-.8,y0,z1],[0,-5,z0]);q4(B,'plank|0.7',[-.8,y1-.05,z0],[-.8,y0-.05,z1],[.8,y0-.05,z1],[.8,y1-.05,z0],[0,9,z0]);
@@ -147,7 +151,7 @@ function rectHouse(r,W,F,jet){const L=[],D=2,hx=W*C/2,hz=D*C/2,door=Math.floor(r
   edge(L,r,W,{x:-hx,z:hz+j,dx:1,dz:0,ry:0},y,f===0?door:-1,f===0,{noHood:jet&&F>1});// 表
   edge(L,r,W,{x:hx,z:-hz,dx:-1,dz:0,ry:PI},y,-1,f===0,{});// 裏
   edge(L,r,D,{x:hx,z:hz,dx:0,dz:-1,ry:R90},y,-1,f===0);edge(L,r,D,{x:-hx,z:-hz,dx:0,dz:1,ry:-R90},y,-1,f===0);// 右・左
-  if(j){for(let i=0;i<W;i++)L.push({key:'mu_jetty',x:-hx+(i+.5)*C,y,z:hz});for(const s of[1,-1])L.push({key:'mu_jetty_side',x:s*hx,y,z:hz+JET/2,ry:s*R90})}
+  if(j){for(let i=0;i<W;i++)L.push({key:'mu_jetty',x:-hx+(i+.5)*C,y,z:hz});for(const s of[1,-1]){L.push({key:'mu_jetty_side',x:s*hx,y,z:hz+JET/2,ry:s*R90});L.push({key:'mu_jetty_bracket',x:s*(hx-.2),y,z:hz})}}
   for(const [x,z] of[[-hx,hz+j],[hx,hz+j],[-hx,-hz],[hx,-hz]])L.push({key:f===0?'mu_post_out0':'mu_post_out',x,y,z})}
  const yt=PL+F*FL,J=jet&&F>1,zc=J?JET/2:0,rk=J?'_j':'';
  for(let i=0;i<W;i++){L.push({key:'mu_roof'+rk,x:-hx+(i+.5)*C,y:yt,z:zc})}
@@ -155,7 +159,7 @@ function rectHouse(r,W,F,jet){const L=[],D=2,hx=W*C/2,hz=D*C/2,door=Math.floor(r
  L.push({key:'mu_gable'+rk,x:hx,y:yt,z:zc,ry:R90});L.push({key:'mu_gable'+rk,x:-hx,y:yt,z:zc,ry:-R90});
  // 煙突: 内側の格子の線(端の柱を除く)。戸のマスの両の線は避ける
  const lines=[];for(let i=1;i<W;i++)if(i!==door&&i!==door+1)lines.push(i);const li=lines.length?lines[Math.floor(r()*lines.length)]:null;
- if(li!=null)L.push({key:'mu_chimney',x:-hx+li*C,y:yt,z:zc});
+ if(li!=null)L.push({key:'mu_chimney'+F,x:-hx+li*C,y:0,z:zc});
  if(W>=2&&r()<.6){const i=Math.floor(r()*W);L.push({key:'mu_dormer',x:-hx+(i+.5)*C,y:yt,z:zc})}
  return{L,size:{w:W*C+2*(t+VG),d:D*C+2*(t+EAV)+(J?JET:0),h:yt+ridgeUp(D*C)+TH+1}}}
 addHouse('mu_house_a','木骨の平屋','欧州の木骨と漆喰の家(2×2マス・平屋・茅)。部品キット第1便(m-gamehouse)を決まりで組む',r=>rectHouse(r,2,1,false));
@@ -178,6 +182,6 @@ addHouse('mu_house_c','L字の木骨の家','欧州の木骨の家(L字・2階�
  L.push({key:'mu_roof_end',x:-3,y:yt,z:0,ry:PI});L.push({key:'mu_gable',x:-3,y:yt,z:0,ry:-R90});// 主屋の左の妻
  L.push({key:'mu_roof_end',x:1,y:yt,z:-6,ry:R90});L.push({key:'mu_gable',x:1,y:yt,z:-6,ry:PI});// 翼の奥の妻
  if(!hip)L.push({key:'mu_gable',x:3,y:yt,z:0,ry:R90});// 谷の屋根なら主屋の右も妻
- L.push({key:'mu_chimney',x:-1,y:yt,z:0});
+ L.push({key:'mu_chimney2',x:-1,y:0,z:0});
  return{L,size:{w:6+2*(t+VG)+EAV,d:8+2*(t+EAV),h:yt+ridgeUp(4)+TH+1},cz:-2}});
 export const TIMBER_KIT1=['mu_house_a','mu_house_b','mu_house_c'];
