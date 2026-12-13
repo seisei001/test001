@@ -44,15 +44,59 @@ part('kw_door','戸口の壁(1マス)','はしごが着く入口','コロワイ�
 part('kw_roof','葉を重ねた低い切妻(幅2マス×奥1マス)','屋根の一間','コロワイの樹上住居',B=>{const a=C+.5,d=C/2,y=1.8,ri=1.1;[-1,1].forEach(s=>{for(let t=0;t<2;t++){const f0=t/2,f1=(t+1)/2+.08,p=(f,z)=>[s*a*(1-f),y+ri*f,z];B.two('thatch',p(f0,-d),p(f1,-d),p(f1,d));B.two('thatch',p(f0,-d),p(f1,d),p(f0,d))}})});
 part('kw_gable','妻の葉柄(幅2マス)','妻の三角','コロワイの樹上住居',B=>plate(B,'weave',[[-C,1.8],[C,1.8],[0,2.85]],[0,0,0],X,Y));
 for(const f of[3,4])part('kw_ladder'+f,'刻みを入れた1本のはしご('+f+'階の床)','地面から入口へ斜めに','コロワイの樹上住居',B=>{const Hf=f*FL;rod(B,'timber',[0,0,3.4],[0,Hf,0],.16,.16);for(let i=1;i<f*3;i++){const t=i/(f*3);box(B,'timber|0.7',.32,.05,.1,0,Hf*t,3.4*(1-t),0,'')}});
-const korowai=r=>{const f=r()<.5?3:4,Hf=f*FL,nx=2,nz=3,L=[{key:'kw_trunk'+f,x:0,y:0,z:0}];
+// 12-13 ユーザー「木の構造をちゃんと学んで木らしく見えるように」: 大木を本物の木の作りで組み直す(手本 arch_db a106)。
+// 根元: 板のように張り出す根(板根。熱帯の浅い土の木が倒れないよう幹を支える)。幹: 下は枝の無い幹で、上へ少しずつ細る。途中に枝の落ちた跡のこぶ。
+// 股で太い枝(大枝)に分かれ、大枝は斜め上へ伸びてから外へ開き、先でまた2本の枝に分かれる。分かれた枝の断面の面積の和は元の枝と同じ(ダ・ヴィンチの枝の規則)。
+// 枝の先と曲がり目に葉の塊が付き、重なった塊の集まりで丸い樹冠になる(広葉樹の丸い形)。樹冠の下の面は陰で暗い。
+// [出典に無く未確認] 下の幹に枝が無いこと・枝の角度・長さ・塊の大きさは私の見立て。前の幹 kw_trunk3/4 は部品の表に残す。
+const hash=(i,s)=>{const x=Math.sin(i*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
+const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add3=(a,b,t=1)=>[a[0]+b[0]*t,a[1]+b[1]*t,a[2]+b[2]*t],
+ cr3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],un3=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
+// 先細りの枝(p0→p1・半径 r0→r1・n 角)。両端は作らない(根元は親の枝に、先は葉の塊や次の枝に隠れる)
+const limb=(B,k,p0,p1,r0,r1,n=5)=>{const d=un3(sub3(p1,p0)),u=un3(cr3(d,Math.abs(d[1])<.9?[0,1,0]:[1,0,0])),v=cr3(d,u),m=add3(p0,sub3(p1,p0),.5),
+ P=(p,r,t)=>add3(add3(p,u,r*Math.cos(t)),v,r*Math.sin(t));
+ for(let i=0;i<n;i++){const t0=TAU*i/n,t1=TAU*(i+1)/n,a=P(p0,r0,t0),b=P(p0,r0,t1),c=P(p1,r1,t1),e=P(p1,r1,t0);B.push(k,a,b,c,m);B.push(k,a,c,e,m)}};
+// 葉の塊(中心 c・横の半径 R・縦の半径 H・6角の上下2段・でこぼこは決まった乱数 s・明るさ br)。下の面は陰で暗く、上の面は明るく
+const clump=(B,c,R,H,s,br=1)=>{const n=6,ring2=(y,rr,off,j)=>Array.from({length:n},(_,i)=>{const t=TAU*(i+off)/n+s,w=.78+.44*hash(i+j*7,s*13);return[c[0]+Math.cos(t)*R*rr*w,c[1]+y*H*(.85+.3*hash(i+j*5,s*3)),c[2]+Math.sin(t)*R*rr*w]}),
+ A=ring2(-.3,.95,0,1),Bv=ring2(.42,.82,.5,2),bot=[c[0],c[1]-H*.8,c[2]],top=[c[0],c[1]+H,c[2]],kb='leaf|'+(.6*br).toFixed(2),km='leaf|'+(.9*br).toFixed(2),kt='leaf|'+(1.08*br).toFixed(2);
+ for(let i=0;i<n;i++){const j=(i+1)%n;B.push(kb,bot,A[i],A[j],c);B.push(km,A[i],A[j],Bv[i],c);B.push(km,Bv[i],A[j],Bv[j],c);B.push(kt,Bv[i],Bv[j],top,c)}};
+// 板根1枚(角度 th の向きへ張り出す板。幹の面 r0 で高さ h・地面で外へ L・厚さ t は先へ細る。上の縁は内へ反る)
+const fin=(B,k,th,h,L,t,r0)=>{const dx=Math.cos(th),dz=Math.sin(th),P=(x,y,w)=>[dx*x-dz*w,y,dz*x+dx*w];
+ const E=[[r0-.15,h],[r0+L*.2,h*.48],[r0+L*.55,h*.16],[r0+L,0]],q0=[r0-.3,0],tw=f=>t*(1-.7*f);
+ for(const s of[1,-1]){const ref=P(r0+L*.3,h*.25,-s);for(let i=0;i<3;i++){const f0=i/3,f1=(i+1)/3;B.push(k,P(q0[0],q0[1],s*t),P(E[i][0],E[i][1],s*tw(f0)),P(E[i+1][0],E[i+1][1],s*tw(f1)),ref)}}
+ const rt=P(r0,0,0);for(let i=0;i<3;i++){const f0=i/3,f1=(i+1)/3,a=P(E[i][0],E[i][1],tw(f0)),b=P(E[i][0],E[i][1],-tw(f0)),c=P(E[i+1][0],E[i+1][1],-tw(f1)),e=P(E[i+1][0],E[i+1][1],tw(f1));B.push(k,a,b,c,rt);B.push(k,a,c,e,rt)}};
+// 板根の向きは、床を支える細い柱(格子の交点)の間を通るように選ぶ(柱は真ん中から 26.6°・90°・153.4°…の向き)
+part('kw_root','板根(6枚)','幹の根元から板のように張り出して大木を支える根','熱帯雨林の大木',B=>{
+ [[0,2.2,1.9],[62,1.7,1.5],[118,2.0,1.7],[180,2.4,2.0],[243,1.6,1.4],[298,1.9,1.6]].forEach(([a,h,L])=>fin(B,'bark',a*Math.PI/180,h,L,.16,.82))});
+const YC=4.0;// 床から股(幹が大枝に分かれる所)までの高さ
+for(const f of[3,4]){const Hf=f*FL;
+ part('kw_bole'+f,'大木の幹('+f+'階の床・股まで)','根元が太く上へ細る枝の無い幹。家の真ん中を通り、屋根の上の股まで','熱帯雨林の大木',B=>{
+  const S=[[0,0,1.0],[.05,1.3,.78],[-.07,Hf*.5,.66],[.04,Hf,.6],[0,Hf+YC,.5]];
+  for(let i=0;i<S.length-1;i++)limb(B,'bark',[S[i][0],S[i][1],0],[S[i+1][0],S[i+1][1],0],S[i][2],S[i+1][2],7);
+  // 枝の落ちた跡のこぶ(幹の途中に残る短い折れ枝)
+  [[Hf*.45,2.2],[Hf*.72,4.0]].forEach(([y,a])=>{const d=[Math.cos(a),.35,Math.sin(a)];limb(B,'bark|0.85',[d[0]*.4,y,d[2]*.4],[d[0]*1.1,y+.3,d[2]*1.1],.14,.07,4)})})}
+// 樹冠(原点=股)。nb 本の大枝 → 各2本の枝 → 枝先・枝の曲がり目・てっぺんに葉の塊
+const crown=(B,nb,s0,spread)=>{const r0=.5,rb=r0/Math.sqrt(nb),rl=rb*.65/Math.SQRT2;let q=0;
+ clump(B,[0,6.2,0],2.7,1.7,s0+9,1);[0,1,2].forEach(i=>{const a=s0+TAU*(i+.5)/3;clump(B,[Math.cos(a)*2.6,4.6,Math.sin(a)*2.6],2.0,1.4,s0+i*11+4,.92)});
+ for(let j=0;j<nb;j++){const a=s0+TAU*j/nb+(hash(j,s0)-.5)*.5,dir=(e)=>[Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e)];
+  const p1=add3([0,0,0],dir(55*Math.PI/180),2.6),p2=add3(p1,dir(spread*Math.PI/180),2.3);
+  limb(B,'bark',[0,0,0],p1,rb,rb*.82,6);limb(B,'bark',p1,p2,rb*.82,rb*.65,5);
+  clump(B,add3(p1,[0,1.1,0]),1.7,1.25,s0+j*3+1,.9);
+  for(const [da,e,L] of[[-.45,38,2.4],[.45,58,2.2]]){const b=a+da+(hash(j,s0+q++)-.5)*.3,el=e*Math.PI/180,
+   p3=add3(p2,[Math.cos(b)*Math.cos(el),Math.sin(el),Math.sin(b)*Math.cos(el)],L);
+   limb(B,'bark|0.9',p2,p3,rl,rl*.5,4);clump(B,add3(p3,[0,.35,0]),2.0+.4*hash(j,q),1.45,s0+j*5+q,.85+.2*hash(q,j))}
+  clump(B,add3(p2,[0,.8,0]),1.8,1.3,s0+j*7+2,.95)}};
+part('kw_crownA','樹冠(大枝3本)','股から3本の大枝が斜め上へ伸び、枝先の葉の塊が丸い樹冠をつくる','熱帯雨林の大木',B=>crown(B,3,.3,38));
+part('kw_crownB','樹冠(大枝2本・横に広い)','股から2本の大枝が左右へ大きく開く樹冠','熱帯雨林の大木',B=>crown(B,2,1.1,30));
+const korowai=r=>{const f=r()<.5?3:4,Hf=f*FL,nx=2,nz=3,L=[{key:'kw_root',x:0,y:0,z:0},{key:'kw_bole'+f,x:0,y:0,z:0},{key:r()<.6?'kw_crownA':'kw_crownB',x:0,y:Hf+YC,z:0,ry:r()*TAU}];
  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++)if(!(i===1&&(j===1||j===2)))L.push({key:'kw_pole'+f,x:(i-1)*C,y:0,z:(j-1.5)*C});
  [[-C,-1.5*C,-Math.PI*.75],[C,-1.5*C,Math.PI*.75],[-C,1.5*C,-Math.PI*.25],[C,1.5*C,Math.PI*.25]].forEach(([x,z,ry])=>L.push({key:'kw_brace'+f,x,y:0,z,ry}));
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)L.push({key:'kw_floor',x:(i-.5)*C,y:Hf,z:(j-1)*C});
  for(let i=0;i<nx;i++){L.push({key:i===0?'kw_door':'kw_wall',x:(i-.5)*C,y:Hf,z:1.5*C});L.push({key:'kw_wall',x:(i-.5)*C,y:Hf,z:-1.5*C,ry:Math.PI})}
  for(let j=0;j<nz;j++)[-1,1].forEach(s=>L.push({key:'kw_wall',x:s*C,y:Hf,z:(j-1)*C,ry:s*Math.PI/2}));
  for(let j=0;j<nz;j++)L.push({key:'kw_roof',x:0,y:Hf,z:(j-1)*C+(j===0?-.4:j===nz-1?.4:0)});[1,-1].forEach(s=>L.push({key:'kw_gable',x:0,y:Hf,z:s*1.5*C,ry:s>0?0:Math.PI}));
- L.push({key:'kw_ladder'+f,x:-C/2,y:0,z:1.5*C+.1});return{L,size:{w:nx*C+5,d:nz*C+6,h:Hf+6.5}}};
-addHouse('f_treehouse','木の上の家','森の村(手本=パプアのコロワイの樹上住居。部品を決まりで組む: 床2×3マス・床の高さ3〜4階分・格子の交点の細い柱と斜めの突っ張り・枝の床・葉柄の壁・葉の切妻・刻みのはしご。幹は切らずに葉を茂らせる)',korowai);
+ L.push({key:'kw_ladder'+f,x:-C/2,y:0,z:1.5*C+.1});return{L,size:{w:15,d:15,h:Hf+YC+8.0}}};
+addHouse('f_treehouse','木の上の家','森の村(手本=パプアのコロワイの樹上住居。部品を決まりで組む: 床2×3マス・床の高さ3〜4階分・格子の交点の細い柱と斜めの突っ張り・枝の床・葉柄の壁・葉の切妻・刻みのはしご。木は熱帯雨林の大木の作り(a106): 板根・枝の無い細る幹・股で大枝に分かれ、枝先の葉の塊で丸い樹冠)',korowai);
 
 // ---- 8) 切り株の家(手本: 北欧の丸太小屋。arch_db a45・a101) ----
 // 構法: 皮をむいた丸太を横に積み、角は鞍形に切り欠いて直交する丸太にかぶせ端を突き出す・最下段は石の礎の上・隙間に苔・
