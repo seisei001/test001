@@ -132,3 +132,4 @@ const NEW={f_crystal:['水晶の家','魔法の町(手本=イタリアの八角�
  f_pumpkin:['かぼちゃの家','収穫の村(手本=カメルーンのムスグムの土の家: 型枠なしで手で積む砲弾形のドーム・逆さV字と縦の畝(足がかり)・頂の穴・鍵穴の入口。かぼちゃ色と太い筋と茎の蓋)',musgum,{w:10,d:8,h:9}]};
 export const TECH3={};
 for(const id in NEW){const [name,role,fn,size]=NEW[id];const row=[id,name,role,(b)=>fn(b),'fant'];const i=KITDEF.findIndex(k=>k[0]===id);if(i>=0)KITDEF[i]=row;else KITDEF.push(row);TECH3[id]=size}
+export const OLD3={f_crystal:baptistery,f_bone:mammoth,f_boat:upturned,f_crooked:jettyTower,f_pumpkin:musgum};// 前の丸ごとの版(12-13 部品化の第3回で fantasy_kit3.js に置き換え。消さずに辞書として残す)

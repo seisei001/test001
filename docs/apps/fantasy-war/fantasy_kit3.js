@@ -1,0 +1,167 @@
+// 異世界の家の部品化・第3回(12-13・残りの5種)。手順は fantasy_kit1.js と同じ(手本の構法 → 段1の部品 → 組む決まり)。
+// 12-13 ユーザー「新たな家の部品を作る」「まだ部品になっていない残り5種を、本物の構法で部品に分けて組み直してください」。
+// 前の丸ごとの版(fantasy_tech3.js の baptistery・mammoth・upturned・jettyTower・musgum)は消さず、fantasy_tech3.js の OLD3 から呼べる(辞書)。
+// 原点=地面の真ん中・表=+Z・単位m。寸法は英語版Wikipedia の概説と私の見立て(arch_db a103〜a105・a23・a96 に記録)。
+// 材料は共通の表のキーだけで塗る(写真の素材絵がそろうため)。表に無い材料は近いキーで代わりに塗った: 緑の蛇紋石=metal_green・骨=plaster・毛皮=felt・タール=roof_dark。
+import {GRID} from './parts_common.js';
+import {box,rod,ring,plate,archPts,obox,X,Y,part,addHouse} from './fantasy_kit1.js';
+import './fantasy_tech3.js';
+const C=GRID.cell,FL=GRID.floor,PL=GRID.plinth,TAU=Math.PI*2,PI=Math.PI;
+const rotY=(p,ry)=>{const c=Math.cos(ry),s=Math.sin(ry);return[p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c]};
+// 片面の板(+Z を向く・壁に貼る飾り用。両面の plate の半分の三角形で済む)。pts は [横,縦]、c は面の中心
+const face1=(B,k,pts,c)=>{const m=[0,0];pts.forEach(q=>{m[0]+=q[0]/pts.length;m[1]+=q[1]/pts.length});const P=q=>[c[0]+q[0],c[1]+q[1],c[2]],ref=[c[0]+m[0],c[1]+m[1],c[2]-1];
+ for(let i=0;i<pts.length;i++)B.push(k,P(m),P(pts[i]),P(pts[(i+1)%pts.length]),ref)};
+// 片面の四角(4つの角を順に。ref の反対側を向く)
+const quad=(B,k,a,b,c,d,ref)=>{B.push(k,a,b,c,ref);B.push(k,a,c,d,ref)};
+
+// ---- 11) 水晶の家(手本: フィレンツェのサン・ジョヴァンニ洗礼堂。arch_db a103) ----
+// 構法: 八角形の平面・外壁は白い大理石に緑の蛇紋石の幾何学の枠(二色の大理石張り)・角は白と緑の縞・各面に3つの盲アーチ(戸の面は中央を大きく)・
+// 2段の壁の上に一段下げた屋根裏の壁(アティック)・八角の屋根の頂に採光塔(ランタン)・戸は青銅・西に四角い張り出し(スカルセッラ)。
+// [出典に無く未確認] 屋根の葺き材と勾配(青いスレートの低い八角錐で塗った)。
+// 格子: 対辺の幅3マス(6m)か4マス(8m)・壁は2階分(5.2m)。異世界らしさ=上の段の盲アーチに水晶の板をはめ、頂と角に水晶を立てる。
+const G8=PI/8,SERP='metal_green|0.7';// 緑の蛇紋石の代わり
+const bpDim=n=>{const a=n*C/2,s=n*C*Math.tan(G8),R=a/Math.cos(G8),Hw=2*FL;return{a,s,R,Hw,ra:(a-.25)/Math.cos(G8)}};
+for(const n of[3,4]){const{a,s,R,Hw,ra}=bpDim(n),rise=R*.36,re=ra+.35;
+ part('bp_base'+n,'大理石の2段の基壇(対辺'+n+'マス)','八角形の基壇','サン・ジョヴァンニ洗礼堂',B=>{ring(B,'marble|0.85',R+.7,R+.7,0,.25,8,{ph:G8,cap:true});ring(B,'marble|0.9',R+.35,R+.35,.25,.5,8,{ph:G8,cap:true})});
+ part('bp_wall'+n,'白い大理石の面と縞の角(1面・対辺'+n+'マス)','八角の1面。中ほどと上の緑の帯・右の角の白と緑の縞','サン・ジョヴァンニ洗礼堂',B=>{box(B,'marble',s,Hw,.3,0,0,-.15,0,'bkpxnxt');
+  [FL-.12,Hw-.22].forEach(y=>box(B,SERP,s,.22,.1,0,y,.05,0,'bkpxnx'));
+  for(let i=0;i<6;i++){const h=Hw/6;box(B,i%2?SERP:'marble',.42,h,.42,s/2,i*h,-.12,-G8,'kbt')}});
+ for(const cr of[0,1])part('bp_arcade'+n+(cr?'c':''),(cr?'水晶をはめた':'')+'3つの盲アーチ(1面・対辺'+n+'マス)',cr?'上の段。緑の枠に水晶の板':'下の段。緑の枠に白い大理石','サン・ジョヴァンニ洗礼堂',B=>{const aw=s/3,h=FL*.82;
+  for(let i=0;i<3;i++){const x=-s/2+aw*(i+.5);face1(B,SERP,archPts(aw*.82,h,3),[x,.2,.02]);face1(B,cr?(i===1?'ice':'ice|0.85'):'marble|0.95',archPts(aw*.6,h-.25,3),[x,.3,.04])}
+  if(cr){face1(B,'marble',[[-aw*.48,h+.25],[aw*.48,h+.25],[0,h+.55]],[0,0,.05])}});
+ part('bp_door'+n,'金の青銅の戸と大きなアーチ(対辺'+n+'マス)','戸の面の下の段。中央のアーチを大きくし大理石の破風をのせる','サン・ジョヴァンニ洗礼堂',B=>{const w=Math.min(s*.5,1.9);
+  face1(B,SERP,archPts(w,FL*.92,3),[0,0,.06]);face1(B,'dark',archPts(w*.72,FL*.8,3),[0,0,.08]);box(B,'brass',w*.66,FL*.62,.05,0,0,.09,0,'bk');
+  face1(B,'marble',[[-w*.62,FL*.92],[w*.62,FL*.92],[0,FL*.92+.35]],[0,0,.09])});
+ part('bp_attic'+n,'一段下げた屋根裏の壁(対辺'+n+'マス)','2段の壁の上。上に緑の帯','サン・ジョヴァンニ洗礼堂',B=>{ring(B,'marble|0.9',R,ra,0,0,8,{ph:G8,dref:1});ring(B,'marble',ra,ra,0,1.0,8,{ph:G8});ring(B,SERP,ra+.05,ra+.05,.75,1.0,8,{ph:G8})});
+ part('bp_roof'+n,'低い八角錐の屋根(対辺'+n+'マス)','屋根裏の壁の上。軒の緑の帯・角の大理石の稜','サン・ジョヴァンニ洗礼堂',B=>{ring(B,'slate_blue',re,.95,0,rise,8,{ph:G8});ring(B,SERP,re,re,-.2,0,8,{ph:G8});ring(B,'marble|0.6',re,ra,-.2,-.2,8,{ph:G8,dref:-1});
+  for(let i=0;i<8;i++){const t=G8+i*PI/4,c=Math.cos(t),z=Math.sin(t);rod(B,'marble',[re*c,.05,re*z],[.95*c,rise+.05,.95*z],.18,.12,'pxnx')}});
+ part('bp_apse'+n,'四角い張り出し(スカルセッラ・対辺'+n+'マス)','西の面から外へ。平らな屋根','サン・ジョヴァンニ洗礼堂',B=>{const w=s*.85,h=FL*1.4,d=2.4;box(B,'marble',w,h,d,0,0,d/2,0,'bk');box(B,SERP,w+.06,.2,d+.06,0,h-.35,d/2,0,'bkt');
+  box(B,'slate_blue',w+.3,.15,d+.3,0,h,d/2+.1,0,'k');face1(B,SERP,archPts(.8,1.5,3),[0,.6,d+.02])})}
+part('bp_lantern','採光塔(ランタン)','屋根の頂。柱の間を暗く・小さな円すいの屋根','サン・ジョヴァンニ洗礼堂',B=>{ring(B,'marble|0.9',.95,.95,0,.3,8,{ph:G8});ring(B,'marble',.75,.75,.3,1.5,8,{ph:G8,ks:['marble','dark']});ring(B,'marble',.95,.1,1.5,2.4,8,{ph:G8})});
+part('bp_crystal','頂の水晶','採光塔の上(異世界らしさ)','サン・ジョヴァンニ洗礼堂',B=>{ring(B,'ice',.08,.7,0,.9,6,{ks:['ice','ice|0.8']});ring(B,'ice',.7,.03,.9,3.2,6,{ks:['ice|0.85','ice']})});
+part('bp_shard','角の小さな水晶','縞の角の上(異世界らしさ)','サン・ジョヴァンニ洗礼堂',B=>ring(B,'ice|0.9',.2,.02,0,1.0,4,{}));
+const baptistery=r=>{const n=r()<.5?3:4,{a,s,R,Hw}=bpDim(n),y0=.5,L=[{key:'bp_base'+n,x:0,y:0,z:0}],doors=[0];if(r()<.5)doors.push(2);if(r()<.5)doors.push(6);const apse=r()<.6;
+ for(let i=0;i<8;i++){const t=TAU*i/8,cx=Math.sin(t)*a,cz=Math.cos(t)*a,P=(lx,ly)=>{const p=rotY([lx,0,0],t);return{x:cx+p[0],y:y0+ly,z:cz+p[2],ry:t}};
+  L.push({key:'bp_wall'+n,...P(0,0)},{key:'bp_arcade'+n,...P(0,0)},{key:'bp_arcade'+n+'c',...P(0,FL)});if(doors.includes(i))L.push({key:'bp_door'+n,...P(0,0)});
+  const k=P(s/2,Hw);L.push({key:'bp_shard',x:k.x,y:k.y,z:k.z})}
+ if(apse)L.push({key:'bp_apse'+n,x:0,y:y0,z:-a,ry:PI});
+ const yr=y0+Hw+1.0,rise=R*.36;L.push({key:'bp_attic'+n,x:0,y:y0+Hw,z:0},{key:'bp_roof'+n,x:0,y:yr,z:0},{key:'bp_lantern',x:0,y:yr+rise,z:0},{key:'bp_crystal',x:0,y:yr+rise+2.4,z:0});
+ const W=2*(R+.7);return{L,size:{w:W,d:W+(apse?1.7:0),h:yr+rise+5.6},cz:apse?-.85:0}};
+addHouse('f_crystal','水晶の家','魔法の村(手本=フィレンツェのサン・ジョヴァンニ洗礼堂。部品を決まりで組む: 対辺3か4マスの八角形・白い大理石の面に緑の帯と縞の角・下の段は大理石の盲アーチ3つ、上の段は水晶をはめた盲アーチ・戸は表と左右に半分ずつ・一段下げた屋根裏の壁・低い八角錐の屋根と採光塔・6割の家で西の張り出し・頂と角に水晶)',baptistery);
+
+// ---- 12) 獣の骨の家(手本: ウクライナのメジリチのマンモスの骨の住居。arch_db a104) ----
+// 出典: 1965年に見つかった約1万5千年前の小屋4つ・骨は合わせて149本・赤い顔料(オーカー)で塗った頭骨(太鼓とされる)。
+// [出典に無く未確認] 裾に下あごの骨を杉綾に積む・長い骨の骨組み・皮の覆い・牙2本のアーチの入口(12-12 の読み)。格子: 径2マス(4m)か3マス(6m)・骨の裾は1.2m(私の見立て)。
+const BONE='plaster',HIDE='felt|0.62';
+const mbH=R=>1.2+R*.95;
+for(const n of[2,3]){const R=n*C/2,H=mbH(R),gap=.55/R;
+ part('mb_jaws'+n,'下あごの骨の杉綾の裾(径'+n+'マス)','向きを段ごとに変えて3段・内に土・表に戸口のすき間','マンモスの骨の住居',B=>{const m=Math.round(TAU*R/.62),rows=3,rh=.4;
+  ring(B,'earth',R-.04,R-.1,0,rows*rh,Math.max(10,n*6),{a0:PI/2+gap,a1:PI/2-gap+TAU});
+  for(let j=0;j<rows;j++)for(let i=0;i<m;i++){const t=TAU*(i+.5)/m;if(Math.abs(((t-PI/2+PI)%TAU+TAU)%TAU-PI)<gap+.12)continue;const w=.27/R,sl=(j%2?1:-1)*.16/R,y0=j*rh,y1=y0+rh+.06,
+   P=(tt,y,rr)=>[rr*Math.cos(tt),y,rr*Math.sin(tt)];quad(B,(i+j)%2?BONE:BONE+'|0.85',P(t-w,y0,R),P(t+w,y0,R),P(t+w+sl,y1,R+.1),P(t-w+sl,y1,R+.1),[0,y0+.2,0])}});
+ part('mb_frame'+n,'長い骨の骨組み(径'+n+'マス)','骨の裾から頂へ8本。頂で交わって皮の上に突き出る','マンモスの骨の住居',B=>{for(let i=0;i<8;i++){const t=TAU*(i+.5)/8,c=Math.cos(t),z=Math.sin(t);rod(B,BONE+'|0.9',[R*.96*c,1.1,R*.96*z],[-.35*c,H+.55,-.35*z],.13,.13,'pxnx')}});
+ part('mb_hide'+n,'皮の覆い(径'+n+'マス)','骨組みの上を3段に覆う','マンモスの骨の住居',B=>{const pf=[[1,1.2],[.86,1.2+(H-1.2)*.45],[.55,1.2+(H-1.2)*.8],[.05,H]];
+  for(let i=0;i<3;i++)ring(B,HIDE,R*pf[i][0]+.08,R*pf[i+1][0]+.08,pf[i][1],pf[i+1][1],10,{ks:[HIDE,'felt|0.55','felt|0.7']})})}
+part('mb_porch','皮で覆った短い入口','戸口から表へ1.2m。奥に暗い戸口','マンモスの骨の住居',B=>{const w=.55,h=1.45,d=1.2,N=4,ref=[0,.3,d/2];
+ for(let i=0;i<N;i++){const a0=PI*i/N,a1=PI*(i+1)/N,p=(a,z)=>[w*Math.cos(a),.15+(h-.15)*Math.sin(a),z];quad(B,HIDE,p(a0,0),p(a0,d),p(a1,d),p(a1,0),ref)}
+ face1(B,'dark',archPts(.9,1.4,3),[0,0,.02])});
+part('mb_tusk','マンモスの牙(片側)','入口の前に向かい合わせて立てる(反対側は向きを半周回す)','マンモスの骨の住居',B=>{const N=5,P=i=>{const f=i/N;return[.85-.8*Math.sin(f*PI/2)**1.4,2.3*Math.sin(f*PI*.55)/Math.sin(PI*.55),0]};
+ for(let i=0;i<N;i++){const w=.2*(1-i/N)+.06;rod(B,BONE+'|1.05',P(i),P(i+1),w,w,i?'nx':'')}});
+part('mb_skull','マンモスの頭骨','入口の脇。赤い顔料の印','マンモスの骨の住居',B=>{box(B,BONE+'|0.95',.75,.6,.85,0,0,0);box(B,BONE,.6,.35,.5,0,.6,-.1,0,'b');
+ [-.18,.18].forEach(x=>face1(B,'dark',[[-.08,-.06],[.08,-.06],[.08,.06],[-.08,.06]],[x,.4,.43]));box(B,'paint_red|0.7',.5,.08,.02,0,.2,.43,0,'bk')});
+const mammoth=r=>{const n=r()<.5?2:3,R=n*C/2,H=mbH(R),L=[{key:'mb_jaws'+n,x:0,y:0,z:0},{key:'mb_frame'+n,x:0,y:0,z:0},{key:'mb_hide'+n,x:0,y:0,z:0},{key:'mb_porch',x:0,y:0,z:R-.1}];
+ const zt=R+1.15;L.push({key:'mb_tusk',x:0,y:0,z:zt},{key:'mb_tusk',x:0,y:0,z:zt,ry:PI},{key:'mb_skull',x:-1.3,y:0,z:R+.5,ry:.3});
+ let w=2*R+1,d=2*R+2.2;if(r()<.4){const s=r()<.5?-1:1,x2=s*(R+2+.7),z2=-1.2;L.push({key:'mb_jaws2',x:x2,y:0,z:z2,ry:s*.5},{key:'mb_frame2',x:x2,y:0,z:z2},{key:'mb_hide2',x:x2,y:0,z:z2},{key:'mb_porch',...((p)=>({x:x2+p[0],y:0,z:z2+p[2],ry:s*.5}))(rotY([0,0,C-.1],s*.5))});w+=2*C+.7}
+ return{L,size:{w,d,h:H+.6}}};
+addHouse('f_bone','獣の骨の家','荒れ野の村(手本=ウクライナのメジリチのマンモスの骨の住居。部品を決まりで組む: 径2か3マスの円い小屋・下あごの骨を杉綾に3段積んだ裾・長い骨8本の骨組み・皮の覆い3段・皮の短い入口・牙2本のアーチ・赤い印の頭骨・4割の家で小さな2棟目)',mammoth);
+
+// ---- 13) 逆さ舟の家(手本: イングランドのリンディスファーン城の逆さ舟の小屋。arch_db a105) ----
+// 出典: 使わなくなったニシン漁の舟を逆さに伏せて小屋にした(ラッチェンス)・2006年の建て直しでは漁船を半分に切って据えた。
+// [出典に無く未確認] 切り口を板でふさぎ戸をつける・低い石積みの台・重ね張りの外板とタール(12-12 の読み)。格子: 長さ4マス(8m)か5マス(10m)・幅は約3.4m(私の見立て)。
+const UB={HW:1.7,HH:2.0,YB:.4};
+const ubSec=(Lb,t)=>{const{HW,HH,YB}=UB,hw=HW*Math.pow(Math.sin(Math.min(1,t/.5)*PI/2),.7),hh=HH*(1+.25*(1-t)**2),yb=t<.35?YB*t/.35:YB;return{hw,hh,yb,z:-Lb/2+Lb*t}};
+for(const m of[4,5]){const Lb=m*C;
+ part('ub_hull'+m,'逆さに伏せた舟の外板(長さ'+m+'マス)','重ね張りの板を片側5段・へさきは細く高く','逆さ舟の小屋',B=>{const NS=8,NK=5;
+  for(let i=0;i<NS;i++){const A=ubSec(Lb,i/NS),Bq=ubSec(Lb,(i+1)/NS);for(let k=0;k<NK;k++){const f0=k/NK,f1=(k+1)/NK,p=(S,f,sx)=>[sx*S.hw*Math.cos(f*PI/2),S.yb+S.hh*Math.sin(f*PI/2)+(k%2?.03:0),S.z];
+   [-1,1].forEach(sx=>quad(B,k%2?'plank|0.5':'plank|0.42',p(A,f0,sx),p(Bq,f0,sx),p(Bq,f1,sx),p(A,f1,sx),[0,A.yb+.2,(A.z+Bq.z)/2]))}}});
+ part('ub_keel'+m,'竜骨とへさき(長さ'+m+'マス)','伏せた舟の背と、地面へ下りるへさき','逆さ舟の小屋',B=>{const pts=[0,.25,.5,1].map(t=>{const S=ubSec(Lb,t);return[0,S.yb+S.hh+.06,S.z]});
+  for(let i=0;i<3;i++)rod(B,'timber|0.4',pts[i],pts[i+1],.18,.12,'');rod(B,'timber|0.4',pts[0],[0,0,-Lb/2-.15],.16,.12,'')});
+ part('ub_base'+m,'石積みの台(長さ'+m+'マス)','舟べりをのせる低い石積み','逆さ舟の小屋',B=>{const l=Lb*.65;box(B,'rubble',2*UB.HW+.25,UB.YB,l,0,0,Lb/2-l/2,0,'b')})}
+part('ub_gable','切った船尾をふさぐ板の壁','船尾の切り口。タールを塗った板','逆さ舟の小屋',B=>{const{HW,HH,YB}=UB,P=[[HW,0],[HW,YB]];for(let i=1;i<=6;i++){const f=i/6;P.push([HW*Math.cos(f*PI/2),YB+HH*Math.sin(f*PI/2)])}
+ for(let i=5;i>=0;i--){const f=i/6;P.push([-HW*Math.cos(f*PI/2),YB+HH*Math.sin(f*PI/2)])}P.push([-HW,0]);face1(B,'roof_dark',P,[0,0,0]);
+ [-1,1].forEach(sx=>box(B,'timber|0.5',.1,YB+HH*.75,.06,sx*.9,0,.02,0,'bk'))});
+part('ub_door','板の戸','船尾の壁の真ん中','逆さ舟の小屋',B=>{box(B,'door_wood',.85,1.8,.06,0,0,.05,0,'bk');box(B,'timber|0.6',1.05,.12,.1,0,1.8,.05,0,'bk')});
+part('ub_win','小さな窓','船尾の壁','逆さ舟の小屋',B=>{box(B,'glass',.5,.45,.04,0,0,.05,0,'bk');box(B,'timber|0.6',.62,.08,.1,0,-.08,.06,0,'bk')});
+part('ub_pipe','ストーブの煙突','伏せた舟の背から','逆さ舟の小屋',B=>{ring(B,'roof_dark',.1,.1,0,1.0,6,{});ring(B,'roof_dark',.2,.05,1.0,1.2,6,{})});
+part('ub_step','戸の前の踏み石','戸口の前','逆さ舟の小屋',B=>box(B,'stone_cut',1.2,.18,.6,0,0,0));
+const upturned=r=>{const m=r()<.5?4:5,two=r()<.4,L=[];const boat=(m,x,z,pipe)=>{const Lb=m*C,ze=z+Lb/2;
+  L.push({key:'ub_base'+m,x,y:0,z},{key:'ub_hull'+m,x,y:0,z},{key:'ub_keel'+m,x,y:0,z},{key:'ub_gable',x,y:0,z:ze},{key:'ub_door',x:x-.35,y:0,z:ze},{key:'ub_win',x:x+.85,y:1.0,z:ze},{key:'ub_step',x:x-.35,y:0,z:ze+.35});
+  if(pipe)L.push({key:'ub_pipe',x:x+.4,y:UB.YB+UB.HH*.92,z:z+Lb*.15})};
+ boat(m,0,0,r()<.5);let w=2*UB.HW+.4;if(two){const s=r()<.5?-1:1;boat(4,s*(2*UB.HW+.8),(m-4)*C/2+.4,r()<.5);w+=2*UB.HW+.8}
+ return{L,size:{w,d:m*C+1.2,h:UB.YB+UB.HH*1.25+.4}}};
+addHouse('f_boat','逆さ舟の家','海辺の村(手本=イングランドのリンディスファーン城の逆さ舟の小屋。部品を決まりで組む: 長さ4か5マスの舟を伏せた重ね張りの外板・竜骨とへさき・石積みの台・切った船尾をふさぐ板の壁・戸と窓と踏み石・半分の家にストーブの煙突・4割の家で2艘目を並べる)',upturned);
+
+// ---- 14) 曲がった魔女の塔(手本: 中世の木骨造の張り出し(ジェッティ)。arch_db a23) ----
+// 構法: 石の1階の上に木骨の階を積み、上の階ほど床梁の端を外へ突き出して壁を張り出す・張り出しの端を胴差し(ブレッサマー)で受け、角は斜めの竜骨梁(ドラゴンビーム)・
+// 腕木で支える・柱を細かく立て並べ(クローズ・スタディング)間を漆喰で塗る。格子: 足元は2×2マス(4m角)・階ごとに張り出しで0.4m広がる(私の見立て)。
+// 異世界らしさ=階ごとに少しずつねじれて傾き、とがった帽子の屋根が曲がる。
+const CT_W=[40,44,48,52];// 階の幅(×0.1m)
+part('ct_ground','石の1階(2×2マス)','荒石の台と切石の1階','木骨の張り出し',B=>{box(B,'rubble',4.3,PL,4.3,0,0,0);box(B,'stone_cut',4.0,FL,4.0,0,PL,0,0,'b')});
+part('ct_door','板の戸と石の枠','1階の表','木骨の張り出し',B=>{box(B,'stone_cut|0.8',1.3,2.2,.12,0,0,.04,0,'bk');box(B,'door_wood',.95,1.95,.06,0,0,.1,0,'bk')});
+part('ct_win','木の枠の窓','木骨の階の面','木骨の張り出し',B=>{box(B,'glass',.6,.8,.04,0,0,.03,0,'bk');box(B,'timber|0.55',.8,.1,.1,0,-.1,.05,0,'bk');box(B,'timber|0.55',.8,.1,.1,0,.8,.05,0,'bk')});
+for(const wi of CT_W.slice(1)){const w=wi/10,h=w/2;
+ part('ct_story'+wi,'木骨の階(幅'+w+'m)','漆喰の壁に細かく立て並べた柱・中ほどと上の横木・角の柱','木骨の張り出し',B=>{box(B,'plaster',w,FL,w,0,0,0,0,'');
+  for(let f=0;f<4;f++){const ry=f*PI/2,ns=Math.round(w/.5),P=(x,y,z)=>rotY([x,y,z],ry),ref=P(0,FL/2,0);
+   for(let i=0;i<ns;i++){const x=-h+.25+i*(w-.5)/(ns-1);quad(B,'timber|0.55',P(x-.06,0,h+.02),P(x+.06,0,h+.02),P(x+.06,FL,h+.02),P(x-.06,FL,h+.02),ref)}
+   [.95,FL-.12].forEach(y=>quad(B,'timber|0.5',P(-h,y,h+.03),P(h,y,h+.03),P(h,y+.14,h+.03),P(-h,y+.14,h+.03),ref))}
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>box(B,'timber|0.5',.2,FL,.2,a*(h-.06),0,b*(h-.06),0,'bt'))});
+ part('ct_jetty'+wi,'張り出し(幅'+w+'m)','突き出た床梁の端・胴差し・角の竜骨梁・腕木','木骨の張り出し',B=>{const lw=w-.4,lh=lw/2;
+  for(let f=0;f<4;f++){const ry=f*PI/2,R=(p)=>rotY(p,ry);
+   for(let i=-1;i<=1;i++){const c=R([i*h*.55,-.12,lh+.1]);obox(B,'timber|0.6',c,R([.09,0,0]),[0,.1,0],R([0,0,.22]),'k')}
+   const bc=R([0,.12,h-.08]);obox(B,'timber|0.45',bc,R([h,0,0]),[0,.12,0],R([0,0,.1]),'k');
+   rod(B,'timber|0.5',R([0,-1.1,lh]),R([0,-.05,h-.1]),.14,.12,'pxnx')}
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>rod(B,'timber|0.6',[a*lh*.6,-.1,b*lh*.6],[a*(h-.02),-.1,b*(h-.02)],.2,.2,'nx'))});
+ part('ct_roof'+wi,'曲がったとんがり屋根(幅'+w+'m)','階の上の八角のとんがり屋根・軒裏・頂の金具','木骨の張り出し',B=>{const r0=w*.75+.3,H=w*1.45,N=5,lean=w*.32,f=i=>i/N,lx=v=>lean*v*v,rr=v=>r0*(1-v)**1.1+.03;
+  for(let i=0;i<N;i++){const v0=f(i),v1=f(i+1);ring(B,i%2?'slate_blue|0.85':'slate_blue',rr(v0),rr(v1),H*v0,H*v1,8,{cx:lx(v0),ox:lx(v1)-lx(v0),ph:G8})}
+  ring(B,'timber|0.45',r0,w*.55,0,0,8,{ph:G8,dref:-1});ring(B,'brass',.06,.06,H,H+.6,4,{cx:lx(1)});ring(B,'brass',.16,.01,H+.6,H+.95,4,{cx:lx(1)})})}
+const jettyTower=r=>{const ns=1+Math.floor(r()*3),L=[{key:'ct_ground',x:0,y:0,z:0},{key:'ct_door',x:-.6,y:PL,z:2.0}],d=r()<.5?-1:1;let ry=0,ox=0,oz=0;
+ for(let k=1;k<=ns;k++){ry+=d*(.06+r()*.07);ox+=d*(.12+r()*.16);oz+=(r()-.5)*.2;const wi=CT_W[k],h=wi/20,y=PL+k*FL,at=(lx,ly,lz,extra={})=>{const p=rotY([lx,0,lz],ry);return{x:ox+p[0],y:y+ly,z:oz+p[2],ry,...extra}};
+  L.push({key:'ct_story'+wi,...at(0,0,0)},{key:'ct_jetty'+wi,...at(0,0,0)},{key:'ct_win',...at(k%2?-.7:.7,.9,h+.02)});
+  const ps=rotY([h+.02,0,k%2?.5:-.5],ry);L.push({key:'ct_win',x:ox+ps[0],y:y+.9,z:oz+ps[2],ry:ry+PI/2})}
+ const wt=CT_W[ns],y=PL+(ns+1)*FL;L.push({key:'ct_roof'+wt,x:ox,y,z:oz,ry:ry+d*.2});
+ const w=wt/10;return{L,size:{w:w*1.5+Math.abs(ox)+1,d:w*1.5+1,h:y+w*1.45+1}}};
+addHouse('f_crooked','曲がった魔女の塔','魔法の村(手本=中世の木骨造の張り出し(ジェッティ)。部品を決まりで組む: 石の1階(2×2マス)・木骨の階1〜3(上ほど張り出して0.4mずつ広がる・細かく立て並べた柱と漆喰)・張り出しごとに床梁の端と胴差しと角の竜骨梁と腕木・階ごとに少しねじれて傾く・曲がったとんがり屋根と頂の金具)',jettyTower);
+
+// ---- 15) かぼちゃの家(手本: カメルーンのムスグムの土の家。arch_db a96) ----
+// 構法: 泥と茅と水だけで、泥を約0.5mずつ螺旋に積み上げた砲弾形の殻(懸垂線の形)・外の面の凸の模様が足場になる・
+// 家と家を茅の塀でつないで一家の囲いにする・高さ約9m(出典)。[出典に無く未確認] 浮き彫りが逆V字の形・戸口が鍵穴の形(12-12 の読み)。
+// 格子: 主の殻は径3マス(6m)・高さ約9m、小さな殻は径2マス・2階分(私の見立て)。
+// 異世界らしさ=主の殻を橙に塗ってかぼちゃのように筋を立て、頂にへたをのせる。
+const pkR=(R,f)=>R*(1+.12*Math.sin(PI*f*1.4))*Math.sqrt(Math.max(0,1-f**2.2));
+const PKD={L:[3,9],M:[2,2*FL]};
+const pkDome=(B,k,R,H,rows,N)=>{for(let i=0;i<rows;i++){const f0=i/rows,f1=(i+1)/rows;for(let j=0;j<N;j++){const a0=TAU*j/N,a1=TAU*(j+1)/N,q=(f,a,jj)=>{const r=pkR(R,f)*(jj%2?1:1.08);return[r*Math.cos(a),H*f,r*Math.sin(a)]},ref=[0,H*(f0+f1)/2-.5,0];
+ const kk=j%2?k:k+'|0.9';if(f1>=1)B.push(kk,q(f0,a0,j),q(f0,a1,j+1),[0,H,0],ref);else quad(B,kk,q(f0,a0,j),q(f0,a1,j+1),q(f1,a1,j+1),q(f1,a0,j),ref)}}};
+part('pk_domeL','筋を立てた大きな殻(径3マス・高さ9m)','主の家。橙に塗る(異世界らしさ)','ムスグムの土の家',B=>pkDome(B,'paint_orange',...PKD.L,9,16));
+part('pk_domeM','筋を立てた小さな殻(径2マス)','脇の家。橙に塗る','ムスグムの土の家',B=>pkDome(B,'paint_orange',...PKD.M,7,14));
+part('pk_domeMm','土のままの小さな殻(径2マス)','脇の家。塗らない土','ムスグムの土の家',B=>pkDome(B,'mud',...PKD.M,7,14));
+for(const[k,nm]of[['paint_orange|0.55','pk_v'],['mud|0.7','pk_vm']])part(nm,'逆V字の浮き彫り'+(nm==='pk_vm'?'(土)':''),'殻の外の足がかり(形は未確認)','ムスグムの土の家',B=>{const ref=[0,.1,-1],w=.07;
+ [-1,1].forEach(s=>quad(B,k,[s*.32,0,.1],[s*(.32-w*1.6),0,.1],[0,.38-w*1.6,.1],[0,.38,.1],ref))});
+part('pk_door','鍵穴の形の戸口','殻の表','ムスグムの土の家',B=>{const P=[[-.35,0],[.35,0],[.22,1.15]];for(let i=1;i<8;i++){const a=-PI*.3+PI*1.6*i/8;P.push([.45*Math.cos(a),1.5+.45*Math.sin(a)])}P.push([-.22,1.15]);
+ face1(B,'mud|0.7',P.map(([x,y])=>[x*1.25,y*1.08-.03]),[0,0,.02]);face1(B,'dark',P,[0,0,.05])});
+part('pk_stalk','へた','主の殻の頂(異世界らしさ)','ムスグムの土の家',B=>{ring(B,'leaf|0.6',.28,.17,0,.9,6,{ox:.18,cap:true});plate(B,'leaf|0.8',[[0,0],[.9,.25],[1.2,.05],[.8,-.2]],[.15,.6,0],X,[0,.5,.86])});
+part('pk_wall','茅の塀(1マス)','殻と殻をつなぐ囲い。杭に茅を束ねる','ムスグムの土の家',B=>{box(B,'thatch',C,1.7,.25,0,0,0,0,'b');[-1,1].forEach(s=>box(B,'timber|0.6',.1,1.9,.1,s*(C/2-.05),0,.15,0,'b'))});
+// 逆V字は筋(殻の出っ張った縦の線)の上に、段ごとに置く。傾きは殻の面の傾きに合わせる。表の戸口の上の低い段は空ける
+const pkPlace=(L,key,R,H,N,cx,cz)=>{[.12,.3,.48,.64].forEach(f=>{const rr=pkR(R,f)*1.08+.03,df=.02,sl=1.08*(pkR(R,f+df)-pkR(R,f-df))/(2*df*H);
+ for(let j=0;j<N;j+=2){const t=TAU*j/N;if(Math.abs(((t-PI/2+PI)%TAU+TAU)%TAU-PI)<.45&&f<.35)continue;L.push({key,x:cx+rr*Math.cos(t),y:H*f,z:cz+rr*Math.sin(t),ry:PI/2-t,rx:Math.atan(sl)})}})};
+// 鍵穴の戸口は殻の面に沿わせる(殻は裾でふくらむので、上を外へ傾ける)
+const pkDoor=(R,H)=>({r:R*1.08+.08,rx:Math.atan(1.08*(pkR(R,1.95/H)-R)/1.95)});
+const musgum=r=>{const[RL,HL]=PKD.L,[RM,HM]=PKD.M,dl=pkDoor(RL,HL),L=[{key:'pk_domeL',x:0,y:0,z:0},{key:'pk_stalk',x:0,y:HL-.1,z:0},{key:'pk_door',x:0,y:0,z:dl.r,rx:dl.rx}];
+ pkPlace(L,'pk_v',RL,HL,16,0,0);const sides=r()<.35?[-1,1]:[r()<.5?-1:1];let xm=RL*1.1;
+ // 脇の殻は主の殻の斜め後ろ(表から見て左右の奥)に置く。殻と殻のすき間は約1m
+ sides.forEach(s=>{const mud=r()<.5,ds=(RL+RM)*1.08+1.0,cx=s*ds*Math.sin(1.0),cz=-ds*Math.cos(1.0),dm=pkDoor(RM,HM);L.push({key:mud?'pk_domeMm':'pk_domeM',x:cx,y:0,z:cz});pkPlace(L,mud?'pk_vm':'pk_v',RM,HM,14,cx,cz);
+  const t=PI/2-s*.9;L.push({key:'pk_door',x:cx+Math.cos(t)*dm.r,y:0,z:cz+Math.sin(t)*dm.r,ry:PI/2-t,rx:dm.rx});
+  // 土の塀: 主の殻と脇の殻の間のすき間に、2つの殻の中心を結ぶ向きで1マス
+  const l=Math.hypot(cx,cz),ux=cx/l,uz=cz/l,m=(RL*1.08+(l-RM*1.08))/2;L.push({key:'pk_wall',x:ux*m,y:0,z:uz*m,ry:Math.atan2(-uz,ux)});xm=Math.max(xm,Math.abs(cx)+RM*1.1)});
+ const zb=Math.max(RL*1.1,ds0(RL,RM));return{L,size:{w:2*xm+.8,d:RL*1.1+zb+.8,h:HL+1.2},cz:(RL*1.1-zb)/2}};
+const ds0=(RL,RM)=>((RL+RM)*1.08+1.0)*Math.cos(1.0)+RM*1.1;
+addHouse('f_pumpkin','かぼちゃの家','どの村にも(手本=カメルーンのムスグムの土の家。部品を決まりで組む: 主は径3マス・高さ9mの筋を立てた殻を橙に塗りへたをのせる・外に逆V字の浮き彫りを4段・鍵穴の形の戸口・斜め後ろに径2マスの小さな殻1〜2(半分は土のまま)・茅の塀でつなぐ)',musgum);
