@@ -22,17 +22,17 @@ Unsplash License: 無料。表示の義務なし。改変してよく、ゲー�
 
 | 素材 | 撮影者 | Unsplash のページ | 使う所 |
 |---|---|---|---|
-| castle_wall.jpg | Philippa Lowe | https://unsplash.com/photos/a-brick-wall-with-a-hole-in-it-yzzGrk9Wjfc | 城壁・塔の切石(欧州の石、木と石) |
-| castle_rubble.jpg | James Park | https://unsplash.com/photos/a-stone-wall-made-up-of-rocks-and-gravel-byusInyc910 | 城壁の根元の台・胸壁の上・塀 |
-| castle_cobble.jpg | Etienne Girardet | https://unsplash.com/photos/brown-and-black-brick-wall-tanX_eNYfI4 | 中庭・通路・城下町の道と広場の石畳 |
+| castle_wall.jpg(12-13 に下の WRAD の絵へ差し替え済み) | Philippa Lowe | https://unsplash.com/photos/a-brick-wall-with-a-hole-in-it-yzzGrk9Wjfc | 城壁・塔の切石(欧州の石、木と石) |
+| castle_rubble.jpg(12-13 に下の WRAD の絵へ差し替え済み) | James Park | https://unsplash.com/photos/a-stone-wall-made-up-of-rocks-and-gravel-byusInyc910 | 城壁の根元の台・胸壁の上・塀 |
+| castle_cobble.jpg(12-13 に下の WRAD の絵へ差し替え済み) | Etienne Girardet | https://unsplash.com/photos/brown-and-black-brick-wall-tanX_eNYfI4 | 中庭・通路・城下町の道と広場の石畳 |
 | castle_gate.jpg(12-13 に上の写真の絵へ差し替え済み) | Joshua Bartell | https://unsplash.com/photos/brown-wooden-board-6vvIBTvL90A | 城門の扉・木の部分(板を縦にし、鉄の帯と鋲を描き足した) |
 | castle_plank.jpg(12-13 に上の写真の絵へ差し替え済み) | Michael Oeser | https://unsplash.com/photos/a-close-up-of-a-wooden-surface-with-knots-V5nGhxuovig | 城下町の「板張り」の家の壁(house_lib.js の plank。板の幅を実物に近づけるため絵の中で2×2に並べた) |
 
 ## ほかの素材
-- 19枚: Poly Haven の実写(CC0。brick_red は 12-13 に上の写真の絵へ差し替え済み)。一覧と元の名前は castle_gen2.html の表と tools/castle_tex_photo.py。
+- 19枚: Poly Haven の実写(CC0。brick_red は 12-13 に上の写真の絵へ差し替え済み)。brick_grey・rock・earth も 12-13 に下の WRAD の絵へ差し替え済み。一覧と元の名前は castle_gen2.html の表と tools/castle_tex_photo.py。
 - 色だけ借りた物(絵は置いていない): インドネシアの城の屋根の色(castle_style.js の id の tint)は、Poly Haven「Roof Tiles 14」(roof_tiles_14、作者 Rob Tuytel、CC0、https://polyhaven.com/a/roof_tiles_14)の平均の色に合わせた(12-13)。絵は共通の表の瓦 kawara。
 - castle_lava.jpg: Pexels の写真 ID 27245757(Pexels License)。tools/castle_tex_lava.py。
-- castle_roof.jpg・castle_grass.jpg: 画像AI(Z-Image Turbo)で作った絵(元: ../raw/)。
+- castle_roof.jpg・castle_grass.jpg(grass は 12-13 に下の WRAD の絵へ差し替え済み): 画像AI(Z-Image Turbo)で作った絵(元: ../raw/)。
 
 ## 足りない材料キーを埋めた13枚(2026-12-13・項目 m-collect)
 
@@ -58,3 +58,21 @@ Unsplash License: 無料。表示の義務なし。改変してよく、ゲー�
 glass(窓のガラス)は絵を作っていない(透ける物は色と透明度で表すのが普通のため)。
 
 - 2026-12-13 差し替え14枚と新規2枚(kemaru, shutter): Muse の画像生成で作成した絵(1枚の大きな絵から切り分け)。
+
+## WRAD TEXTURES の写真から作った9枚(2026-12-13・項目 m-collect)
+
+出典: WRAD TEXTURES(https://github.com/wwwriks/wrad-textures)。作者 wriks が撮った写真で、ライセンスは CC0 1.0(商用利用・改変可、表示の義務なし)。
+元の絵(seamless/ の中)は初めからつなぎ目なし。手を加えたのは大きさ合わせだけ(3×3に並べてから縮め、真ん中を切り出すので、つなぎ目は途切れない)。
+作り方: assets/castle/tools/castle_tex_wrad.py。ユーザー指示「全部使う」(12-13)。
+
+| 素材 | 元の絵 | 大きさ | 使う所 |
+|---|---|---|---|
+| castle_wall.jpg | seamless/bricks2.png | 1024 | 切石(差し替え) |
+| castle_rubble.jpg | seamless/rocks4.png | 1024 | 荒石(差し替え) |
+| castle_cobble.jpg | seamless/bricks4.png | 1024 | 石畳(差し替え) |
+| castle_cobble_square.jpg | seamless/street1.png(512から拡大) | 1024 | 石畳の別の案(新しい材料キー cobble_square) |
+| castle_grass.jpg | seamless/grass1.png | 512 | 草地(差し替え) |
+| castle_grass_lawn.jpg | seamless/grass3.png | 512 | 草地の別の案(新しい材料キー grass_lawn) |
+| castle_brick_grey.jpg | seamless/bricks3.png | 512 | 灰色の煉瓦(差し替え) |
+| castle_earth.jpg | seamless/dirt2.png | 512 | 土(差し替え) |
+| castle_rock.jpg | seamless/stone2.png | 512 | 岩(差し替え) |
