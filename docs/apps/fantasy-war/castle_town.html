@@ -79,6 +79,7 @@ import {buildFromDesign2,terrainMesh2,makeGround} from './castle_build2.js';
 import {mats as mats2} from './castle_view3d2.js';
 import {SIZE as TSIZE,CULT_HOUSES,CULT_NAME,TOWNPARTS} from './town_parts.js';
 import './town_kit1.js';
+import './town_kit2.js';
 addEventListener('error',e=>{const b=document.getElementById('info');if(b)b.textContent='エラー: '+e.message});
 const $=id=>document.getElementById(id),cv=$('stage');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
