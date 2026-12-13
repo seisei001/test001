@@ -71,6 +71,8 @@ import {generate as cGen,TYPES as CTYPES,makeTerrain} from './castle_gen2.js';
 import {CULTURES as CCUL,CULTURE_KEYS as CKEYS} from './castle_style.js';
 import {compare2,fantasyChecks} from './castle_test2.js';
 let JUDGE={};try{const j=await (await fetch('bench_judge.json',{cache:'no-store'})).json();for(const k in j.list)JUDGE[k]={...j.list[k],by:j.by}}catch(e){}
+let POOL={};try{POOL=(await (await fetch('town_pool.json',{cache:'no-store'})).json()).pool}catch(e){}
+const POOLN={ok:'街に出す',out:'弾く(街に出さない)',past:'過去(街に出さない)',prop:'小物(街の飾り)'};
 const $=id=>document.getElementById(id);
 // ---- 前の確認ページ(12-14 決定: 作業台に引き継いでから過去へ。ファイルは残す) ----
 const OLD=[['castle_gen2.html','城の生成(31型・手本との比べ・試験の表)'],['castle_town.html','城と家の街'],['house_grammar.html','家の部品キットと形の文法(①〜⑤)'],['house_kit.html','家の部品庫の検証'],['hall_house.html','英国の家'],['castle_kit.html','城の部品キット'],['deco_parts.html','小物'],['castle_gen.html','城 第1段(過去)']];
@@ -203,7 +205,7 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.data
 // ---- 4段の選択(12-14 ユーザー「選択ボタンは親、子供、孫、ひ孫が限界」「それとは別にランダムボタン」「確認用のチェックボタンがあれば孫の確定はできるだけする」) ----
 // 12-14 ユーザー「親の親も作っといた方が後々良いよ ひ孫の下もね 拡張は常にある 六段階のボタン」→ 6段。
 // 親の親=分野(いまは建物だけ。拡張の口)/親=要素(家・城)/子=組み立て方/孫=文化(確定する単位)/ひ孫=1つの家・城の型/ひ孫の下=ばらつき(種1〜9)。
-const EL={house:'家',castle:'城'},MH={kit:'部品キット(組む決まり・組み合わせ表)',grid:'格子の家(形の文法・前の作り方)',whole:'丸ごとの建物(前の作り方)'},MC={real:'実在に学んだ型',fantasy:'異世界の型'};
+const EL={house:'家',castle:'城'},MH={kit:'部品キット(組む決まり・組み合わせ表)',grid:'格子の家(形の文法・前の作り方)',whole:'丸ごと(建物は過去・街に出さない／小物は街の飾り)'},MC={real:'実在に学んだ型',fantasy:'異世界の型'};
 const KEYS=['g','el','m','c','i','s'],FIELD={bld:'建物'};let LV={g:'bld',el:'house',m:'kit',c:null,i:null,s:'1'};
 function opts(k){if(k===0)return Object.entries(FIELD);k--;if(k===0)return Object.entries(EL);if(k===1)return Object.entries(LV.el==='house'?MH:MC);if(k===4){const a=[1,2,3,4,5,6,7,8,9].map(n=>[String(n),'種'+n]);if(+LV.s>9)a.unshift([LV.s,'種'+LV.s+'(くじ)']);return a}
  if(k===2){if(LV.el==='house'){const cs=new Set(HOUSES.filter(h=>h.m===LV.m).flatMap(h=>h.cult));return Object.keys(CN).filter(c=>cs.has(c)).map(c=>[c,CN[c]])}return CKEYS.map(c=>[c,CCUL[c].name])}
@@ -235,7 +237,7 @@ document.querySelectorAll('.lvr').forEach((r,k)=>{if(k===0)return;const b=docume
 // 絵の中の札(12-14 ユーザー「おかしいと思うのはシュクショを取ってくる」): 画面の写しだけで、どの家・城の、どの種の、どの検査結果かが分かるようにする
 let STAMP={};
 function stamp(){const s=STAMP;if(!s.path){STP.textContent='';return}history.replaceState(null,'','#'+s.code);
- STP.innerHTML=s.path.join(' › ')+'\n'+(s.n!=null?'部品 '+s.n+'個 · ':'')+'三角形 '+s.tri+' · 検査 '+(s.ng.length?'<span class="ng">不合格 '+s.ng.join(',')+'</span>':'<span class="ok">不合格なし</span>')+(s.warn&&s.warn.length?' · 警告 '+s.warn.join(','):'')+'\n'+(TAB==='house'?'孫: '+confState()+' · ':'')+'#'+s.code+' · 作業台 12-14'}
+ STP.innerHTML=s.path.join(' › ')+'\n'+(s.n!=null?'部品 '+s.n+'個 · ':'')+'三角形 '+s.tri+' · 検査 '+(s.ng.length?'<span class="ng">不合格 '+s.ng.join(',')+'</span>':'<span class="ok">不合格なし</span>')+(s.warn&&s.warn.length?' · 警告 '+s.warn.join(','):'')+'\n'+(TAB==='house'?'孫: '+confState()+' · ':'')+'#'+s.code+' · 作業台 12-14'+(TAB==='house'&&LV.el!=='castle'&&POOL[LV.i]?'\n街: '+(POOL[LV.i].st==='ok'||POOL[LV.i].st==='prop'?'<span class="ok">':'<span class="ng">')+POOLN[POOL[LV.i].st]+'</span>'+(POOL[LV.i].st==='ok'?'':' · '+POOL[LV.i].why.slice(0,60)):'')}
 // 城(城の生成 castle_gen2.js と、その3Dの画面 castle_view3d2.js をそのまま使う。城の担当のファイルは変えない)
 let CV3=null;
 async function buildCastle(){cv.style.display='none';$('stage2').classList.remove('hide');setTags([]);['mbar','cbar','recbox'].forEach(x=>$(x).classList.add('hide'));
@@ -262,6 +264,8 @@ $('dl').onclick=async()=>{if(!CUR||!CUR.rec)return;const t=JSON.stringify(CUR.re
 // 試験と書き出しの口(node・Playwright から使う)
 window.__bench={HOUSES,geoAny,curRecipe,RECS,assemble,toRecipe,checkHouse,partBag,MATERIALS,LOCAL,fromRecipe,
  checkAll(){return HOUSES.map(h=>{const rec=curRecipe(h.id).rec;const r=checkHouse(fromRecipe(rec,1),geoAny,{...MATERIALS,...LOCAL},rec,{judge:JUDGE[h.id]});return{id:h.id,name:h.name,data:h.data,tris:r.tris,res:r.res.map(x=>[x.k,x.lvl,x.msg])}})},
+ // 12-14 ユーザー「データから街を作る。支障のある家を洗い出して弾き出し、部品の構成にできるかを検証する」: 種を変えて家ごとに組み、検査と、種で形が変わるかを測る
+ audit(seeds=[1,2,3,4,5]){const s0=seed,out=[];for(const h of HOUSES){const row={id:h.id,name:h.name,m:h.m,data:!!h.data,seeds:[]};for(const sd of seeds){seed=sd;try{const rec=curRecipe(h.id).rec,L=fromRecipe(rec,1),r=checkHouse(L,geoAny,{...MATERIALS,...LOCAL},rec,{judge:JUDGE[h.id]});row.seeds.push({s:sd,n:L.length,sig:L.map(x=>x.key+'@'+(+x.x).toFixed(2)+','+(+x.y).toFixed(2)+','+(+x.z).toFixed(2)).sort().join('|').length+':'+L.length,ng:r.res.filter(x=>x.lvl==='ng').map(x=>x.k.split(' ')[0]+' '+x.msg)})}catch(e){row.seeds.push({s:sd,err:String(e.message||e)})}}out.push(row)}seed=s0;return out},
  bake(id,seed=1,info={}){return toRecipe(id,assemble(id,seed).L,{name:(HOUSE_NAMES[id]||[id])[0],culture:cultOf(id)[0],from:'組む決まり(種'+seed+')から書き出し 12-14',...info})},
  set(o){if(o.tab)setTab(o.tab);if(o.lv){LV={...LV,...o.lv};fixLv(1);drawLevels()}if(o.house){const h=HOUSES.find(x=>x.id===o.house);LV={...LV,el:'house',m:h.m,c:o.cult||h.cult[0],i:o.house};drawLevels()}if(o.seed){LV.s=String(o.seed);drawLevels()}if(o.part){$('pmodel').value=PARTS1[o.part].model;fillParts();$('psel').value=o.part}if(o.sel!=null)SEL=o.sel;build();if(o.az!=null)az=o.az;if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;draw()}};
 fillHouses();fillParts();fixLv(1);fromHash();drawLevels();build();window.__ready=true;
