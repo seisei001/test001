@@ -30,7 +30,7 @@ def bb(f):
   return (min(p[0] for p in l),min(p[1] for p in l),max(p[0] for p in l),max(p[1] for p in l)) if l else (0,0,0,0)
 print(W,H,*bb(lambda c:c[0]>200 and c[1]<60 and c[2]<60),*bb(lambda c:c[2]>200 and c[0]<60 and c[1]<60))"`).toString().trim().split(' ').map(Number);};
   await open(src);
-  ok('整形の名前と、道具の切り替えが出る: '+await page.textContent('#formName'),/整形/.test(await page.textContent('#formName'))&&await fr.locator('#shapeSeg button').count()===3);
+  ok('整形の名前と、道具の切り替えが出る: '+await page.textContent('#formName'),/整形/.test(await page.textContent('#formName'))&&await fr.locator('#shapeSeg button').count()===4);
   ok('歪み補正を選ぶと、動かす物を決める選択が出る',await fr.locator('#shBtns').isVisible()&&!(await fr.locator('#optWarp').isVisible()));
   // 回転: 右に90度(ページの向きだけ変わる。文字は残る)
   await page.frames().find(x=>x!==page.mainFrame()).evaluate(()=>window.pdfEditorDebug.shapeHome());await page.waitForTimeout(300);await fr.locator('#shapeSeg [data-t=rot]').click();await page.waitForTimeout(300);
