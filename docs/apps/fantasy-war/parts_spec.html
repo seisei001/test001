@@ -22,7 +22,7 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 </style>
 </head><body><div class="w">
 <p class="note"><a href="index.html">← ファンタジー世界戦争のハブ</a></p>
-<h1>家・城・街の部品の統合仕様(案・12-12)</h1>
+<h1>家・城・街の部品の統合仕様(12-12 案 → 12-14 Unity式に変更)</h1>
 <p class="note">項目 m-partspec(ポリゴンの作成手法の下)。この文書は<b>案</b>です。決定の正は items.json の各項目の decided だけで、ここに書いた仕様はユーザーが決めるまで決定ではありません。数は <code>parts_inventory.py</code> で実測した値(12-12 21:50 ごろ、docs ブランチ 15dbc39 の時点)。</p>
 
 <div class="box"><b>概要</b>
@@ -31,6 +31,98 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 <li>「本物の建築技術を学ぶ → 部品に分ける → 組む決まりを作る」の3段を最後まで通っているのは城と格子の家だけです。丸ごとの建物72種は部品に分かれておらず、手本(実在の建物)を書いてあるのは15種だけです。</li>
 <li>統合の案は「三段の組み立て(部品 → 建物 → 配置)」「1つの台帳と受け渡しの約束」「材料キーと文化の表を1つに」「担当ごとのファイルの持ち分」です。決めていただきたい点を<a href="#q">6つの質問</a>にまとめました。</li>
 </ul></div>
+
+<div class="box q"><b>12-14 仕様変更: 部品作りを「Unity式」にする(今の運用・これが先)</b>
+<ul>
+<li>決定(items.json m-partspec の [確 2026-12-14 02:17 ユーザー]): Unity の考え方を3つ借りる。<b>①部品と家を分ける</b>(家1軒はコードで書かず「部品の組み合わせ表」=データにする)、<b>②試す画面を1つにする</b>(文化・家・材料をその場で切り替える)、<b>③自動の検査をつける</b>(長すぎ・細すぎ・浮き・隙間・筋かい無しを機械が先に見つける)。12-14 01:32 の「公開の前に本物の写真と物理的にあり得るかを確かめる」もこの流れに入れる。</li>
+<li>今ある部品・家・組む決まりのコードは<b>捨てない</b>。新しく作る家から組み合わせ表にし、今ある家は順に書き出す。</li>
+<li>1〜8章は 12-12 の統合仕様(履歴として残す)。0章と食い違う所は0章が先。作業の段取りは <a href="#unity">0章</a>、他の担当への知らせは <a href="#notice">9章</a>。</li>
+</ul></div>
+
+<h2 id="unity">0. Unity式の作り方(12-14 から)</h2>
+<p class="note">細かい数値(細長さの限度・隙間の幅など)は統合の担当の案で、ユーザーが見て直します(m-unity の未決)。作業台と検査の道具は、統合の担当がこれから作ります(作業は項目 m-unity)。</p>
+
+<h3>0-1 三つの層と、Unity の何に当たるか</h3>
+<table><tr><th>ここでの名前</th><th>Unity で言うと</th><th>中身・置き場所</th><th>作る担当</th></tr>
+<tr><td>部品</td><td>プレハブ</td><td>形だけを作る関数(<code>part()</code>)。色は直に書かず材料キーで塗る。部品ごとに台帳の1行(META)と、材の寸法(members)。置き場所=各担当のキットのファイル(fantasy_kit*.js・timber_kit1.js・town_kit*.js・house_lib.js ほか)</td><td>家・城の担当</td></tr>
+<tr><td>家の組み合わせ表</td><td>プレハブを並べたシーン</td><td><b>データ(JSON)</b>。どの部品を、どこに、どの向きで、どの材料で置くか。1軒1ファイル: <code>recipes/&lt;家の id&gt;.json</code></td><td>家の担当</td></tr>
+<tr><td>作業台</td><td>エディタの画面</td><td><code>parts_bench.html</code> 1枚だけ。文化・家・材料・選び(屋根など)・種をその場で切り替え、番号で指せる</td><td>統合の担当</td></tr>
+<tr><td>自動の検査</td><td>検証(バリデーション)</td><td><code>parts_check.js</code>。作業台の中でも、node でも同じ検査が動く</td><td>統合の担当</td></tr>
+<tr><td>配置</td><td>シーンの組み立て</td><td>城の生成・街の区画(段3)。家は組み合わせ表から読む</td><td>城・街の担当</td></tr>
+</table>
+
+<h3>0-2 家の組み合わせ表の形(例。屋根の2つの id などは説明のための仮の名前)</h3>
+<pre>{
+ "id": "mu_house_a",                 ← ハブ全体で1つだけ
+ "name": "木骨の町家A",
+ "culture": "eu",                    ← parts_common.js の CULTURES のキー
+ "model": {                           ← 手本と、人が確かめた記録(検査 K8)
+   "arch": "a6",                      ← 建築技法DB(arch_db.json)の id
+   "photos": ["https://commons.wikimedia.org/wiki/File:..."],  ← 見た本物の写真
+   "checked": "2026-12-14 写真と比べた。柱0.29m角・階高2.6m・下の小間に筋かい"
+ },
+ "mats": {"plaster": "plaster"},     ← 家ごとの材料の差し替え(作業台で切り替える)
+ "parts": [
+   {"p": "mu_post_out0", "at": [-3, 0, 1], "ry": 0},
+   {"p": "mu_wall_win",  "at": [-2, 0, 1], "ry": 0},
+   {"p": ["mu_roof_thatch", "mu_roof_tile"], "at": [0, 2.6, 0], "ry": 0, "name": "屋根"}
+ ]
+}</pre>
+<ul class="note">
+<li>単位m・+Y が上・表(入口)は +Z・地面は y=0(3-2 と同じ)。<code>at</code>=部品の原点の位置、<code>ry</code>=向き(度。格子の部品は90度刻み)。</li>
+<li><code>"p"</code> に部品を並べると「選び」になり、作業台で切り替える(既定は種で選ぶ)。</li>
+<li><code>"mat"</code> を1つの部品に書くと、その部品だけ材料を差し替える。</li>
+<li>家のコードは書かない。今ある組む決まり(<code>RULES</code>・<code>addHouse</code>・town_kit の決まり)は<b>組み合わせ表を作る道具</b>として残し、「書き出し」(種ごとの1軒を組み合わせ表にする)で移す。</li>
+</ul>
+
+<h3>0-3 部品の台帳に足す項目(材の寸法)</h3>
+<p class="note">3-3 の META に、検査のための <code>members</code> を足します。1本ずつの材(柱・梁・杭・筋かい・貫・石の柱)を書く。書いていない部品は、部品の箱の大きさから検査が見積もります(粗い)。</p>
+<pre>"members": [
+  {"k": "post",  "len": 2.6, "w": 0.29, "mat": "timber"},   ← 柱 長さ2.6m・太さ0.29m
+  {"k": "brace", "len": 1.3, "w": 0.16, "mat": "timber"}    ← 筋かい(k: post 柱 / beam 梁 / pile 杭 / brace 筋かい・貫・つなぎ)
+]</pre>
+
+<h3>0-4 自動の検査(parts_check.js)</h3>
+<table><tr><th>#</th><th>見る所</th><th>不合格・警告の目安(案)</th></tr>
+<tr><td>K1 浮き</td><td>部品の一番下が地面(y=0。土台は -0.4 まで)か、別の部品に接しているか</td><td>どこにも 0.03m 以内で接していない=不合格</td></tr>
+<tr><td>K2 隙間</td><td>隣り合う部品の間の空き</td><td>0.03〜0.5m の空き=警告(わざとの空きは部品に <code>"gap":true</code>)</td></tr>
+<tr><td>K3 細長すぎ</td><td>材の 長さ÷太さ</td><td>木 30 を超える=警告・50 を超える=不合格/石 12・20</td></tr>
+<tr><td>K4 支え</td><td>高さ3mを超える柱・杭が並ぶ所に、筋かい・貫・つなぎ(k=brace)があるか</td><td>無い=不合格(12-14 の木の上の家の細い長い支えはここで止まる)</td></tr>
+<tr><td>K5 格子</td><td>格子の部品の位置と向き</td><td>位置が半マス(1m)の倍数でない・向きが90度刻みでない=警告</td></tr>
+<tr><td>K6 材料キー</td><td>すべて parts_common.js の MATERIALS にあるか</td><td>無いキー=不合格(足すのは統合の担当への依頼)</td></tr>
+<tr><td>K7 id</td><td>部品と家の id がハブで1つか</td><td>重なり=不合格</td></tr>
+<tr><td>K8 写真と常識</td><td>組み合わせ表の <code>model.photos</code> が1枚以上、<code>model.checked</code> が書いてあるか(人の目の検査の記録)</td><td>無い=公開しない</td></tr>
+<tr><td>K9 三角形</td><td>1軒の三角形の数</td><td>上限なし。数を書くだけ(12-12 21:55 の決定)</td></tr>
+</table>
+<p class="note">公開してよい=不合格0件+K8 あり。警告は報告に並べる。機械が見つけるのは「明らかな無理」だけで、本物らしさは人の目(K8)で見る。</p>
+
+<h3>0-5 作業台(parts_bench.html)</h3>
+<ul>
+<li>選ぶ: 文化(CULTURES)→ 家(組み合わせ表)→ 材料の差し替え → 選び(屋根など)→ 種。部品1つだけを見ることもできる。</li>
+<li>見る: 回す・寄る・ずらす(パン)・部品の番号の札(house_grammar.html ⑤ の見る仕組みを引き継ぐ)。</li>
+<li>出す: 検査 K1〜K9 の結果を、部品の番号と一緒に赤・黄で示す。三角形の数。</li>
+<li>試す画面はこれ1つ。新しい試しのページは作らない。今ある画面(house_grammar.html・castle_gen2.html・castle_town.html など)は消さずに残す。</li>
+</ul>
+
+<h3>0-6 新しい家を作る流れ(毎回)</h3>
+<ol>
+<li>手本の本物の写真をネットで見る。手本を arch_db に1件(既にあればその id)。</li>
+<li>台帳(parts_registry.json)で使える部品を先に探す。足りない部品だけ作る(members を書く)。</li>
+<li>家は組み合わせ表(recipes/&lt;id&gt;.json)で書く。家のコードは書かない。</li>
+<li>作業台で見て、検査を通す(不合格0)。</li>
+<li>写真と並べて人の目で確かめ、<code>model.photos</code>・<code>model.checked</code> に書く。</li>
+<li>台帳を作り直す → items.json(now・next・log)→ push → 現在地と木。</li>
+</ol>
+<p class="note">作業台と検査の道具ができるまでは: 組み合わせ表の形で書き、K1〜K9 を自分で確かめて報告に書く。</p>
+
+<h3>0-7 担当ごとに変わること</h3>
+<table><tr><th>担当</th><th>変わること</th><th>変わらないこと</th></tr>
+<tr><td>B 家(g-kitgram・m-prevhouse・m-gamehouse)</td><td>新しい家は組み合わせ表で書く。部品に members を書く。今の家は「書き出し」で順に組み合わせ表へ移す</td><td>部品の関数(part())・格子・材料キー・今ある家(消さない)</td></tr>
+<tr><td>A 城(c-castle)</td><td>城の建物の部品(城壁の一間・塔・門など)に members を書く。検査 K1〜K7 を城の部品にも回す</td><td>城の生成(段3)・寸法・試験 114件</td></tr>
+<tr><td>C 街(m-castletown)</td><td>家を組み合わせ表から読む(作業台と同じ読み込み)</td><td>区画と並べ方・軽い形(近い60軒など)</td></tr>
+<tr><td>D 手本(m-archdb)</td><td>手本の1件に、見た写真の出典(Commons など)を書く</td><td>DB の形</td></tr>
+<tr><td>E 統合(m-partspec・m-unity)</td><td>組み合わせ表の読み込み・作業台・検査の道具を作る。台帳に組み合わせ表を数えさせる</td><td>部品は作らない</td></tr>
+</table>
 
 <h2 id="inv">1. 棚卸し(いまハブにある物)</h2>
 <h3>1-1 数(実測)</h3>
@@ -253,7 +345,42 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 - A が区画を2mにそろえたら、家を置く位置もそろえる。
 - 検査: 代表4型(town・hirayama・grid・barrier)と異世界の城2型(whiteking・bigtree)で、軒数・三角形・描く回数・エラー0を前後で書き、同じ角度の絵を並べる。</pre>
 <button data-c="pC">写す</button>
-<p class="note">作成: 統合の担当(m-partspec)・12-12。直す時は、この文書と items.json の m-partspec を一緒に直す。</p>
+<h2 id="notice">9. 仕様が変わったことの知らせ(12-14・写して各担当へ渡す)</h2>
+<p class="note">城(c-castle)・家の部品(g-kitgram・m-prevhouse・m-gamehouse)・街(m-castletown)・手本(m-archdb)のどの担当にも、同じ文を渡せます。7章・8章の依頼文より、この知らせと0章が先です。</p>
+<pre id="n9">【お知らせ 12-14: 部品作りの仕様が「Unity式」に変わりました。作業の前に読んでください】
+
+あなたは「ファンタジー世界戦争(世界ハニカム)」の家・城・街の部品の作業をしている。リポジトリは seisei001/test001 の docs ブランチ。2026-12-14 02:17、ユーザーが部品作りの仕様を変えた(items.json の m-partspec の decided)。今からの作業は新しい運用に従う。
+
+■ 何が変わったか(Unity の考え方を3つ借りる)
+1. 部品と家を分ける: 部品(Unity のプレハブ)は形だけを作る関数のまま。家1軒はコードで書かず「部品の組み合わせ表」(JSON。recipes/&lt;家の id&gt;.json に1軒1ファイル)にする。どの部品を・どこに・どの向きで・どの材料で置くかを書く。
+2. 試す画面を1つにする: 作業台 parts_bench.html(文化・家・材料・選び・種をその場で切り替え、部品に番号)。新しい試しのページは作らない。
+3. 自動の検査をつける: parts_check.js が K1 浮き/K2 隙間/K3 細長すぎ/K4 筋かい無し/K5 格子/K6 材料キー/K7 id の重なり/K8 写真と常識の記録/K9 三角形の数 を見る。不合格0件と K8 の記録がそろうまで公開しない。
+※ 12-14 01:32 のユーザーの指示「公開の前にネットの本物の写真と比べ、材の長さ・太さ・筋かいが物理的にあり得るかを確かめる」は K8(人の目)と K3・K4(機械)に入った。
+
+■ 変わらないこと
+- 今ある部品・家・組む決まりのコード(RULES・addHouse・town_kit の決まり・城の生成)は捨てない。組む決まりは「組み合わせ表を作る道具」として残す。
+- 格子(1マス2m・階高2.6m)・材料キー・文化の表(parts_common.js)・持ち分(parts_spec.html 4章)・軽く作る方針・三角形の上限なし。
+
+■ 作業の前に必ず読む
+1. docs/apps/fantasy-war/CLAUDE.md(「部品の作り方(Unity式)」の節)
+2. docs/apps/fantasy-war/parts_spec.html の 0章(組み合わせ表の形・members・検査の目安・作業の流れ・担当ごとの変化)
+3. python3 -I docs/apps/sekai-hex/design/check_now.py &lt;担当の項目 id&gt;
+決定の正は items.json の decided だけ。0章の数値(細長さの限度など)は案で、未決。
+
+■ 新しい家を作る流れ(毎回)
+① 手本の本物の写真をネットで見る(arch_db に1件)。② 台帳で使える部品を先に探し、足りない部品だけ作る(部品に members=材の長さ・太さを書く)。③ 家は組み合わせ表で書く。④ 作業台で見て検査を通す。⑤ 写真と並べて確かめ、model.photos と model.checked に書く。⑥ 台帳 → items.json → push → 現在地と木。
+作業台と検査の道具は統合の担当(m-unity)がこれから作る。それまでは組み合わせ表の形で書き、K1〜K9 を自分で確かめて報告に書く。
+
+■ 担当ごと
+- 家(g-kitgram・m-prevhouse・m-gamehouse): 新しい家は組み合わせ表で。進行中の家も、次の1軒から組み合わせ表にする。部品に members を書く。今の家は消さず、順に「書き出し」で組み合わせ表へ移す(どの順かは報告で提案)。
+- 城(c-castle): 城の生成はそのまま。城の建物の部品(城壁の一間・塔・門など)に members を書き、K1〜K7 を城の部品にも回せるようにする。試験 114件は合格のまま。
+- 街(m-castletown): 家は組み合わせ表から読む形へ移す(読み込みは作業台と同じ関数を使う。統合の担当が用意する)。区画・並べ方・軽い形は変えない。
+- 手本(m-archdb): 手本の1件に、見た写真の出典(Commons など)を書く。
+
+■ 約束(前と同じ)
+自分の持ち分のファイルだけを変える。食い違いは直さず報告。小手先の修正は禁止。仕様に無いことは質問する。報告は日本語・概要を先に短く・実測と目視を分け・限界を書き・次の一手を1つだけ。</pre>
+<button data-c="n9">写す</button>
+<p class="note">作成: 統合の担当(m-partspec)・12-12、0章と9章は 12-14(m-unity)。直す時は、この文書と items.json の m-partspec を一緒に直す。</p>
 </div>
 <script>
 document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=async()=>{const t=document.getElementById(b.dataset.c).innerText;try{await navigator.clipboard.writeText(t);b.textContent='写しました'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById(b.dataset.c));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='選びました(長押しで写す)'}setTimeout(()=>b.textContent='写す',2000)});
