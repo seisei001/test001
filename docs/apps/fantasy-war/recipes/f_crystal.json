@@ -53,12 +53,17 @@
    ]
   },
   {
-   "p": "bp_shard",
+   "p": [
+    "bp_shard",
+    "bp_shardC",
+    "bp_shardT"
+   ],
    "at": [
     1.657,
     5.7,
     4.85
-   ]
+   ],
+   "name": "角の水晶1"
   },
   {
    "p": "bp_wall4",
@@ -88,12 +93,17 @@
    "ry": 45
   },
   {
-   "p": "bp_shard",
+   "p": [
+    "bp_shard",
+    "bp_shardC",
+    "bp_shardT"
+   ],
    "at": [
     4,
     5.7,
     2.507
-   ]
+   ],
+   "name": "角の水晶2"
   },
   {
    "p": "bp_wall4",
@@ -132,12 +142,17 @@
    "ry": 90
   },
   {
-   "p": "bp_shard",
+   "p": [
+    "bp_shard",
+    "bp_shardC",
+    "bp_shardT"
+   ],
    "at": [
     4,
     5.7,
     -0.807
-   ]
+   ],
+   "name": "角の水晶3"
   },
   {
    "p": "bp_wall4",
@@ -167,12 +182,17 @@
    "ry": 135
   },
   {
-   "p": "bp_shard",
+   "p": [
+    "bp_shard",
+    "bp_shardC",
+    "bp_shardT"
+   ],
    "at": [
     1.657,
     5.7,
     -3.15
-   ]
+   ],
+   "name": "角の水晶4"
   },
   {
    "p": "bp_wall4",
@@ -202,12 +222,17 @@
    "ry": 180
   },
   {
-   "p": "bp_shard",
+   "p": [
+    "bp_shard",
+    "bp_shardC",
+    "bp_shardT"
+   ],
    "at": [
     -1.657,
     5.7,
     -3.15
-   ]
+   ],
+   "name": "角の水晶5"
   },
   {
    "p": "bp_wall4",
@@ -237,12 +262,17 @@
    "ry": 225
   },
   {
-   "p": "bp_shard",
+   "p": [
+    "bp_shard",
+    "bp_shardC",
+    "bp_shardT"
+   ],
    "at": [
     -4,
     5.7,
     -0.807
-   ]
+   ],
+   "name": "角の水晶6"
   },
   {
    "p": "bp_wall4",
@@ -272,12 +302,17 @@
    "ry": 270
   },
   {
-   "p": "bp_shard",
+   "p": [
+    "bp_shard",
+    "bp_shardC",
+    "bp_shardT"
+   ],
    "at": [
     -4,
     5.7,
     2.507
-   ]
+   ],
+   "name": "角の水晶7"
   },
   {
    "p": "bp_wall4",
@@ -307,12 +342,17 @@
    "ry": 315
   },
   {
-   "p": "bp_shard",
+   "p": [
+    "bp_shard",
+    "bp_shardC",
+    "bp_shardT"
+   ],
    "at": [
     -1.657,
     5.7,
     4.85
-   ]
+   ],
+   "name": "角の水晶8"
   },
   {
    "p": "bp_apse4",

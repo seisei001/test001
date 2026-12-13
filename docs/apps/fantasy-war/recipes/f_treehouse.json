@@ -522,74 +522,114 @@
    ]
   },
   {
-   "p": "kw_wall",
+   "p": [
+    "kw_wall",
+    "kw_wallW",
+    "kw_wallT"
+   ],
    "at": [
     -1,
     10.4,
     3
-   ]
+   ],
+   "name": "壁1"
   },
   {
-   "p": "kw_wall",
+   "p": [
+    "kw_wall",
+    "kw_wallW",
+    "kw_wallT"
+   ],
    "at": [
     -1,
     10.4,
     -3
    ],
-   "ry": 180
+   "ry": 180,
+   "name": "壁2"
   },
   {
-   "p": "kw_wall",
+   "p": [
+    "kw_wall",
+    "kw_wallW",
+    "kw_wallT"
+   ],
    "at": [
     1,
     10.4,
     3
-   ]
+   ],
+   "name": "壁3"
   },
   {
-   "p": "kw_wall",
+   "p": [
+    "kw_wall",
+    "kw_wallW",
+    "kw_wallT"
+   ],
    "at": [
     1,
     10.4,
     -3
    ],
-   "ry": 180
+   "ry": 180,
+   "name": "壁4"
   },
   {
-   "p": "kw_wall",
+   "p": [
+    "kw_wall",
+    "kw_wallW",
+    "kw_wallT"
+   ],
    "at": [
     -2,
     10.4,
     -2
    ],
-   "ry": -90
+   "ry": -90,
+   "name": "壁5"
   },
   {
-   "p": "kw_wall",
+   "p": [
+    "kw_wall",
+    "kw_wallW",
+    "kw_wallT"
+   ],
    "at": [
     2,
     10.4,
     -2
    ],
-   "ry": 90
+   "ry": 90,
+   "name": "壁6"
   },
   {
-   "p": "kw_wall",
+   "p": [
+    "kw_wall",
+    "kw_wallW",
+    "kw_wallT"
+   ],
    "at": [
     -2,
     10.4,
     0
    ],
-   "ry": -90
+   "ry": -90,
+   "name": "壁7"
   },
   {
-   "p": "kw_wall",
+   "p": [
+    "kw_wall",
+    "kw_wallW",
+    "kw_wallT"
+   ],
    "at": [
     2,
     10.4,
     0
    ],
-   "ry": 90
+   "ry": 90,
+   "name": "壁8"
   },
   {
    "p": "kw_door",
@@ -601,13 +641,18 @@
    "ry": -90
   },
   {
-   "p": "kw_wall",
+   "p": [
+    "kw_wall",
+    "kw_wallW",
+    "kw_wallT"
+   ],
    "at": [
     2,
     10.4,
     2
    ],
-   "ry": 90
+   "ry": 90,
+   "name": "壁9"
   },
   {
    "p": "kw_roof",
