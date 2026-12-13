@@ -150,8 +150,8 @@ part('pk_door','鍵穴の形の戸口','殻の表','ムスグムの土の家',B=
  face1(B,'mud|0.7',P.map(([x,y])=>[x*1.25,y*1.08-.03]),[0,0,.02]);face1(B,'dark',P,[0,0,.05])});
 part('pk_stalk','へた','主の殻の頂(異世界らしさ)','ムスグムの土の家',B=>{ring(B,'leaf|0.6',.28,.17,0,.9,6,{ox:.18,cap:true});plate(B,'leaf|0.8',[[0,0],[.9,.25],[1.2,.05],[.8,-.2]],[.15,.6,0],X,[0,.5,.86])});
 part('pk_wall','茅の塀(1マス)','殻と殻をつなぐ囲い。杭に茅を束ねる','ムスグムの土の家',B=>{box(B,'thatch',C,1.7,.25,0,0,0,0,'b');[-1,1].forEach(s=>box(B,'timber|0.6',.1,1.9,.1,s*(C/2-.05),0,.15,0,'b'))});
-// 逆V字は筋(殻の出っ張った縦の線)の上に、段ごとに置く。傾きは殻の面の傾きに合わせる。表の戸口の上の低い段は空ける
-const pkPlace=(L,key,R,H,N,cx,cz)=>{[.12,.3,.48,.64].forEach(f=>{const rr=pkR(R,f)*1.08+.03,df=.02,sl=1.08*(pkR(R,f+df)-pkR(R,f-df))/(2*df*H);
+// 逆V字は筋(殻の出っ張った縦の線)の上に、段ごとに置く。殻の土を盛り上げた浮き彫りなので、殻の面に埋める(12-14 検査 K1: 0.03m 浮いていたのを直す)。傾きは殻の面の傾きに合わせる。表の戸口の上の低い段は空ける
+const pkPlace=(L,key,R,H,N,cx,cz)=>{[.12,.3,.48,.64].forEach(f=>{const rr=pkR(R,f)*1.08-.08,df=.02,sl=1.08*(pkR(R,f+df)-pkR(R,f-df))/(2*df*H);
  for(let j=0;j<N;j+=2){const t=TAU*j/N;if(Math.abs(((t-PI/2+PI)%TAU+TAU)%TAU-PI)<.45&&f<.35)continue;L.push({key,x:cx+rr*Math.cos(t),y:H*f,z:cz+rr*Math.sin(t),ry:PI/2-t,rx:Math.atan(sl)})}})};
 // 鍵穴の戸口は殻の面に沿わせる(殻は裾でふくらむので、上を外へ傾ける)
 const pkDoor=(R,H)=>({r:R*1.08+.08,rx:Math.atan(1.08*(pkR(R,1.95/H)-R)/1.95)});
