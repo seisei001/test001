@@ -101,7 +101,7 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 <li>選ぶ: 文化(CULTURES)→ 家(組み合わせ表)→ 材料の差し替え → 選び(屋根など)→ 種。部品1つだけを見ることもできる。</li>
 <li>見る: 回す・寄る・ずらす(パン)・部品の番号の札(house_grammar.html ⑤ の見る仕組みを引き継ぐ)。</li>
 <li>出す: 検査 K1〜K9 の結果を、部品の番号と一緒に赤・黄で示す。三角形の数。</li>
-<li>試す画面はこれ1つ。新しい試しのページは作らない。今ある画面(house_grammar.html・castle_gen2.html・castle_town.html など)は消さずに残す。</li>
+<li>【確定 12-14 02:31 ユーザー】確認ページはこれ1枚。家・城・街・部品の新しい確認はタブで足し、新しい確認ページは作らない。前の確認ページ8枚は「城」「街」「前の画面」のタブから開き、作業台に引き継いでから過去へ移す(ファイルは残す)。</li>
 </ul>
 
 <h3>0-6 新しい家を作る流れ(毎回)</h3>
@@ -113,7 +113,7 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 <li>写真と並べて人の目で確かめ、<code>model.photos</code>・<code>model.checked</code> に書く。</li>
 <li>台帳を作り直す → items.json(now・next・log)→ push → 現在地と木。</li>
 </ol>
-<p class="note">作業台と検査の道具ができるまでは: 組み合わせ表の形で書き、K1〜K9 を自分で確かめて報告に書く。</p>
+<p class="note">12-14 第1版ができました: <a href="parts_bench.html">parts_bench.html</a>(家・部品・城・街・前の画面のタブ)・parts_check.js・recipe.js。組み合わせ表は recipes/&lt;id&gt;.json に置き、recipes/index.json に id を足します。</p>
 
 <h3>0-7 担当ごとに変わること</h3>
 <table><tr><th>担当</th><th>変わること</th><th>変わらないこと</th></tr>
@@ -353,7 +353,7 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 
 ■ 何が変わったか(Unity の考え方を3つ借りる)
 1. 部品と家を分ける: 部品(Unity のプレハブ)は形だけを作る関数のまま。家1軒はコードで書かず「部品の組み合わせ表」(JSON。recipes/&lt;家の id&gt;.json に1軒1ファイル)にする。どの部品を・どこに・どの向きで・どの材料で置くかを書く。
-2. 試す画面を1つにする: 作業台 parts_bench.html(文化・家・材料・選び・種をその場で切り替え、部品に番号)。新しい試しのページは作らない。
+2. 確認ページは作業台 parts_bench.html の1枚だけ(12-14 02:31 ユーザー決定): 文化・家・材料・選び・種をその場で切り替え、部品に番号。家・城・街・部品の新しい確認は作業台のタブとして足す。新しい確認ページ・比較ページは作らない。前の確認ページ(house_grammar・house_kit・hall_house・castle_kit・castle_gen2・castle_town・deco_parts)は作業台の「城」「街」「前の画面」のタブから開き、作業台に引き継いだら過去へ移す(ファイルは残す)。
 3. 自動の検査をつける: parts_check.js が K1 浮き/K2 隙間/K3 細長すぎ/K4 筋かい無し/K5 格子/K6 材料キー/K7 id の重なり/K8 写真と常識の記録/K9 三角形の数 を見る。不合格0件と K8 の記録がそろうまで公開しない。
 ※ 12-14 01:32 のユーザーの指示「公開の前にネットの本物の写真と比べ、材の長さ・太さ・筋かいが物理的にあり得るかを確かめる」は K8(人の目)と K3・K4(機械)に入った。
 
@@ -369,7 +369,7 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 
 ■ 新しい家を作る流れ(毎回)
 ① 手本の本物の写真をネットで見る(arch_db に1件)。② 台帳で使える部品を先に探し、足りない部品だけ作る(部品に members=材の長さ・太さを書く)。③ 家は組み合わせ表で書く。④ 作業台で見て検査を通す。⑤ 写真と並べて確かめ、model.photos と model.checked に書く。⑥ 台帳 → items.json → push → 現在地と木。
-作業台と検査の道具は統合の担当(m-unity)がこれから作る。それまでは組み合わせ表の形で書き、K1〜K9 を自分で確かめて報告に書く。
+作業台と検査の第1版はできている(parts_bench.html・parts_check.js・recipe.js。組み合わせ表は recipes/ に置き、recipes/index.json に id を足す)。組む決まりの家は作業台の「家」タブで、まだ書き出していなくても検査できる。
 
 ■ 担当ごと
 - 家(g-kitgram・m-prevhouse・m-gamehouse): 新しい家は組み合わせ表で。進行中の家も、次の1軒から組み合わせ表にする。部品に members を書く。今の家は消さず、順に「書き出し」で組み合わせ表へ移す(どの順かは報告で提案)。

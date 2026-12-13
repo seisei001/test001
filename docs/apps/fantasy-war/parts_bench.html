@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>部品の作業台(確認ページはこの1枚)</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f4;--p:#fff;--bd:#d6d6dc;--tx:#1c1c1f;--mu:#666670;--ac:#2563eb;--ng:#dc2626;--wa:#d97706;--ok:#16a34a}
+@media(prefers-color-scheme:dark){:root{--bg:#141416;--p:#1e1e22;--bd:#34343a;--tx:#ececf0;--mu:#9a9aa5;--ac:#6ea0ff}}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);font-family:-apple-system,"Hiragino Sans",sans-serif;background:var(--bg);color:var(--tx)}
+.w{max-width:760px;margin:0 auto;padding:10px 14px 40px}
+h1{font-size:1.1rem;margin:4px 0}.note{font-size:.8rem;color:var(--mu);margin:2px 0 8px;line-height:1.55}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin:8px 0;position:sticky;top:0;background:var(--bg);padding:4px 0;z-index:5}
+.tabs button{flex:0 0 auto}
+button,select{font:inherit;font-size:.86rem;padding:6px 11px;border-radius:99px;border:1px solid var(--bd);background:var(--p);color:var(--tx)}
+select{border-radius:8px;max-width:100%}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}.lab{font-size:.76rem;color:var(--mu)}
+#stage{width:100%;height:52vh;min-height:300px;max-height:620px;background:#cfd8e3;border-radius:12px;touch-action:none;display:block}
+.box{background:var(--p);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;font-size:.84rem;line-height:1.6;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:.8rem}td{border-bottom:1px solid var(--bd);padding:5px 6px;vertical-align:top}
+tr.ck{cursor:pointer}#chk td:nth-child(2){white-space:nowrap}tr.ck.sel{background:rgba(37,99,235,.12)}
+.lv{display:inline-block;min-width:3.2em;text-align:center;font-size:.72rem;font-weight:700;border-radius:99px;padding:1px 6px;color:#fff}
+.lv.ng{background:var(--ng)}.lv.warn{background:var(--wa)}.lv.ok{background:var(--ok)}.lv.info{background:#64748b}
+.tg{position:absolute;transform:translate(-50%,-100%);font:600 11px/1.25 -apple-system,sans-serif;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.9);color:#111;white-space:nowrap;pointer-events:none}
+.tg.bad{background:var(--ng);color:#fff}.tg.hs{background:#fde68a}
+iframe{width:100%;height:82dvh;border:1px solid var(--bd);border-radius:12px;background:#fff}
+.hide{display:none}code{font-size:.78rem;background:rgba(127,127,127,.15);padding:0 4px;border-radius:4px}
+</style></head><body><div class="w">
+<p class="note"><a href="index.html">← ファンタジー世界戦争のハブ</a></p>
+<h1>部品の作業台(確認ページはこの1枚)</h1>
+<p class="note">12-14 ユーザー決定: 家・城・街・部品の確認はこの1枚で行い、新しい確認はページでなくタブで足す。家は「部品の組み合わせ表(データ)」で、自動の検査(K1〜K9)を通す。仕様は <a href="parts_spec.html#unity">統合仕様 0章</a>。検査の数値は案です。</p>
+<div class="tabs" id="tabs"><button data-t="house" class="on">家</button><button data-t="part">部品</button><button data-t="castle">城</button><button data-t="town">街</button><button data-t="old">前の画面</button></div>
+
+<div id="v3d">
+<div class="bar" id="hbar">
+ <select id="cult"></select><select id="hsel"></select>
+ <button id="seed">種 1</button>
+</div>
+<div class="bar hide" id="pbar"><select id="pmodel"></select><select id="psel"></select></div>
+<canvas id="stage"></canvas>
+<div class="bar"><button id="panb">1本指: 回す</button><button id="home">はじめの視点</button><button id="tagb" class="on">番号: 出す</button><button id="texb" class="on">絵: 貼る</button><button id="badb" class="on">検査の色: 出す</button></div>
+<div class="bar" id="mbar"><span class="lab">材料の差し替え</span><select id="mfrom"></select><span class="lab">→</span><select id="mto"></select><button id="mreset">元に戻す</button></div>
+<div class="bar" id="cbar"></div>
+<div class="box" id="info"></div>
+<div class="box"><b>自動の検査</b> <span id="verdict"></span><span class="lab">(行を押すと、その部品の番号が赤で出ます)</span><table id="chk"></table></div>
+<div class="box" id="recbox"><b>組み合わせ表</b> <span class="lab" id="recsrc"></span><div class="bar"><button id="dl">JSON を写す</button></div><div id="model" class="note"></div></div>
+</div>
+<div id="vframe" class="hide"><div class="bar" id="obar"></div><p class="note" id="fnote"></p><iframe id="fr" loading="lazy"></iframe></div>
+</div>
+<script type="importmap">{"imports":{"three":"../sekai-hex/design/vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {RULE_IDS,assemble,PARTS1,partBag,HOUSE_NAMES,LOCAL} from './fantasy_kit1.js';
+import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';import './town_kit2.js';import './timber_kit1.js';
+import {MATERIALS,CULTURES,FANTASY_FREE} from './parts_common.js';
+import {HOUSE_META} from './house_meta.js';
+import {checkHouse} from './parts_check.js';
+import {toRecipe,fromRecipe,choicesOf} from './recipe.js';
+const $=id=>document.getElementById(id);
+// ---- 前の確認ページ(12-14 決定: 作業台に引き継いでから過去へ。ファイルは残す) ----
+const OLD=[['house_grammar.html','家の部品キットと形の文法(①〜⑤)'],['house_kit.html','家の部品庫の検証'],['hall_house.html','英国の家'],['castle_kit.html','城の部品キット'],['deco_parts.html','小物'],['castle_gen.html','城 第1段(過去)']];
+const FR={castle:['castle_gen2.html','城の31型と文化(城の生成はそのまま。いまは前の画面をこのタブで開く)'],town:['castle_town.html','城と家の街(区画と並べ方はそのまま。いまは前の画面をこのタブで開く)']};
+// ---- 家の一覧: 組み合わせ表(データ)+ 組む決まりの家(書き出し前。決まりから表を作って見せる) ----
+const META={};HOUSE_META.forEach(m=>META[m.id]=m);
+const cultOf=id=>{const c=[];for(const k in CULTURES)if(CULTURES[k].fantasy.includes(id))c.push(k);if(FANTASY_FREE.includes(id))c.push('free');if(META[id]&&META[id].culture)c.push(META[id].culture);if(/^mu_/.test(id))c.push('eu');return c.length?c:['other']};
+let RECS={};try{const ix=await (await fetch('recipes/index.json')).json();for(const id of ix){RECS[id]=await (await fetch('recipes/'+id+'.json')).json()}}catch(e){console.warn('組み合わせ表が読めない',e)}
+const HOUSES=[...Object.keys(RECS).map(id=>({id,data:true,name:RECS[id].name,cult:RECS[id].culture?[RECS[id].culture]:cultOf(id)})),
+ ...RULE_IDS.filter(id=>!RECS[id]).map(id=>({id,data:false,name:(HOUSE_NAMES[id]||[id])[0],cult:cultOf(id)}))];
+const CN={...Object.fromEntries(Object.entries(CULTURES).map(([k,v])=>[k,v.n])),free:'異世界(どこでも)',other:'その他'};
+$('cult').innerHTML='<option value="">文化: すべて</option>'+Object.keys(CN).filter(k=>HOUSES.some(h=>h.cult.includes(k))).map(k=>'<option value="'+k+'">'+CN[k]+'</option>').join('');
+function fillHouses(){const c=$('cult').value,L=HOUSES.filter(h=>!c||h.cult.includes(c));$('hsel').innerHTML=L.map(h=>'<option value="'+h.id+'">'+(h.data?'◆ ':'')+h.name+'</option>').join('')}
+// 部品の一覧(手本ごと)
+const MODELS=[...new Set(Object.values(PARTS1).map(p=>p.model))];
+$('pmodel').innerHTML=MODELS.map(m=>'<option>'+m+'</option>').join('');
+const fillParts=()=>{$('psel').innerHTML=Object.values(PARTS1).filter(p=>p.model===$('pmodel').value).map(p=>'<option value="'+p.id+'">'+p.name+'</option>').join('')};
+$('mto').innerHTML=Object.keys(MATERIALS).map(k=>'<option>'+k+'</option>').join('');
+// ---- 3D ----
+const cv=$('stage'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+const S=new THREE.Scene();S.background=new THREE.Color(0xcfd8e3);const cam=new THREE.PerspectiveCamera(40,1,.1,900);
+S.add(new THREE.HemisphereLight(0xffffff,0x6d7a5a,.9));const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(-8,14,6);S.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshLambertMaterial({color:0x8aa070}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;S.add(ground);
+const ROOT=new THREE.Group();S.add(ROOT);
+const TXL=new THREE.TextureLoader(),TXM={};
+function keyMat(k){const id=k+(TEX?'t':'c');if(TXM[id])return TXM[id];const m=MATERIALS[k],mt=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
+ if(TEX&&m&&m.tex){const t=TXL.load('assets/castle/tex/castle_'+m.tex+'.jpg',()=>draw());t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;mt.map=t}
+ else mt.color=new THREE.Color(m?m.col:(LOCAL[k]!=null?LOCAL[k]:0x888888));return TXM[id]=mt}
+const rotY=(p,a)=>{const c=Math.cos(a),s=Math.sin(a);return[p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c]},rotX=(p,a)=>{const c=Math.cos(a),s=Math.sin(a);return[p[0],p[1]*c-p[2]*s,p[1]*s+p[2]*c]};
+let TEX=true,BAD=true,TAGON=true,SEL=null;
+// 置いた部品を材料キーごとにまとめて描く。bad=検査で外れた部品の番号(赤く)
+function drawList(L,bad){ROOT.traverse(o=>{if(o.isMesh)o.geometry.dispose()});ROOT.clear();const G={};let tri=0;
+ L.forEach((it,i)=>{const P=partBag(it.key),hot=BAD&&bad.has(i+1);for(const kk in P.g){let [k,sh]=kk.split('|');k=(it.mat&&it.mat[k])||k;const a=P.g[kk],g=G[k]||(G[k]={pos:[],col:[]}),f=sh?+sh:1;
+  for(let j=0;j<a.length;j+=3){let p=[a[j],a[j+1],a[j+2]];if(it.rx)p=rotX(p,it.rx);if(it.ry)p=rotY(p,it.ry);g.pos.push(p[0]+it.x,p[1]+it.y,p[2]+it.z);if(hot)g.col.push(1,.25,.2);else g.col.push(f,f,f)}}});
+ for(const k in G){const g=G[k],n=g.pos.length/3,uv=new Float32Array(n*2),T=(MATERIALS[k]&&MATERIALS[k].tile)||2;
+  for(let t=0;t<n;t+=3){const p=i=>[g.pos[(t+i)*3],g.pos[(t+i)*3+1],g.pos[(t+i)*3+2]],a=p(0),b=p(1),c=p(2),e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],
+   nx=Math.abs(e1[1]*e2[2]-e1[2]*e2[1]),ny=Math.abs(e1[2]*e2[0]-e1[0]*e2[2]),nz=Math.abs(e1[0]*e2[1]-e1[1]*e2[0]);
+   [a,b,c].forEach((q,i)=>{const [u,w]=nx>=ny&&nx>=nz?[q[2],q[1]]:ny>=nz?[q[0],q[2]]:[q[0],q[1]];uv[(t+i)*2]=u/T;uv[(t+i)*2+1]=w/T})}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.col,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.computeVertexNormals();
+  ROOT.add(new THREE.Mesh(geo,keyMat(k)));tri+=n/3}return tri}
+// ---- 番号の札 ----
+const wrap=document.createElement('div');wrap.style.position='relative';cv.parentNode.insertBefore(wrap,cv);wrap.appendChild(cv);
+const LAY=document.createElement('div');LAY.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:12px';wrap.appendChild(LAY);let TAGS=[];
+function setTags(a){LAY.innerHTML='';TAGS=a.map(o=>{const d=document.createElement('div');d.className='tg '+(o.c||'');d.textContent=o.t;LAY.appendChild(d);return{v:new THREE.Vector3(...o.p),d,c:o.c}})}
+function placeTags(){const w=cv.clientWidth,h=cv.clientHeight,q=new THREE.Vector3();for(const t of TAGS){const show=TAGON&&(t.c==='bad'||t.c==='hs'||dist<SPAN*1.6);if(!show){t.d.style.display='none';continue}
+ q.copy(t.v).project(cam);const x=(q.x+1)/2*w,y=(1-q.y)/2*h;if(q.z>1||x<-40||x>w+40||y<-20||y>h+30){t.d.style.display='none';continue}t.d.style.display='block';t.d.style.left=x+'px';t.d.style.top=y+'px'}}
+// ---- カメラと動かし方(house_grammar.html ⑤ から引き継ぎ) ----
+let az=.6,el=.5,dist=30,SPAN=10;const tgt=new THREE.Vector3();let HOME=null;
+function draw(){const w=cv.clientWidth,h=cv.clientHeight;if(w){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);R.render(S,cam);placeTags()}
+const ptr=new Map();let pd=0,pm2=null,PAN1=false;const RC=new THREE.Raycaster(),PLN=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function groundAt(cx,cy){const r=cv.getBoundingClientRect();RC.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1),cam);PLN.constant=-tgt.y;const p=new THREE.Vector3();return RC.ray.intersectPlane(PLN,p)?p:null}
+function zoomAt(f,cx,cy){const nd=Math.max(1,Math.min(200,dist*f)),p=groundAt(cx,cy);if(p&&p.distanceTo(tgt)<dist*3){const k=1-nd/dist;tgt.x+=(p.x-tgt.x)*k;tgt.z+=(p.z-tgt.z)*k}dist=nd}
+function panBy(dx,dy){const s=2*dist*Math.tan(cam.fov*Math.PI/360)/Math.max(1,cv.clientHeight),c=Math.cos(az),n=Math.sin(az),g=1/Math.max(.35,Math.sin(el));tgt.x-=(c*dx)*s;tgt.z-=(-n*dx)*s;tgt.x-=(n*dy)*s*g;tgt.z-=(c*dy)*s*g}
+const mid=()=>{const[a,b]=[...ptr.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2]};
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==2){const[a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);pm2=mid()}});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId),dx=e.clientX-o[0],dy=e.clientY-o[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size==1){if(PAN1||e.shiftKey||(e.buttons&2))panBy(dx,dy);else{az-=dx*.006;el=Math.max(.05,Math.min(1.5,el+dy*.005))}}
+ else{const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=mid();if(pm2)panBy(m[0]-pm2[0],m[1]-pm2[1]);if(pd&&d)zoomAt(pd/d,m[0],m[1]);pd=d;pm2=m}draw()});
+const up=e=>{ptr.delete(e.pointerId);pd=0;pm2=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(1+e.deltaY*.001,e.clientX,e.clientY);draw()},{passive:false});
+addEventListener('resize',draw);
+// ---- 家を組んで検査する ----
+let TAB='house',seed=1,PICK={},MATS={},CUR=null;
+function curRecipe(){const id=$('hsel').value,h=HOUSES.find(x=>x.id===id);if(!h)return null;
+ if(h.data)return{rec:RECS[id],src:'◆ 組み合わせ表(データ) recipes/'+id+'.json'};
+ const A=assemble(id,seed);return{rec:toRecipe(id,A.L,{name:h.name,culture:h.cult[0],from:'組む決まり(種'+seed+')から書き出し'}),src:'組む決まりの家(まだ書き出していない)。種 '+seed+' の1軒を組み合わせ表にして見せています'}}
+function bbTop(it){const P=partBag(it.key);let m=[1e9,1e9,1e9],M=[-1e9,-1e9,-1e9];for(const k in P.g){const a=P.g[k];for(let j=0;j<a.length;j+=3){let p=[a[j],a[j+1],a[j+2]];if(it.rx)p=rotX(p,it.rx);if(it.ry)p=rotY(p,it.ry);for(let q=0;q<3;q++){m[q]=Math.min(m[q],p[q]);M[q]=Math.max(M[q],p[q])}}}return[it.x+(m[0]+M[0])/2,it.y+M[1]+.15,it.z+(m[2]+M[2])/2,m,M]}
+function build(keepCam){const geo=k=>partBag(k),mats={...MATERIALS,...LOCAL};let L,rec=null,title,src='';
+ if(TAB==='part'){const k=$('psel').value;L=[{key:k,x:0,y:0,z:0,ry:0,rx:0,mat:MATS}];const p=PARTS1[k];title='<b>部品 '+p.name+'</b>('+k+')<br>'+p.role+'<br>手本: '+p.model}
+ else{const c=curRecipe();if(!c)return;rec=c.rec;src=c.src;L=fromRecipe(rec,seed,PICK).map(it=>({...it,mat:{...it.mat,...MATS}}));title='<b>'+rec.name+'</b>('+rec.id+')<br>'+((HOUSE_NAMES[rec.id]||[])[1]||'')}
+ const ids=HOUSES.map(h=>h.id),dup=ids.filter((x,i)=>ids.indexOf(x)!==i);
+ const R0=checkHouse(L,geo,mats,TAB==='part'?{model:{photos:['部品だけ'],checked:'部品だけの検査(K8 は家で見る)'}}:rec,{dupIds:dup});CUR={L,rec,R0};
+ const bad=new Set(SEL!=null?R0.res[SEL].idx:R0.res.filter(r=>r.lvl==='ng').flatMap(r=>r.idx));
+ const tri=drawList(L,bad);
+ // 札と視点
+ let m=[1e9,1e9,1e9],M=[-1e9,-1e9,-1e9];const tags=L.map((it,i)=>{const t=bbTop(it);for(let q=0;q<3;q++){m[q]=Math.min(m[q],t[3][q]+[it.x,it.y,it.z][q]);M[q]=Math.max(M[q],t[4][q]+[it.x,it.y,it.z][q])}return{p:t.slice(0,3),t:String(i+1),c:bad.has(i+1)?'bad':''}});
+ setTags(tags);SPAN=Math.max(4,M[0]-m[0],M[2]-m[2],M[1]-m[1]);
+ if(!keepCam){tgt.set((m[0]+M[0])/2,(M[1]-m[1])*.35,(m[2]+M[2])/2);dist=SPAN*2.2;el=.45;az=.6;HOME=[tgt.clone(),dist,el,az]}
+ // 表示
+ const used=[...new Set(L.flatMap(it=>Object.keys(partBag(it.key).g).map(k=>k.split('|')[0])))];
+ const fv=$('mfrom').value;$('mfrom').innerHTML='<option value="">(使っている材料)</option>'+used.map(k=>'<option'+(k===fv?' selected':'')+'>'+k+'</option>').join('');
+ $('info').innerHTML=title+'<br><span class="lab">置いた部品 '+L.length+'個・部品の種類 '+new Set(L.map(i=>i.key)).size+'種・三角形 '+Math.round(tri)+(Object.keys(MATS).length?'・材料の差し替え '+Object.entries(MATS).map(([a,b])=>a+'→'+b).join('・'):'')+'</span>';
+ $('verdict').innerHTML=R0.pass?'<span class="lv ok">合格</span>':'<span class="lv ng">不合格あり</span>';
+ $('chk').innerHTML=R0.res.map((r,i)=>'<tr class="ck'+(SEL===i?' sel':'')+'" data-i="'+i+'"><td><span class="lv '+r.lvl+'">'+{ng:'不合格',warn:'警告',ok:'合格',info:'参考'}[r.lvl]+'</span></td><td>'+r.k+'</td><td>'+r.msg+(r.idx.length?'<br><span class="lab">番号: '+r.idx.slice(0,30).join('・')+(r.idx.length>30?' ほか':'')+'</span>':'')+'</td></tr>').join('');
+ document.querySelectorAll('tr.ck').forEach(t=>t.onclick=()=>{const i=+t.dataset.i;SEL=SEL===i?null:i;build(true)});
+ // 選び
+ $('cbar').innerHTML='';if(rec)choicesOf(rec).forEach(c=>{const b=document.createElement('button');const k=PICK[c.i]!=null?PICK[c.i]:-1;b.textContent=c.name+': '+(k<0?'種で選ぶ':c.opts[k]);b.onclick=()=>{PICK[c.i]=k+1>=c.opts.length?undefined:k+1;if(PICK[c.i]==null)delete PICK[c.i];build(true)};$('cbar').appendChild(b)});
+ $('recsrc').textContent=src;$('recbox').classList.toggle('hide',TAB==='part');
+ const md=rec&&rec.model;$('model').innerHTML=md?('手本: '+(md.arch||'未記入')+'<br>見た写真: '+((md.photos||[]).join('・')||'未記入')+'<br>確かめた記録: '+(md.checked||'未記入')):'';
+ draw()}
+// ---- タブとボタン ----
+function setTab(t){TAB=t;SEL=null;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ const is3d=t==='house'||t==='part';$('v3d').classList.toggle('hide',!is3d);$('vframe').classList.toggle('hide',is3d);$('hbar').classList.toggle('hide',t!=='house');$('pbar').classList.toggle('hide',t!=='part');
+ if(is3d){build();return}
+ $('obar').innerHTML='';if(t==='old'){OLD.forEach(([u,n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('obar').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('fr').src=u};$('obar').appendChild(b);if(!i)b.click()});
+  $('fnote').textContent='作業台に引き継ぐまでの前の確認ページ。引き継いだら過去へ移す(ファイルは残す。12-14 決定)。'}
+ else{$('fr').src=FR[t][0];$('fnote').textContent=FR[t][1]}}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+$('cult').onchange=()=>{fillHouses();PICK={};MATS={};SEL=null;build()};$('hsel').onchange=()=>{PICK={};MATS={};SEL=null;build()};
+$('pmodel').onchange=()=>{fillParts();MATS={};build()};$('psel').onchange=()=>{MATS={};build()};
+$('seed').onclick=()=>{seed=seed%9+1;$('seed').textContent='種 '+seed;SEL=null;build(true)};
+$('mto').onchange=()=>{const f=$('mfrom').value;if(f){MATS[f]=$('mto').value;build(true)}};$('mreset').onclick=()=>{MATS={};build(true)};
+$('panb').onclick=()=>{PAN1=!PAN1;$('panb').textContent='1本指: '+(PAN1?'ずらす':'回す');$('panb').classList.toggle('on',PAN1)};
+$('home').onclick=()=>{if(HOME){tgt.copy(HOME[0]);[dist,el,az]=[HOME[1],HOME[2],HOME[3]];draw()}};
+$('tagb').onclick=()=>{TAGON=!TAGON;$('tagb').textContent='番号: '+(TAGON?'出す':'隠す');$('tagb').classList.toggle('on',TAGON);draw()};
+$('texb').onclick=()=>{TEX=!TEX;$('texb').textContent='絵: '+(TEX?'貼る':'色だけ');$('texb').classList.toggle('on',TEX);build(true)};
+$('badb').onclick=()=>{BAD=!BAD;$('badb').textContent='検査の色: '+(BAD?'出す':'出さない');$('badb').classList.toggle('on',BAD);build(true)};
+$('dl').onclick=async()=>{if(!CUR||!CUR.rec)return;const t=JSON.stringify(CUR.rec,null,1);try{await navigator.clipboard.writeText(t);$('dl').textContent='写しました'}catch(e){$('dl').textContent='写せませんでした'}setTimeout(()=>$('dl').textContent='JSON を写す',2000)};
+// 試験と書き出しの口(node・Playwright から使う)
+window.__bench={HOUSES,RECS,assemble,toRecipe,checkHouse,partBag,MATERIALS,LOCAL,fromRecipe,
+ checkAll(){return HOUSES.map(h=>{const rec=h.data?RECS[h.id]:toRecipe(h.id,assemble(h.id,1).L,{name:h.name});const r=checkHouse(fromRecipe(rec,1),partBag,{...MATERIALS,...LOCAL},rec);return{id:h.id,name:h.name,data:h.data,tris:r.tris,res:r.res.map(x=>[x.k,x.lvl,x.msg])}})},
+ bake(id,seed=1,info={}){return toRecipe(id,assemble(id,seed).L,{name:(HOUSE_NAMES[id]||[id])[0],culture:cultOf(id)[0],from:'組む決まり(種'+seed+')から書き出し 12-14',...info})},
+ set(o){if(o.tab)setTab(o.tab);if(o.cult!=null){$('cult').value=o.cult;fillHouses()}if(o.house){$('hsel').value=o.house}if(o.seed)seed=o.seed;if(o.part){$('pmodel').value=PARTS1[o.part].model;fillParts();$('psel').value=o.part}if(o.sel!=null)SEL=o.sel;build();if(o.az!=null)az=o.az;if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;draw()}};
+fillHouses();fillParts();build();window.__ready=true;
+</script></body></html>
