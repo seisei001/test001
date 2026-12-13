@@ -52,8 +52,8 @@ part('rm_window','小さな窓','外壁の高い小窓','ローマのドムス',
 const IC={w:6,d:8,h:3.0};
 part('ic_body','花崗岩の石壁','精密に組んだ石壁と段の目地','インカの石の家',B=>{const{w,d,h}=IC;
  box(B,'granite',w,h,d,0,0,0);
- [.75,1.5,2.25].forEach(y=>{box(B,'granite|0.78',w+.04,.07,.05,0,y,d/2,0,'');box(B,'granite|0.78',w+.04,.07,.05,0,y,-d/2,0,'');
-  [-1,1].forEach(s=>box(B,'granite|0.78',.05,.07,d+.04,s*w/2,y,0,0,''))});
+ [.75,1.5,2.25].forEach(y=>{for(let i=0;i<3;i++){const x=-w/2+(i+.5)*w/3;box(B,'granite|0.78',w/3-.06,.07,.05,x,y,d/2,0,'');box(B,'granite|0.78',w/3-.06,.07,.05,x,y,-d/2,0,'')}
+  [-1,1].forEach(s=>{for(let i=0;i<4;i++){const z=-d/2+(i+.5)*d/4;box(B,'granite|0.78',.05,.07,d/4-.06,s*w/2,y,z,0,'')}})});
  for(let r2=0;r2<4;r2++)for(let i=0;i<5;i++){const x=-w/2+.7+i*(w-1.4)/4+(r2%2?.35:0);
   box(B,'granite|0.8',.06,.68,.05,x,r2*.75+.04,d/2,0,'');box(B,'granite|0.8',.06,.68,.05,x,r2*.75+.04,-d/2,0,'')}});
 part('ic_door','台形の戸口','上が細い台形の開口と石の枠','インカの石の家',B=>{
