@@ -51,7 +51,8 @@ export function checkHouse(L,geo,mats,rec=null,opts={}){const T=LIMITS,res=[],bx
  add('K5 格子','info',gr.length?'格子に乗らない置き方 '+gr.length+'個(丸い家などは外れて当然。参考)':'すべて格子に乗る',gr);
  // K6 材料キー
  const bad=new Set();L.forEach(it=>{for(const kk in geo(it.key).g){const k=kk.split('|')[0];if(!(k in mats))bad.add(k)}});
- bad.size?add('K6 材料キー','ng','表に無いキー: '+[...bad].join('・')):add('K6 材料キー','ok','すべて共通の表にある');
+ const bc=[...bad].filter(k=>/^(col#|wall@|roof@)/.test(k)).length,bo=[...bad].filter(k=>!/^(col#|wall@|roof@)/.test(k));
+ bad.size?add('K6 材料キー','ng',(bc?'材料キーでなく色で直に塗っている面 '+bc+'種(前の作り方の家。材料キーへの塗り替えは家の担当の仕事)':'')+(bo.length?(bc?'/':'')+'表に無いキー: '+bo.slice(0,8).join('・')+(bo.length>8?' ほか':''):'')):add('K6 材料キー','ok','すべて共通の表にある');
  // K7 id
  if(opts.dupIds&&opts.dupIds.length)add('K7 id','ng','重なる id: '+opts.dupIds.join('・'));else add('K7 id','ok','重なりなし');
  // K8 写真と常識(人の目の記録)
