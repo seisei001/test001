@@ -44,3 +44,5 @@ Unsplash License: 無料。表示の義務なし。改変してよく、ゲー�
 | castle_brass.jpg | ambientCG | Metal048C | https://ambientcg.com/view?id=Metal048C | brass(金色の金属で代用) |
 
 glass(窓のガラス)は絵を作っていない(透ける物は色と透明度で表すのが普通のため)。
+
+- 2026-12-13 差し替え14枚と新規2枚(kemaru, shutter): Muse の画像生成で作成した絵(1枚の大きな絵から切り分け)。
