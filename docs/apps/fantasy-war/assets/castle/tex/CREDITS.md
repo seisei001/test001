@@ -2,6 +2,18 @@
 
 元の写真はここに置いていない。置いてあるのは、切り出して手を加えた素材絵だけ。
 
+## 公開者が撮ったパブリックドメインの写真から作った3枚(2026-12-13・項目 m-collect)
+
+ユーザー指示「全部使って」(12-13 20:30)で、赤煉瓦・板壁・城門の3枚をこの写真から作った絵に替えた。
+元の写真: GitHub の ItsAlf/cc0-textures(https://github.com/ItsAlf/cc0-textures)。公開者が自分で撮った写真で、説明文に「public domain textures I have photosourced. Use as you wish.」とある(ライセンスのファイルは無い)。表示の義務なし・改変と商用可として扱う。
+作り方: assets/castle/tools/castle_tex_cc0photo.py(煉瓦)、castle_tex_cc0planks.py(板と城門。写真の板を細い帯に切って並べ直した)。共通の部品は hf_tex_lib.py。
+
+| 素材 | 元の写真 | 手を加えた所 | 替える前 |
+|---|---|---|---|
+| castle_brick_red.jpg | source/20230916_122556.jpg(赤煉瓦の壁) | 一部を切り出し、日なたと日かげのむらを弱め、つなぎ目が出ないように整えた | Poly Haven の castle_brick_02_red |
+| castle_plank.jpg | source/20230910_172510.jpg と 172512.jpg(茶色の板) | 板を幅64画素の帯に切り、ずらして16段に並べ、板のすき間と継ぎ目を描いた | Unsplash の Michael Oeser の写真 |
+| castle_gate.jpg | 同じ2枚 | 板の帯を並べて濃くし、鉄の帯と鋲を描き足した | Unsplash の Joshua Bartell の写真 |
+
 ## Unsplash の写真から作った5枚(2026-12-12)
 
 Unsplash License: 無料。表示の義務なし。改変してよく、ゲームにも使える。写真をそのまま売ること、写真素材として配り直すことは不可。
@@ -13,11 +25,11 @@ Unsplash License: 無料。表示の義務なし。改変してよく、ゲー�
 | castle_wall.jpg | Philippa Lowe | https://unsplash.com/photos/a-brick-wall-with-a-hole-in-it-yzzGrk9Wjfc | 城壁・塔の切石(欧州の石、木と石) |
 | castle_rubble.jpg | James Park | https://unsplash.com/photos/a-stone-wall-made-up-of-rocks-and-gravel-byusInyc910 | 城壁の根元の台・胸壁の上・塀 |
 | castle_cobble.jpg | Etienne Girardet | https://unsplash.com/photos/brown-and-black-brick-wall-tanX_eNYfI4 | 中庭・通路・城下町の道と広場の石畳 |
-| castle_gate.jpg | Joshua Bartell | https://unsplash.com/photos/brown-wooden-board-6vvIBTvL90A | 城門の扉・木の部分(板を縦にし、鉄の帯と鋲を描き足した) |
-| castle_plank.jpg | Michael Oeser | https://unsplash.com/photos/a-close-up-of-a-wooden-surface-with-knots-V5nGhxuovig | 城下町の「板張り」の家の壁(house_lib.js の plank。板の幅を実物に近づけるため絵の中で2×2に並べた) |
+| castle_gate.jpg(12-13 に上の写真の絵へ差し替え済み) | Joshua Bartell | https://unsplash.com/photos/brown-wooden-board-6vvIBTvL90A | 城門の扉・木の部分(板を縦にし、鉄の帯と鋲を描き足した) |
+| castle_plank.jpg(12-13 に上の写真の絵へ差し替え済み) | Michael Oeser | https://unsplash.com/photos/a-close-up-of-a-wooden-surface-with-knots-V5nGhxuovig | 城下町の「板張り」の家の壁(house_lib.js の plank。板の幅を実物に近づけるため絵の中で2×2に並べた) |
 
 ## ほかの素材
-- 19枚: Poly Haven の実写(CC0)。一覧と元の名前は castle_gen2.html の表と tools/castle_tex_photo.py。
+- 19枚: Poly Haven の実写(CC0。brick_red は 12-13 に上の写真の絵へ差し替え済み)。一覧と元の名前は castle_gen2.html の表と tools/castle_tex_photo.py。
 - 色だけ借りた物(絵は置いていない): インドネシアの城の屋根の色(castle_style.js の id の tint)は、Poly Haven「Roof Tiles 14」(roof_tiles_14、作者 Rob Tuytel、CC0、https://polyhaven.com/a/roof_tiles_14)の平均の色に合わせた(12-13)。絵は共通の表の瓦 kawara。
 - castle_lava.jpg: Pexels の写真 ID 27245757(Pexels License)。tools/castle_tex_lava.py。
 - castle_roof.jpg・castle_grass.jpg: 画像AI(Z-Image Turbo)で作った絵(元: ../raw/)。
