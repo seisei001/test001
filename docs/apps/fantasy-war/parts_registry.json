@@ -16,7 +16,7 @@
  },
  "checks": {
   "duplicate_ids": [],
-  "whole_parts_with_model_in_role": 20,
+  "whole_parts_with_model_in_role": 25,
   "whole_parts_without_model": [
    "fountain",
    "stall",
@@ -42,9 +42,6 @@
    "adobe",
    "farm_jp",
    "hanseatic",
-   "roman",
-   "inca",
-   "africa",
    "nordic",
    "tavern",
    "watermill",
@@ -53,11 +50,9 @@
    "magicshop",
    "gassho",
    "tulou",
-   "tongkonan",
    "chalet",
    "bhutan",
    "shibam",
-   "maori",
    "fence",
    "woodpile",
    "crates",
@@ -1373,12 +1368,12 @@
   {
    "id": "roman",
    "name": "ローマの家",
-   "role": "中庭の家(内向きの瓦屋根・店先)",
+   "role": "手本=ローマのドムス。中庭の家(内向きの瓦屋根・店先)",
    "family": "town",
    "kind": "cult",
    "size": {
     "w": 10.6,
-    "d": 12.8,
+    "d": 12.9,
     "h": 5.7
    },
    "culture": "rm"
@@ -1386,26 +1381,26 @@
   {
    "id": "inca",
    "name": "インカの家",
-   "role": "石積みの家(台形の戸・急な茅葺き)",
+   "role": "手本=インカの石の家。石積みの家(台形の戸・急な茅葺き)",
    "family": "town",
    "kind": "cult",
    "size": {
-    "w": 7.6,
-    "d": 9.6,
-    "h": 6.2
+    "w": 7.7,
+    "d": 9.9,
+    "h": 6.3
    },
    "culture": "an"
   },
   {
    "id": "africa",
    "name": "アフリカの家",
-   "role": "丸い土壁の家(円錐の茅葺き)",
+   "role": "手本=サヘルの丸い土の家。丸い土壁の家(円錐の茅葺き)",
    "family": "town",
    "kind": "cult",
    "size": {
-    "w": 7.0,
-    "d": 7.0,
-    "h": 5.7
+    "w": 12.4,
+    "d": 7.2,
+    "h": 5.9
    },
    "culture": "af"
   },
@@ -1516,13 +1511,13 @@
   {
    "id": "tongkonan",
    "name": "トンコナン(インドネシア)",
-   "role": "高床の家(舟の形の大きな屋根)",
+   "role": "手本=トラジャのトンコナン。高床の家(舟の形の大きな屋根)",
    "family": "town",
    "kind": "cult",
    "size": {
     "w": 7.2,
-    "d": 12.1,
-    "h": 10.0
+    "d": 12.4,
+    "h": 10.6
    },
    "culture": "id"
   },
@@ -1568,13 +1563,13 @@
   {
    "id": "maori",
    "name": "マオリの集会所(オセアニア)",
-   "role": "村の集会所(彫刻の破風・前庭のポーチ)",
+   "role": "手本=マオリのファレ。村の集会所(彫刻の破風・前庭のポーチ)",
    "family": "town",
    "kind": "cult",
    "size": {
-    "w": 8.6,
-    "d": 13.4,
-    "h": 8.5
+    "w": 8.7,
+    "d": 13.6,
+    "h": 8.7
    },
    "culture": "oc"
   },
