@@ -22,6 +22,7 @@ ol,ul{margin:4px 0;padding-left:1.3em}li{margin:2px 0}
 <script type="importmap">{"imports":{"three":"../sekai-hex/design/vendor/three.module.min.js"}}</script>
 </head><body><div class="w">
 <h1>城と家を一つの街に並べる(試作)</h1>
+<p class="note">【12-14】家は作業台(parts_bench.html)と同じ関数(house_build.js)で組みます。街に出すのは仕分けの表(town_pool.json)で「街に出す」と「小物」の物だけで、作業台で検査した家と同じ形・同じ材料の塗り方です。区画・並べ方・遠くの箱と屋根の簡略形は変えていません。種で大きさが変わる家は、区画に収まらなければ別の種を2回まで試します。</p>
 <p class="note">【12-11 改3】城の担当の第2段(31型=実在を学んだ型20・異世界の型11、規模5つ、文化ごとの見た目)をすべて選べます。町のある型では、家の部品キットの家を区画に置きます(町の中心に近い60軒は部品で組み、ほかは箱と屋根の簡略形。iPhoneで重くならないための私の案)。「囲いの中」で、裏通りを足して家で埋める案(私の案)と、城の側の区画だけを切り替えられます。</p>
 <p class="note">【12-11 改2】城の担当が作った「城を自動で組む」(castle_gen.js・castle_build.js)の4型も選べるようにしました。「地形に沿う城壁都市」では、城と町を城壁が囲み、町の中の区画(幅8m・奥行14m)に、城の側の仮の家(箱と切妻)の代わりに、家の部品キットの家を置きます。ほかの3型は、型の決まりが「城だけ」なので家を置きません。</p>
 <p class="note">概要(12-11): 別に作った「石造りの城の部品キット」と「家の部品キットと形の文法」を、同じ1つの画面に置きました。城を真ん中に置き、外側の門から道をまっすぐ外へ延ばし、道に近い所に町の家、遠い所に村の家を並べます。城と家の作り方は元のページのまま(同じ部品の作り方を2つのページで使い回しています)。どちらにも寄せる直しはしていません。食い違いは下の表にまとめました。</p>
@@ -80,6 +81,14 @@ import {mats as mats2} from './castle_view3d2.js';
 import {SIZE as TSIZE,CULT_HOUSES,CULT_NAME,TOWNPARTS} from './town_parts.js';
 import './town_kit1.js';
 import './town_kit2.js';
+// 12-14 家は作業台(parts_bench.html)と同じ関数で組む(house_build.js)。街に出すのは town_pool.json で ok と小物(prop)の物だけ。
+// 区画・並べ方・遠くの箱と屋根の簡略形は変えていない(部品作りの仕様 0章 街の段)
+import {loadHouses,recipeFor,inTown,makeKeyMat,collect,meshes,bounds,fromRecipe} from './house_build.js';
+const HB=await loadHouses();
+const HID=key=>HB.HOUSES.some(h=>h.id===key)?key:'whole:'+key;// 町の部品の名前 → 作業台の家の id
+const HNAME=id=>{const h=HB.HOUSES.find(x=>x.id===id);return h?h.name.replace(/^丸ごと |^格子の家 /,''):id};
+// 1軒を作業台と同じ作り方で組む(種ごと)。[置く部品の一覧, 大きさ]。同じ家と種は1度だけ組む
+const HC={};function house(id,s){const k=id+'#'+s;if(HC[k])return HC[k];const rec=recipeFor(HB,id,s).rec,L=fromRecipe(rec,s);return HC[k]=[L,bounds(L)]}
 addEventListener('error',e=>{const b=document.getElementById('info');if(b)b.textContent='エラー: '+e.message});
 const $=id=>document.getElementById(id),cv=$('stage');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
@@ -96,6 +105,7 @@ const grassT=CL.tex('grass');grassT.repeat.set(800/CL.TILE.grass,800/CL.TILE.gra
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(800,800),new THREE.MeshLambertMaterial({map:grassT,color:new THREE.Color(.82,.84,.7)}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
 const roadMat=new THREE.MeshLambertMaterial({color:0xa58f6c});
 const ROOT=new THREE.Group();S.add(ROOT);HL.initMat();
+const keyMat=makeKeyMat(THREE,{tex:()=>true,loaded:()=>draw()});// 家の材料(作業台と同じ見た目)
 HL.setSRC('hh');
 
 let ctype='g:town',scale='',roof='flat',reg='plaster',seed=3,VIEWS={};
@@ -106,6 +116,9 @@ const area=P=>{let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.leng
 function inside(P,x,z){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)c=!c}return c}
 function segD(x,z,a,b){const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;let t=l?((x-a.x)*dx+(z-a.z)*dz)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a.x-t*dx,z-a.z-t*dz)}
 function nearCastle(P,x,z,m){if(inside(P,x,z))return true;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],pad=(a.r||(a.w||a.W||0)/2||0);if(segD(x,z,a,b)<m+pad)return true}return false}
+// 家をまとめて描く: 材料キーごとに1つの網(作業台と同じ塗り方)。list=[{L:置く部品,T:置き場所}]
+function drawHouses(list){const G={},n0=ROOT.children.length;for(const it of list)collect(it.L,G,null,it.T);const tri=meshes(THREE,G,keyMat,ROOT);
+ ROOT.children.slice(n0).forEach(o=>{o.castShadow=o.receiveShadow=true});return{tri,calls:Object.keys(G).length}}
 function build(){
  clear();if(ctype.startsWith('g:'))return buildGen();ground.visible=true;
  // ---- 城 ----
@@ -123,17 +136,18 @@ function build(){
  const zones=[['town',0,110,()=>2.5],['vil',130,220,()=>4+r()*5]];
  for(const [zn,x0,x1,gap] of zones){const vil=zn==='vil';
   [-1,1].forEach(row=>{let x=x0;
-   while(x<x1){const pool={},lk=HL.REG[reg].like||{};for(const k in HL.POOL[zn]){if(HL.ONE.has(k)&&used[zn+k])continue;pool[k]=HL.POOL[zn][k]*(lk[k]||1)}
-    const tk=HL.wp(r,pool),Pl=HL.makePlan(tk,r,!vil,reg),fp=HL.footprint(Pl),w=fp[1]-fp[0];if(x+w>x1)break;
-    const j=HL.houseJit(r),ry=row<0?0:Math.PI,hx=row<0?x-fp[0]:x+fp[1],hz=row<0?-(3.5+fp[3]):(3.5+fp[3]);
-    const Mh=F.clone().multiply(HL.tr(hx,0,hz,ry)).multiply(j.S);
+   while(x<x1){const pool={},lk=HL.REG[reg].like||{};for(const k in HL.POOL[zn]){if(HL.ONE.has(k)&&used[zn+k])continue;if(!inTown(HB,'grid:'+reg+':'+k))continue;pool[k]=HL.POOL[zn][k]*(lk[k]||1)}
+    if(!Object.keys(pool).length)break;const tk=HL.wp(r,pool),hid='grid:'+reg+':'+tk;
+    const [Lh,fp]=house(hid,seed*1000+nh+skipped*37+(vil?500:0)),w=fp[1]-fp[0];if(x+w>x1)break;
+    const ry=row<0?0:Math.PI,hx=row<0?x-fp[0]:x+fp[1],hz=row<0?-(3.5+fp[3]):(3.5+fp[3]);
+    const Mh=F.clone().multiply(HL.tr(hx,0,hz,ry));
     // 家の四隅と真ん中が城の囲いから12m以内なら置かずに先へ
     const pts=[[fp[0],fp[2]],[fp[1],fp[2]],[fp[0],fp[3]],[fp[1],fp[3]],[(fp[0]+fp[1])/2,(fp[2]+fp[3])/2]].map(q=>new THREE.Vector3(q[0],0,q[1]).applyMatrix4(Mh));
     if(pts.some(p=>nearCastle(P,p.x,p.z,12))){x+=2;skipped++;continue}
-    used[zn+tk]=1;HL.grammar(Pl,reg).out.forEach(p=>list.push({key:p.key,m:Mh.clone().multiply(p.m),col:j.col}));
+    used[zn+tk]=1;{const e=Mh.elements;list.push({L:Lh,T:{x:e[12],y:e[13],z:e[14],ry:Math.atan2(e[8],e[0]),shade:.94+((nh*31)%13)/100}})}
     const t=HL.TN(tk);kinds[t[1]]=(kinds[t[1]]||0)+1;nh++;x+=w+gap()}
   })}
- const st=HL.drawPlaced(list,reg,ROOT);ROOT.traverse(o=>{if(o.isInstancedMesh){o.castShadow=true;o.receiveShadow=true}});
+ const st=drawHouses(list);
  const dir=Math.abs(n[0])>Math.abs(n[1])?(n[0]>0?'東':'西'):(n[1]>0?'南':'北');
  $('info').innerHTML='<b>'+TNAME[ctype]+'</b>+家('+HL.REG[reg].n+')<br>城: 三角形 約'+Math.round(tri).toLocaleString()+'・描く回数 '+calls+'<br>家: '+nh+'軒(内訳: '+Object.entries(kinds).map(([k,v])=>k+' '+v).join('・')+')・三角形 約'+Math.round(st.tri).toLocaleString()+'・描く回数 '+st.calls+'<br>合計 三角形 約'+Math.round(tri+st.tri).toLocaleString()+'・描く回数 '+(calls+st.calls+2)+'(草地と道を含む)<br>門は城の'+dir+'側。城に近すぎて先へずらした回数 '+skipped+'<br><span style="color:var(--mu)">指でなぞると回り、二本指で寄る・離れる。</span>';
  window.__stat={ctype,roof,reg,seed,castleTri:Math.round(tri),castleCalls:calls,houses:nh,houseTri:Math.round(st.tri),houseCalls:st.calls,skipped,kinds,gate:[gx,gz],n};
@@ -177,7 +191,7 @@ function plaza(D,lots,gy,cul){const st=D.town.streets;let pc=null;
   if(Math.abs(den)>1e-6){const t=((b.a[0]-a.a[0])*d2[1]-(b.a[1]-a.a[1])*d2[0])/den;if(t>0&&t<1)pc=[a.a[0]+d1[0]*t,a.a[1]+d1[1]*t]}}
  if(!pc&&st.length)pc=[(st[0].a[0]+st[0].b[0])/2,(st[0].a[1]+st[0].b[1])/2];if(!pc)return null;
  const R0=16,y0=gy(...pc),items=[],blocks=[[pc[0],pc[1],R0+6]];
- const put=(key,x,z,ry)=>items.push({key,m:HL.tr(x,gy(x,z)-.05,z,ry),col:new THREE.Color(1,1,1)});
+ const put=(key,x,z,ry)=>{const id=HID(key);if(!inTown(HB,id))return;const [L]=house(id,1);items.push({key,L,T:{x,y:gy(x,z)-.05,z,ry}})};// 広場の物は大きさを変えない(種1)
  const face=(x,z)=>Math.atan2(pc[0]-x,pc[1]-z);
  const P=[];for(let i=0;i<20;i++){const a=i/20*Math.PI*2;P.push([pc[0]+Math.cos(a)*R0,y0+.14,pc[1]+Math.sin(a)*R0])}CL.poly('cobble',P.reverse());
  const west=cul==='eu'||cul==='eub'||cul==='fant'||cul==='dark'||cul==='wood'||!CULT_HOUSES[cul];
@@ -223,18 +237,20 @@ const F=D.town&&FILL&&!/小さな町/.test(TY.town)?fillLots(D,T):{lanes:[],lots
  const place=(l,fp)=>{const f=l.face,ry=Math.atan2(f[0],f[1]),ax=[Math.cos(ry),-Math.sin(ry)],cx=(fp[0]+fp[1])/2,fx=l.pos[0]+f[0]*(l.d/2-fp[3])-ax[0]*cx,fz=l.pos[1]+f[1]*(l.d/2-fp[3])-ax[1]*cx;
   const cs=[[fp[0],fp[2]],[fp[1],fp[2]],[fp[0],fp[3]],[fp[1],fp[3]]].map(q=>gy(fx+ax[0]*q[0]+f[0]*q[1],fz+ax[1]*q[0]+f[1]*q[1]));const y=Math.min(...cs);maxSink=Math.max(maxSink,Math.max(...cs)-y);return{fx,fz,y,ry}};
  order.forEach(([,i],rank)=>{const l=all[i];
-  if(useCult&&rank<NEAR*4){const ks=CULT_HOUSES[cul],key=ks[(i*7+seed)%ks.length],z0=TSIZE[key];
-   if(z0.w>l.w+1.6||z0.d>l.d+1.6){nofit++;return}const fp=[-z0.w/2,z0.w/2,-z0.d/2,z0.d/2],q=place(l,fp),c=.94+((i*31)%13)/100;
-   list.push({key,m:HL.tr(q.fx,q.y,q.fz,q.ry),col:new THREE.Color(c,c,c)});kinds[TPN[key]]=(kinds[TPN[key]]||0)+1;nh++;return}
+  if(useCult&&rank<NEAR*4){const ks=CULT_HOUSES[cul].map(HID).filter(id=>inTown(HB,id));if(!ks.length){nofit++;return}const id=ks[(i*7+seed)%ks.length];
+   // 種で大きさが変わる家は、区画に収まらなければ別の種を2回まで試す(家の選びと区画は同じ)
+   let L=null,fp=null;for(let k=0;k<3&&!L;k++){const h=house(id,seed*1000+i+k*100003);if(h[1][1]-h[1][0]<=l.w+1.6&&h[1][3]-h[1][2]<=l.d+1.6)[L,fp]=h}
+   if(!L){nofit++;return}const q=place(l,fp);
+   list.push({L,T:{x:q.fx,y:q.y,z:q.fz,ry:q.ry,shade:.94+((i*31)%13)/100}});kinds[HNAME(id)]=(kinds[HNAME(id)]||0)+1;nh++;return}
   if(!useCult&&rank<NEAR){let Pl=null,fp=null,tk=null;
-   for(let k=0;k<14&&!Pl;k++){const pool={},lk=HL.REG[reg].like||{};for(const q in HL.POOL.town){if(HL.ONE.has(q)&&used[q])continue;pool[q]=HL.POOL.town[q]*(lk[q]||1)}
-    const c=HL.wp(r,pool),P=HL.makePlan(c,r,true,reg),b=HL.footprint(P);if(b[1]-b[0]<=l.w+.6&&b[3]-b[2]<=l.d+.6){Pl=P;fp=b;tk=c}}
+   for(let k=0;k<14&&!Pl;k++){const pool={},lk=HL.REG[reg].like||{};for(const q in HL.POOL.town){if(HL.ONE.has(q)&&used[q])continue;if(!inTown(HB,'grid:'+reg+':'+q))continue;pool[q]=HL.POOL.town[q]*(lk[q]||1)}
+    if(!Object.keys(pool).length)break;const c=HL.wp(r,pool),hid='grid:'+reg+':'+c,[L,b]=house(hid,seed*1000+i+k*100003);if(b[1]-b[0]<=l.w+.6&&b[3]-b[2]<=l.d+.6){Pl=L;fp=b;tk=c}}
    if(!Pl){nofit++;return}
-   const j=HL.houseJit(r),q=place(l,fp),Mh=HL.tr(q.fx,q.y,q.fz,q.ry).multiply(j.S);used[tk]=1;HL.grammar(Pl,reg).out.forEach(p=>list.push({key:p.key,m:Mh.clone().multiply(p.m),col:j.col}));
+   const q=place(l,fp);used[tk]=1;list.push({L:Pl,T:{x:q.fx,y:q.y,z:q.fz,ry:q.ry,shade:.94+((i*31)%13)/100}});
    const tn=HL.TN(tk);kinds[tn[1]]=(kinds[tn[1]]||0)+1;nh++}
   else{const w=l.w-1.5,d=l.d-2,fp=[-w/2,w/2,-d/2,d/2],q=place(l,fp),h=5.4+((i*37)%3)*1.3;prox.push({q,w,d,h})}});
  civ.forEach(c=>list.push(c));
- const st=HL.drawPlaced(list,reg,ROOT);
+ const st=drawHouses(list);
  if(prox.length){const RG=useCult?CPROX[cul]:HL.REG[reg],wb=new THREE.InstancedMesh(boxG,proxyMat,prox.length),rf=new THREE.InstancedMesh(roofG,proxyMat,prox.length),m4=new THREE.Matrix4(),cw=new THREE.Color(RG.wall),cr=new THREE.Color(RG.roof);
   prox.forEach((p,k)=>{const R0=HL.tr(p.q.fx,p.q.y,p.q.fz,p.q.ry);wb.setMatrixAt(k,R0.clone().multiply(m4.makeScale(p.w,p.h,p.d)));rf.setMatrixAt(k,R0.clone().multiply(new THREE.Matrix4().makeTranslation(0,p.h,0)).multiply(m4.makeScale(p.w+.6,p.d*.4,p.d+.6)));
    const s=.92+((k*53)%17)/100;wb.setColorAt(k,cw.clone().multiplyScalar(s));rf.setColorAt(k,cr.clone().multiplyScalar(s))});

@@ -70,7 +70,7 @@ import {checkHouse} from './parts_check.js';
 import {REG,TYPES,RNG,makePlan,grammar,geoOf,PB} from './house_lib.js';
 import {TOWNPARTS,wholeTrace,WHOLE_SIZED} from './town_parts.js';
 // 12-14 街の小物(家でない・1つの部品で1つの物)。それ以外の丸ごとの建物は、形の道具の呼び出しごとに部品へ分けて組む(split)
-const PROPS=new Set(['fountain','stall','well2','questboard','statue','lamp','fence','woodpile','crates','cart','garden','signpost','doghouse']);
+import {PROPS,geoAny,cultOf,loadHouses,recipeFor,makeKeyMat,collect,meshes,rotY,rotX} from './house_build.js';// 12-14 家を組む関数は house_build.js に移した(街 castle_town.html と同じ関数で家を組む)
 import {GRID_MAT,WHOLE_MAT} from './grid_mat.js';
 import {toRecipe,fromRecipe,choicesOf} from './recipe.js';
 import {assemblePlan,PLANS} from './plan_kit.js';
@@ -80,7 +80,7 @@ import {CULTURES as CCUL,CULTURE_KEYS as CKEYS} from './castle_style.js';
 import {assembleCastle,CASTLE_BUILDINGS,castleCulture} from './castle_parts1.js';
 import {compare2,fantasyChecks} from './castle_test2.js';
 let JUDGE={};try{const j=await (await fetch('bench_judge.json',{cache:'no-store'})).json();for(const k in j.list)JUDGE[k]={...j.list[k],by:j.by}}catch(e){}
-let POOL={};try{POOL=(await (await fetch('town_pool.json',{cache:'no-store'})).json()).pool}catch(e){}
+const HB=await loadHouses(),POOL=HB.POOL,RECS=HB.RECS,HOUSES=HB.HOUSES;
 const FLOAT_OK=new Set(['f_floating']);// 浮島の家は浮くのが作り(K1 は知らせだけ)
 const POOLN={ok:'街に出す',out:'弾く(街に出さない)',past:'過去(街に出さない)',prop:'小物(街の飾り)'};
 const $=id=>document.getElementById(id);
@@ -89,29 +89,7 @@ const OLD=[['castle_gen2.html','城の生成(31型・手本との比べ・試験
 const FR={town:['castle_town.html','城と家の街(区画と並べ方はそのまま。いまは前の画面をこのタブで開く)']};
 // ---- 家の一覧: 組み合わせ表(データ)+ 組む決まりの家(書き出し前。決まりから表を作って見せる) ----
 const META={};HOUSE_META.forEach(m=>META[m.id]=m);
-// ---- 前の作り方の家も読む(12-14 ユーザー「欧州の石 木造の平屋 部品がうまく使われていない 前の家もでない なぜ？」への対応) ----
-// 格子の家(house_lib.js の形の文法)と丸ごとの建物(town_parts.js)は、材料キーでなく地域の色で直に塗っている。部品の id を「g::地域::部品」にして、
-// 形を材料キーの代わりに「col#色」「wall@地域」「roof@地域」の仮のキーで集める(K6 で「色で直に塗っている」と出る。塗り替えは家の担当の仕事)。
-const GB={},WHOLESET=new Set(TOWNPARTS.map(t=>t.id));
-// 12-14 色だけの面を材料キーへ(grid_mat.js)。col# は three の内側の色(線形)なので、画面の色(sRGB)に直して表を引く。表に無い色は col# のまま(K6 で出る)
-const l2s=v=>{const c=v/255,s=c<=.0031308?c*12.92:1.055*Math.pow(c,1/2.4)-.055;return Math.round(s*255)};
-const toKey=(k,reg,whole)=>{let h=k;if(k.startsWith('col#'))h='#'+[1,3,5].map(i=>l2s(parseInt(k.slice(3+i,5+i),16)).toString(16).padStart(2,'0')).join('');const T=whole?WHOLE_MAT:(GRID_MAT[reg]||{});return T[h]||(GRID_MAT[reg]||{})[h]||k};
-const tpGeo=k=>{const b=PB(null,'tp'),[m,a]=JSON.parse(k);b[m](...a);return b.geo()};
-function gridBag(key){if(GB[key])return GB[key];const [,reg,k]=key.split('::'),G=reg==='tp'?tpGeo(k):geoOf(reg,k),B={g:{}};if(!G){console.warn('部品が無い',key);return GB[key]=B}
- const take=(geo,kk)=>{if(!geo)return;const g=geo.index?geo.toNonIndexed():geo,p=g.attributes.position.array,c=g.attributes.color&&g.attributes.color.array;
-  for(let i=0;i<p.length;i+=9){const key2=kk||('col#'+[0,1,2].map(j=>Math.round(c[i+j]*255).toString(16).padStart(2,'0')).join(''));(B.g[key2]||(B.g[key2]=[])).push(...Array.from(p.slice(i,i+9)))}};
- take(G.m,null);take(G.w,'wall@'+reg);take(G.r,'roof@'+reg);
- const wh=reg==='tp'||WHOLESET.has(k),B2={g:{}};for(const kk in B.g){const nk=toKey(kk,reg,wh);const a=B2.g[nk]||(B2.g[nk]=[]);for(const v of B.g[kk])a.push(v)}return GB[key]=B2}
-const geoAny=k=>k.startsWith('g::')?gridBag(k):partBag(k);
-const fromMatrix=(m,key)=>{const e=m.elements;return{key,x:e[12],y:e[13],z:e[14],ry:Math.atan2(e[8],e[0]),rx:0}};
-const REGCULT={};for(const c in CULTURES)for(const r of CULTURES[c].regions)REGCULT[r]=c;
-const cultOf=id=>{const c=[];for(const k in CULTURES)if(CULTURES[k].fantasy.includes(id))c.push(k);if(FANTASY_FREE.includes(id))c.push('free');if(META[id]&&META[id].culture)c.push(META[id].culture);if(/^mu_/.test(id))c.push('eu');return c.length?c:['other']};
-let RECS={};try{const ix=await (await fetch('recipes/index.json')).json();for(const id of ix){RECS[id]=await (await fetch('recipes/'+id+'.json')).json()}}catch(e){console.warn('組み合わせ表が読めない',e)}
-const HOUSES=[...Object.keys(RECS).map(id=>({id,data:true,name:RECS[id].name,cult:RECS[id].culture?[RECS[id].culture]:cultOf(id)})),
- ...RULE_IDS.filter(id=>!RECS[id]&&!id.startsWith('cb_')).map(id=>({id,data:false,name:(HOUSE_NAMES[id]||[id])[0],cult:cultOf(id)})),
- ...Object.keys(REG).flatMap(reg=>TYPES.map(t=>({id:'grid:'+reg+':'+t[0],data:false,grid:[reg,t[0]],name:'格子の家 '+t[1]+'('+REG[reg].n+')',cult:[REGCULT[reg]||'other']}))),
- ...TOWNPARTS.filter(t=>!RULE_IDS.includes(t.id)&&!RECS[t.id]).map(t=>({id:'whole:'+t.id,data:false,whole:t.id,name:'丸ごと '+t.name,cult:[t.culture||(META[t.id]&&META[t.id].culture)||'town']}))];
-HOUSES.forEach(h=>h.m=h.grid?'grid':h.whole?(PROPS.has(h.whole)?'whole':'split'):'kit');
+// ---- 家の一覧・前の作り方の家(格子・丸ごと)の部品・材料キー: house_build.js(12-14 移した。中身は同じ) ----
 const CN={...Object.fromEntries(Object.entries(CULTURES).map(([k,v])=>[k,v.n])),free:'異世界(どこでも)',town:'街の定番・ほか(丸ごと)',other:'その他'};
 $('cult').innerHTML='<option value="">文化: すべて</option>'+Object.keys(CN).filter(k=>HOUSES.some(h=>h.cult.includes(k))).map(k=>'<option value="'+k+'">'+CN[k]+'</option>').join('');
 function fillHouses(){const c=$('cult').value,L=HOUSES.filter(h=>!c||h.cult.includes(c)),/* 12-14 から見る物は4段の選択(LV)で決める。この一覧は __bench.set のために残す */grp=[['◆ 組み合わせ表(データ)',h=>h.data],['部品キットの家(組む決まり)',h=>!h.data&&!h.grid&&!h.whole],['前の作り方: 格子の家',h=>h.grid],['前の作り方: 丸ごとの建物(部品に分かれていない)',h=>h.whole]];
@@ -127,24 +105,11 @@ const S=new THREE.Scene();S.background=new THREE.Color(0xcfd8e3);const cam=new T
 S.add(new THREE.HemisphereLight(0xffffff,0x6d7a5a,.9));const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(-8,14,6);S.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshLambertMaterial({color:0x8aa070}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;S.add(ground);
 const ROOT=new THREE.Group();S.add(ROOT);
-const TXL=new THREE.TextureLoader(),TXM={};
-function keyMat(k){const id=k+(TEX?'t':'c');if(TXM[id])return TXM[id];const m=MATERIALS[k],mt=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
- if(k.startsWith('col#')){mt.color=new THREE.Color(parseInt(k.slice(4),16));return TXM[id]=mt}
- if(/^(wall|roof)@/.test(k)){const [w,reg]=k.split('@'),R=REG[reg],u=R.tex&&R.tex[w];if(TEX&&u){const t=TXL.load(u,()=>draw());t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;mt.map=t}else mt.color=new THREE.Color(w==='wall'?R.wall:R.roof);return TXM[id]=mt}
- if(TEX&&m&&m.tex){const t=TXL.load('assets/castle/tex/castle_'+m.tex+'.jpg',()=>draw());t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;mt.map=t}
- else mt.color=new THREE.Color(m?m.col:(LOCAL[k]!=null?LOCAL[k]:0x888888));return TXM[id]=mt}
-const rotY=(p,a)=>{const c=Math.cos(a),s=Math.sin(a);return[p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c]},rotX=(p,a)=>{const c=Math.cos(a),s=Math.sin(a);return[p[0],p[1]*c-p[2]*s,p[1]*s+p[2]*c]};
+const keyMat=makeKeyMat(THREE,{tex:()=>TEX,loaded:()=>draw()});
 let TEX=true,BAD=true,TAGON=true,SEL=null;
 // 置いた部品を材料キーごとにまとめて描く。bad=検査で外れた部品の番号(赤く)
-function drawList(L,bad){ROOT.traverse(o=>{if(o.isMesh)o.geometry.dispose()});ROOT.clear();const G={};let tri=0;
- L.forEach((it,i)=>{const P=geoAny(it.key),hot=BAD&&bad.has(i+1);for(const kk in P.g){let [k,sh]=kk.split('|');k=(it.mat&&it.mat[k])||k;const a=P.g[kk],g=G[k]||(G[k]={pos:[],col:[]}),f=sh?+sh:1;
-  for(let j=0;j<a.length;j+=3){let p=[a[j],a[j+1],a[j+2]];if(it.rx)p=rotX(p,it.rx);if(it.ry)p=rotY(p,it.ry);g.pos.push(p[0]+it.x,p[1]+it.y,p[2]+it.z);if(hot)g.col.push(1,.25,.2);else g.col.push(f,f,f)}}});
- for(const k in G){const g=G[k],n=g.pos.length/3,uv=new Float32Array(n*2),T=(MATERIALS[k]&&MATERIALS[k].tile)||2;
-  for(let t=0;t<n;t+=3){const p=i=>[g.pos[(t+i)*3],g.pos[(t+i)*3+1],g.pos[(t+i)*3+2]],a=p(0),b=p(1),c=p(2),e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],
-   nx=Math.abs(e1[1]*e2[2]-e1[2]*e2[1]),ny=Math.abs(e1[2]*e2[0]-e1[0]*e2[2]),nz=Math.abs(e1[0]*e2[1]-e1[1]*e2[0]);
-   [a,b,c].forEach((q,i)=>{const [u,w]=nx>=ny&&nx>=nz?[q[2],q[1]]:ny>=nz?[q[0],q[2]]:[q[0],q[1]];uv[(t+i)*2]=u/T;uv[(t+i)*2+1]=w/T})}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.col,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.computeVertexNormals();
-  ROOT.add(new THREE.Mesh(geo,keyMat(k)));tri+=n/3}return tri}
+function drawList(L,bad){ROOT.traverse(o=>{if(o.isMesh)o.geometry.dispose()});ROOT.clear();
+ return meshes(THREE,collect(L,{},i=>BAD&&bad.has(i+1)),keyMat,ROOT)}
 // ---- 番号の札 ----
 const wrap=document.createElement('div');wrap.style.position='relative';cv.parentNode.insertBefore(wrap,cv);wrap.appendChild(cv);
 const LAY=document.createElement('div');LAY.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:12px';wrap.appendChild(LAY);let TAGS=[];
@@ -176,17 +141,7 @@ function curRecipe(id=LV.i){
   const rec=toRecipe(id,A.L,{name:(HOUSE_NAMES[id]||[id])[0],culture:LV.c,from:'城の部品(castle_parts1.js)を組む決まりで組んだ1つ(文化 '+CCUL[LV.c].name+'・種'+seed+')',
    model:{arch:'中世の石の城(欧州の13世紀ごろの囲みの城を中心に)。言葉の説明(石落とし・張り出し小塔・木の張り出し・矢狭間・胸壁・門の建屋・天守・幕壁)を読んで形にした',photos:[],checked:null}});
   rec.mats={...cc.mats};return{rec,src:'部品で組む城の建物(12-14)。部品はすべて段1(作業台の「部品」タブの「城の部品: …」)。文化で材料の色と胸壁・屋根の形、種で組み方が変わる'}}
- const h=HOUSES.find(x=>x.id===id);if(!h)return null;
- // 12-14 ユーザー「ランダムの出方が違うよ。その場所でのランダムでしょ 自動で組むができてないの？」: 組み合わせ表は種1の1軒を書き出した物で、選びが無いと種を変えても同じ家だった。
- // 組む決まりがある家は、種1以外は決まりで自動で組む(組み合わせ表の元の道具)。
- if(h.data){const r=RECS[id];if(seed!==1&&RULE_IDS.includes(id)&&!choicesOf(r).length){const A=assemblePlan(id,seed);return{rec:{...toRecipe(id,A.L,{name:h.name,culture:h.cult[0],from:'組む決まり(種'+seed+')で自動で組んだ1軒・間取り '+PLANS[A.plan]}),model:r.model},src:'◆ 組み合わせ表は種1の1軒(recipes/'+id+'.json)。種'+seed+' は組む決まりで自動で組んだ1軒'}}return{rec:r,src:'◆ 組み合わせ表(データ) recipes/'+id+'.json'+(choicesOf(r).length?'(選びは種で選ぶ)':'')}}
- if(h.grid){const [reg,t]=h.grid,P=makePlan(t,RNG(seed*7919+11),false,reg),L=grammar(P,reg).out.map(p=>fromMatrix(p.m,'g::'+reg+'::'+p.key));
-  return{rec:toRecipe(id,L,{name:h.name,culture:h.cult[0],from:'格子の家(house_lib.js の形の文法・種'+seed+')から書き出し'}),src:'前の作り方の格子の家(house_grammar.html の家)。種 '+seed+' の1軒を組み合わせ表にして見せています。色で直に塗っているので K6 が外れます'}}
- if(h.m==='split'){const sz=WHOLE_SIZED.includes(h.whole)&&!(POOL[id]&&POOL[id].size==='fixed'),r=RNG(seed*104729+7),P=seed===1||!sz?{}:{sw:Math.round((.85+.3*r())*20)/20,sd:Math.round((.85+.3*r())*20)/20};
-  const L=wholeTrace(h.whole,P).map(c=>({key:'g::tp::'+JSON.stringify(c),x:0,y:0,z:0,ry:0}));
-  return{rec:toRecipe(id,L,{name:h.name,culture:h.cult[0],from:'丸ごとの建物を部品に分けて組んだ1軒(town_parts.js の形の道具の呼び出し1つ=部品1つ'+(sz?'・幅×'+(P.sw||1)+' 奥行×'+(P.sd||1):'・大きさは1通り')+'・種'+seed+')'}),src:'丸ごとの建物を部品に分けた物(12-14)。'+(sz?'種で幅と奥行きが変わる':WHOLE_SIZED.includes(h.whole)?'大きさを変えると部品が浮いたので、大きさは1通りに固定':'作り方に幅・奥行きの値が無いので、形は1通り')}}
- if(h.whole)return{rec:toRecipe(id,[{key:'g::plaster::'+h.whole,x:0,y:0,z:0,ry:0}],{name:h.name,culture:h.cult[0],from:'丸ごとの建物(town_parts.js)'}),src:'前の作り方の丸ごとの建物(1つの部品が1軒。部品に分かれていない=段2の仮置き)。ばらつきが無いので種を変えても同じ'};
- const A=assemblePlan(id,seed);return{rec:toRecipe(id,A.L,{name:h.name,culture:h.cult[0],from:'組む決まり(種'+seed+')から書き出し・間取り '+PLANS[A.plan]}),src:'組む決まりの家(まだ書き出していない)。種 '+seed+' の1軒を組み合わせ表にして見せています'}}
+ return recipeFor(HB,id,seed)}
 function bbTop(it){const P=geoAny(it.key);let m=[1e9,1e9,1e9],M=[-1e9,-1e9,-1e9];for(const k in P.g){const a=P.g[k];for(let j=0;j<a.length;j+=3){let p=[a[j],a[j+1],a[j+2]];if(it.rx)p=rotX(p,it.rx);if(it.ry)p=rotY(p,it.ry);for(let q=0;q<3;q++){m[q]=Math.min(m[q],p[q]);M[q]=Math.max(M[q],p[q])}}}return[it.x+(m[0]+M[0])/2,it.y+M[1]+.15,it.z+(m[2]+M[2])/2,m,M]}
 function build(keepCam){if(TAB==='house'&&LV.el==='castle'&&LV.m!=='ckit'){buildCastle();return}
  cv.style.display='';$('stage2').classList.add('hide');['mbar','cbar'].forEach(x=>$(x).classList.remove('hide'));
