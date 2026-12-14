@@ -3,6 +3,7 @@
 // 種で選んだ間取り(一列・L字・T字・コ字・妻入りの翼)に、主屋と翼を並べる。翼は同じ家の決まりを別の種で組んだ棟。
 // 翼は主屋より高くない棟を選び(屋根が主屋の上に突き抜けない)、主屋に少し食い込ませてつなぐ(すき間を作らない)。
 import {assemble,partBag} from './fantasy_kit1.js';
+import {muPlan} from './timber_kit1.js';
 export const PLANS={I:'一列(1棟)',L:'L字(主屋+奥の角に翼)',T:'T字(主屋+奥の真ん中に翼)',U:'コ字(主屋+奥の両端に翼)',X:'妻入りの翼(主屋の横に続く棟)'};
 const rotY=(p,a)=>{const c=Math.cos(a),s=Math.sin(a);return[p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c]};
 function box(L){let m=[1e9,1e9,1e9],M=[-1e9,-1e9,-1e9],f=[1e9,-1e9,1e9,-1e9];for(const it of L){const B=partBag(it.key);for(const k in B.g){const a=B.g[k];for(let j=0;j<a.length;j+=3){let p=[a[j],a[j+1],a[j+2]];if(it.rx){const c=Math.cos(it.rx),s=Math.sin(it.rx);p=[p[0],p[1]*c-p[2]*s,p[1]*s+p[2]*c]}if(it.ry)p=rotY(p,it.ry);
@@ -20,7 +21,16 @@ function wing(id,seed,main,k){for(let t=0;t<10;t++){const A=assemble(id,seed*97+
  const wx=b.M[0]-b.m[0],wz=b.M[2]-b.m[2],mx=main.M[0]-main.m[0];if(b.M[1]<=main.M[1]+.05&&Math.max(wx,wz)<=Math.max(mx,main.M[2]-main.m[2])*1.05)return{L:A.L,b}}return null}
 // 1つの物で1軒になる家は間取りを持たない(翼を足すと木・島・かぼちゃが2つになる)。目視で決めた(12-14)
 export const NOPLAN={f_treehouse:'1本の木に載る家',f_floating:'1つの浮島に載る家',f_pumpkin:'1つのかぼちゃの家',f_boat:'1艘の逆さ舟の家',f_stump:'1つの切り株の家',f_rockcut:'1つの岩をくり抜いた家'};
-export function assemblePlan(id,seed=1){const A=assemble(id,seed),plan=NOPLAN[id]?'I':pickPlan(seed);if(plan==='I')return{L:A.L,plan};
+// 12-14 ユーザー「インドネシアの部品が変だね。交わる時にただ重なるだけだよね」: 家ごとに、手本にある間取りとつなぎ方だけを許す。
+// native=家のキットがマスの部品(谷・入り隅)で組む / join=棟を食い込ませる(平屋根・丸屋根で、重なっても形が崩れない家だけ) / apart=離して寄せ集める(1棟ずつ独立が本物の家)
+// どれにも無い家(屋根が1つの塊で、つなぎ目の部品が無い家)は一列だけ。つなぎ目の部品を作れば足せる。
+export const ALLOW={mu_house_a:['native','ILU'],mu_house_b:['native','ILU'],mu_house_c:['native','ILU'],
+ greek:['join','ILTUX'],tibet:['join','ILTUX'],f_ice:['join','ILTX'],f_shell:['join','ILTUX'],
+ f_yurt:['apart','ILTX'],africa:['apart','ILTUX'],f_mushroom:['apart','ILTX'],f_burrow:['apart','IX'],f_stilt:['apart','IX']};
+export const WHY_I={tongkonan:'トンコナンは1棟ずつ独立して列に並ぶ家。舟形の屋根は1つの塊で、つなぐ部品も無い',kr_hanok:'韓屋の L字(ㄱ)は本物にあるが、寄棟の屋根が1つの塊で、角の部品が無い',izba:'屋根が1つの塊で、つなぐ部品が無い',roman:'屋根が1つの塊で、つなぐ部品が無い',inca:'屋根が1つの塊で、つなぐ部品が無い',maori:'集会所(ファレヌイ)は1棟',in_haveli:'ハヴェリはもとから中庭を囲む1棟'};
+export function assemblePlan(id,seed=1){const al=ALLOW[id];let plan=NOPLAN[id]||!al?'I':pickPlan(seed);if(al&&!al[1].includes(plan))plan='I';
+ if(plan!=='I'&&al[0]==='native'){if(plan==='T')plan='L';const o=muPlan(id,rnd(seed*31+1),plan);if(o.cz)o.L.forEach(it=>it.z-=o.cz);return{L:o.L,plan}}
+ const A=assemble(id,seed),apart=al&&al[0]==='apart';if(plan==='I')return{L:A.L,plan};
  const mb=box(A.L),out=[...A.L],dep=mb.M[2]-mb.m[2],wid=mb.M[0]-mb.m[0];
  const add=(k,a,place)=>{const w=wing(id,seed,mb,k);if(!w)return false;const T=turn(w.L,a),b=box(T),[dx,dz]=place(b);
   // 主屋の中に埋まる翼の部品(つなぎ目の壁・その壁の窓)は除く。中に浮いて残るため(12-14 イズバの窓で実測)
@@ -30,11 +40,11 @@ export function assemblePlan(id,seed=1){const A=assemble(id,seed),plan=NOPLAN[id
    const keep=out.filter((it,i)=>{if(i<A.L.length||B[i][1]<=.03)return true;const e=.03;return B.some((o,j)=>j!==i&&o[0]-e<=B[i][3]&&B[i][0]<=o[3]+e&&o[1]-e<=B[i][4]&&B[i][1]<=o[4]+e&&o[2]-e<=B[i][5]&&B[i][2]<=o[5]+e)});
    out.length=0;out.push(...keep);if(out.length===n0)break}
   return true};
- const ov=b=>Math.min(1.2,(b.M[2]-b.m[2])*.25,dep*.25);// 主屋に食い込ませる長さ
+ const ov=b=>apart?-1.2:Math.min(1.2,(b.M[2]-b.m[2])*.25,dep*.25);// 主屋に食い込ませる長さ(離す家は 1.2m あける)
  let ok=true;
  if(plan==='L'||plan==='U'){const s=plan==='L'&&rnd(seed+3)()<.5?-1:1;
   ok=add(1,s*Math.PI/2,b=>[s>0?mb.M[0]-b.M[0]:mb.m[0]-b.m[0],mb.m[2]-b.M[2]+ov(b)]);
   if(ok&&plan==='U')ok=add(2,-s*Math.PI/2,b=>[s>0?mb.m[0]-b.m[0]:mb.M[0]-b.M[0],mb.m[2]-b.M[2]+ov(b)])}
  else if(plan==='T')ok=add(1,Math.PI/2,b=>[(mb.m[0]+mb.M[0])/2-(b.m[0]+b.M[0])/2,mb.m[2]-b.M[2]+ov(b)]);
- else if(plan==='X'){const s=rnd(seed+5)()<.5?-1:1;ok=add(1,0,b=>[s>0?mb.M[0]-b.m[0]-Math.min(1.2,wid*.2):mb.m[0]-b.M[0]+Math.min(1.2,wid*.2),(mb.m[2]+mb.M[2])/2-(b.m[2]+b.M[2])/2-dep*.15])}
+ else if(plan==='X'){const s=rnd(seed+5)()<.5?-1:1;ok=add(1,0,b=>[s>0?mb.M[0]-b.m[0]-(apart?-1.2:Math.min(1.2,wid*.2)):mb.m[0]-b.M[0]+(apart?-1.2:Math.min(1.2,wid*.2)),(mb.m[2]+mb.M[2])/2-(b.m[2]+b.M[2])/2-dep*.15])}
  return ok?{L:out,plan}:{L:A.L,plan:'I',note:'翼にできる低い棟が見つからず一列'}}

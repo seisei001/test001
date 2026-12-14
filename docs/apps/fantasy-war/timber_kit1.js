@@ -184,4 +184,37 @@ addHouse('mu_house_c','L字の木骨の家','欧州の木骨の家(L字・2階�
  if(!hip)L.push({key:'mu_gable',x:3,y:yt,z:0,ry:R90});// 谷の屋根なら主屋の右も妻
  L.push({key:'mu_chimney2',x:-1,y:0,z:0});
  return{L,size:{w:6+2*(t+VG)+EAV,d:8+2*(t+EAV),h:yt+ridgeUp(4)+TH+1},cz:-2}});
+
+// 12-14 ユーザー「交わる時にただ重なるだけだよね。部品をもう少し分けて考えないとダメだね」(m-unity): 間取りの段で、
+// 木骨の家は棟を重ねずにマスの部品で組む。L字・コ字の角は谷の屋根(mu_roof_valley)か出隅の屋根、入り隅の柱でつなぐ。
+// 主屋 W マス(奥行き2マス)の右の端(コ字は両端)から、奥へ翼(幅2マス・長さ Lw マス)を出す。T字は谷が2つ要る部品が無いので作らない。
+function wingSide(L,r,hx,Lw,s,F,hip){// s=1 右の翼・-1 左の翼。壁・柱・屋根を足す
+ const xo=s*hx,xi=s*(hx-4),zb=-2-2*Lw;
+ for(let f=0;f<F;f++){const y=PL+f*FL,g=f===0;
+  edge(L,r,2,s>0?{x:xo,z:zb,dx:-1,dz:0,ry:PI}:{x:xi,z:zb,dx:-1,dz:0,ry:PI},y,-1,g);// 翼の裏
+  if(s>0)edge(L,r,Lw,{x:xi,z:zb,dx:0,dz:1,ry:-R90},y,-1,g);else edge(L,r,Lw,{x:xi,z:-2,dx:0,dz:-1,ry:R90},y,-1,g);// 翼の内側
+  for(const [x,z] of[[xo,zb],[xi,zb]])L.push({key:g?'mu_post_out0':'mu_post_out',x,y,z});
+  L.push({key:'mu_post_in',x:xi,y,z:-2,ry:s>0?PI:R90})}
+ const yt=PL+F*FL,xc=s*(hx-2);
+ L.push({key:hip?'mu_roof_hip_out':'mu_roof_valley',x:xc,y:yt,z:0,ry:s>0?0:-R90});
+ for(let i=0;i<Lw;i++)L.push({key:'mu_roof',x:xc,y:yt,z:-3-2*i,ry:R90});
+ L.push({key:'mu_roof_end',x:xc,y:yt,z:zb,ry:R90});L.push({key:'mu_gable',x:xc,y:yt,z:zb,ry:PI});
+ if(!hip)L.push({key:'mu_gable',x:xo,y:yt,z:0,ry:s*R90})}
+export function muPlan(id,r,plan){const F=id==='mu_house_a'?1:2,W=plan==='U'?5+Math.floor(r()*2):3+Math.floor(r()*2),Lw=1+Math.floor(r()*2),hx=W*C/2,hip=r()<.4,L=[];
+ const R=plan==='L'||plan==='U',Lf=plan==='U';// 右の翼・左の翼
+ const door=Math.floor(r()*W);
+ for(let f=0;f<F;f++){const y=PL+f*FL,g=f===0;
+  edge(L,r,W,{x:-hx,z:2,dx:1,dz:0,ry:0},y,g?door:-1,g);// 表
+  edge(L,r,2+(R?Lw:0),{x:hx,z:2,dx:0,dz:-1,ry:R90},y,-1,g);// 右
+  edge(L,r,2+(Lf?Lw:0),{x:-hx,z:Lf?-2-2*Lw:-2,dx:0,dz:1,ry:-R90},y,-1,g);// 左
+  const bx0=R?hx-4:hx,bx1=Lf?-hx+4:-hx,nb=Math.round((bx0-bx1)/C);if(nb>0)edge(L,r,nb,{x:bx0,z:-2,dx:-1,dz:0,ry:PI},y,-1,g);// 主屋の裏(翼の間)
+  for(const [x,z] of[[-hx,2],[hx,2]].concat(R?[]:[[hx,-2]],Lf?[]:[[-hx,-2]]))L.push({key:g?'mu_post_out0':'mu_post_out',x,y,z})}
+ const yt=PL+F*FL;
+ const x0=Lf?-hx+4:-hx,x1=R?hx-4:hx;for(let x=x0+C/2;x<x1;x+=C)L.push({key:'mu_roof',x,y:yt,z:0});
+ if(!R){L.push({key:'mu_roof_end',x:hx,y:yt,z:0});L.push({key:'mu_gable',x:hx,y:yt,z:0,ry:R90})}
+ if(!Lf){L.push({key:'mu_roof_end',x:-hx,y:yt,z:0,ry:PI});L.push({key:'mu_gable',x:-hx,y:yt,z:0,ry:-R90})}
+ if(R)wingSide(L,r,hx,Lw,1,F,hip);if(Lf)wingSide(L,r,hx,Lw,-1,F,hip);
+ // 煙突: 主屋の屋根(谷の外)の内側の線。無ければ付けない
+ const lines=[];for(let x=x0+C;x<x1-.01;x+=C)lines.push(x);if(lines.length)L.push({key:'mu_chimney'+F,x:lines[Math.floor(r()*lines.length)],y:0,z:0});
+ return{L,cz:R||Lf?-Lw:0}}
 export const TIMBER_KIT1=['mu_house_a','mu_house_b','mu_house_c'];
