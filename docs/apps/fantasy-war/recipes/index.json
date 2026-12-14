@@ -44,5 +44,19 @@
  "mea_house_c",
  "ne_house",
  "ne_house_b",
- "ne_hanseatic"
+ "ne_hanseatic",
+ "kr_hanok_b",
+ "kr_hanok_c",
+ "in_haveli_b",
+ "in_haveli_c",
+ "izba_b",
+ "izba_c",
+ "roman_b",
+ "roman_c",
+ "inca_b",
+ "inca_c",
+ "tongkonan_b",
+ "tongkonan_c",
+ "maori_b",
+ "maori_c"
 ]

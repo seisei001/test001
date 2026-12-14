@@ -1,0 +1,143 @@
+{
+ "id": "izba_b",
+ "name": "イズバ(青い窓枠と柵)",
+ "culture": "ru",
+ "from": "変種 12-15: 青い彫刻窓枠・妻の彫刻・柵・薪置き",
+ "model": {
+  "arch": "ロシアのイズバ(彫刻窓枠・バーニャ・柵)",
+  "photos": [
+   "Wooden-style decor: traditions of Russian architecture(stavrosdecor.com)の写真(彫刻の窓枠・妻の板・棟の飾り)",
+   "Carved window trims for bathhouses(stavrosdecor.com)の写真(小さい風呂小屋と窓枠)"
+  ],
+  "checked": "2026-12-15 確認: 窓枠は丸太壁と窓の継ぎ目を覆う板で、白や青に塗る。バーニャは小さい丸太の小屋で急な板屋根と煉瓦の煙突、柵は縦板と横木で敷地を囲む"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "iz_base",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "iz_roof",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "iz_porch",
+   "at": [
+    -2.3,
+    0.5,
+    3.05
+   ]
+  },
+  {
+   "p": "iz_logfront",
+   "at": [
+    0,
+    0.5,
+    2.85
+   ]
+  },
+  {
+   "p": "iz_logfront",
+   "at": [
+    0,
+    0.5,
+    -2.85
+   ],
+   "ry": 180
+  },
+  {
+   "p": "iz_logside",
+   "at": [
+    -3.35,
+    0.5,
+    0
+   ],
+   "ry": -90
+  },
+  {
+   "p": "iz_logside",
+   "at": [
+    3.35,
+    0.5,
+    0
+   ],
+   "ry": 90
+  },
+  {
+   "p": "iz_chimney",
+   "at": [
+    1.9,
+    4.6,
+    0
+   ]
+  },
+  {
+   "p": "iz_window_blue",
+   "at": [
+    -0.2,
+    1.65,
+    3.06
+   ]
+  },
+  {
+   "p": "iz_window_blue",
+   "at": [
+    2.1,
+    1.65,
+    3.06
+   ]
+  },
+  {
+   "p": "iz_window_blue",
+   "at": [
+    3.56,
+    1.65,
+    0
+   ],
+   "ry": 90
+  },
+  {
+   "p": "iz_gable_carve",
+   "at": [
+    3.58,
+    3.35,
+    0
+   ],
+   "ry": 90
+  },
+  {
+   "p": "iz_fence",
+   "at": [
+    -2.3,
+    0,
+    6.8
+   ]
+  },
+  {
+   "p": "iz_fence",
+   "at": [
+    2.3,
+    0,
+    6.8
+   ]
+  },
+  {
+   "p": "iz_woodpile",
+   "at": [
+    6.2,
+    0,
+    0
+   ],
+   "ry": 90
+  }
+ ]
+}
