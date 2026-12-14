@@ -69,6 +69,7 @@ import {TOWNPARTS,wholeTrace,WHOLE_SIZED} from './town_parts.js';
 const PROPS=new Set(['fountain','stall','well2','questboard','statue','lamp','fence','woodpile','crates','cart','garden','signpost','doghouse']);
 import {GRID_MAT,WHOLE_MAT} from './grid_mat.js';
 import {toRecipe,fromRecipe,choicesOf} from './recipe.js';
+import {assemblePlan,PLANS} from './plan_kit.js';
 import {generate as cGen,TYPES as CTYPES,makeTerrain} from './castle_gen2.js';
 import {CULTURES as CCUL,CULTURE_KEYS as CKEYS} from './castle_style.js';
 import {compare2,fantasyChecks} from './castle_test2.js';
@@ -165,14 +166,14 @@ let TAB='house',seed=1,PICK={},MATS={},CUR=null;
 function curRecipe(id=LV.i){const h=HOUSES.find(x=>x.id===id);if(!h)return null;
  // 12-14 ユーザー「ランダムの出方が違うよ。その場所でのランダムでしょ 自動で組むができてないの？」: 組み合わせ表は種1の1軒を書き出した物で、選びが無いと種を変えても同じ家だった。
  // 組む決まりがある家は、種1以外は決まりで自動で組む(組み合わせ表の元の道具)。
- if(h.data){const r=RECS[id];if(seed!==1&&RULE_IDS.includes(id)&&!choicesOf(r).length){const A=assemble(id,seed);return{rec:{...toRecipe(id,A.L,{name:h.name,culture:h.cult[0],from:'組む決まり(種'+seed+')で自動で組んだ1軒'}),model:r.model},src:'◆ 組み合わせ表は種1の1軒(recipes/'+id+'.json)。種'+seed+' は組む決まりで自動で組んだ1軒'}}return{rec:r,src:'◆ 組み合わせ表(データ) recipes/'+id+'.json'+(choicesOf(r).length?'(選びは種で選ぶ)':'')}}
+ if(h.data){const r=RECS[id];if(seed!==1&&RULE_IDS.includes(id)&&!choicesOf(r).length){const A=assemblePlan(id,seed);return{rec:{...toRecipe(id,A.L,{name:h.name,culture:h.cult[0],from:'組む決まり(種'+seed+')で自動で組んだ1軒・間取り '+PLANS[A.plan]}),model:r.model},src:'◆ 組み合わせ表は種1の1軒(recipes/'+id+'.json)。種'+seed+' は組む決まりで自動で組んだ1軒'}}return{rec:r,src:'◆ 組み合わせ表(データ) recipes/'+id+'.json'+(choicesOf(r).length?'(選びは種で選ぶ)':'')}}
  if(h.grid){const [reg,t]=h.grid,P=makePlan(t,RNG(seed*7919+11),false,reg),L=grammar(P,reg).out.map(p=>fromMatrix(p.m,'g::'+reg+'::'+p.key));
   return{rec:toRecipe(id,L,{name:h.name,culture:h.cult[0],from:'格子の家(house_lib.js の形の文法・種'+seed+')から書き出し'}),src:'前の作り方の格子の家(house_grammar.html の家)。種 '+seed+' の1軒を組み合わせ表にして見せています。色で直に塗っているので K6 が外れます'}}
  if(h.m==='split'){const sz=WHOLE_SIZED.includes(h.whole)&&!(POOL[id]&&POOL[id].size==='fixed'),r=RNG(seed*104729+7),P=seed===1||!sz?{}:{sw:Math.round((.85+.3*r())*20)/20,sd:Math.round((.85+.3*r())*20)/20};
   const L=wholeTrace(h.whole,P).map(c=>({key:'g::tp::'+JSON.stringify(c),x:0,y:0,z:0,ry:0}));
   return{rec:toRecipe(id,L,{name:h.name,culture:h.cult[0],from:'丸ごとの建物を部品に分けて組んだ1軒(town_parts.js の形の道具の呼び出し1つ=部品1つ'+(sz?'・幅×'+(P.sw||1)+' 奥行×'+(P.sd||1):'・大きさは1通り')+'・種'+seed+')'}),src:'丸ごとの建物を部品に分けた物(12-14)。'+(sz?'種で幅と奥行きが変わる':WHOLE_SIZED.includes(h.whole)?'大きさを変えると部品が浮いたので、大きさは1通りに固定':'作り方に幅・奥行きの値が無いので、形は1通り')}}
  if(h.whole)return{rec:toRecipe(id,[{key:'g::plaster::'+h.whole,x:0,y:0,z:0,ry:0}],{name:h.name,culture:h.cult[0],from:'丸ごとの建物(town_parts.js)'}),src:'前の作り方の丸ごとの建物(1つの部品が1軒。部品に分かれていない=段2の仮置き)。ばらつきが無いので種を変えても同じ'};
- const A=assemble(id,seed);return{rec:toRecipe(id,A.L,{name:h.name,culture:h.cult[0],from:'組む決まり(種'+seed+')から書き出し'}),src:'組む決まりの家(まだ書き出していない)。種 '+seed+' の1軒を組み合わせ表にして見せています'}}
+ const A=assemblePlan(id,seed);return{rec:toRecipe(id,A.L,{name:h.name,culture:h.cult[0],from:'組む決まり(種'+seed+')から書き出し・間取り '+PLANS[A.plan]}),src:'組む決まりの家(まだ書き出していない)。種 '+seed+' の1軒を組み合わせ表にして見せています'}}
 function bbTop(it){const P=geoAny(it.key);let m=[1e9,1e9,1e9],M=[-1e9,-1e9,-1e9];for(const k in P.g){const a=P.g[k];for(let j=0;j<a.length;j+=3){let p=[a[j],a[j+1],a[j+2]];if(it.rx)p=rotX(p,it.rx);if(it.ry)p=rotY(p,it.ry);for(let q=0;q<3;q++){m[q]=Math.min(m[q],p[q]);M[q]=Math.max(M[q],p[q])}}}return[it.x+(m[0]+M[0])/2,it.y+M[1]+.15,it.z+(m[2]+M[2])/2,m,M]}
 function build(keepCam){if(TAB==='house'&&LV.el==='castle'){buildCastle();return}
  cv.style.display='';$('stage2').classList.add('hide');['mbar','cbar'].forEach(x=>$(x).classList.remove('hide'));
@@ -243,7 +244,7 @@ document.querySelectorAll('.lvr').forEach((r,k)=>{if(k===0)return;const b=docume
 // 絵の中の札(12-14 ユーザー「おかしいと思うのはシュクショを取ってくる」): 画面の写しだけで、どの家・城の、どの種の、どの検査結果かが分かるようにする
 let STAMP={};
 function stamp(){const s=STAMP;if(!s.path){STP.textContent='';return}history.replaceState(null,'','#'+s.code);
- STP.innerHTML=s.path.join(' › ')+'\n'+(s.n!=null?'部品 '+s.n+'個 · ':'')+'三角形 '+s.tri+' · 検査 '+(s.ng.length?'<span class="ng">不合格 '+s.ng.join(',')+'</span>':'<span class="ok">不合格なし</span>')+(s.warn&&s.warn.length?' · 警告 '+s.warn.join(','):'')+'\n'+(TAB==='house'?'孫: '+confState()+' · ':'')+'#'+s.code+' · 作業台 12-14'+(TAB==='house'&&LV.el!=='castle'&&POOL[LV.i]?'\n街: '+(POOL[LV.i].st==='ok'||POOL[LV.i].st==='prop'?'<span class="ok">':'<span class="ng">')+POOLN[POOL[LV.i].st]+'</span>'+(POOL[LV.i].st==='ok'?'':' · '+POOL[LV.i].why.slice(0,60)):'')}
+ STP.innerHTML=s.path.join(' › ')+'\n'+(s.n!=null?'部品 '+s.n+'個 · ':'')+(CUR&&CUR.rec&&CUR.rec.from&&/間取り (\S+?)\(/.test(CUR.rec.from)?'間取り '+CUR.rec.from.match(/間取り (\S+?)\(/)[1]+' · ':'')+'三角形 '+s.tri+' · 検査 '+(s.ng.length?'<span class="ng">不合格 '+s.ng.join(',')+'</span>':'<span class="ok">不合格なし</span>')+(s.warn&&s.warn.length?' · 警告 '+s.warn.join(','):'')+'\n'+(TAB==='house'?'孫: '+confState()+' · ':'')+'#'+s.code+' · 作業台 12-14'+(TAB==='house'&&LV.el!=='castle'&&POOL[LV.i]?'\n街: '+(POOL[LV.i].st==='ok'||POOL[LV.i].st==='prop'?'<span class="ok">':'<span class="ng">')+POOLN[POOL[LV.i].st]+'</span>'+(POOL[LV.i].st==='ok'?'':' · '+POOL[LV.i].why.slice(0,60)):'')}
 // 城(城の生成 castle_gen2.js と、その3Dの画面 castle_view3d2.js をそのまま使う。城の担当のファイルは変えない)
 let CV3=null;
 async function buildCastle(){cv.style.display='none';$('stage2').classList.remove('hide');setTags([]);['mbar','cbar','recbox'].forEach(x=>$(x).classList.add('hide'));
