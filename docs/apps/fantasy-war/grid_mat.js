@@ -181,5 +181,23 @@ export const WHOLE_MAT={
 "#7a8aa8": "slate_blue|1.3",
 "#2e5d8a": "slate_blue|0.85",
 "#6c8f49": "grass",
-"#5a498a": "slate_blue|0.8"
+"#5a498a": "slate_blue|0.8",
+// 12-14 監査で見つけた未対応17色(丸ごと建物の色だけの面)を追加
+"#f0d9b0": "plaster_ochre|1.1",
+"#7a5635": "timber|1.25",
+"#000000": "dark",
+"#7a3b2a": "paint_red|0.9",
+"#d8a86a": "sandstone",
+"#4b5358": "kawara|1.05",
+"#8a4935": "tile_red|0.9",
+"#b06a49": "mud|1.15",
+"#a8a093": "granite",
+"#eee7d8": "plaster",
+"#d8d2c4": "plaster|0.95",
+"#6e2e26": "paint_red|0.75",
+"#8a7a5f": "tapial|0.9",
+"#d9b449": "brass",
+"#e3d5b8": "plaster_ochre|1.05",
+"#cbb894": "tapial",
+"#9a6a42": "plank|1.1"
 };

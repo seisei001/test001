@@ -3,10 +3,12 @@
 // 前の丸ごとの版は town_parts.js の ROWS に残してある(消さない)。このファイルは house_grammar.html と
 // castle_town.html が town_parts.js の後で読み、KITDEF の同じ id の行を「決まりで組んだ1軒」に置き換える。
 // 原点=地面の真ん中・表(入口)=+Z・単位m・格子1マス2m・階高2.6m・材料キーで塗る。
-// 依頼(統合の担当): ケマルの帯と青い塗装の材料キーが共通の表に無い。絵 castle_kemaru.jpg はある。
-//   いまは paint_red(赤茶)と slate_blue(青)で代用している。
+// 12-14 監査: ケマルの帯の絵 castle_kemaru.jpg はあるのに材料キーが無かったので、ここで足して
+//   tb_kemaru に当てた(共通の表 parts_common.js への移行は統合の担当へ依頼)。青い塗装は
+//   paint_blue キーが共通の表に増えていたので、ギリシャの戸・よろい戸・丸屋根を slate_blue から替えた。
 import {box,rod,ring,plate,archPts,X,Y,part,addHouse} from './fantasy_kit1.js';
-import {GRID} from './parts_common.js';
+import {GRID,MATERIALS} from './parts_common.js';
+if(!MATERIALS.kemaru)MATERIALS.kemaru={n:'ケマルの帯(赤茶に白い点)',tex:'kemaru',col:0x6e2f28,tile:2.0};
 const C=GRID.cell,FL=GRID.floor,PL=GRID.plinth;
 // 台形の箱(下 w×d・上 w2×d2・高さ h、y は底)。勾配のある壁用
 function frustum(B,k,w,d,w2,d2,y,h){const P=(sx,sz,yy)=>[sx*(yy?w2:w)/2,y+yy,sz*(yy?d2:d)/2];
@@ -126,16 +128,16 @@ part('gr_roof','平屋根と胸壁','屋上の床と白い胸壁','ギリシャ�
  [-1,1].forEach(s=>box(B,'paint_white',.28,.5,d,s*(w/2-.14),h,0))});
 part('gr_dome','青い丸屋根','屋上の小さな丸屋根と白い筒','ギリシャの家',B=>{
  ring(B,'paint_white',1.15,1.15,0,.7,12,{});
- ring(B,'slate_blue',1.2,.55,.7,1.35,12,{});ring(B,'slate_blue',.55,.06,1.35,1.75,12,{cap:true});
+ ring(B,'paint_blue',1.2,.55,.7,1.35,12,{});ring(B,'paint_blue',.55,.06,1.35,1.75,12,{cap:true});
  box(B,'brass',.07,.55,.07,0,1.75,0,0,'')});
 part('gr_door','青いアーチの戸','表の入口','ギリシャの家',B=>{
  plate(B,'paint_white',archPts(1.35,2.45),[0,0,-.03],X,Y);
- plate(B,'slate_blue',archPts(1.1,2.3),[0,0,0],X,Y);
+ plate(B,'paint_blue',archPts(1.1,2.3),[0,0,0],X,Y);
  box(B,'brass',.09,.09,.06,.35,1.05,.05,0,'')});
 part('gr_window','青いよろい戸の窓','表の窓と青いよろい戸','ギリシャの家',B=>{
  box(B,'dark',.85,1.2,.06,0,0,0,0,'');
- [-1,1].forEach(s=>{box(B,'slate_blue',.42,1.24,.05,s*.68,0,.03,0,'');
-  for(let i=0;i<5;i++)box(B,'slate_blue|0.8',.38,.07,.06,s*.68,.12+i*.24,.05,0,'')});
+ [-1,1].forEach(s=>{box(B,'paint_blue',.42,1.24,.05,s*.68,0,.03,0,'');
+  for(let i=0;i<5;i++)box(B,'paint_blue|0.8',.38,.07,.06,s*.68,.12+i*.24,.05,0,'')});
  box(B,'paint_white',1.05,.12,.14,0,-.12,.04,0,'')});
 part('gr_pergola','日よけ棚ペルゴラ','屋上の棚。柱と横木','ギリシャの家',B=>{
  [[-1.4,-1],[1.4,-1],[-1.4,1],[1.4,1]].forEach(([x,z])=>box(B,'timber',.13,1.9,.13,x,0,z,0,'b'));
@@ -153,7 +155,7 @@ part('tb_floor','勾配の石壁(1階)','下の階。内へ傾く石壁','チベ
 part('tb_floor2','勾配の石壁(上の階)','上の階。さらに細くなる','チベットの家',B=>{
  frustum(B,'rubble|1.08',TB.w-.5,TB.d-.5,TB.w-1.0,TB.d-1.0,0,TB.fl)});
 part('tb_kemaru','赤茶の帯ケマルと平屋根','最上部の帯と屋上の床','チベットの家',B=>{
- frustum(B,'paint_red',TB.w-.9,TB.d-.9,TB.w-1.0,TB.d-1.0,0,.62);
+ frustum(B,'kemaru',TB.w-.9,TB.d-.9,TB.w-1.0,TB.d-1.0,0,.62);
  box(B,'earth',TB.w-.7,.16,TB.d-.7,0,.62,0,0,'')});
 part('tb_window','黒い縁の台形窓','表の窓。黒い縁と上の庇','チベットの家',B=>{
  plate(B,'dark',[[-.55,0],[.55,0],[.42,1.15],[-.42,1.15]],[0,0,0],X,Y);
@@ -166,7 +168,7 @@ part('tb_door','戸口','表の入口。黒い縁','チベットの家',B=>{
  box(B,'stone_cut',1.7,.16,.55,0,0,.3)});
 part('tb_flags','屋上の旗','旗竿と5色の旗','チベットの家',B=>{
  box(B,'timber',.09,2.8,.09,0,0,0,0,'b');
- ['slate_blue','paint_white','paint_red','leaf','brass'].forEach((k,i)=>box(B,k,.4,.44,.03,.24,2.3-i*.5,0,0,''))});
+ ['paint_blue','paint_white','paint_red','leaf','brass'].forEach((k,i)=>box(B,k,.4,.44,.03,.24,2.3-i*.5,0,0,''))});
 
 // ================= 組む決まり =================
 const RULES={
