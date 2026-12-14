@@ -45,28 +45,20 @@
    ]
   },
   {
-   "p": [
-    "ub_door",
-    "ub_doorH"
-   ],
+   "p": "ub_doorH",
    "at": [
     -0.35,
     0,
     5
-   ],
-   "name": "戸1"
+   ]
   },
   {
-   "p": [
-    "ub_win",
-    "ub_winR"
-   ],
+   "p": "ub_winR",
    "at": [
     0.85,
     1,
     5
-   ],
-   "name": "窓1"
+   ]
   },
   {
    "p": "ub_step",
@@ -109,28 +101,20 @@
    ]
   },
   {
-   "p": [
-    "ub_door",
-    "ub_doorH"
-   ],
+   "p": "ub_doorH",
    "at": [
     -4.55,
     0,
     5.4
-   ],
-   "name": "戸2"
+   ]
   },
   {
-   "p": [
-    "ub_win",
-    "ub_winR"
-   ],
+   "p": "ub_winR",
    "at": [
     -3.35,
     1,
     5.4
-   ],
-   "name": "窓2"
+   ]
   },
   {
    "p": "ub_step",
