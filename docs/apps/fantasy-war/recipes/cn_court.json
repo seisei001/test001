@@ -1,0 +1,81 @@
+{
+ "id": "cn_court",
+ "name": "四合院の家(部品)",
+ "culture": "cn",
+ "from": "組む決まり(種1)から書き出し 12-15",
+ "model": {
+  "arch": "北京の四合院",
+  "photos": [
+   "Siheyuan Courtyard Houses(thehistoryofart.org)の写真(灰煉瓦・灰瓦・月門・影壁)",
+   "Traditional Chinese Architecture(chinasage.info)の写真(格子の窓・赤い戸)"
+  ],
+  "checked": "2026-12-15 確認: 灰煉瓦の壁と赤い柱が反った灰瓦を受け、組物の帯が軒を支える。月門は丸い輪の壁で中庭をつなぎ、影壁は門の内側で視線を止める実物の配置"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "cn_body",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "cn_roof",
+   "at": [
+    0,
+    4.12,
+    0
+   ]
+  },
+  {
+   "p": "cn_door",
+   "at": [
+    0,
+    0.4,
+    3.02
+   ]
+  },
+  {
+   "p": "cn_window",
+   "at": [
+    -2.75,
+    1.65,
+    3.05
+   ]
+  },
+  {
+   "p": "cn_window",
+   "at": [
+    2.75,
+    1.65,
+    3.05
+   ]
+  },
+  {
+   "p": "cn_wing",
+   "at": [
+    6.5,
+    0,
+    -0.4
+   ]
+  },
+  {
+   "p": "cn_wall",
+   "at": [
+    -2.7,
+    0,
+    5.6
+   ]
+  },
+  {
+   "p": "cn_moongate",
+   "at": [
+    2,
+    0,
+    5.6
+   ]
+  }
+ ]
+}

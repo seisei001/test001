@@ -1,0 +1,81 @@
+{
+ "id": "mea_house_c",
+ "name": "日干し煉瓦の家(丸屋根)",
+ "culture": "mea",
+ "from": "変種 12-15: 土の丸屋根・塀・外階段",
+ "model": {
+  "arch": "砂漠の日干し煉瓦の家(ヤズド・カシャーン)",
+  "photos": [
+   "Badgir: Persian Windcatcher(persianheritage.org)の写真(風の塔・土の壁)",
+   "Kashan Historic Houses(heritagepersia.com)の写真(中庭・風の塔・丸屋根)"
+  ],
+  "checked": "2026-12-15 確認: 土の厚い壁が平屋根と梁を受け、梁の木口が表に出る。風の塔は四方の口で風を取りこみ、青い戸と小さい深い窓は強い日差しへの実物の答え"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "mea_body",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "mea_dome",
+   "at": [
+    -1.9,
+    4.62,
+    -1.1
+   ]
+  },
+  {
+   "p": "mea_door_blue",
+   "at": [
+    -2.2,
+    0,
+    3.02
+   ]
+  },
+  {
+   "p": "mea_window",
+   "at": [
+    0.6,
+    1.7,
+    3.05
+   ]
+  },
+  {
+   "p": "mea_window",
+   "at": [
+    2.8,
+    1.7,
+    3.05
+   ]
+  },
+  {
+   "p": "mea_stair",
+   "at": [
+    4.55,
+    0,
+    0.6
+   ]
+  },
+  {
+   "p": "mea_wall",
+   "at": [
+    -2,
+    0,
+    5.8
+   ]
+  },
+  {
+   "p": "mea_wall",
+   "at": [
+    2,
+    0,
+    5.8
+   ]
+  }
+ ]
+}

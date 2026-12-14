@@ -1,0 +1,59 @@
+{
+ "id": "ne_hanseatic",
+ "name": "ハンザの家(部品)",
+ "culture": "ne",
+ "from": "変種 12-15: 煉瓦の本体と階段破風",
+ "model": {
+  "arch": "北欧の丸太の家・高床の倉・ハンザの家",
+  "photos": [
+   "Architecture in Norway(nettarkivet)の写真(丸太・柱の玄関・草の屋根)",
+   "European Vernacular: Northern Traditionsの写真(芝屋根・ハンザの階段破風)"
+  ],
+  "checked": "2026-12-15 確認: 横に組んだ丸太が草の屋根を受け、角の木口で組み合う。高床の倉は柱の上に板の倉を載せて鼠と湿気を避け、階段破風は煉瓦を段々に積む実物の形"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "ne_brickbody",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "ne_brickroof",
+   "at": [
+    0,
+    7.2,
+    0
+   ]
+  },
+  {
+   "p": "ne_stepgable",
+   "at": [
+    0,
+    7.2,
+    3.22
+   ]
+  },
+  {
+   "p": "ne_fence",
+   "at": [
+    -3.4,
+    0,
+    6.4
+   ],
+   "ry": 90
+  },
+  {
+   "p": "ne_fence",
+   "at": [
+    3.4,
+    0,
+    6.4
+   ],
+   "ry": 90
+  }
+ ]
+}

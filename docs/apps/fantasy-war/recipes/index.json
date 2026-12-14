@@ -29,5 +29,20 @@
  "greek_b",
  "greek_c",
  "tibet_b",
- "tibet_c"
+ "tibet_c",
+ "jp_town",
+ "jp_farm",
+ "jp_town_b",
+ "cn_court",
+ "cn_court_b",
+ "cn_court_c",
+ "me_house",
+ "me_house_b",
+ "me_house_c",
+ "mea_house",
+ "mea_house_b",
+ "mea_house_c",
+ "ne_house",
+ "ne_house_b",
+ "ne_hanseatic"
 ]
