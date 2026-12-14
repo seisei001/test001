@@ -72,3 +72,15 @@ def painted(paint):
     return img
 save('paint_blue', painted(hexc('#3f6ea3')))
 save('paint_purple', painted(hexc('#6a4a86')))
+
+# ---- 凝灰岩(カッパドキアの妖精の煙突。白っぽく柔らかい岩。ゆるい地層の縞・小さな穴・掘った鑿の跡) 12-14 ----
+def tuff(base):
+    big, mid, fine = noise(3.0), noise(2.0), noise(0.8)
+    strata = noise(2.8, aniso=(1.0, 0.15))              # 横に長い地層の縞
+    sh = 0.9 + 0.10 * (big - .5) * 2 + 0.08 * (strata - .5) * 2 + 0.05 * (mid - .5) * 2 + 0.04 * (fine - .5) * 2
+    pores = noise(0.3) > 0.83                           # 小さな穴
+    sh[pores] *= 0.86
+    chisel = noise(2.4, aniso=(0.5, 1.0))               # 斜めに削った鑿の跡
+    sh += 0.025 * np.sin((chisel * 6 + (xx + yy) * 14) * 2 * np.pi)
+    return base[None, None, :] * sh[..., None]
+save('tuff', tuff(hexc('#e3d2bb')))

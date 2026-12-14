@@ -176,7 +176,8 @@ function makePlan(type,r,town,reg){
  if(type==='LH'){const n=pick(r,[6,7]);return mk([{cx:0,cz:0,rot:0,n,d:2,fl:1,f:['room','hall','hall'].concat(Array(n-3).fill('byre')),entry:2,bdoor:4,main:true}],{dorm:false})}
  if(type==='W')return mk([{cx:0,cz:0,rot:0,n:5,d:3,fl:2,f:['room','hall','hall','kitchen','store'],entry:3,main:true,weald:true}],{re:'hip'});
  if(type==='LG'){const n=pick(r,[5,6]);return mk([{cx:0,cz:0,rot:1,n,d:3,fl:1,f:['byre','byre','byre','hall','room','room'].slice(0,n),entry:-1,main:true,gfront:true,lowg:true}],{re:'half',dorm:false,big:1})}
- if(type==='TW')return mk([{cx:0,cz:0,rot:0,n:3,d:3,fl:4,f:['room','room','room'],entry:1,main:true}],{re:'battle',stone:true,slit:true,nochim:true,dorm:false});
+ // 12-14: 板張りの地方の塔は、石の胸壁でなく寄棟の屋根をかける(感性の判定「板張りの塔の上に石の城の胸壁」)
+ if(type==='TW')return mk([{cx:0,cz:0,rot:0,n:3,d:3,fl:4,f:['room','room','room'],entry:1,main:true}],{re:reg==='plank'?'hip':'battle',stone:true,slit:true,nochim:true,dorm:false});
  if(type==='B')return mk([{cx:0,cz:0,rot:0,n:3,d:2,fl:2,f:['byre','byre','kitchen'],entry:-1,updoor:1,main:true,enddoor:true}],{stone:true,slit:true,re:'gable',dorm:false});
  if(type==='RW'){const k=pick(r,[3,4]);return mk([{cx:0,cz:0,rot:0,n:2*k,d:3,fl:town?2:pick(r,[1,2]),f:Array(2*k).fill('room'),entry:-1,main:true,row:k}],{re:P_re(sty.re)})}
  if(type==='M'){const n=pick(r,[3,4]);return mk([{cx:0,cz:0,rot:1,n,d:3,fl:3,f:['shop','hall','kitchen','store'].slice(0,n),entry:-1,main:true,gfront:true}],{hoist:true,re:sty.re==='step'?'step':'gable'})}

@@ -200,7 +200,7 @@ RULES.f_stilt=r=>{const nd=3+(r()<.5?1:0),ns=1+(r()<.4?1:0),W=3,L=[];const z0=nd
  for(let j=0;j<nd;j++)[-1,1].forEach(s=>L.push({key:j%2?'ml_wall':'ml_winwall',x:s*W*C/2,y:MF,z:-z0+C/2+j*C,ry:s*Math.PI/2}));
  const ze=z0+ns*C;for(let i=0;i<W;i++)if(i!==1)L.push({key:'ml_rail',x:(i-1)*C,y:SF,z:ze});for(let j=0;j<ns;j++)[-1,1].forEach(s=>L.push({key:'ml_rail',x:s*W*C/2,y:SF,z:z0+C/2+j*C,ry:s*Math.PI/2}));
  L.push({key:'ml_stair',x:0,y:0,z:ze});
- for(let j=0;j<nd;j++)L.push({key:'ml_roof',x:0,y:MF,z:-z0+C/2+j*C+(j===nd-1?.35:0)+(j===0?-.35:0)});L.push({key:'ml_gable',x:0,y:MF,z:z0+.5});L.push({key:'ml_gable',x:0,y:MF,z:-z0-.5,ry:Math.PI});
+ for(let j=0;j<nd;j++)L.push({key:'ml_roof',x:0,y:MF,z:-z0+C/2+j*C+(j===nd-1?.35:0)+(j===0?-.35:0)});L.push({key:'ml_gable',x:0,y:MF,z:z0+.35});L.push({key:'ml_gable',x:0,y:MF,z:-z0-.35,ry:Math.PI});/* 12-14 妻が屋根の端から0.15m離れて浮いていた */
  for(let j=0;j<ns;j++)L.push({key:'ml_sroof',x:0,y:0,z:z0+C/2+j*C});
  let dback=0;if(r()<.5){// 台所の別棟(2×2マス)と渡り廊下(1マス)。台所は火事を避けて離す
   const zk=-z0-C-2*C/2;L.push({key:'ml_floor',x:0,y:SF,z:-z0-C/2});for(const x of[-C/2,C/2])L.push({key:'ml_post_s',x,y:0,z:-z0-C});

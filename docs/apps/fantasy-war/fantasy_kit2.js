@@ -162,16 +162,16 @@ addHouse('f_stump','切り株の家','森の村(手本=北欧の丸太小屋。�
 // 鳩の巣の穴が列に並ぶ(糞を畑の肥料に)・下の入口に切石を積んだ表の壁とアーチの戸。格子: 塔の足元は2×2マス・高さは2〜4階分。
 for(const f of[2,3,4]){const H=f*FL;
  part('cp_cone'+f,'凝灰岩の塔と玄武岩の帽子('+f+'階)','掘って部屋にする塔。段ごとに細る・頂に硬い帽子','カッパドキアの岩窟住居',B=>{const R=C*.98,n=f+1;
-  for(let i=0;i<n;i++){const f0=i/n,f1=(i+1)/n;ring(B,i%2?'sandstone|0.92':'sandstone',R*(1-f0*.55)+.05,R*(1-f1*.55),H*f0,H*f1,10,{ph:i*.3})}
+  for(let i=0;i<n;i++){const f0=i/n,f1=(i+1)/n;ring(B,i%2?'tuff|0.94':'tuff',/* 12-14 砂岩(切石の絵)→凝灰岩 */R*(1-f0*.55)+.05,R*(1-f1*.55),H*f0,H*f1,10,{ph:i*.3})}
   ring(B,'rock|0.6',R*.5,R*.62,H,H+.35,9,{});ring(B,'rock|0.55',R*.62,R*.15,H+.35,H+1.3,9,{})})}
 part('cp_win','刻んだ窓(白い縁)','塔の表。石灰で白く縁取る','カッパドキアの岩窟住居',B=>{plate(B,'paint_white',archPts(.85,1.15),[0,-.1,0],X,Y);plate(B,'dark',archPts(.55,.85),[0,0,.03],X,Y)});
 part('cp_dove','鳩の巣の穴の列','上の階。小さな穴を白い帯で','カッパドキアの岩窟住居',B=>{box(B,'paint_white',1.5,.5,.04,0,0,0,0,'');for(let i=0;i<5;i++)box(B,'dark',.14,.22,.04,-.56+i*.28,.14,.03,0,'')});
 part('cp_front','切石の表の壁とアーチの戸(2マス)','塔の足元の入口','カッパドキアの岩窟住居',B=>{box(B,'stone_cut',2*C,2.6,.5,0,0,0);plate(B,'dark',archPts(1.1,2.1),[0,0,.27],X,Y);box(B,'door_wood',.9,1.7,.05,0,0,.28,0,'');box(B,'stone_cut|0.85',2*C+.15,.2,.6,0,2.6,0,0,'')});
-part('cp_steps','岩に刻んだ段','上の部屋へ(4段ずつ)','カッパドキアの岩窟住居',B=>{for(let i=0;i<4;i++)box(B,'sandstone|0.8',.7,.22,.35,i*.25,i*.25,0,0,'b')});
+part('cp_steps','岩に刻んだ段','上の部屋へ(4段ずつ)','カッパドキアの岩窟住居',B=>{for(let i=0;i<4;i++)box(B,'tuff|0.8',.7,.22,.35,i*.25,i*.25,0,0,'b')});
 const cappadocia=r=>{const n=1+Math.floor(r()*3),pos=[[0,0],[-2*C,-1],[2*C,-.5]].slice(0,n),L=[];let hmax=0;
  pos.forEach(([x,z],i)=>{const f=i?2+Math.floor(r()*2):3+Math.floor(r()*2),R=C*.98;hmax=Math.max(hmax,f*FL);L.push({key:'cp_cone'+f,x,y:0,z});
   for(let k=1;k<f;k++){const rr=R*(1-(k*FL+.6)/(f*FL)*.55)+.02;L.push({key:k===f-1?'cp_dove':'cp_win',x:x+(k%2?.3:-.3),y:k*FL+.6,z:z+rr,rx:-.2})}
-  if(i){L.push({key:'cp_win',x,y:.6,z:z+R+.03})}else{L.push({key:'cp_front',x,y:0,z:z+R-.1});L.push({key:'cp_steps',x:x+1.2,y:2.6,z:z+R+.1,ry:0})}});
+  if(i){L.push({key:'cp_win',x,y:.6,z:z+R-.06})/* 12-14 窓が岩から0.08m離れて浮いていた */}else{L.push({key:'cp_front',x,y:0,z:z+R-.1});L.push({key:'cp_steps',x:x+1.2,y:2.6,z:z+R+.1,ry:0})}});
  const xs=pos.map(p=>p[0]);return{L,size:{w:Math.max(...xs)-Math.min(...xs)+2*C+.5,d:2*C+1,h:hmax+1.4}}};
 addHouse('f_rockcut','岩をくり抜いた家','岩山の村(手本=カッパドキアの岩窟住居。部品を決まりで組む: 凝灰岩の塔1〜3(2〜4階分・頂に玄武岩の帽子)・階ごとの白い縁の窓・最上階に鳩の巣の穴・主の塔の足元に切石の表の壁とアーチの戸・刻んだ段)',cappadocia);
 

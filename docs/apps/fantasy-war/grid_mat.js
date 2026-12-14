@@ -4,6 +4,7 @@
 // 「キー|明るさ」は、元の色の明るさに合わせた濃淡。持ち主=統合の担当(m-partspec)。格子の家の担当が house_lib.js を材料キーに直したら、この表は要らなくなる。
 export const GRID_MAT={
 "plaster": {
+"#a2604b": "brick_red|0.85",
 "#493522": "timber",
 "#ebe3d0": "plaster",
 "#9c978c": "stone_cut",
@@ -87,6 +88,7 @@ export const GRID_MAT={
 "#d9b449": "brass|1.1"
 }
 };
+// 12-14 直し: 布の赤(#c0453b)を溶岩→赤い塗り、土楼の壁を自分の色 #b8a37e(版築)に(感性の判定で「溶岩の模様」「藁の輪」に見えた)
 export const WHOLE_MAT={
 "#3d2a1c": "timber|0.8",
 "#22221c": "dark",
@@ -127,6 +129,7 @@ export const WHOLE_MAT={
 "#4fae62": "leaf|1.25",
 "#84321c": "paint_red",
 "#b59a72": "thatch|1.05",
+"#b8a37e": "tapial",
 "#d98a3b": "paint_orange|1.2",
 "#b03b2e": "paint_red|1.25",
 "#e8e1cf": "plaster",
@@ -166,7 +169,7 @@ export const WHOLE_MAT={
 "#dfd2ba": "plaster|0.95",
 "#9c5a3d": "tile_red",
 "#f0e2c4": "plaster",
-"#c0453b": "lava",
+"#c0453b": "paint_red",
 "#5a708a": "slate_blue|1.1",
 "#d9631c": "paint_orange",
 "#323235": "obsidian|1.15",

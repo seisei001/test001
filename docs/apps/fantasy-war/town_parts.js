@@ -15,7 +15,8 @@ const K={stone:0xb9b2a4,stoneD:0x8f897d,slate:0x55606a,wood:0x6b4a2e,woodD:0x3e2
 
 // ---- 形の道具 ----
 // 切妻屋根: 幅 w(x)・奥行 d(z)。棟は x の向き(along='x')か z の向き。y=軒の高さ、rise=棟までの高さ、ov=軒の出、妻の三角は壁の色
-function gableR(b,w,d,y,rise,ov,col,wallCol,along='x'){
+// 12-14: cx,cz=置く中心(省略で原点)。灯台の守人の家の屋根が原点(塔の側)にずれていたため足した
+function gableR(b,w,d,y,rise,ov,col,wallCol,along='x',cx=0,cz=0){if(cx||cz){const b0=b;b={...b0,poly:(pts,c)=>b0.poly(pts.map(p=>[p[0]+cx,p[1],p[2]+cz]),c)}}
  if(along==='x'){const a=w/2+ov,c=d/2+ov;b.poly([[-a,y,c],[a,y,c],[a,y+rise,0],[-a,y+rise,0]],col);b.poly([[a,y,-c],[-a,y,-c],[-a,y+rise,0],[a,y+rise,0]],col);
   if(wallCol!=null)[-1,1].forEach(s=>b.poly([[s*w/2,y,-d/2],[s*w/2,y,d/2],[s*w/2,y+rise*(d/2)/(d/2+ov),0]],wallCol))}
  else{const a=d/2+ov,c=w/2+ov;b.poly([[c,y,-a],[c,y,a],[0,y+rise,a],[0,y+rise,-a]],col);b.poly([[-c,y,a],[-c,y,-a],[0,y+rise,-a],[0,y+rise,a]],col);
@@ -73,7 +74,8 @@ function barrel(b,x,z){b.cyl(.34,.38,.88,8,x,.44,z,K.wood);b.cyl(.4,.4,.09,8,x,.
 function crate(b,x,y,z,s,ry=0){b.box(s,s,s,x,y+s/2,z,K.plank,0,ry,0);
  b.box(s+.04,.1,s+.04,x,y+s-.05,z,K.woodD,0,ry,0);b.box(s+.04,.1,s+.04,x,y+.05,z,K.woodD,0,ry,0)}
 function logZ(b,x,y,z,len,r,col,endCol){const P=[];for(let i=0;i<6;i++){const a=2*Math.PI*i/6;P.push([r*Math.cos(a),r*Math.sin(a)])}
- b.shape(P,len,col,x,y,z-len/2);if(endCol!=null)b.shape(P.map(p=>[p[0]*.82,p[1]*.82]),.04,endCol,x,y,z+len/2)}
+ // 12-14: shape は z から奥(-z)へ厚みを伸ばすので、丸太の本体は z+len/2 から置く(前は丸太が1本分奥にずれ、木口の板が宙に浮いていた)
+ b.shape(P,len,col,x,y,z+len/2);if(endCol!=null)b.shape(P.map(p=>[p[0]*.82,p[1]*.82]),.04,endCol,x,y,z+len/2+.04)}
 const ROWS=[
  // 異世界ものの城下町の定番
  ['fountain','噴水','広場の真ん中(異世界の町の定番)',b=>{b.cyl(3.2,3.4,.7,8,0,.35,0,K.stone);b.cyl(2.8,2.8,.08,8,0,.66,0,K.water);b.cyl(.35,.45,2.2,8,0,1.8,0,K.stone);b.cyl(1.2,.5,.4,8,0,2.9,0,K.stone);b.cyl(1.05,1.05,.06,8,0,3.08,0,K.water);b.cyl(.15,.22,1.0,6,0,3.5,0,K.stone);b.cyl(.35,.12,.5,6,0,4.1,0,K.water)},'civ',{w:6.8,d:6.8,h:4.4}],
@@ -96,7 +98,7 @@ const ROWS=[
   blk(b,4.6,.4,4.6,0,0,K.stoneD,13.6);hipR(b,4.2,4.2,16,5,.3,K.slate);b.cyl(.06,.06,1.2,4,0,21.6,0,K.gold);arch(b,0,1,1.2,2.3,2)},'civ',{w:4.6,d:4.6,h:22}],
  ['well2','町の井戸','通りの角・広場(屋根つき)',b=>{b.cyl(1.0,1.05,.9,10,0,.45,0,K.stone);b.cyl(.8,.8,.05,10,0,.88,0,0x2a3a48);[-1,1].forEach(s=>b.box(.14,2.3,.14,s*.95,1.15,0,K.woodD));b.box(2.2,.12,.12,0,2.0,0,K.woodD);gableR(b,1.9,1.6,2.25,.7,.2,K.red,null,'x');b.cyl(.15,.15,.3,6,0,1.4,0,K.wood)},'civ',{w:2.6,d:2.6,h:3}],
  ['smithy','鍛冶屋','町の外れ・門の近く(表が開いた作業場と炉の煙突)',(b,_R,P={})=>{const w=7*(P.sw??1),d=6*(P.sd??1);blk(b,w,3.2,.3,0,-d/2+.15,K.stone);[-1,1].forEach(s=>blk(b,.3,3.2,d,s*(w/2-.15),0,K.stone));gableR(b,w,d,3.2,2.2,.5,K.slate,K.stone,'x');
-  [-1.2,1.2].forEach(x=>b.box(.2,3.2,.2,x,1.6,d/2-.1,K.woodD));blk(b,1.6,1.1,1.4,-1.8,-1.6,K.stoneD);b.box(1.1,.08,.9,-1.8,1.12,-1.6,0xd9641e);blk(b,.9,7,.9,-1.8,-2.4,K.stoneD);b.box(.5,.25,.25,1.3,.8,.6,0x333336);b.box(.3,.55,.3,1.3,.35,.6,K.woodD)},'civ',{w:7,d:6,h:7}],
+  [-1.2,1.2].forEach(x=>b.box(.2,3.2,.2,x,1.6,d/2-.1,K.woodD));blk(b,1.6,1.1,1.4,-1.8,-1.6,K.stoneD);b.box(1.1,.08,.9,-1.8,1.12,-1.6,0xd9641e);blk(b,.9,7,.9,-1.8,-2.4,K.stoneD);b.box(.5,.25,.25,1.3,.675,.6,0x333336);b.box(.3,.55,.3,1.3,.275,.6,K.woodD)/* 12-14 金床と台が地面から浮いていた */},'civ',{w:7,d:6,h:7}],
  ['questboard','依頼の掲示板','ギルドの前・広場(貼り紙の板)',b=>{[-1,1].forEach(s=>b.box(.15,2.4,.15,s*1.1,1.2,0,K.woodD));b.box(2.4,1.3,.08,0,1.6,0,K.wood);gableR(b,2.6,.5,2.4,.35,.1,K.red,null,'x');
   [[-.8,1.9],[-.2,1.7],[.5,1.95],[.8,1.45],[-.5,1.3],[.1,1.25]].forEach(([x,y],i)=>b.box(.38,.48,.02,x,y,.05,i%3?K.cloth2:0xe6d39a))},'civ',{w:2.6,d:.6,h:2.8}],
  ['statue','英雄の像','広場(台座の上の像)',b=>{blk(b,2,1.4,2,0,0,K.stone);blk(b,1.6,.3,1.6,0,0,K.stoneD,1.4);b.cyl(.28,.32,1.2,8,0,2.3,0,0x7c8a7a);b.cyl(.2,.2,.32,8,0,3.05,0,0x7c8a7a);b.box(.12,1.6,.08,.4,2.7,0,0x9aa7a0,0,0,.3);b.box(.5,.7,.12,-.35,2.3,.15,0x7c8a7a)},'civ',{w:2,d:2,h:3.6}],
@@ -200,7 +202,7 @@ const ROWS=[
   b.box(.95,1.85,.1,0,.93,2.58,K.woodD);b.box(1.25,.16,.14,0,1.95,2.6,K.wood);
   [[-1.9,1.75],[1.9,1.75]].forEach(([x,z])=>b.box(.55,.65,.08,x,1.7,z,DARK,0,Math.atan2(x,z),0))},'cult',{w:12.4,d:7.2,h:5.9},'af'],
  ['nordic','北欧の家','丸太の家(草の屋根)',(b,_R,P={})=>{const w=8*(P.sw??1),d=6*(P.sd??1);blk(b,w,.6,d,0,0,K.stoneD);blk(b,w,2.6,d,0,0,K2.logD,.6);
-  for(let i=0;i<5;i++)b.box(w,.06,.04,0,.95+i*.5,d/2+.02,K2.log);
+  for(let i=0;i<5;i++)b.box(w,.06,.04,0,.95+i*.5,d/2+.02,DARK);/* 12-14 丸太の継ぎ目の影の線(材ではない)。木の色だと細すぎる材と見なされていた */
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{for(let i=0;i<4;i++)b.cyl(.16,.16,.55,6,sx*(w/2+.07),1.05+i*.62,sz*(d/2+.07),K2.log)});
   gableR(b,w,d,3.2,1.9,.7,K2.turf,K2.logD,'x');
   b.box(w+1.4,.32,.34,0,3.28,d/2+.62,K2.turfD);b.box(w+1.4,.32,.34,0,3.28,-d/2-.62,K2.turfD);b.box(w+.8,.3,.8,0,5.2,0,K2.turfD);
@@ -224,7 +226,7 @@ const ROWS=[
   fwin(b,0,4.9,.85,.95,d/2,K.woodD);
   const cx=w/2+.55,cy=2.6,cz=.4,R=2.3;
   for(let i=0;i<12;i++){const a=i*Math.PI/6;b.box(.16,2*R,.14,cx,cy,cz,K.woodD,a,0,0)}
-  for(let i=0;i<10;i++){const a=(i+.5)*Math.PI/5;b.box(.85,.5,.1,cx,cy+Math.sin(a)*R,cz+Math.cos(a)*R,K.plank,a,0,0)}
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;b.box(.85,.5,.1,cx,cy+Math.cos(a)*R,cz+Math.sin(a)*R,K.plank,a,0,0)}/* 12-14 羽根が輻(や)の先から外れて浮いていた: 12本の輻の先に1枚ずつ */
   b.cyl(.3,.3,1.3,8,cx,cy,cz,K.woodD);b.box(.18,2.8,.18,cx+.45,1.4,cz-1.6,K.woodD);b.box(.18,2.8,.18,cx+.45,1.4,cz+1.6,K.woodD);
   b.box(1.5,.18,4.6,cx+.1,.25,cz,K.wood);b.box(1.3,.1,4.4,cx+.1,.38,cz,K.water)},'civ',{w:9.6,d:7.2,h:9.0}],
  ['barn','納屋','村の外れ・農場(赤い壁・大きな扉・サイロ)',(b,_R,P={})=>{const w=8*(P.sw??1),d=11*(P.sd??1),h=3.6;blk(b,w,h,d,0,0,0x9c3b2c);
@@ -239,7 +241,7 @@ const ROWS=[
   fwin(b,0,6.1,.7,.7,d/2,K.plaster);
   b.cyl(1.5,1.5,8.6,10,w/2+2.1,4.3,-2.5,0xcac2b2);dome(b,1.55,8.6,K.slate,.75,10,4,w/2+2.1,-2.5);
   for(let i=0;i<4;i++)b.cyl(1.53,1.53,.12,10,w/2+2.1,1.6+i*1.9,-2.5,0xa89f8d)},'civ',{w:12.4,d:12,h:10.2}],
- ['lighthouse','灯台','港・岬(赤白の縞・守人の家)',b=>{blk(b,5.5,2.8,4.5,2.6,-.6,K.plaster);gableR(b,5.5,4.5,2.8,1.7,.4,K.red,K.plaster,'x');
+ ['lighthouse','灯台','港・岬(赤白の縞・守人の家)',b=>{blk(b,5.5,2.8,4.5,2.6,-.6,K.plaster);gableR(b,5.5,4.5,2.8,1.7,.4,K.red,K.plaster,'x',2.6,-.6);
   b.box(.95,1.9,.1,1.6,.95,1.68,K.woodD);fwin(b,3.6,1.7,.8,.9,1.65,K.woodD);blk(b,.6,1.4,.6,4.2,-.6,K.stoneD,3.9);
   const tx=-2.2,tz=-.6;let y=0;const bands=[[2.05,K2.white],[1.9,0xb03a2e],[1.75,K2.white],[1.6,0xb03a2e],[1.45,K2.white]];
   bands.forEach(([r,c])=>{b.cyl(r-.12,r,2.9,12,tx,y+1.45,tz,c);y+=2.9});
@@ -269,7 +271,7 @@ const ROWS=[
   b.box(.55,.5,d+1.6,0,8.75,0,K2.thatchD);
   for(let i=0;i<6;i++)b.box(1.3,.14,.3,0,8.95,-d/2+.8+i*(d-1.6)/5,K.woodD)},'cult',{w:10.4,d:12.6,h:9.1},'jp'],
  ['tulou','土楼(中国)','山あいの村(丸い土の壁の集合住宅)',b=>{const R=7.2;
-  b.cyl(R-.5,R,7.6,18,0,3.8,0,0xb59a72);
+  b.cyl(R-.5,R,7.6,18,0,3.8,0,0xb8a37e);/* 12-14 土を突き固めた壁(版築)の色。前は茅と同じ色で藁の輪に見えた */
   for(let i=0;i<24;i++){const a0=i*Math.PI/12,a1=(i+1)*Math.PI/12;
    b.poly([[Math.sin(a0)*(R+.35),7.45,Math.cos(a0)*(R+.35)],[Math.sin(a1)*(R+.35),7.45,Math.cos(a1)*(R+.35)],
     [Math.sin(a1)*(R-2.4),9.15,Math.cos(a1)*(R-2.4)],[Math.sin(a0)*(R-2.4),9.15,Math.cos(a0)*(R-2.4)]],K.cnRoof)}
@@ -405,7 +407,7 @@ const ROWS=[
   [-2.2,2.2].forEach(x=>flowerWin(b,x,4.15,2.6,K.woodD,0x9c3b2c));
   blk(b,1.3,1.25,1.1,0,1.55,K.plaster,5.55);gableR(b,1.3,1.1,6.8,.75,.22,K.slate,K.plaster,'z');
   b.box(.7,.85,.06,0,6.15,2.13,DARK);
-  for(let r=0;r<3;r++)for(let i=0;i<4-r;i++)logZ(b,4.35,.22+r*.38,-1.75+i*.44+r*.22,1.0,.19,K2.log,0xd9c9a0);
+  for(let r=0;r<3;r++)for(let i=0;i<4-r;i++)logZ(b,4.35,.19+r*.31,-1.75+i*.44+r*.22,1.0,.19,K2.log,0xd9c9a0);/* 12-14 上の段の丸太が下の段に載っていなかった(段の高さ0.38→0.31) */
   barrel(b,-3.3,2.9)},'civ',{w:10.2,d:8.6,h:9.6}],
  ['cottage_c','見本の家C','町の家(丸い塔つき・青い屋根)',(b,_R,P={})=>{const w=6.5*(P.sw??1),d=6*(P.sd??1);blk(b,w,.45,d,-.8,-.5,K.stoneD);blk(b,w,5.4,d,-.8,-.5,0xead9b8,.45);
   gableR(b,w,d,5.85,2.9,.55,0x3d6fa8,0xead9b8,'x');chimneyUnit(b,-3.2,6.6,-.5);
@@ -423,7 +425,7 @@ const ROWS=[
   for(let r=0;r<2;r++)for(let i=0;i<6;i++){const x=-4.3+i*.95,z=4.05+r*1.1;
    b.cyl(.13,.28,.8,6,x,.55,z,r?0x8fae4a:0x5d8a42)}
   fenceRun(b,-1.9,6.25,5.8,0,K2.plank);
-  b.box(2.3,.15,1.5,3.6,.95,4.3,K.plank);
+  b.box(2.3,.15,1.5,3.6,.95,4.3,K.plank);b.box(.12,.12,1.95,3.6,.85,4.3,K.woodD);/* 12-14 荷台が車輪から浮いていた: 車軸 */
   [-1,1].forEach(s=>{for(let i=0;i<4;i++){const a=i*Math.PI/4;b.box(.11,1.7,.09,3.6,.85,4.3+s*.85,K.woodD,0,0,a)}});
   b.cyl(.65,.95,.65,8,3.5,1.55,4.3,0xd9b95e);
   barrel(b,-4.9,2.2)},'civ',{w:11.0,d:12.4,h:7.6}],

@@ -56,6 +56,7 @@ export const MATERIALS={
  timber_red:{n:'赤茶に塗った木骨',tex:'timber_red',col:0x7a3522,tile:1.0,note:'12-14 Claude が描いた絵(ドイツ中部の木骨)'},
  paint_blue:{n:'青く塗った板',tex:'paint_blue',col:0x3f6ea3,tile:2.0,note:'12-14 Claude が描いた絵'},
  paint_purple:{n:'紫に塗った板',tex:'paint_purple',col:0x6a4a86,tile:2.0,note:'12-14 Claude が描いた絵'},
+ tuff:{n:'凝灰岩',tex:'tuff',col:0xe3d2bb,tile:3,note:'12-14 Claude が描いた絵(カッパドキアの岩。砂岩の絵は切石の積みで、煉瓦に見えた)'},
  brass:{n:'真鍮・金色の金属',tex:'brass',col:0xc9a23a,tile:.5},
  glass:{n:'窓のガラス',tex:null,col:0x9ad0e8,tile:1.0,note:'絵は貼らない(透ける物は色で表す)'},
  dark:{n:'開口の暗がり(窓・戸の奥)',tex:null,col:0x23211f,tile:1.0,note:'絵は貼らない'}

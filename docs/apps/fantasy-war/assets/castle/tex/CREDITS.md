@@ -88,3 +88,4 @@ glass(窓のガラス)は絵を作っていない(透ける物は色と透明度
 | castle_timber_red.jpg | 512 | 赤茶に塗った木骨 timber_red(格子の家のドイツ中部) |
 | castle_paint_blue.jpg | 512 | 青く塗った板 paint_blue(丸ごとの建物の青い板・戸) |
 | castle_paint_purple.jpg | 512 | 紫に塗った板 paint_purple(魔法の店など) |
+- castle_tuff.jpg(凝灰岩・12-14): Claude が claude_tex.py で描いた(CC0)。
