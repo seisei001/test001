@@ -77,6 +77,7 @@ import {CULTURES as CCUL,CULTURE_KEYS as CKEYS} from './castle_style.js';
 import {compare2,fantasyChecks} from './castle_test2.js';
 let JUDGE={};try{const j=await (await fetch('bench_judge.json',{cache:'no-store'})).json();for(const k in j.list)JUDGE[k]={...j.list[k],by:j.by}}catch(e){}
 let POOL={};try{POOL=(await (await fetch('town_pool.json',{cache:'no-store'})).json()).pool}catch(e){}
+const FLOAT_OK=new Set(['f_floating']);// 浮島の家は浮くのが作り(K1 は知らせだけ)
 const POOLN={ok:'街に出す',out:'弾く(街に出さない)',past:'過去(街に出さない)',prop:'小物(街の飾り)'};
 const $=id=>document.getElementById(id);
 // ---- 前の確認ページ(12-14 決定: 作業台に引き継いでから過去へ。ファイルは残す) ----
@@ -183,7 +184,7 @@ function build(keepCam){if(TAB==='house'&&LV.el==='castle'){buildCastle();return
  if(TAB==='part'){const k=$('psel').value;L=[{key:k,x:0,y:0,z:0,ry:0,rx:0,mat:MATS}];const p=PARTS1[k];title='<b>部品 '+p.name+'</b>('+k+')<br>'+p.role+'<br>手本: '+p.model}
  else{const c=curRecipe();if(!c)return;rec=c.rec;src=c.src;L=fromRecipe(rec,seed,PICK).map(it=>({...it,mat:{...it.mat,...MATS}}));title='<b>'+rec.name+'</b>('+rec.id+')<br>'+((HOUSE_NAMES[rec.id]||[])[1]||rec.from||'')}
  const ids=HOUSES.map(h=>h.id),dup=ids.filter((x,i)=>ids.indexOf(x)!==i);
- const R0=checkHouse(L,geo,mats,TAB==='part'?{model:{photos:['部品だけ'],checked:'部品だけの検査(K8 は家で見る)'}}:rec,{dupIds:dup,judge:JUDGE[LV.i]});CUR={L,rec,R0};
+ const R0=checkHouse(L,geo,mats,TAB==='part'?{model:{photos:['部品だけ'],checked:'部品だけの検査(K8 は家で見る)'}}:rec,{dupIds:dup,judge:JUDGE[LV.i],floatOK:FLOAT_OK.has(LV.i)});CUR={L,rec,R0};
  const bad=new Set(SEL!=null?R0.res[SEL].idx:R0.res.filter(r=>r.lvl==='ng').flatMap(r=>r.idx));
  const tri=drawList(L,bad);
  // 札と視点
@@ -272,9 +273,9 @@ $('badb').onclick=()=>{BAD=!BAD;$('badb').textContent='検査の色: '+(BAD?'出
 $('dl').onclick=async()=>{if(!CUR||!CUR.rec)return;const t=JSON.stringify(CUR.rec,null,1);try{await navigator.clipboard.writeText(t);$('dl').textContent='写しました'}catch(e){$('dl').textContent='写せませんでした'}setTimeout(()=>$('dl').textContent='JSON を写す',2000)};
 // 試験と書き出しの口(node・Playwright から使う)
 window.__bench={HOUSES,geoAny,curRecipe,RECS,assemble,toRecipe,checkHouse,partBag,MATERIALS,LOCAL,fromRecipe,
- checkAll(){return HOUSES.map(h=>{const rec=curRecipe(h.id).rec;const r=checkHouse(fromRecipe(rec,1),geoAny,{...MATERIALS,...LOCAL},rec,{judge:JUDGE[h.id]});return{id:h.id,name:h.name,data:h.data,tris:r.tris,res:r.res.map(x=>[x.k,x.lvl,x.msg])}})},
+ checkAll(){return HOUSES.map(h=>{const rec=curRecipe(h.id).rec;const r=checkHouse(fromRecipe(rec,1),geoAny,{...MATERIALS,...LOCAL},rec,{judge:JUDGE[h.id],floatOK:FLOAT_OK.has(h.id)});return{id:h.id,name:h.name,data:h.data,tris:r.tris,res:r.res.map(x=>[x.k,x.lvl,x.msg])}})},
  // 12-14 ユーザー「データから街を作る。支障のある家を洗い出して弾き出し、部品の構成にできるかを検証する」: 種を変えて家ごとに組み、検査と、種で形が変わるかを測る
- audit(seeds=[1,2,3,4,5]){const s0=seed,out=[];for(const h of HOUSES){const row={id:h.id,name:h.name,m:h.m,data:!!h.data,seeds:[]};for(const sd of seeds){seed=sd;try{const rec=curRecipe(h.id).rec,L=fromRecipe(rec,1),r=checkHouse(L,geoAny,{...MATERIALS,...LOCAL},rec,{judge:JUDGE[h.id]});row.seeds.push({s:sd,n:L.length,sig:L.map(x=>x.key+'@'+(+x.x).toFixed(2)+','+(+x.y).toFixed(2)+','+(+x.z).toFixed(2)).sort().join('|').length+':'+L.length,ng:r.res.filter(x=>x.lvl==='ng').map(x=>x.k.split(' ')[0]+' '+x.msg)})}catch(e){row.seeds.push({s:sd,err:String(e.message||e)})}}out.push(row)}seed=s0;return out},
+ audit(seeds=[1,2,3,4,5]){const s0=seed,out=[];for(const h of HOUSES){const row={id:h.id,name:h.name,m:h.m,data:!!h.data,seeds:[]};for(const sd of seeds){seed=sd;try{const rec=curRecipe(h.id).rec,L=fromRecipe(rec,1),r=checkHouse(L,geoAny,{...MATERIALS,...LOCAL},rec,{judge:JUDGE[h.id],floatOK:FLOAT_OK.has(h.id)});row.seeds.push({s:sd,n:L.length,sig:L.map(x=>x.key+'@'+(+x.x).toFixed(2)+','+(+x.y).toFixed(2)+','+(+x.z).toFixed(2)).sort().join('|').length+':'+L.length,ng:r.res.filter(x=>x.lvl==='ng').map(x=>x.k.split(' ')[0]+' '+x.msg)})}catch(e){row.seeds.push({s:sd,err:String(e.message||e)})}}out.push(row)}seed=s0;return out},
  bake(id,seed=1,info={}){return toRecipe(id,assemble(id,seed).L,{name:(HOUSE_NAMES[id]||[id])[0],culture:cultOf(id)[0],from:'組む決まり(種'+seed+')から書き出し 12-14',...info})},
  set(o){if(o.tab)setTab(o.tab);if(o.lv){LV={...LV,...o.lv};fixLv(1);drawLevels()}if(o.house){const h=HOUSES.find(x=>x.id===o.house);LV={...LV,el:'house',m:h.m,c:o.cult||h.cult[0],i:o.house};drawLevels()}if(o.seed){LV.s=String(o.seed);drawLevels()}if(o.part){$('pmodel').value=PARTS1[o.part].model;fillParts();$('psel').value=o.part}if(o.sel!=null)SEL=o.sel;build();if(o.az!=null)az=o.az;if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;draw()}};
 fillHouses();fillParts();fixLv(1);fromHash();drawLevels();build();window.__ready=true;

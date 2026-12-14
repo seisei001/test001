@@ -28,8 +28,13 @@ const ov=(a,b,j,e)=>a.m[j]<=b.M[j]+e&&b.m[j]<=a.M[j]+e;
 export function checkHouse(L,geo,mats,rec=null,opts={}){const T=LIMITS,res=[],bx=L.map(it=>aabb(it,geo)),tris=bx.reduce((s,b)=>s+b.tri,0);
  const add=(k,lvl,msg,idx=[])=>res.push({k,lvl,msg,idx});
  // K1 浮き: 地面(土台の深さまで)に届くか、ほかの部品に触れているか
- const fl=[];bx.forEach((b,i)=>{if(b.m[1]<=T.touch)return;if(bx.some((c,j)=>j!==i&&[0,1,2].every(k=>ov(b,c,k,T.touch))))return;fl.push(i+1)});
- fl.length?add('K1 浮き','ng','どこにも触れていない部品 '+fl.length+'個',fl):add('K1 浮き','ok','浮いた部品なし');
+ // 12-14 ユーザーの写し(教会の尖り屋根が塔から離れて宙にある)で、部品どうしが触れ合っているだけの塊を見逃していたと分かった。
+ // 地面に触れる部品から、触れ合う部品をたどって届くかで見る(届かない塊=浮き)。opts.floatOK=浮くのが作りの家(浮島)
+ const reach=bx.map(b=>b.m[1]<=T.touch),q=[];reach.forEach((v,i)=>v&&q.push(i));
+ while(q.length){const i=q.pop();bx.forEach((c,j)=>{if(!reach[j]&&[0,1,2].every(k=>ov(bx[i],c,k,T.touch))){reach[j]=true;q.push(j)}})}
+ const fl=[],alone=[];bx.forEach((b,i)=>{if(reach[i])return;fl.push(i+1);if(!bx.some((c,j)=>j!==i&&[0,1,2].every(k=>ov(b,c,k,T.touch))))alone.push(i+1)});
+ if(opts.floatOK&&fl.length)add('K1 浮き','info','地面につながらない部品 '+fl.length+'個(浮くのが作りの家)',fl);
+ else fl.length?add('K1 浮き','ng',(alone.length?'どこにも触れていない部品 '+alone.length+'個':'')+(fl.length>alone.length?(alone.length?'・':'')+'地面につながらない部品の塊 '+(fl.length-alone.length)+'個':''),fl):add('K1 浮き','ok','浮いた部品なし(すべて地面につながる)');
  // K2 隙間: 1つの向きだけ 0.03〜0.5m 離れ、ほかの2つの向きは重なる組
  const gp=[];for(let i=0;i<bx.length;i++)for(let j=i+1;j<bx.length;j++){const a=bx[i],b=bx[j];if(L[i].gap||L[j].gap)continue;
   for(let k=0;k<3;k++){const o=[0,1,2].filter(x=>x!==k);if(!o.every(x=>ov(a,b,x,-.05)))continue;const g=Math.max(a.m[k]-b.M[k],b.m[k]-a.M[k]);if(g>T.touch&&g<T.gapMax&&!bx.some((c,q)=>q!==i&&q!==j&&[0,1,2].every(x=>ov(a,c,x,T.touch))&&[0,1,2].every(x=>ov(b,c,x,T.touch))))gp.push([i+1,j+1,g])}}

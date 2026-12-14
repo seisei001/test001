@@ -21,8 +21,9 @@ function gableR(b,w,d,y,rise,ov,col,wallCol,along='x'){
  else{const a=d/2+ov,c=w/2+ov;b.poly([[c,y,-a],[c,y,a],[0,y+rise,a],[0,y+rise,-a]],col);b.poly([[-c,y,a],[-c,y,-a],[0,y+rise,-a],[0,y+rise,a]],col);
   if(wallCol!=null)[-1,1].forEach(s=>b.poly([[-w/2,y,s*d/2],[w/2,y,s*d/2],[0,y+rise*(w/2)/(w/2+ov),s*d/2]],wallCol))}}
 // 寄棟(L=W なら四角錐)
-function hipR(b,w,d,y,rise,ov,col){const a=w/2+ov,c=d/2+ov,r=Math.max(0,a-c);
- b.poly([[-a,y,c],[a,y,c],[r,y+rise,0],[-r,y+rise,0]],col);b.poly([[a,y,-c],[-a,y,-c],[-r,y+rise,0],[r,y+rise,0]],col);b.poly([[-a,y,-c],[-a,y,c],[-r,y+rise,0]],col);b.poly([[a,y,c],[a,y,-c],[r,y+rise,0]],col)}
+// 12-14: cx,cz=置く中心(省略で原点)。教会の尖り屋根が塔でなく原点(身廊の上)に浮いていたため足した
+function hipR(b,w,d,y,rise,ov,col,cx=0,cz=0){const a=w/2+ov,c=d/2+ov,r=Math.max(0,a-c),P=(x,yy,z)=>[x+cx,yy,z+cz];
+ b.poly([P(-a,y,c),P(a,y,c),P(r,y+rise,0),P(-r,y+rise,0)],col);b.poly([P(a,y,-c),P(-a,y,-c),P(-r,y+rise,0),P(r,y+rise,0)],col);b.poly([P(-a,y,-c),P(-a,y,c),P(-r,y+rise,0)],col);b.poly([P(a,y,c),P(a,y,-c),P(r,y+rise,0)],col)}
 // 反りのある寄棟(東アジア): 軒の先を持ち上げる。k=反りの高さ
 function curvedHip(b,w,d,y,rise,ov,col,k=.45){const a=w/2+ov,c=d/2+ov,r=Math.max(0,a-c)+.3,m=.55;
  const P=(x,z,yy)=>[x,yy,z];
@@ -79,10 +80,11 @@ const ROWS=[
  ['stall','市場の屋台','広場のまわり(縞の布の屋根)',b=>{b.box(2.8,.9,1.2,0,.45,.2,K.wood);[[-1.4,-.8],[1.4,-.8],[-1.4,.9],[1.4,.9]].forEach(([x,z])=>b.box(.1,2.4,.1,x,1.2,z,K.woodD));
   for(let i=0;i<6;i++){const x0=-1.6+i*.533,x1=x0+.533;b.poly([[x0,2.4,1.25],[x1,2.4,1.25],[x1,2.75,-1.1],[x0,2.75,-1.1]],i%2?K.cloth2:K.cloth1)}
   [[-.9,.95],[0,.95],[.9,.95]].forEach(([x,y],i)=>b.box(.6,.25,.45,x,y+.12,.2,[K.green,K.red,K.gold][i]));b.box(.6,.5,.5,-1.0,.25,1.2,K.woodD)},'civ',{w:3.4,d:2.6,h:2.8}],
- ['church','教会','広場に面する(鐘の塔と尖り屋根・バラ窓)',(b,_R,P={})=>{const w=8*(P.sw??1),d=16*(P.sd??1),h=9;blk(b,w,h,d,0,-2,K.stone);gableR(b,w,d,h,4.2,.4,K.slate,K.stone,'z');
-  blk(b,5,16,5,0,6.6,K.stone);hipR(b,5,5,16,7,.25,K.slate);b.cyl(.08,.08,1.6,4,0,23.8,6.6,K.gold);b.box(.9,.08,.08,0,23.9,6.6,K.gold);
-  arch(b,0,0,1.8,3.4,9.1);b.box(1.6,1.6,.1,0,10.5,9.12,0x5a6f8a,0,0,Math.PI/4);b.box(.08,1.9,.12,0,10.5,9.16,K.stoneD);b.box(1.9,.08,.12,0,10.5,9.16,K.stoneD);
-  for(let i=0;i<4;i++)[-1,1].forEach(s=>{b.box(.06,3,1.0,s*(w/2+.02),5,-8+i*3.6,DARK)});[-1,1].forEach(s=>b.box(.4,1.2,.4,s*2.5,16.6,9.1-.2,K.stoneD));arch(b,0,12.5,1.0,2.0,9.1)},'civ',{w:8,d:21,h:23.8}],
+ ['church','教会','広場に面する(鐘の塔と尖り屋根・バラ窓)',(b,_R,P={})=>{const w=8*(P.sw??1),d=16*(P.sd??1),h=9,zt=-2+d/2+.6,zf=zt+2.5;// 塔は身廊の表に半分かかる(12-14: 大きさを変えても塔と表がずれないよう身廊の表から測る)
+  blk(b,w,h,d,0,-2,K.stone);gableR(b,w,d,h,4.2,.4,K.slate,K.stone,'z');
+  blk(b,5,16,5,0,zt,K.stone);hipR(b,5,5,16,7,.25,K.slate,0,zt);b.cyl(.08,.08,1.6,4,0,23.8,zt,K.gold);b.box(.9,.08,.08,0,23.9,zt,K.gold);
+  arch(b,0,0,1.8,3.4,zf);b.box(1.6,1.6,.1,0,10.5,zf+.02,0x5a6f8a,0,0,Math.PI/4);b.box(.08,1.9,.12,0,10.5,zf+.06,K.stoneD);b.box(1.9,.08,.12,0,10.5,zf+.06,K.stoneD);
+  for(let i=0;i<4;i++)[-1,1].forEach(s=>{b.box(.06,3,1.0,s*(w/2+.02),5,-2-d/2+2+i*(d-5.2)/3,DARK)});[-1,1].forEach(s=>b.box(.4,1.2,.4,s*2.3,16.6,zf-.25,K.stoneD));arch(b,0,12.5,1.0,2.0,zf)},'civ',{w:8,d:21,h:23.8}],
  ['guild','冒険者ギルド','広場に面する(大戸・剣と盾の吊り看板・依頼の掲示板)',(b,_R,P={})=>{const w=12*(P.sw??1),d=10*(P.sd??1);blk(b,w,.5,d,0,0,K.stoneD);blk(b,w,3.4,d,0,0,K.stone,.5);blk(b,w+.4,3,d+.4,0,0,K.plaster,3.9);blk(b,w+.4,.2,d+.4,0,0,K.woodD,3.9);
   for(let i=0;i<7;i++){b.box(.16,3,.08,-w/2-.1+i*(w+.2)/6,5.4,d/2+.22,K.woodD);b.bar(-w/2+i*2,4.0,-w/2+i*2+1.6,6.8,.12,d/2+.23,K.woodD)}
   gableR(b,w+.4,d+.4,6.9,4.4,.5,K.red,K.plaster,'x');[-1,1].forEach(s=>b.box(1.2,2.2,1.2,s*3.5,10.2,0,K.slate));
