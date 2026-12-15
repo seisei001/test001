@@ -1,5 +1,5 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>街の形成シミュレーターの仕様書(承認待ち)</title>
+<title>街の形成シミュレーターの仕様書(承認済み 12-16)</title>
 <style>:root{color-scheme:light dark}body{margin:0;font:15px/1.7 -apple-system,"Hiragino Sans",sans-serif;background:#f7f7f8;color:#1c1c1f}
 @media(prefers-color-scheme:dark){body{background:#17181c;color:#eaeaec}.c,.w,.q{background:#1f2024!important}}
 main{max-width:680px;margin:0 auto;padding:12px 16px 56px}a{color:#2563eb}h1{font-size:1.2rem}h2{font-size:1.05rem;margin:1.6em 0 .3em;border-left:4px solid #2563eb;padding-left:8px}h3{font-size:.98rem;margin:1.2em 0 .2em}
@@ -11,7 +11,7 @@ small{color:#888}table{border-collapse:collapse;width:100%;font-size:13.5px}td,t
 ol li,ul li{margin:.3em 0}</style></head><body><main>
 <a href="./">← 管理ページへ</a>
 <h1>街の形成シミュレーターの仕様書(2026-12-16 Claude まとめ・04:52 更新)</h1>
-<div class="w"><b>承認待ちです。</b> 工程は「仕様の完成」です。この仕様書をユーザーが承認すると、詳細設計に進みます。決定の正はハブ(items.json の「街の形成シミュレーター」m-townsim)で、このページはそれを書き換えません。まだ何も作っていません。<br>
+<div class="w"><b>承認済みです(2026-12-16 04:49 ユーザー「詳細設計に進んで」)。</b> 工程は詳細設計に進みました。案の部分も、この承認に含まれると読んでいます(違えばハブで直します)。決定の正はハブ(items.json の「街の形成シミュレーター」m-townsim)で、このページはそれを書き換えません。まだ何も作っていません。<br>
 印の意味: <span class="k">決</span>=ユーザーの決定(日付はハブにあります) <span class="k a">案</span>=私の案(未承認) <span class="k u">問</span>=承認の前に決めていただきたい点</div>
 
 <p><b>概要:</b> 街の形成シミュレーターは、どんな街をどこにどう作るかを決めるシミュレーターです。最初の世界の生成時に、文化圏と街を置きます。そのあとは毎ターン(1か月)、人口に合わせて街を育てたり縮めたりします。計算は軽くし、地球の中世を手本にして「らしく」見せます。街の形は、家・城・その他の部品から自動で組みます。また、気候シミュレーターと同じく、結果を地図に書き込んで地形を少し変えます。</p>
