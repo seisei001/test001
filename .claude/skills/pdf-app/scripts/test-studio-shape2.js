@@ -30,7 +30,7 @@ print(W,H,red,blue)"`).toString().trim().split(' ').map(Number);};
   // A: まっすぐに直す + 切り抜く
   let {fr,f}=await open();
   const ids=['wkPage','wkPart','wAuto','wAutoMargin','wfStraight','wfAsis','wDstReset','waKeep','waWhite','waCrop','wApply'];
-  ok('手順の部品が揃っている',(await Promise.all(ids.map(i=>fr.locator('#'+i).count()))).every(n=>n===1)&&(await fr.locator('#shapeSeg button').count())===3);
+  ok('手順の部品が揃っている',(await Promise.all(ids.map(i=>fr.locator('#'+i).count()))).every(n=>n===1)&&(await fr.locator('#shapeSeg button').count())===4);
   await fr.locator('#shDet').evaluate(e=>{e.open=true},null,{timeout:400}).catch(()=>{});await fr.locator('#waCrop').evaluate(e=>e.click());await fr.locator('#wApply').evaluate(e=>e.click());await page.waitForTimeout(5000);
   let r=await out(fr);console.log('A',r);
   ok('A 直す+切り抜く: 200×100の長方形で、ほぼ全部赤',Math.abs(r[0]-200)<=3&&Math.abs(r[1]-100)<=3&&r[2]>r[0]*r[1]*0.9);

@@ -95,20 +95,27 @@ body.noimg #pagewrap{background:#fff;}
 body.embed header,body.embed #ver,body.embed label[for=fOpen],body.embed #mergeLbl,body.embed #bNew,body.embed #bSave,body.embed #bOverwrite,body.embed #pagesPanel{display:none!important;}
 body.emb-rule #modeSeg,body.emb-rule #optText,body.emb-rule #optImg,body.emb-rule #optFix,body.emb-rule #optOcr,body.emb-rule #optWarp,body.emb-rule #modeHint,body.emb-rule #selPanel{display:none!important;}
 body.emb-warp #optRule,body.emb-edit #optRule,body.emb-shape #optRule{display:none!important;}
-body.emb-shape #embSet,body.emb-shape #embPrint,body.emb-shape #embHelp,body.emb-shape #pz{display:none!important;}   /* 整形: 上の段は「戻す・保存・戻る」だけ */
+body.emb-shape #embSet,body.emb-shape #embPrint,body.emb-shape #pz{display:none!important;}   /* 整形: 上の段は「戻す・保存・戻る」だけ */
 #optWarp{flex-direction:column;align-items:stretch;}#optWarp .wr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}#optWarp .wlab{min-width:3em;margin-left:0;}#optWarp .wr.hidden{display:none!important;}
 #shNav{display:none;}body.emb-shape.tool-warp #shNav{display:flex;flex-direction:column;gap:6px;width:100%;}
 body.emb-shape.tool-warp #optWarp,body.emb-shape.tool-warp #shHead{display:none!important;}
 #shBtns button.off{opacity:.45;}#shCrumb{font-size:.8rem;color:var(--muted);}#shBtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
 #embHead #shBtns button{min-height:44px;font-size:.95rem;padding:6px 12px;}#embHead #shBtns .seg button{min-height:44px;}
+#optFlat{flex-direction:column;align-items:stretch;}#optFlat .fr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}#optFlat .wlab{min-width:3em;}#optFlat .flGuide{font-size:.8rem;line-height:1.5;}
+#flAdd.on,#flJoin.on{outline:3px solid #facc15;outline-offset:1px;}
+#shapeSeg button small{display:block;font-size:.72rem;opacity:.75;font-weight:400;}
+button.off{opacity:.45;}
+@keyframes stFlash{0%{background:#fde68a}100%{background:transparent}}body.emb-shape #status.flash{animation:stFlash 1.2s ease-out;border-radius:4px;}
+body.emb-shape #embRow2 #status{white-space:normal;overflow:visible;font-size:.82rem;line-height:1.45;}   /* 整形: 案内は省略せず全部出す(操作の結果が切れて見えないと、押しても何も起きないように見えるため) */
+#ov.direct{touch-action:none;}
 #shHead{display:none;}body.emb-shape:not(.shape-pick) #shHead{display:flex;gap:10px;align-items:center;}#shTitle{font-weight:600;font-size:.95rem;}
-body.shape-pick #optWarp,body.shape-pick #optTilt,body.shape-pick #optRot,body.shape-pick #wPrevBox{display:none!important;}
+body.shape-pick #optWarp,body.shape-pick #optTilt,body.shape-pick #optRot,body.shape-pick #optFlat,body.shape-pick #wPrevBox{display:none!important;}
 body.emb-shape:not(.shape-pick) #shapeSeg{display:none!important;}
 body.shape-pick #shapeSeg button{min-height:44px;font-size:1rem;padding:6px 14px;}
 #shDet{flex-basis:100%;}#shDet>summary{cursor:pointer;color:var(--muted);font-size:.8rem;padding:2px 0;}#shDet .shDetIn{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;}
 #shapeSeg{display:none;}body.emb-shape #shapeSeg{display:inline-flex;}
 body.emb-shape #modeSeg,body.emb-shape #optText,body.emb-shape #optImg,body.emb-shape #optFix,body.emb-shape #optOcr,body.emb-shape #modeHint,body.emb-shape #selPanel{display:none!important;}
-body.emb-edit #optTilt,body.emb-edit #optCrop_x,body.emb-edit #optRot,body.emb-warp #optTilt,body.emb-warp #optCrop_x,body.emb-warp #optRot,body.emb-rule #optTilt,body.emb-rule #optCrop_x,body.emb-rule #optRot{display:none!important;}
+body.emb-edit #optFlat,body.emb-warp #optFlat,body.emb-rule #optFlat,body.emb-edit #optTilt,body.emb-edit #optCrop_x,body.emb-edit #optRot,body.emb-warp #optTilt,body.emb-warp #optCrop_x,body.emb-warp #optRot,body.emb-rule #optTilt,body.emb-rule #optCrop_x,body.emb-rule #optRot{display:none!important;}
 #ov .rl{position:absolute;cursor:pointer;touch-action:manipulation;}
 #ov.rdraw .ovp{pointer-events:none!important;}
 #ov .rhd{position:absolute;box-sizing:border-box;border:2px solid #fff;border-radius:50%;background:#dc2626;z-index:9;cursor:crosshair;touch-action:none;box-shadow:0 0 0 1px rgba(0,0,0,.35);}
@@ -272,7 +279,14 @@ body.pt-touch .grip::after{inset:-12px;}
 </div>
 <div id="shNav"><div id="shCrumb"></div><div id="shBtns"></div></div>
 <div id="shHead"><button class="sub-btn" id="shBack" title="機能の選択に戻ります">← 戻る</button><span id="shTitle"></span></div>
-<div class="seg" id="shapeSeg"><button data-t="warp" class="on">範囲と補正</button><button data-t="tilt">傾き補正</button><button data-t="rot">回転・反転</button></div>
+<div class="seg" id="shapeSeg"><button data-t="flat" title="本を開いた写真・折り目のある紙を、基準線と曲線で、平らな四角に伸ばします">📖 曲がった紙を平らに<small>本ののど・折り目・台形</small></button><button data-t="warp" title="四隅や点で、斜めの写真や一部分を、まっすぐに直したり動かしたりします">📐 範囲と補正<small>四隅・形を選んで直す</small></button><button data-t="tilt" title="ページ全体の傾きを、角度で直します">📏 傾き補正<small>ページ全体を少し回す</small></button><button data-t="rot" title="90度ずつ回す・左右上下を反転します">🔄 回転・反転<small>90度・180度・反転</small></button></div>
+<div class="row hidden" id="optFlat" style="margin-bottom:8px">
+<div class="fr"><span class="wlab">基準線</span><div class="seg"><button id="flDirV" class="on" title="本ののど・縦の折り目(上下の辺が曲がる)">縦 ┃</button><button id="flDirH" title="横の折り目(左右の辺が曲がる)">横 ━</button></div><span class="sub" id="flCount"></span></div>
+<div class="fr"><button class="sub-btn" id="flAuto" title="写真の紙の四隅を探して、青い角の点を合わせます">🔍 四隅を自動で探す</button><button class="sub-btn" id="flFold" title="いちばん広い所の真ん中に、上下の支点をつないだ基準線(橙の点線)を足します">➕ 基準線を足す</button><button class="sub-btn" id="flAdd" title="押してから青い辺をタップすると、その場所に支点を足します">📍 支点を足す</button><button class="sub-btn" id="flJoin" title="押してから、向かい合う辺の支点を2つ順にタップすると、直線(基準線)でつながります">🔗 支点をつなぐ</button><button class="sub-btn" id="flDel" title="選んだ支点を消します(基準線なら両端とも)">🗑 選んだ支点を消す</button></div>
+<div class="fr"><button class="sub-btn" id="flCopy" title="上(左)の辺の曲がりを、下(右)の辺へ、鏡のように写します(本の上下の辺)">⇅ 曲がりを向かいの辺へ写す(鏡)</button><button class="sub-btn" id="flCopySame" title="上(左)の辺の曲がりを、同じ向きのまま写します">⇊ 同じ向きで写す</button><button class="sub-btn" id="flMirror" title="基準線の左(上)側の曲がりを、右(下)側へ鏡のように写します">⇆ 基準線の両側を対称に</button></div>
+<div class="fr"><button class="sub-btn" id="flUndo" title="直前の操作を取り消します">↶ 戻す</button><button class="sub-btn" id="flRedo">↷ やり直す</button><button class="sub-btn" id="flReset" title="支点と基準線を消して、四隅だけに戻します">↺ 初めに戻す</button><button id="flApply" title="基準線はまっすぐのまま、曲線を平らに伸ばして、長方形のページにします">✔ 平らにする</button></div>
+<div class="sub flGuide">青い角=紙の四隅 / 橙の点線=基準線(折り目・のど。まっすぐのまま) / 白い丸=曲がりの取っ手 / うすい線=平らにしたときの縦横の線。下に「補正後のイメージ」が出ます。</div>
+</div>
 <div class="row hidden" id="optTilt" style="margin-bottom:8px">
 <label>角度(度) <input type="number" id="shAng" value="0" min="-20" max="20" step="0.1" style="width:5em"></label><input type="range" id="shAngR" min="-20" max="20" step="0.1" value="0" style="width:170px">
 <button class="sub-btn" id="shAuto">自動で傾きを探す</button><button id="shTiltApply">傾きを直す</button>
@@ -338,7 +352,7 @@ const $=id=>document.getElementById(id);
 const FONT_URL="https://cdn.jsdelivr.net/npm/@expo-google-fonts/m-plus-1p@0.4.2/400Regular/MPLUS1p_400Regular.ttf";
 let fontBytes=null, items=[], nextId=1, bytes=null, hist=[], pdfView=null, cur=0, sel=new Set(), fileName="edited.pdf";
 
-function status(m,quiet){const e=$("status");e.textContent=m;if(quiet)e.dataset.quiet="1";else delete e.dataset.quiet;}   // quiet=true: 文字は入れるが、画面には出さない(文字認識の結果など、見せなくてよいもの。テストは読める)
+function status(m,quiet){const e=$("status");e.textContent=m;if(!quiet&&m){e.classList.remove("flash");void e.offsetWidth;e.classList.add("flash");}if(quiet)e.dataset.quiet="1";else delete e.dataset.quiet;}   // quiet=true: 文字は入れるが、画面には出さない(文字認識の結果など、見せなくてよいもの。テストは読める)
 // 時間のかかる作業の表示(動いている印+進み具合+終わったらはっきり「完了」)
 let jobTimer=null;
 // ===== 画面の領域の管理(領域ごとに、名前を分けて持つ) =====
@@ -612,12 +626,14 @@ const FORM_HELP_RULE=`<h3>罫線編集</h3>
 <h3>保存・やめる</h3>
 <p>「保存」で、編集したページを束に戻します。「戻る」で、保存せずに閉じます。やり直したいときは「元に戻す」を使います(未確定の楕円は、消す操作で取り除きます)。</p>`;
 const FORM_HELP_SHAPE=`<h3>整形</h3>
-<p>写真のように、歪んだり傾いたりしたページの形を整えます。整えたページは、画像のページになります(「元に戻す」で戻せます)。上の3つの道具があります。</p>
-<h3>範囲と補正</h3>
-<p>上から順に選びます。<br><b>① 範囲</b>: 「ページ全体」か「範囲を指定」(ページ上をドラッグ)。青い四隅を、紙の角に合わせます(斜めや台形でもOK)。「四隅を自動で探す」「余白を自動で除く」で提案できます。中の白い点を動かすと、曲がりも直せます。<br><b>② 補正</b>: 「まっすぐに直す」か「直さない」(範囲の形のまま)。<br><b>③ 置き場所</b>: 緑の枠が、直した絵を置く場所です。中をドラッグして動かし、緑の角で形・大きさ、上の丸で回転を決めます。「初めの位置に戻す」で、元に戻せます。<br><b>④ まわり</b>: 「そのまま」(元の絵を残す。「元の場所は消す」で、元の場所を白くできます)/「白くする」(範囲の外を白くする)/「切り抜く」(ページを範囲の大きさにする)。<br>最後に「補正する」を押します。</p>
-<h3>傾き補正</h3>
+<p>写真のように、曲がったり歪んだり傾いたりしたページの形を整えます。整えたページは、画像のページになります(「元に戻す」で戻せます)。最初に4つの道具から選び、「← 戻る」で選び直せます。</p>
+<h3>📖 曲がった紙を平らに</h3>
+<p>本を開いた写真・折り目のある紙・斜めから撮って台形になった紙を、平らな長方形に伸ばします。<br><b>① 四隅</b>: 青い角の点を紙の四隅に合わせます(「🔍 四隅を自動で探す」)。<br><b>② 基準線</b>: 折り目・本ののどに「➕ 基準線を足す」(橙の点線)。基準線はまっすぐのまま残ります。「📍 支点を足す」で辺に支点を足し、「🔗 支点をつなぐ」で向かいの辺の支点と結ぶと、好きな所に基準線を作れます。基準線の向きは「縦/横」で切り替えます。<br><b>③ 曲がり</b>: 辺は支点から伸びるベジェ曲線です。白い丸(取っ手)を引いて、写真の辺の曲がりに合わせます。「⇅ 向かいの辺へ写す」「⇆ 基準線の両側を対称に」で、同じ曲がりを上下・左右へ写せます。<br><b>④ 平らにする</b>: 基準線と基準線の間を、曲線の長さどおりに伸ばして長方形にします。下の「補正後のイメージ」で確かめてから押してください。</p>
+<h3>📐 範囲と補正</h3>
+<p>動かす物の形(四角の四隅/四角形をより自由に/多角形)を選び、青い点で元の形を決めて「確定」→ 緑の枠で置き場所を決めて「補正する」。</p>
+<h3>📏 傾き補正</h3>
 <p>ページ全体を、角度で回して傾きを直します。「自動で傾きを探す」か、角度を入れて「傾きを直す」を押します。</p>
-<h3>回転・反転</h3>
+<h3>🔄 回転・反転</h3>
 <p>ページを、左右90度・180度に回す、左右や上下を反転する、ができます。</p>`;
 function closeHelp(){const o=document.getElementById("helpBox");if(o)o.remove();}
 function openHelp(){
@@ -677,13 +693,13 @@ function setMode(m){
   $("optOcr").classList.toggle("hidden",m!=="ocr");
   $("optWarp").classList.toggle("hidden",m!=="warp");
   $("optRule").classList.toggle("hidden",m!=="rule");
-  $("optTilt").classList.toggle("hidden",m!=="tilt");$("optRot").classList.toggle("hidden",m!=="rot");
-  if(["warp","tilt","rot"].includes(m)){shapeTool=m;[...$("shapeSeg").children].forEach(b=>b.classList.toggle("on",b.dataset.t===m));}
-  if(m!=="tilt"&&m!=="warp")$("wPrevBox").classList.add("hidden");
+  $("optTilt").classList.toggle("hidden",m!=="tilt");$("optRot").classList.toggle("hidden",m!=="rot");$("optFlat").classList.toggle("hidden",m!=="flat");if(m!=="flat"&&FLAT.svg){FLAT.svg.remove();FLAT.svg=null;}
+  if(["warp","tilt","rot","flat"].includes(m)){shapeTool=m;[...$("shapeSeg").children].forEach(b=>b.classList.toggle("on",b.dataset.t===m));}
+  if(m!=="tilt"&&m!=="warp"&&m!=="flat")$("wPrevBox").classList.add("hidden");
   if(m==="tilt")tiltSet(0);
   if(m!=="warp"){warp=null;$("wPrevBox").classList.add("hidden");if(typeof outClear==="function")outClear();}
   else{updateWarpUi();if(warpKind==="page"&&pdfView&&!warp&&FORMKIND!=="shape")initWarpPage();}
-  ov.classList.toggle("draw",m!=="rule");ov.classList.toggle("noitems",m==="ocr"||m==="warp"||m==="tilt"||m==="rot");   // 範囲指定のときは、部品の上からでもドラッグできる
+  ov.classList.toggle("draw",m!=="rule");if(typeof shapeDirectSync==="function")shapeDirectSync();ov.classList.toggle("noitems",m==="ocr"||m==="warp"||m==="tilt"||m==="rot"||m==="flat");   // 範囲指定のときは、部品の上からでもドラッグできる
   renderOverlay();
   if(m==="sel"&&pdfView)loadRuns().then(renderOverlay).catch(()=>{});
 }
@@ -1318,6 +1334,7 @@ function renderOverlay(){
   if(!pdfView)return;
   const k=K();ov.innerHTML="";itemEls.clear();document.body.classList.toggle("has-sel",!!cs);
   if(mode==="rule"){ruleDraw(k);return;}
+  if(mode==="flat"){flRenderSvg();return;}
   if(mode==="sel"&&runsFor===cur){
     const seen=new Set(); // 点線の枠は、選択したときにまとまる単位(セル・段落・1行)で描く
     blockOf.forEach(g=>{if(seen.has(g))return;seen.add(g);if(g.every(taken))return;   // 訂正の部品にした文字には、点線の枠を出さない
@@ -1741,7 +1758,7 @@ function beginRange(e){
   ov.addEventListener("pointermove",mv);ov.addEventListener("pointerup",fin);ov.addEventListener("pointercancel",fin);
 }
 function rangeOk(){
-  if(!bytes||mode==="rule"||mode==="tilt"||mode==="rot")return false;
+  if(!bytes||mode==="rule"||mode==="tilt"||mode==="rot"||mode==="flat")return false;
   if(mode==="img"&&!imgData){status("先に「画像を選ぶ」で画像を選んでください。");return false;}
   return true;
 }
@@ -1752,7 +1769,7 @@ function ringAt(x,y){const rc=ov.getBoundingClientRect(),r=document.createElemen
 ov.addEventListener("pointerdown",e=>{
   if(e.target!==ov)return;
   if(!rangeOk())return;
-  if(e.pointerType==="mouse"){beginRange(e);return;}
+  if(e.pointerType==="mouse"||ov.classList.contains("direct")){beginRange(e);return;}   // 整形で形を決めている間は、指でもタップ・ドラッグがそのまま効く(長押しは要らない)
   tpts.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()});
   if(tpts.size>1)two=true;   // 2本指(拡大・縮小)の操作では、選択を外さない・範囲も作らない
   if(tpts.size===1){
@@ -1915,12 +1932,12 @@ function initWarpPage(){   // 範囲=ページ全体(四隅は少し内側から
   warp.G=[[[VW*m,VH*m],null,null,null,[VW*(1-m),VH*m]],[],[],[],[[VW*m,VH*(1-m)],null,null,null,[VW*(1-m),VH*(1-m)]]];
   gridFromQuad(warp);warpInitDst(warp);updateWarpUi();
   renderWarp();warpPreviewSoon();
-  status("① 紙の四隅の青い点を、写真の紙の角に合わせてください(「四隅を自動で探す」で提案できます)。紙が曲がっていれば、白い点を動かすと、そこを通る曲線で曲げられます。③ 緑の枠が、直した画像を置く場所です。");
+  status(FORMKIND==="shape"&&!warp.locked?"紙の四隅の青い点を、写真の紙の角に合わせてください。紙が曲がっていれば、白い点を動かすと曲げられます。合ったら「確定」を押してください。":"① 紙の四隅の青い点を、写真の紙の角に合わせてください(「四隅を自動で探す」で提案できます)。紙が曲がっていれば、白い点を動かすと、そこを通る曲線で曲げられます。③ 緑の枠が、直した画像を置く場所です。");
 }
 function createPartWarp(x,y,w,h){
   const G=[];for(let r=0;r<GN;r++){G.push([]);for(let c=0;c<GN;c++)G[r].push([x+w*c/(GN-1),y+h*r/(GN-1)]);}
   warp={kind:"part",whole:false,rect:{x,y,w,h},curved:false,G,dst:null};if(window.__warpAutoLock&&FORMKIND==="shape")warp.locked=true;warpInitDst(warp);updateWarpUi();renderWarp();warpPreviewSoon();
-  status("① 青い四隅を、直したい部分の角に合わせてください(斜め・台形でもOK。中の白い点を動かすと曲げられます)。③ 緑の枠が、直した画像を置く場所です。中をドラッグして動かし、緑の角で形・大きさを、上の丸で回転を決めてください。");
+  status(FORMKIND==="shape"&&!warp.locked?"青い四隅を、直したい部分の角に合わせてください(斜め・台形でもOK。中の白い点を動かすと曲げられます)。合ったら「確定」を押すと、置き場所(緑の枠)が出ます。":"① 青い四隅を、直したい部分の角に合わせてください(斜め・台形でもOK。中の白い点を動かすと曲げられます)。③ 緑の枠が、直した画像を置く場所です。中をドラッグして動かし、緑の角で形・大きさを、上の丸で回転を決めてください。");
 }
 function renderWarp(){
   if(warpSvg){warpSvg.remove();warpSvg=null;}warpHandles=[];warpLines=[];warpFreeUi=null;
@@ -2395,26 +2412,26 @@ async function applyWarp(){
   warp=null;warpDst=null;$("wPrevBox").classList.add("hidden");
   await setBytes(await doc.save(),true);
   setMode(FORMKIND==="shape"?"warp":"sel");navAfter();
-  status("補正しました(このページは画像になりました)。続けて「🔍 画像の文字を認識」で文字にできます。元に戻すで戻せます。");
+  status(FORMKIND==="shape"?"補正しました(このページは画像になりました)。「元に戻す」で戻せます。続けて整えるか、「完了」で束に戻ります。":"補正しました(このページは画像になりました)。続けて「🔍 画像の文字を認識」で文字にできます。元に戻すで戻せます。");
 }
 const warpAround=a=>{warpOpt.around=a;updateWarpUi();};
 $("wkPage").onclick=()=>{warpKind="page";warp=null;warpAround("crop");$("wPrevBox").classList.add("hidden");if(pdfView)initWarpPage();};
 $("wkFree").onclick=()=>{warpKind="free";warp=null;warpAround("keep");renderWarp();$("wPrevBox").classList.add("hidden");updateWarpUi();status("動かしたい形を、ページ上でなぞって囲んでください(指は長押ししてからなぞります)。");};
 $("wkPart").onclick=()=>{warpKind="part";warp=null;warpAround("keep");renderWarp();$("wPrevBox").classList.add("hidden");status("① 直したい範囲を、ページ上でドラッグして指定してください(指定したあと、四隅は自由に動かせます)。");};
-$("wfStraight").onclick=()=>{warpOpt.fix="straight";if(warp){warpInitDst(warp);updateWarpSvg();warpPreviewSoon();}updateWarpUi();};
-$("wfAsis").onclick=()=>{warpOpt.fix="asis";if(warp){warpInitDst(warp);updateWarpSvg();warpPreviewSoon();}updateWarpUi();};
+$("wfStraight").onclick=()=>{status(warpOpt.fix==="straight"?"いまは「まっすぐ直す」です。緑の枠(置き場所)は長方形で、補正するとまっすぐな四角になります。":"「まっすぐ直す」にしました。緑の枠が長方形になりました。");warpOpt.fix="straight";if(warp){warpInitDst(warp);updateWarpSvg();warpPreviewSoon();}updateWarpUi();};
+$("wfAsis").onclick=()=>{status(warpOpt.fix==="asis"?"いまは「同じ形のまま」です。緑の枠は、元の形と同じ形です。":"「同じ形のまま」にしました。緑の枠が、元の形と同じ形になりました(形は直さず、移動・回転だけします)。");warpOpt.fix="asis";if(warp){warpInitDst(warp);updateWarpSvg();warpPreviewSoon();}updateWarpUi();};
 $("waKeep").onclick=()=>warpAround("keep");$("waWhite").onclick=()=>warpAround("white");$("waCrop").onclick=()=>warpAround("crop");
 $("wAuto").onclick=busy(async()=>{   // 紙の四隅を探して、その形を範囲にする
   if(!pdfView)return;
   status("紙の四隅を探しています…");
   const Sd=500/Math.max(VW,VH),cv=await renderRegion(0,0,VW,VH,Sd),q=findPaperQuad(cv);
-  if(!q){status("紙の四隅を見つけられませんでした。手で四隅の点を合わせてください。");return;}
+  if(!q){status("紙の四隅を見つけられませんでした(紙のまわりが写っていない・背景と紙の明るさが近いと探せません)。青い点を、手で紙の角に合わせてください。");return;}
   const sc=a=>[a[0]/Sd,a[1]/Sd],c4=[sc(q.tl),sc(q.tr),sc(q.br),sc(q.bl)];
   if(!warp){if(warpKind==="page")initWarpPage();else{const xs=c4.map(a=>a[0]),ys=c4.map(a=>a[1]),x=Math.min(...xs),y=Math.min(...ys);createPartWarp(x,y,Math.max(...xs)-x,Math.max(...ys)-y);}}
   warp.curved=false;warp.G[0][0]=c4[0];warp.G[0][GN-1]=c4[1];warp.G[GN-1][GN-1]=c4[2];warp.G[GN-1][0]=c4[3];gridFromQuad(warp);
   if(!warp.dstTouched)warpInitDst(warp);
   renderWarp();warpPreviewSoon();
-  status("四隅の位置を提案しました。ずれていれば、点をドラッグして合わせてから「補正する」を押してください。");
+  status(FORMKIND==="shape"?"四隅の位置を提案しました。ずれていれば、青い点をドラッグして合わせてから「確定」を押してください。":"四隅の位置を提案しました。ずれていれば、点をドラッグして合わせてから「補正する」を押してください。");
 });
 $("wAutoMargin").onclick=busy(async()=>{   // 文字や絵のある範囲を、四角い範囲にする(まわりの余白を除く)
   if(!pdfView)return;
@@ -2427,7 +2444,7 @@ $("wAutoMargin").onclick=busy(async()=>{   // 文字や絵のある範囲を、�
   warpKind="part";warpAround("crop");createPartWarp(x0,y0,x1-x0,y1-y0);
   status("文字や絵のある範囲を、範囲にしました。角の点をドラッグして調整してから「補正する」を押してください。");
 });
-$("wDstReset").onclick=()=>{if(!warp)return;if(warp.kind==="free"){freePush();const b=warp.bb;warp.Q=[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]];warp.offV=[];updateFreeSvg();return;}warp.Dg=null;warpInitDst(warp);updateWarpSvg();warpPreviewSoon();};
+$("wDstReset").onclick=()=>{if(!warp)return;status(warp.dstTouched||warp.Dg||(warp.kind==="free"&&(warp.offV||[]).length)?"緑の枠を、初めの位置・形に戻しました。":"緑の枠は、まだ動かしていないので、初めの位置・形のままです(緑の角・丸・中をドラッグすると動かせます)。");if(warp.kind==="free"){freePush();const b=warp.bb;warp.Q=[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]];warp.offV=[];updateFreeSvg();return;}warp.Dg=null;warpInitDst(warp);updateWarpSvg();warpPreviewSoon();};
 $("wApply").onclick=busy(applyWarp);
 $("wCancel").onclick=()=>{warp=null;$("wPrevBox").classList.add("hidden");setMode(FORMKIND==="shape"?"warp":"sel");};
 
@@ -4295,11 +4312,13 @@ async function tiltPreview(){
 async function tiltAutoAngle(){   // 文字の行が水平に一番そろう角度を探す(暗い点を回して、行ごとの数のばらつきが最大になる角度)
   const Sd=Math.min(1,500/Math.max(VW,VH)),cv=await renderRegion(0,0,VW,VH,Sd),w=cv.width,h=cv.height,d=cv.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data;
   const g=new Float32Array(w*h);let sum=0;for(let i=0;i<w*h;i++){g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;sum+=g[i];}
-  const thr=sum/(w*h)*0.7,pts=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(g[y*w+x]<thr)pts.push(x-w/2,y-h/2);
+  // 写真では背景が暗く「暗い点」だけでは背景を数えてしまうので、上下の明暗の差が大きい所(文字の上下の縁・紙の縁・罫線)を点にする
+  const gr=new Float32Array(w*h);let gs=0;for(let y=1;y<h-1;y++)for(let x=0;x<w;x++){const v=Math.abs(g[(y+1)*w+x]-g[(y-1)*w+x]);gr[y*w+x]=v;gs+=v;}
+  const thr=Math.max(24,gs/(w*h)*3),pts=[];for(let y=1;y<h-1;y++)for(let x=0;x<w;x++)if(gr[y*w+x]>thr)pts.push(x-w/2,y-h/2);
   if(pts.length<200)return null;
   const step=Math.max(1,Math.floor(pts.length/2/40000)),bins=new Float32Array(w+h+4);
   const score=a=>{const r=a*Math.PI/180,s=Math.sin(r),c=Math.cos(r);bins.fill(0);for(let i=0;i<pts.length;i+=2*step){const y=pts[i]*s+pts[i+1]*c+(w+h)/2;bins[Math.max(0,Math.min(bins.length-1,Math.round(y)))]++;}let t=0;for(let i=0;i<bins.length;i++)t+=bins[i]*bins[i];return t;};
-  let best=0,bs=score(0);for(let a=-10;a<=10.001;a+=0.5){const v=score(a);if(v>bs){bs=v;best=a;}}
+  let best=0,bs=score(0);for(let a=-20;a<=20.001;a+=0.5){const v=score(a);if(v>bs){bs=v;best=a;}}
   for(let a=best-0.5;a<=best+0.501;a+=0.1){const v=score(a);if(v>bs*1.0001){bs=v;best=a;}}
   return Math.round(best*10)/10;
 }
@@ -4328,12 +4347,224 @@ async function pageFlip(horizontal){
 }
 $("shRotL").onclick=busy(()=>pageRotate(-90));$("shRotR").onclick=busy(()=>pageRotate(90));$("shRot180").onclick=busy(()=>pageRotate(180));
 $("shFlipH").onclick=busy(()=>pageFlip(true));$("shFlipV").onclick=busy(()=>pageFlip(false));
-const SHAPE_NAMES={warp:"範囲と補正",tilt:"傾き補正",rot:"回転・反転"};
+// ====== 整形「曲がった紙を平らに」: 基準線(折り目・本ののど)と、辺のベジェ曲線で、曲がった紙を平らな長方形に伸ばす ======
+// 形: 辺A(基準線が縦なら上の辺/横なら左の辺)と辺B(下/右)を、支点をつないだベジェ曲線(支点ごとに2つの白い取っ手)で表す。
+// 基準線 = 辺Aの支点と辺Bの支点を結んだ直線(紙の両端も基準線)。基準線と基準線の間(面)は、AとBの曲線の「同じ長さの割合」の点を直線で結び(線織面)、
+// 曲線の長さどおりに、平らな長方形へ伸ばす。
+const FLAT={dir:"v",A:null,B:null,sel:null,tool:null,pick:null,hist:[],redo:[],svg:null,prevT:null,prevSrc:null,jid:0};
+const flN=(p,q)=>({p:p.slice(),c:q?[lerp2(p,q,1/3),lerp2(p,q,2/3)]:null,j:0});
+const flSnap=()=>JSON.stringify({dir:FLAT.dir,A:FLAT.A,B:FLAT.B,jid:FLAT.jid});
+function flPush(){FLAT.hist.push(flSnap());if(FLAT.hist.length>80)FLAT.hist.shift();FLAT.redo=[];}
+function flLoad(s){const o=JSON.parse(s);FLAT.dir=o.dir;FLAT.A=o.A;FLAT.B=o.B;FLAT.jid=o.jid;FLAT.sel=null;FLAT.pick=null;}
+const flEdgeName=e=>FLAT.dir==="v"?(e==="A"?"上の辺":"下の辺"):(e==="A"?"左の辺":"右の辺");
+function flInit(q){   // q: 紙の四隅 [左上,右上,右下,左下](ページ座標)。無ければ、少し内側の四角
+  const m=0.04;q=q||[[VW*m,VH*m],[VW*(1-m),VH*m],[VW*(1-m),VH*(1-m)],[VW*m,VH*(1-m)]];
+  const [tl,tr,br,bl]=q;
+  if(FLAT.dir==="v"){FLAT.A=[flN(tl,tr),flN(tr)];FLAT.B=[flN(bl,br),flN(br)];}
+  else{FLAT.A=[flN(tl,bl),flN(bl)];FLAT.B=[flN(tr,br),flN(br)];}
+  FLAT.sel=null;FLAT.pick=null;FLAT.jid=0;
+}
+function flQuad(){const A=FLAT.A,B=FLAT.B,a0=A[0].p,a1=A[A.length-1].p,b0=B[0].p,b1=B[B.length-1].p;return FLAT.dir==="v"?[a0,a1,b1,b0]:[a0,b0,b1,a1];}
+// 基準線の組(紙の両端を含む)。[[Aの番号,Bの番号],…]
+function flPairs(){const P=[[0,0]],A=FLAT.A,B=FLAT.B;
+  A.forEach((n,i)=>{if(n.j>0){const k=B.findIndex(m=>m.j===n.j);if(k>0)P.push([i,k]);}});
+  P.push([A.length-1,B.length-1]);return P;}
+function flSegPt(E,i,t){const a=E[i],b=E[i+1];return bez(a.p,a.c[0],a.c[1],b.p,t);}
+function flSplit(E,i,t){   // ベジェを t で2つに分ける(形は変わらない)。新しい支点の番号を返す
+  const a=E[i],b=E[i+1],p0=a.p,c1=a.c[0],c2=a.c[1],p3=b.p;
+  const q1=lerp2(p0,c1,t),q2=lerp2(c1,c2,t),q3=lerp2(c2,p3,t),r1=lerp2(q1,q2,t),r2=lerp2(q2,q3,t),m=lerp2(r1,r2,t);
+  a.c=[q1,r1];E.splice(i+1,0,{p:m,c:[r2,q3],j:0});return i+1;
+}
+// 支点 i0〜i1 の曲線を、長さで割合を指定して点を取れるようにする
+function flChain(E,i0,i1){
+  const pts=[],cum=[0],ref=[];
+  for(let i=i0;i<i1;i++)for(let s=(i===i0?0:1);s<=40;s++){pts.push(flSegPt(E,i,s/40));ref.push([i,s/40]);}
+  if(!pts.length){pts.push(E[i0].p);ref.push([i0,0]);}
+  for(let k=1;k<pts.length;k++)cum.push(cum[k-1]+dist2(pts[k],pts[k-1]));
+  const L=cum[cum.length-1]||1e-9;
+  const find=f=>{const tg=Math.max(0,Math.min(1,f))*L;let lo=0,hi=pts.length-1;if(hi<1)return{k:0,s:0};while(hi-lo>1){const m=(lo+hi)>>1;if(cum[m]<=tg)lo=m;else hi=m;}return{k:lo,s:(tg-cum[lo])/((cum[hi]-cum[lo])||1)};};
+  return{len:cum[cum.length-1],at(f){const r=find(f);return pts.length<2?pts[0]:lerp2(pts[r.k],pts[r.k+1],r.s);},
+    seg(f){const r=find(f),a=ref[r.k],b=ref[Math.min(ref.length-1,r.k+1)];if(b[0]!==a[0])return a[1]>=1?[a[0],1]:[a[0],a[1]];return[a[0],a[1]+(b[1]-a[1])*r.s];}};
+}
+function flPanels(){const P=flPairs(),out=[];for(let k=0;k+1<P.length;k++){const a=flChain(FLAT.A,P[k][0],P[k+1][0]),b=flChain(FLAT.B,P[k][1],P[k+1][1]);out.push({a,b,w:(a.len+b.len)/2});}return out;}
+// 平らにしたときの大きさ(pt): 曲線の長さ(面ごとの上下の平均の合計)× 基準線の長さの平均
+function flSize(pn){const Lu=pn.reduce((s,p)=>s+p.w,0);let sum=0,n=0;for(const p of pn)for(let i=0;i<=6;i++){sum+=dist2(p.a.at(i/6),p.b.at(i/6));n++;}const Lv=sum/n;return FLAT.dir==="v"?{w:Lu,h:Lv,Lu,Lv}:{w:Lv,h:Lu,Lu,Lv};}
+// 出力の画素 → 元の画像の画素を取る(双一次補間)
+function flRender(src,S,outW,outH){
+  const pn=flPanels(),sz=flSize(pn),out=document.createElement("canvas");out.width=outW;out.height=outH;
+  const sw=src.width,sh=src.height,sd=src.getContext("2d",{willReadFrequently:true}).getImageData(0,0,sw,sh).data,oc=out.getContext("2d"),od=oc.createImageData(outW,outH),D=od.data;
+  const Nu=FLAT.dir==="v"?outW:outH,Nv=FLAT.dir==="v"?outH:outW;let acc=0;const edges=pn.map(p=>{const e=[acc,acc+p.w];acc+=p.w;return e;});
+  for(let iu=0;iu<Nu;iu++){
+    const u=(iu+0.5)/Nu*sz.Lu;let k=edges.findIndex(e=>u<=e[1]);if(k<0)k=pn.length-1;
+    const f=(u-edges[k][0])/(pn[k].w||1),A=pn[k].a.at(f),B=pn[k].b.at(f);
+    for(let iv=0;iv<Nv;iv++){
+      const v=(iv+0.5)/Nv,x=(A[0]+(B[0]-A[0])*v)*S-0.5,y=(A[1]+(B[1]-A[1])*v)*S-0.5;
+      const ox=FLAT.dir==="v"?iu:iv,oy=FLAT.dir==="v"?iv:iu,o=(oy*outW+ox)*4;
+      if(x<0||y<0||x>sw-1||y>sh-1){D[o]=D[o+1]=D[o+2]=D[o+3]=255;continue;}
+      const x0=x|0,y0=y|0,x1=Math.min(sw-1,x0+1),y1=Math.min(sh-1,y0+1),fx=x-x0,fy=y-y0;
+      const i00=(y0*sw+x0)*4,i10=(y0*sw+x1)*4,i01=(y1*sw+x0)*4,i11=(y1*sw+x1)*4;
+      for(let c=0;c<3;c++)D[o+c]=(sd[i00+c]*(1-fx)+sd[i10+c]*fx)*(1-fy)+(sd[i01+c]*(1-fx)+sd[i11+c]*fx)*fy;
+      D[o+3]=255;
+    }
+  }
+  oc.putImageData(od,0,0);return out;
+}
+function flPreviewSoon(){clearTimeout(FLAT.prevT);FLAT.prevT=setTimeout(()=>flPreview().catch(e=>console.warn(e)),250);}
+async function flPreview(){
+  if(mode!=="flat"||!FLAT.A||!pdfView)return;
+  const Sp=Math.min(1.5,700/Math.max(VW,VH));
+  if(!FLAT.prevSrc||FLAT.prevSrc.page!==cur||FLAT.prevSrc.bytes!==bytes)FLAT.prevSrc={page:cur,bytes,cv:await renderRegion(0,0,VW,VH,Sp)};
+  const sz=flSize(flPanels()),sc=Math.min(520/sz.w,520/sz.h),w=Math.max(8,Math.round(sz.w*sc)),h=Math.max(8,Math.round(sz.h*sc));
+  const res=flRender(FLAT.prevSrc.cv,Sp,w,h),pc=$("wPrev");pc.width=w;pc.height=h;pc.getContext("2d").drawImage(res,0,0);$("wPrevBox").classList.remove("hidden");
+}
+async function flApply(){
+  if(!FLAT.A)return;if((await commit())==="cancel")return;status("平らにしています…");
+  const sz=flSize(flPanels()),s=VW/sz.w,newW=VW,newH=sz.h*s;   // 幅はページの幅に合わせる(縦横の割合は、曲線と基準線の長さから)
+  const WS=Math.min(5,3000/Math.max(VW,VH)),src=await renderRegion(0,0,VW,VH,WS),OS=Math.min(WS,3000/Math.max(newW,newH));
+  const cv=flRender(src,WS,Math.max(1,Math.round(newW*OS)),Math.max(1,Math.round(newH*OS)));
+  FLAT.A=null;FLAT.hist=[];FLAT.redo=[];
+  await replacePageImage(cv,newW,newH,"平らにしました(このページは画像になりました)。うまくいかなければ「元に戻す」で戻して、支点や曲線を直してください。");
+}
+// --- 画面(SVG) ---
+function flRenderSvg(){
+  if(FLAT.svg){FLAT.svg.remove();FLAT.svg=null;}
+  if(mode!=="flat"||!pdfView)return;
+  if(!FLAT.A)flInit(null);
+  const svg=document.createElementNS(SVGNS,"svg");svg.setAttribute("class","warp flat");svg.setAttribute("viewBox",`0 0 ${VW} ${VH}`);
+  svg.style.cssText="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:8";
+  const mk=(tag,at)=>{const e=document.createElementNS(SVGNS,tag);for(const k in at)e.setAttribute(k,at[k]);svg.appendChild(e);return e;};
+  const k=K(),px=v=>v/k,A=FLAT.A,B=FLAT.B;
+  // 平らにしたときの縦横の線(うすい格子): どこがまっすぐになるかの目安
+  const pn=flPanels();
+  for(const p of pn)for(let i=1;i<4;i++){const a=p.a.at(i/4),b=p.b.at(i/4);mk("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:"rgba(37,99,235,.35)","stroke-width":px(1)});}
+  for(let i=1;i<4;i++){const pts=[];for(const p of pn)for(let s=0;s<=20;s++){const a=p.a.at(s/20),b=p.b.at(s/20);pts.push(lerp2(a,b,i/4));}mk("polyline",{points:pts.map(q=>q.join(",")).join(" "),fill:"none",stroke:"rgba(37,99,235,.35)","stroke-width":px(1)});}
+  const pathOf=E=>"M"+E[0].p.join(",")+E.slice(0,-1).map((n,i)=>` C${n.c[0].join(",")} ${n.c[1].join(",")} ${E[i+1].p.join(",")}`).join("");
+  for(const [e,E] of [["A",A],["B",B]]){mk("path",{d:pathOf(E),fill:"none",stroke:"#2563eb","stroke-width":px(3)});
+    const hit=mk("path",{d:pathOf(E),fill:"none",stroke:"transparent","stroke-width":px(22),"data-e":e});   // 指でも当たるよう、見えない太い線でタップを受ける
+    hit.style.cssText=`pointer-events:stroke;cursor:${FLAT.tool==="add"?"copy":"default"};touch-action:none`;hit.addEventListener("pointerdown",ev=>flEdgeDown(ev,e));}
+  const P=flPairs();P.forEach(([i,j],n)=>{const a=A[i].p,b=B[j].p,side=n===0||n===P.length-1;
+    mk("line",{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:side?"#2563eb":"#ea580c","stroke-width":px(side?2.5:3),"stroke-dasharray":side?"":`${px(8)} ${px(5)}`});});
+  // 取っ手(白い丸)と、支点(丸)
+  for(const [e,E] of [["A",A],["B",B]])E.forEach((n,i)=>{if(!n.c)return;const q=E[i+1].p;
+    [[n.p,n.c[0],0],[q,n.c[1],1]].forEach(([base,c,h])=>{mk("line",{x1:base[0],y1:base[1],x2:c[0],y2:c[1],stroke:"#64748b","stroke-width":px(1.2)});
+      const ce=mk("circle",{cx:c[0],cy:c[1],r:px(7),fill:"#fff",stroke:"#64748b","stroke-width":px(2),"data-c":`${e}${i}_${h}`});ce.style.cssText="pointer-events:all;cursor:move;touch-action:none";
+      ce.addEventListener("pointerdown",ev=>flDrag(ev,{e,i,h}));});});
+  for(const [e,E] of [["A",A],["B",B]])E.forEach((n,i)=>{const corner=i===0||i===E.length-1,sel=FLAT.sel&&FLAT.sel.e===e&&FLAT.sel.i===i,pick=FLAT.pick&&FLAT.pick.e===e&&FLAT.pick.i===i;
+    const ce=mk("circle",{cx:n.p[0],cy:n.p[1],r:px(corner?10:9),fill:pick?"#facc15":corner?"#2563eb":n.j>0?"#ea580c":"#fff",stroke:sel?"#facc15":n.j>0?"#9a3412":"#2563eb","stroke-width":px(sel?4:2.5),"data-n":`${e}${i}`});
+    ce.style.cssText="pointer-events:all;cursor:move;touch-action:none";ce.addEventListener("pointerdown",ev=>flDrag(ev,{e,i}));});
+  ov.appendChild(svg);FLAT.svg=svg;flUi();
+}
+const flXY=ev=>{const rc=ov.getBoundingClientRect(),k=K();return[Math.max(0,Math.min(VW,(ev.clientX-rc.left)/k)),Math.max(0,Math.min(VH,(ev.clientY-rc.top)/k))];};
+function flDrag(ev,t){
+  ev.stopPropagation();ev.preventDefault();
+  const E=FLAT[t.e],x0=flXY(ev),snap=flSnap();let moved=false;
+  if(t.h===undefined&&FLAT.tool==="join"){flJoinTap(t.e,t.i);return;}
+  const n=E[t.i],st={p:n.p.slice(),c0:n.c&&n.c[0].slice(),pc1:t.i>0&&E[t.i-1].c[1].slice(),cc:t.h!==undefined&&n.c[t.h].slice()};
+  const mv=e=>{const p=flXY(e),dx=p[0]-x0[0],dy=p[1]-x0[1];if(!moved&&Math.hypot(dx,dy)*K()<3)return;if(!moved){FLAT.hist.push(snap);FLAT.redo=[];}moved=true;
+    if(t.h!==undefined){n.c[t.h]=[st.cc[0]+dx,st.cc[1]+dy];}
+    else{n.p=[st.p[0]+dx,st.p[1]+dy];if(n.c)n.c[0]=[st.c0[0]+dx,st.c0[1]+dy];if(t.i>0)E[t.i-1].c[1]=[st.pc1[0]+dx,st.pc1[1]+dy];}   // 支点を動かすと、両側の取っ手も一緒に動く(曲がり方は保つ)
+    flRenderSvg();};
+  const up=()=>{document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);
+    if(!moved&&t.h===undefined){FLAT.sel=(FLAT.sel&&FLAT.sel.e===t.e&&FLAT.sel.i===t.i)?null:{e:t.e,i:t.i};}
+    flRenderSvg();if(moved)flPreviewSoon();};
+  document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up);
+}
+function flNearest(E,p){let best={d:1e18};for(let i=0;i+1<E.length;i++)for(let s=1;s<60;s++){const q=flSegPt(E,i,s/60),d=dist2(p,q);if(d<best.d)best={d,i,t:s/60};}return best;}
+function flEdgeDown(ev,e){   // 辺(青い曲線)をタップ: 「支点を足す」のときは、そこに支点を足す
+  ev.stopPropagation();ev.preventDefault();
+  if(FLAT.tool!=="add"){status("辺に支点を足すときは、先に「📍 支点を足す」を押してから、辺をタップしてください。");return;}
+  const E=FLAT[e],r=flNearest(E,flXY(ev));if(r.i===undefined)return;flPush();const ni=flSplit(E,r.i,r.t);
+  FLAT.sel={e,i:ni};flRenderSvg();flPreviewSoon();
+  status(`${flEdgeName(e)}に支点を足しました。続けてタップで足せます。基準線にするときは「🔗 支点をつなぐ」で、向かいの辺の支点とつないでください。`);
+}
+function flJoinTap(e,i){
+  const E=FLAT[e];
+  if(i===0||i===E.length-1){status("角の支点は、はじめから紙の端の基準線です。角ではない支点を選んでください。");return;}
+  if(E[i].j>0){status("この支点は、もう基準線になっています。外すときは、選んで「🗑 選んだ支点を消す」を押してください。");return;}
+  if(!FLAT.pick||FLAT.pick.e===e){FLAT.pick={e,i};flRenderSvg();status(`${flEdgeName(e)}の支点を選びました。次に、${flEdgeName(e==="A"?"B":"A")}の支点をタップすると、直線(基準線)でつながります。`);return;}
+  const a=FLAT.pick.e==="A"?FLAT.pick.i:i,b=FLAT.pick.e==="B"?FLAT.pick.i:i;
+  const before=(E2,x)=>E2.slice(0,x).filter(n=>n.j>0).length;
+  if(before(FLAT.A,a)!==before(FLAT.B,b)){FLAT.pick=null;flRenderSvg();status("その2つをつなぐと、ほかの基準線と交差します。交差しない支点を選んでください。");return;}
+  flPush();FLAT.jid++;FLAT.A[a].j=FLAT.jid;FLAT.B[b].j=FLAT.jid;FLAT.pick=null;FLAT.tool=null;flRenderSvg();flPreviewSoon();
+  status("基準線ができました(橙の点線)。この線はまっすぐのまま、両側の曲線が平らに伸びます。白い取っ手を引いて、辺の曲がりに合わせてください。");
+}
+function flAddFold(){   // 基準線を足す: いちばん幅の広い面の真ん中に、上下(左右)の支点を1組足して、つなぐ
+  const P=flPairs(),pn=flPanels();let k=0;pn.forEach((p,i)=>{if(p.w>pn[k].w)k=i;});
+  const snap=flSnap();flPush();FLAT.jid++;
+  for(const e of ["A","B"]){const E=FLAT[e],ch=pn[k][e==="A"?"a":"b"],[si,t]=ch.seg(0.5);
+    const ni=(t<=0.001)?si:(t>=0.999)?si+1:flSplit(E,si,t);
+    if(E[ni].j>0||ni===0||ni===E.length-1){FLAT.hist.pop();flLoad(snap);status("ここには基準線を足せません。「📍 支点を足す」と「🔗 支点をつなぐ」で作ってください。");return;}
+    E[ni].j=FLAT.jid;}
+  FLAT.sel=null;flRenderSvg();flPreviewSoon();
+  status("真ん中に基準線(橙の点線)を足しました。橙の支点を、折り目・本ののどに合わせてください。");
+}
+function flDelSel(){
+  const s=FLAT.sel;if(!s){status("消す支点を、先にタップして選んでください(選ぶと黄色の輪になります)。");return;}
+  const E=FLAT[s.e];if(s.i===0||s.i===E.length-1){status("角の支点は消せません(紙の四隅です)。動かして合わせてください。");return;}
+  flPush();const rm=(E2,i)=>{const prev=E2[i-1],n=E2[i];prev.c=[prev.c[0],n.c[1]];E2.splice(i,1);};
+  const j=E[s.i].j;rm(E,s.i);if(j>0){const O=FLAT[s.e==="A"?"B":"A"],oi=O.findIndex(n=>n.j===j);if(oi>0)rm(O,oi);}
+  FLAT.sel=null;flRenderSvg();flPreviewSoon();status(j>0?"基準線と、その両端の支点を消しました。":"支点を消しました。");
+}
+// 曲線の形を、弦(始点→終点)に対する割合(沿う向き・横向き)で写す
+const flRel=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1e-9,qx=p[0]-a[0],qy=p[1]-a[1];return[(qx*dx+qy*dy)/L,(qx*-dy+qy*dx)/L];};
+const flAbs=(r,a,b,flip)=>{const dx=b[0]-a[0],dy=b[1]-a[1],s=flip?-r[1]:r[1];return[a[0]+r[0]*dx+s*-dy,a[1]+r[0]*dy+s*dx];};
+function flCopyChain(S,s0,s1,T,t0,t1,flip,rev){   // S の s0→s1 の曲線を、T の t0→t1 に写す(中の支点は作り直す)。rev=逆向きに写す
+  let src=[];for(let i=s0;i<=s1;i++)src.push({p:S[i].p.slice(),c:i<s1?S[i].c.map(c=>c.slice()):null});
+  if(rev){const r=[];for(let i=src.length-1;i>=0;i--){r.push({p:src[i].p,c:i>0?[src[i-1].c[1],src[i-1].c[0]]:null});}src=r;}
+  const a=src[0].p,b=src[src.length-1].p,A2=T[t0].p,B2=T[t1].p;
+  const nodes=src.map((n,i)=>({p:i===0?A2.slice():i===src.length-1?B2.slice():flAbs(flRel(n.p,a,b),A2,B2,flip),c:n.c?n.c.map(c=>flAbs(flRel(c,a,b),A2,B2,flip)):null,j:0}));
+  nodes[0].j=T[t0].j;nodes[nodes.length-1].j=T[t1].j;nodes[nodes.length-1].c=T[t1].c;
+  T.splice(t0,t1-t0+1,...nodes);
+}
+function flCopyAB(flip){   // 辺Aの曲がりを、辺Bへ写す(面ごと)。flip=鏡写し(内側へ向かい合う曲がり=本の上下の辺)
+  flPush();const P=flPairs();
+  for(let k=P.length-2;k>=0;k--){flCopyChain(FLAT.A,P[k][0],P[k+1][0],FLAT.B,P[k][1],P[k+1][1],flip,false);}
+  flRenderSvg();flPreviewSoon();status(`${flEdgeName("A")}の曲がりを、${flEdgeName("B")}へ${flip?"鏡のように":"同じ向きで"}写しました。`);
+}
+function flMirror(){   // 基準線をはさんで、片側の曲がりを反対側へ鏡のように写す(本の左右のページ)
+  const P=flPairs();if(P.length<3){status("先に「➕ 基準線を足す」で、折り目・のどの基準線を作ってください。");return;}
+  let f=1;const s=FLAT.sel;if(s){const E=FLAT[s.e],n=E[s.i];if(n.j>0){const x=P.findIndex(([i,j])=>(s.e==="A"?i:j)===s.i);if(x>0&&x<P.length-1)f=x;}}
+  flPush();
+  for(const [e,c] of [["A",0],["B",1]])flCopyChain(FLAT[e],P[f-1][c],P[f][c],FLAT[e],flPairs()[f][c],flPairs()[f+1][c],true,true);
+  flRenderSvg();flPreviewSoon();status(`基準線の${FLAT.dir==="v"?"左":"上"}側の曲がりを、${FLAT.dir==="v"?"右":"下"}側へ鏡のように写しました(基準線が2本以上あるときは、選んだ基準線の支点が基準です)。`);
+}
+function flSetDir(d){if(FLAT.dir===d)return;flPush();const q=flQuad();FLAT.dir=d;flInit(q);flRenderSvg();flPreviewSoon();
+  status(d==="v"?"基準線を縦にしました(本ののど・縦の折り目)。":"基準線を横にしました(横の折り目)。");}
+function flUi(){
+  const on=(id,v)=>{const b=$(id);if(b)b.classList.toggle("on",!!v);},off=(id,v)=>{const b=$(id);if(b)b.classList.toggle("off",!!v);};
+  on("flDirV",FLAT.dir==="v");on("flDirH",FLAT.dir==="h");on("flAdd",FLAT.tool==="add");on("flJoin",FLAT.tool==="join");
+  const corner=FLAT.sel&&(FLAT.sel.i===0||FLAT.sel.i===FLAT[FLAT.sel.e].length-1);
+  off("flDel",!FLAT.sel||corner);off("flMirror",flPairs().length<3);off("flUndo",!FLAT.hist.length);off("flRedo",!FLAT.redo.length);
+  const nf=flPairs().length-2;const c=$("flCount");if(c)c.textContent=`基準線 ${nf} 本`;
+}
+function flTool(t){FLAT.tool=FLAT.tool===t?null:t;FLAT.pick=null;flRenderSvg();
+  status(FLAT.tool==="add"?"青い辺(曲線)をタップすると、そこに支点を足せます。終わったら、もう一度「📍 支点を足す」を押してください。":FLAT.tool==="join"?`${flEdgeName("A")}の支点と、${flEdgeName("B")}の支点を、順にタップしてください。2つが直線(基準線)でつながります。`:"");}
+function flUndo(){if(!FLAT.hist.length){status("戻せる操作がありません。");return;}FLAT.redo.push(flSnap());flLoad(FLAT.hist.pop());flRenderSvg();flPreviewSoon();status("1つ前に戻しました。");}
+function flRedo(){if(!FLAT.redo.length){status("やり直せる操作がありません。");return;}FLAT.hist.push(flSnap());flLoad(FLAT.redo.pop());flRenderSvg();flPreviewSoon();status("やり直しました。");}
+async function flAuto(){
+  status("紙の四隅を探しています…");const Sd=500/Math.max(VW,VH),cv=await renderRegion(0,0,VW,VH,Sd),q=findPaperQuad(cv);
+  if(!q){status("紙の四隅を見つけられませんでした。青い角の点を、手で紙の角に合わせてください。");return;}
+  flPush();const sc=a=>[a[0]/Sd,a[1]/Sd];flInit([sc(q.tl),sc(q.tr),sc(q.br),sc(q.bl)]);flRenderSvg();flPreviewSoon();
+  status("紙の四隅を見つけました。次に「➕ 基準線を足す」で、折り目・本ののどに基準線を置いてください。");
+}
+function flEnter(){
+  if(!FLAT.A){flInit(null);FLAT.hist=[];FLAT.redo=[];}
+  flRenderSvg();flPreviewSoon();
+  status("① 青い角の点を紙の四隅へ(「🔍 四隅を自動で探す」も使えます) ② 折り目・本ののどに「➕ 基準線を足す」 ③ 白い取っ手を引いて、辺の曲がりに合わせる ④「✔ 平らにする」");
+}
+
+$("flDirV").onclick=()=>flSetDir("v");$("flDirH").onclick=()=>flSetDir("h");
+$("flAuto").onclick=busy(flAuto);$("flFold").onclick=flAddFold;$("flAdd").onclick=()=>flTool("add");$("flJoin").onclick=()=>flTool("join");$("flDel").onclick=flDelSel;
+$("flCopy").onclick=()=>flCopyAB(true);$("flCopySame").onclick=()=>flCopyAB(false);$("flMirror").onclick=flMirror;
+$("flUndo").onclick=flUndo;$("flRedo").onclick=flRedo;$("flReset").onclick=()=>{flPush();const q=flQuad();flInit(q);flRenderSvg();flPreviewSoon();status("支点と基準線を消して、四隅だけに戻しました。");};
+$("flApply").onclick=busy(flApply);
+const SHAPE_NAMES={flat:"📖 曲がった紙を平らに",warp:"📐 範囲と補正",tilt:"📏 傾き補正",rot:"🔄 回転・反転"};
+const SHAPE_GUIDE={tilt:"「🔍 自動で傾きを探す」か、角度(スライダー)を動かして、下のイメージの青い線に文字の行をそろえ、「傾きを直す」を押してください。",rot:"ボタンを押すと、すぐにページが回ります(反転は画像になります)。「元に戻す」で戻せます。"};
 function shapeStage(t){   // 整形: 最初に機能を選ぶ → その機能の操作と「戻る」だけを出す
   document.body.classList.toggle("shape-pick",!t);document.body.classList.toggle("tool-warp",t==="warp");
   if(t==="warp"){navLeave();navPath=["root"];}
   if(!t){setMode("rot");[...$("shapeSeg").children].forEach(b=>b.classList.remove("on"));status("整える方法を選んでください。");}
-  else{setMode(t);$("shTitle").textContent=SHAPE_NAMES[t]||"";}
+  else{setMode(t);$("shTitle").textContent=SHAPE_NAMES[t]||"";if(SHAPE_GUIDE[t])status(SHAPE_GUIDE[t]);if(t==="flat")flEnter();}
   if(t==="warp"){navRender();status("動かす物を、3つの方法から選んでください。");}
 }
 
@@ -4343,11 +4574,16 @@ const NAV_TREE={
   q4:{t:"四角の四隅を選ぶ",kids:["q4a","q4r","q4p","q4f"]},
   q4a:{t:"四隅を自動認識",leaf:1},q4r:{t:"四角形を設定",leaf:1},q4p:{t:"四点を自分で選ぶ",leaf:1},q4f:{t:"自由な四隅",leaf:1},
   qf:{t:"四角形をより自由に選ぶ",kids:["qfe","qfi","qfg"]},
-  qfe:{t:"辺に点を足して曲げる",leaf:1},qfi:{t:"中に点を足して曲げる",leaf:1},qfg:{t:"格子の点で曲げる",leaf:1},
+  qfe:{t:"辺の点で曲げる",leaf:1},qfi:{t:"中の点で曲げる",leaf:1},qfg:{t:"格子の点で曲げる",leaf:1},
   pl:{t:"完全自由な多角形を選ぶ",kids:["plA","plT","plP"]},
   plA:{t:"ドラッグ+端の自動認識",leaf:1},plT:{t:"なぞって端を選ぶ",leaf:1},plP:{t:"頂点を置く",leaf:1}
 };
 let navPath=["root"];
+const NAV_TIPS={"四角の四隅を選ぶ":"紙・書類などの四隅を決めて、まっすぐな四角に直します(斜め・台形の写真)","四角形をより自由に選ぶ":"四隅に加えて、辺や中の点で、曲がった紙を直します","完全自由な多角形を選ぶ":"好きな形(多角形)で囲んだ物を、切り抜いて動かします",
+ "四隅を自動認識":"写真の紙の四隅を探します","四角形を設定":"ページ上をドラッグして、四角を決めます","四点を自分で選ぶ":"紙の角を4か所タップします","自由な四隅":"ページの四隅から始めて、青い点を紙の角へ動かします",
+ "辺の点で曲げる":"辺に並んだ白い点を動かすと、辺が曲がります","中の点で曲げる":"中に並んだ白い点を動かすと、中が曲がります","格子の点で曲げる":"全部の点(5×5)を動かして曲げます",
+ "ドラッグ+端の自動認識":"囲むようにドラッグすると、物の端を探します","なぞって端を選ぶ":"物の端を指でなぞります","頂点を置く":"頂点をタップして多角形を作ります",
+ "確定":"元の形を決めます(このあと緑の枠で置き場所を決めます)","まっすぐ直す":"置き場所を長方形にして、まっすぐに直します","同じ形のまま":"形は直さず、移動・回転だけします","初めに戻す":"緑の枠を初めの位置・形に戻します","補正する":"決めた形で、ページを直します","やめる":"いまの形を捨てて、最初の選択に戻ります"};
 function navLeave(){   // いまの機能で作ったものを片づける
   outClear();warp=null;warpFreeUi=null;warpShowSel="all";if(warpSvg){warpSvg.remove();warpSvg=null;}
   document.querySelectorAll(".tap4m").forEach(e=>e.remove());$("wPrevBox").classList.add("hidden");
@@ -4379,7 +4615,7 @@ function navBar(id){
   if(["q4a","q4r","q4p","q4f","qfe","qfi","qfg"].includes(id)){
     if(!warp||!warp.locked){   // 元の形の指定だけ。確定は、いつも見える(まだのときは、薄く出し、押すと足りないことを伝える)
       const hint={q4a:"四隅を探しています。見つかったら確定できます。",q4r:"ドラッグで四角を決めてから、確定してください。",q4p:"紙の角を4か所タップしてから、確定してください。"}[id]||"元の形を指定してから、確定してください。";
-      B.push({l:"確定",fn:warp?navLock:()=>status(hint),off:!warp,primary:true});if(id.startsWith("qf"))B.push({l:"四隅を自動認識",fn:()=>$("wAuto").click()});}
+      B.push({l:"確定",fn:warp?navLock:()=>status(hint),off:!warp,tip:hint,primary:true});if(id.startsWith("qf"))B.push({l:"四隅を自動認識",fn:()=>$("wAuto").click()});}
     else if(warp){B.push({seg:[{l:"まっすぐ直す",on:warpOpt.fix==="straight",fn:()=>$("wfStraight").click()},{l:"同じ形のまま",on:warpOpt.fix==="asis",fn:()=>$("wfAsis").click()}]});B.push({l:"初めに戻す",fn:()=>$("wDstReset").click()});B.push(apply);}
   }else{
     if(warp&&warp.kind==="free"){   // 確定した形: 緑の枠を動かして、行き先を決める
@@ -4387,7 +4623,7 @@ function navBar(id){
       if(warp.redo.length)B.push({l:"やり直す",fn:freeRedo});
       B.push({l:"初めに戻す",fn:()=>$("wDstReset").click()});B.push(apply);
     }else{
-      if(id==="plA")B.push({seg:[["色","color"],["濃淡","tone"],["線","line"],["外から","out"]].map(([l,m])=>({l:"認識:"+l,on:OUT.method===m,fn:()=>{OUT.method=m;if(OUT.rect)outDetect();navRender();}}))});
+      if(id==="plA")B.push({seg:[["色","color"],["濃淡","tone"],["線","line"],["外から","out"]].map(([l,m])=>({l:"認識:"+l,on:OUT.method===m,fn:()=>{OUT.method=m;if(OUT.rect)outDetect();else status(`端を探す方法を「${l}」にしました。次に、動かしたい物を囲むようにドラッグすると、この方法で端を探します。`);navRender();}}))});
       if(OUT.hist.length)B.push({l:"戻す",fn:outUndo});
       if(OUT.redo.length)B.push({l:"やり直す",fn:outRedo});
       if(OUT.sel>=0&&OUT.sel<outN())B.push({l:"選んだ点を消す",fn:outDelSel});
@@ -4396,10 +4632,13 @@ function navBar(id){
   }
   return B;
 }
-function navRender(){
+// 整形の「範囲と補正」で、元の形を指で直接決める段(点を置く・なぞる・ドラッグで四角)。この間は、指の1本ドラッグでスクロールしない
+function shapeDirect(){return FORMKIND==="shape"&&mode==="warp"&&typeof OUT!=="undefined"&&((OUT.on&&!OUT.confirmed)||(!warp&&navPath[navPath.length-1]==="q4r"));}
+function shapeDirectSync(){let d=false;try{d=shapeDirect();}catch{}ov.classList.toggle("direct",d);}   // 読み込みの途中(変数がまだ無い)でも止まらない
+function navRender(){shapeDirectSync();
   const box=$("shBtns"),cr=$("shCrumb");if(!box||!cr)return;
   const id=navPath[navPath.length-1],node=NAV_TREE[id];cr.textContent=navPath.map(i=>NAV_TREE[i].t).join(" › ");box.textContent="";
-  const mk=it=>{const b=document.createElement("button");b.textContent=it.l;if(!it.primary&&!it.kid)b.classList.add("sub-btn");if(it.on)b.classList.add("on");if(it.off)b.classList.add("off");b.onclick=it.fn;return b;};
+  const mk=it=>{const b=document.createElement("button");b.textContent=it.l;if(it.tip||NAV_TIPS[it.l])b.title=(it.off&&it.tip)?"まだ押せません: "+it.tip:(NAV_TIPS[it.l]||it.tip);if(!it.primary&&!it.kid)b.classList.add("sub-btn");if(it.on)b.classList.add("on");if(it.off)b.classList.add("off");b.onclick=it.fn;return b;};
   if(node.kids)node.kids.forEach(k=>box.appendChild(mk({l:NAV_TREE[k].t,kid:1,fn:()=>navGo(k)})));
   else navBar(id).forEach(it=>{if(it.seg){const sg=document.createElement("div");sg.className="seg";it.seg.forEach(x=>sg.appendChild(mk({...x,kid:1})));box.appendChild(sg);}else box.appendChild(mk(it));});
   const dstStage=!!(warp&&(warp.kind==="free"||warp.locked));   // 確定したあとは、戻れない(やめるだけ)
@@ -4975,7 +5214,7 @@ if(EMBED){
     $("embRow1").querySelector(".embL").prepend($("bUndo"));
     $("embRow2").appendChild($("status"));$("status").onclick=()=>$("status").classList.toggle("open");
     $("embRow3").appendChild($("modeSeg"));$("embRow3").appendChild($("shNav"));$("embRow3").appendChild($("shHead"));$("embRow3").appendChild($("shapeSeg"));
-    ["optImg","optOcr","optWarp","optTilt","optRot","optRule","selPanel"].forEach(id=>$("embRow4").appendChild($(id)));
+    ["optImg","optOcr","optWarp","optTilt","optRot","optFlat","optRule","selPanel"].forEach(id=>$("embRow4").appendChild($(id)));
     const sb=$("setBody");["ocrEngine","ocrClean","keepRule","keepFig","ovGhost","fxJoin","fxGap","nSize","nColor"].forEach(id=>{const lb=$(id).closest("label");lb.style.cssText="display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap";sb.appendChild(lb);});   // たまにしか使わない設定は、「設定」の中
     $("bImgToggle").onclick=()=>{const off=document.body.classList.toggle("noimg");$("bImgToggle").textContent=off?"元画像を出す":"元画像を消す";};
     $("embSet").onclick=openSettings;$("setClose").onclick=closeSettings;spbApply();
@@ -5006,6 +5245,7 @@ if(EMBED){
 }
 setTimeout(()=>{ensureWebFont().catch(()=>{});},1500);   // 文字の枠の見た目に使うフォントを、先に読んでおく(長押しの準備で待たされないように)
 window.pdfEditorDebug={fontTest:async(key,str,full)=>{const doc=await PDFDocument.create(),f=full?(doc.registerFontkit(fontkit),await doc.embedFont(await loadFontKey(key),{subset:false})):await embedJp(doc,key),pg=doc.addPage([1400,120]);pg.drawText(str,{x:10,y:40,size:28,font:f});return Array.from(await doc.save());},underAll:u=>{items.forEach(it=>{if(it.type==='text'||it.type==='fix')setUnder(it,u);});},lock:()=>navLock(),freeQ:()=>warp&&warp.kind==='free'?{Q:warp.Q.map(q=>q.map(v=>Math.round(v*10)/10)),off:freeMoved(warp),vi:warp.vi.length}:null,shapeHome:()=>shapeStage(null),detect:async(r,m)=>{const S=Math.min(3,700/Math.max(r.w,r.h)),cv=await renderRegion(r.x,r.y,r.w,r.h,S),mask=detectMask(cv,m);if(!mask)return{w:cv.width,h:cv.height,mask:null};let sum=0;for(const v of mask)sum+=v;return{w:cv.width,h:cv.height,sum,raw:traceOuter(mask,cv.width,cv.height).length};},outState:()=>({on:OUT.on,leaf:OUT.leaf,n:OUT.pts.length,pts:OUT.pts.map(q=>q.map(v=>Math.round(v*10)/10)),curved:OUT.c.filter(Boolean).length,sel:OUT.sel,hist:OUT.hist.length,confirmed:OUT.confirmed,method:OUT.method,rect:OUT.rect}),navPath:()=>navPath.slice(),freeState:()=>warp&&warp.kind==='free'?{n:warp.poly.length,inner:warp.inner.length,vi:warp.vi.length,Q:warp.Q.map(q=>q.map(v=>Math.round(v*10)/10)),off:freeMoved(warp)}:null,warpSetDg:(r,c,u,v)=>{if(!warp)return;if(!warp.Dg)warp.Dg=Array.from({length:GN},(_,rr)=>Array.from({length:GN},(_,cc)=>[cc/(GN-1),rr/(GN-1)]));warp.Dg[r][c]=[u,v];updateWarpSvg();warpPreviewSoon();},warpSetG:(r,c,x,y)=>{if(!warp)return;warp.G[r][c]=[x,y];warp.curved=true;updateWarpSvg();warpPreviewSoon();},warpDgOn:()=>!!(warp&&warp.Dg),junkNum:(str,size,ref,jp,med)=>ocrJunkNum({str,size,refScore:ref},jp,med),bgModes:()=>items.filter(x=>x.type==="text").map(x=>bgModeOf(x)),ovals:()=>RULE.ovals.map(o=>({...o})),fmOf:()=>{const i=items.find(x=>x.type==="fix"||x.type==="text");return i&&i.fm;},warpSetCorners:q=>{if(!warp)return;warp.curved=false;warp.G[0][0]=q[0];warp.G[0][GN-1]=q[1];warp.G[GN-1][GN-1]=q[2];warp.G[GN-1][0]=q[3];gridFromQuad(warp);if(!warp.dstTouched)warpInitDst(warp);renderWarp();},warpState:()=>warp&&{kind:warp.kind,whole:!!warp.whole,G:warp.G,dst:warp.dst,fix:warpOpt.fix,around:warpOpt.around},inkWhy:()=>items.filter(it=>it._ink).map(it=>it._ink.why),inkAll:()=>Promise.all(items.filter(it=>it.type==="fix"||it.type==="text").map(it=>inkCompute(it))),addFix:b=>{const run={str:b.s,x:b.x,base:b.y+b.h*0.82,w:b.w,size:b.size,ocr:true,box:{x:b.x,y:b.y,w:b.w,h:b.h}},it=newFix([run]);it.ocrMade=true;it.bgMode=b.mode||"ink";it.txt=b.txt==null?".":b.txt;it.ocrSig=ocrSigOf(it);items.push(it);renderOverlay();return it.id;},inkDump:i=>{const it=items.filter(o=>o.type==="fix")[i];return it&&it._ink?{txt:it.txt.slice(0,10),covers:(it.covers||[it.cover]),patches:it._ink.patches.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,url:p.cv.toDataURL("image/png")}))}:null;},setBg:m=>{items.forEach(it=>{if(it.type==="fix"){it.bgMode=m;it._ink=null;renderCovers(it);}});},inkState:()=>items.filter(it=>it.type==="fix"||it.type==="text").map(it=>({type:it.type,mode:bgModeOf(it),ink:it._ink?{why:it._ink.why,failed:it._ink.failed,busy:it._ink.busy,n:it._ink.patches.length}:null})),tables:()=>RULE.tables.map(T=>({ys:T.ys.map(v=>Math.round(v*10)/10),xs:T.xs.map(v=>Math.round(v*10)/10),rows:T.rows,cols:T.cols})),tableOp:op=>tableApply(bytes,op).then(nb=>setBytes(nb,true)),warpDst:()=>warp&&warp.dst?warp.dst.map(q=>q.map(v=>Math.round(v*10)/10)):null,ruleDo:(m,o)=>ruleApply(bytes,{...o,mode:m}).then(nb=>setBytes(nb,true)),rules:()=>RULE.for===bytes?RULE.els.map((r,i)=>({i,kind:r.kind,x0:r.x0,y0:r.y0,x1:r.x1,y1:r.y1,diag:!!r.diag,v:r.v.map(x=>Math.round(x*100)/100),t:r.t,on:RULE.sel.has(i)})):null,ocrDiag:()=>lastOcrDiagText,geo:()=>({form:GEO.form(),screen:GEO.screen(),shown:GEO.shown(),scale:GEO.scale(),inv:GEO.inv(),app:GEO.app()}),jobShow:t=>job.done(t,60000),bytes:()=>Array.from(bytes),pending:()=>items.length,strip:(u8,pg,rects)=>PDFDocument.load(u8).then(async d=>{const per=await stripPageText(d,pg,rects);return d.save().then(b=>({per,bytes:Array.from(b)}));}),blocks:()=>[...new Set(blockOf.values())].map(g=>g.map(r=>r.str)),warpG:()=>warp&&warp.G.map(r=>r.map(p=>p.slice())),pz:()=>PZ,jobFail:t=>job.fail(t),textBoxes:(x,y,w,h)=>textLayerBoxes(x,y,w,h),ocrDropped:()=>lastOcrDropped.map(r=>({s:r.str,sc:r.refScore,size:r.size,gh:r.gh,conf:r.conf,w:r.w,x:r.x,base:r.base})),ocrScore:async(str,x,base,size,w)=>{const S=3,cv=await renderRegion(0,0,VW,VH,S),ink=makeInk(cv,S),r={str,x,base,w,size,gh:size,ocr:true};const k=refineRun(r,ink,0,0,famOf("text"));return{k,sc:r.refScore,size:r.size,str:r.str};},ocrRuns:()=>lastOcrRuns.map(r=>({s:r.str,sc:r.refScore,ref:!!r.refined,size:r.size,gh:r.gh,conf:r.conf,w:r.w})),selId:()=>cs?cs.id:null,page:()=>({VW,VH}),ocr:{paddle:async cv=>(await paddleRec(cv)).map(c=>c.ch).join(""),lang:l=>getOcr(l),lines:(...a)=>ocrLines(...a),renderRegion:(...a)=>renderRegion(...a),flatten:cv=>flattenForOcr(cv),segment:(cv,S,r,t,dl)=>ocrSegment(cv,S,r,t,dl),fillGaps:(a,b)=>fillGaps(a,b)},items:()=>items.map(it=>({ed:!!it._editing,erase:it.erase!==false,covers:(it.covers||[]).map(c=>[Math.round(c.x),Math.round(c.y),Math.round(c.w),Math.round(c.h)]),ls:it.ls||0,id:it.id,type:it.type,txt:it.txt,size:it.size,vx:it.vx,vy:it.vy,vw:it.vw,vh:it.vh,lh:it.lh,align:it.align||"left"}))};
+window.pdfEditorDebug.flatState=()=>JSON.parse(flSnap());window.pdfEditorDebug.flatPt=(e,i,t)=>flSegPt(FLAT[e],i,t);window.pdfEditorDebug.flatPairs=()=>flPairs();window.pdfEditorDebug.flatSet=o=>{flLoad(JSON.stringify(o));flRenderSvg();flPreviewSoon();};
 $("fxGap").onchange=()=>{if(runsFor===cur){recomputeBlocks();renderOverlay();}};
 setMode("sel");
 })();
