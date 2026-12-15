@@ -3,7 +3,7 @@
 // 作業台で検査した家と、街に出る家が、同じ作り方・同じ材料の塗り方になる(公開されるビューアの統一)。
 // 中身は作業台にあった物をそのまま移した(家の一覧・種ごとの組み方・部品の形・材料キー・まとめて描く形)。作り方は変えていない。
 import {RULE_IDS,PARTS1,partBag,HOUSE_NAMES,LOCAL} from './fantasy_kit1.js';
-import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';import './town_kit2.js';import './town_kit3.js';import './town_kit4.js';import './town_kit5.js';import './town_kit6.js';import './timber_kit1.js';
+import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';import './town_kit2.js';import './town_kit3.js';import './town_kit4.js';import './town_kit5.js';import './town_kit6.js';import './timber_kit1.js';import './hanok_l.js';
 // ↑ 部品キットのファイルを足したら、ここにも足す(街はこのファイルしか読まないので、足さないと街で部品が無いと出る)
 import {MATERIALS,CULTURES,FANTASY_FREE} from './parts_common.js';
 import {HOUSE_META} from './house_meta.js';

@@ -238,8 +238,8 @@ const F=D.town&&FILL&&!/小さな町/.test(TY.town)?fillLots(D,T):{lanes:[],lots
   const cs=[[fp[0],fp[2]],[fp[1],fp[2]],[fp[0],fp[3]],[fp[1],fp[3]]].map(q=>gy(fx+ax[0]*q[0]+f[0]*q[1],fz+ax[1]*q[0]+f[1]*q[1]));const y=Math.min(...cs);maxSink=Math.max(maxSink,Math.max(...cs)-y);return{fx,fz,y,ry}};
  order.forEach(([,i],rank)=>{const l=all[i];
   if(useCult&&rank<NEAR*4){const ks=CULT_HOUSES[cul].map(HID).filter(id=>inTown(HB,id));if(!ks.length){nofit++;return}const id=ks[(i*7+seed)%ks.length];
-   // 種で大きさが変わる家は、区画に収まらなければ別の種を2回まで試す(家の選びと区画は同じ)
-   let L=null,fp=null;for(let k=0;k<3&&!L;k++){const h=house(id,seed*1000+i+k*100003);if(h[1][1]-h[1][0]<=l.w+1.6&&h[1][3]-h[1][2]<=l.d+1.6)[L,fp]=h}
+   // 種で大きさが変わる家は、区画に収まらなければ別の種を5回まで試す(家の選びと区画は同じ)。12-15 韓屋の L字(大きい)が出て区画に入らない時に一列の韓屋へ替えるため 3→6 回
+   let L=null,fp=null;for(let k=0;k<6&&!L;k++){const h=house(id,seed*1000+i+k*100003);if(h[1][1]-h[1][0]<=l.w+1.6&&h[1][3]-h[1][2]<=l.d+1.6)[L,fp]=h}
    if(!L){nofit++;return}const q=place(l,fp);
    list.push({L,T:{x:q.fx,y:q.y,z:q.fz,ry:q.ry,shade:.94+((i*31)%13)/100}});kinds[HNAME(id)]=(kinds[HNAME(id)]||0)+1;nh++;return}
   if(!useCult&&rank<NEAR){let Pl=null,fp=null,tk=null;
