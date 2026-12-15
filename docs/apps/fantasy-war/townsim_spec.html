@@ -1,0 +1,144 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>街の形成シミュレーターの仕様書(承認待ち)</title>
+<style>:root{color-scheme:light dark}body{margin:0;font:15px/1.7 -apple-system,"Hiragino Sans",sans-serif;background:#f7f7f8;color:#1c1c1f}
+@media(prefers-color-scheme:dark){body{background:#17181c;color:#eaeaec}.c,.w,.q{background:#1f2024!important}}
+main{max-width:680px;margin:0 auto;padding:12px 16px 56px}a{color:#2563eb}h1{font-size:1.2rem}h2{font-size:1.05rem;margin:1.6em 0 .3em;border-left:4px solid #2563eb;padding-left:8px}h3{font-size:.98rem;margin:1.2em 0 .2em}
+.c{background:#fff;border-radius:10px;padding:10px 14px;margin:10px 0}
+.w{background:#fff7e0;border:2px solid #e0a800;border-radius:10px;padding:10px 14px;margin:10px 0}
+.q{background:#fdecec;border:2px solid #d9534f;border-radius:10px;padding:10px 14px;margin:10px 0}
+.k{display:inline-block;font-size:12px;border-radius:4px;padding:0 5px;margin-right:4px;color:#fff;background:#2563eb}.k.a{background:#e0a800}.k.u{background:#d9534f}
+small{color:#888}table{border-collapse:collapse;width:100%;font-size:13.5px}td,th{border:1px solid #8884;padding:6px 8px;vertical-align:top;text-align:left}
+ol li,ul li{margin:.3em 0}</style></head><body><main>
+<a href="./">← 管理ページへ</a>
+<h1>街の形成シミュレーターの仕様書(2026-12-16 Claude まとめ)</h1>
+<div class="w"><b>承認待ちです。</b> 工程は「仕様の完成」です。この仕様書をユーザーが承認すると、詳細設計に進みます。決定の正はハブ(items.json の「街の形成シミュレーター」m-townsim)で、このページはそれを書き換えません。まだ何も作っていません。<br>
+印の意味: <span class="k">決</span>=ユーザーの決定(日付はハブにあります) <span class="k a">案</span>=私の案(未承認) <span class="k u">問</span>=承認の前に決めていただきたい点</div>
+
+<p><b>概要:</b> 街の形成シミュレーターは、どんな街をどこにどう作るかを決めるシミュレーターです。最初の世界の生成時に、文化圏と街を置きます。そのあとは毎ターン(1か月)、人口に合わせて街を育てたり縮めたりします。計算は軽くし、地球の中世を手本にして「らしく」見せます。街の形は、家・城・その他の部品から自動で組みます。また、気候シミュレーターと同じく、結果を地図に書き込んで地形を少し変えます。</p>
+
+<h2>1. 役割と位置</h2>
+<div class="c">
+<span class="k">決</span> 役割は次の4つです。①どんな街をどう作るかを決める。②可能な限り軽い計算で、らしく見せる。③部品から自動で形づくる。④最初の地形生成時とターンの時に動く。<br>
+<span class="k">決</span> 「世界を動かす」のシミュレーター群の1つです。気候シミュレーターと同じく「地図の動的変更プログラム」として扱い、地形に大きくはないが影響を与えます。<br>
+<span class="k">決</span> 街の規模は、このシミュレーターが決めます。<br>
+<span class="k">決</span> 文化圏は、このシミュレーターが持ちます。国と同じく地図データには作らず、地図は結果を読むだけです。<br>
+<span class="k">決</span> 交通網を待ちません。街を先に置き、交通網があとからその街をつなぎます。
+</div>
+
+<h2>2. 動く順番</h2>
+<h3>2-1 世界を作るとき(一度だけ)</h3>
+<ol>
+<li>地形 → 気候と水 → 魔力と地脈 → 経済の素(ここまでは今の make_world.py にあります)</li>
+<li><b>文化圏を作る</b> <span class="k">決</span>(地形・気候のあと、人口の前)</li>
+<li>人口を決める(人口動態シミュレーター) <span class="k">決</span></li>
+<li><b>街を置き、段階を決め、部品から組む</b> <span class="k">決</span></li>
+<li><b>地図に書き込む</b>(土地の種類・ならした高さ) <span class="k">決</span></li>
+</ol>
+<h3>2-2 毎ターン(1か月)</h3>
+<ol>
+<li>人口動態から各街の人口を読む <span class="k">決</span></li>
+<li>段階を上げ下げする(ゆとりつき)・家の数を合わせる・壊れた家と廃墟を進める・新しい集落を生む <span class="k">決</span></li>
+<li>文化圏を少しずつ動かす(交易で近づく・征服で広がる) <span class="k">決</span></li>
+<li>見えている所だけ、家の形と地形の高さまで変える <span class="k">決</span></li>
+</ol>
+
+<h2>3. 入力(読む物)</h2>
+<table>
+<tr><th>読む物</th><th>持ち主・今あるか</th><th>使い道</th></tr>
+<tr><td>高さ・陸と海・川・湖</td><td>地図データ(地形・気候と水)・あり</td><td>文化の広がりにくさ・立地の型(川のそば・渡し場・合流点・丘・岬)</td></tr>
+<tr><td>気候(気温・雨・気候区分)</td><td>気候シミュレーター・あり</td><td>文化の種の場所・22文化の割り当て(寒い・乾いた・暑く湿った)</td></tr>
+<tr><td>魔力・地脈・魔力だまり</td><td>地図データ(魔力の層)・あり</td><td>地脈=寄る理由・魔力だまり=遠ざける(征服済みは寄る)・異世界の3文化の割り当て</td></tr>
+<tr><td>食べ物の量・要所の候補(河口・合流・渡り場・港・峠)</td><td>経済の素(段6)・あり</td><td>立地の型の「肥えた畑」と「交通の要」</td></tr>
+<tr><td>人口</td><td>人口動態・試験台だけ(段7は未)</td><td>街の段階・家の数</td></tr>
+<tr><td>交易・征服・戦争・スタンピード・災害</td><td>経済・国と戦争・気候・まだ無い</td><td>文化の動き・家の破壊と再建</td></tr>
+<tr><td>家・城・街の部品</td><td>作業台(parts_bench・recipes)・あり</td><td>街を部品から組む</td></tr>
+</table>
+
+<h2>4. 出力(作る物)</h2>
+<table>
+<tr><th>作る物</th><th>中身</th></tr>
+<tr><td>文化圏の表</td><td><span class="k">決</span> 約20の文化圏。それぞれの範囲と、手本にする22文化の1つ。境目の混ざり具合。</td></tr>
+<tr><td>街の表</td><td><span class="k a">案</span> 1つの街ごとに、場所・段階・人口・文化・付属(城・城壁・柵)・家の数・状態(育つ・空き家・廃墟・焼け跡)。</td></tr>
+<tr><td>地図への書き込み</td><td><span class="k">決</span> 「土地の種類」(森・畑・街・水)と「ならした高さ」の2つだけ。水の高さは書かない。</td></tr>
+<tr><td>見えている街の組み立て</td><td><span class="k a">案</span> 家・城の組み合わせ表(recipes の形)の並び。作業台と同じ部品を使う。</td></tr>
+</table>
+
+<h2>5. 処理の中身</h2>
+<h3>5-1 文化圏</h3>
+<div class="c"><span class="k">決</span> 気候がよく川のある住みやすい場所に「文化の種」を置き、地形の越えにくさ(山脈・海・砂漠など)に応じて一回だけ広げます(Azgaar の国境の広げ方と同じ考え方)。<br>
+<span class="k">決</span> 約20の文化圏それぞれに、作業台の22文化から気候の合うものを見た目の手本として割り当てます。異世界の3文化(白亜・黒い石・木と石)は、魔力の強い土地に割り当てます。<br>
+<span class="k">決</span> 境目の近くでは隣の文化の家や部品が混ざり、境に近いほど多く混ざります。ターンが進むと、交易でつながった文化圏は少しずつ近づき、征服されると征服した側の文化がゆっくり広がります。</div>
+
+<h3>5-2 立地</h3>
+<div class="c"><span class="k">決</span> 立地の型は5つの組です。水=川のそば・渡し場や橋・合流点・河口や入り江の港・湖のほとり。道=道の交わり・峠のふもと。守り=丘の上・岬・川の曲がりの内側。資源=肥えた畑・鉱山・塩・森・漁場。異世界=魔力だまり・地脈。<br>
+<span class="k">決</span> 地図のマスごとに、重なる理由を数えるだけにします。<br>
+<span class="k">決</span> 魔力だまりはふだん遠ざけ、征服されたものは寄る理由に変えます。地脈は寄る理由です。</div>
+
+<h3>5-3 段階</h3>
+<table>
+<tr><th>段階</th><th>人口</th><th>条件・特徴</th></tr>
+<tr><td>集落</td><td>〜50人</td><td>水+畑。家は地形に合わせてばらばらに建つ</td></tr>
+<tr><td>村</td><td>50〜500人</td><td>水+畑。危険な土地では集落が寄り集まって村になり、柵が付く</td></tr>
+<tr><td>市場町</td><td>500〜5千人</td><td>交通の要に重なる。約10〜15kmおき</td></tr>
+<tr><td>都市</td><td>5千〜2万人</td><td>地方の中心</td></tr>
+<tr><td>大都市</td><td>2万〜10万人</td><td>交易・港の要</td></tr>
+<tr><td>首都</td><td>10万人〜</td><td>世界に数か所</td></tr>
+</table>
+<div class="c"><span class="k">決</span> 城と城壁は段階に含めず、どの段階にも付けられる付属です。<br>
+<span class="k">決</span> 町以上に住む人は全体の約1割です。<br>
+<span class="k">決</span> 重なる理由が多い場所ほど大きな段階になります。<br>
+<span class="k">決</span> 段階が上がるのは、人口が境を1年(12ターン)超え続けたときです。下がるのは、境の約8割を下回ったときです。</div>
+
+<h3>5-4 部品から組む</h3>
+<div class="c"><span class="k">決</span> 街は、家・城・その他を部品として、家と同じように自動で作ります。部品作りはUnity式(部品・組み合わせ表・作業台・自動の検査 K1〜K9)に従います。<br>
+<span class="k">決</span> 家の数は、1軒あたり約5人として人口に合わせます。<br>
+<span class="k">決</span> 大きな街は、街の構造が置ける場所に建ちます。小さな街は地形に合わせて、部品がばらばらに置かれます。<br>
+<span class="k">決</span> 家ができる様子は、地割り→基礎→骨組み→完成の順に表します。この実装は後で作ります。</div>
+
+<h3>5-5 地形への影響</h3>
+<div class="c"><span class="k">決</span> 集落と村は地形を変えず、周りの少しの森が畑になるだけです。市場町は町の中を平らにならし、周りの畑が広がります。都市から首都では、整地・段々の造成・堀・土塁・川の岸固め・橋・港があり、周りの森が大きく減ります。<br>
+<span class="k">決</span> 世界の層には土地の種類だけを書きます。高さの変更は、戦域と戦場の層で見えている所だけに書きます。</div>
+
+<h3>5-6 ターンごとの変化</h3>
+<div class="c"><span class="k">決</span> 増えた家は、門の外や街道沿いに伸びていきます。都市が城壁の外にはみ出したら、外側に新しい城壁を作ります。<br>
+<span class="k">決</span> 人口が減ると、家は空き家から廃墟になり、数年で崩れます。戦争・スタンピード・災害で壊れた家は焼け跡として残り、人口と経済が戻ると建て直されます。<br>
+<span class="k">決</span> 人口があふれた街の周りには、立地の型に合う空いた場所に新しい集落が生まれます。</div>
+
+<h2>6. 見え方(層ごと)</h2>
+<table>
+<tr><th>層</th><th>見える物</th></tr>
+<tr><td>世界</td><td><span class="k a">案</span> 大きな街(都市・大都市・首都)の印と、森が畑に変わった土地の色。文化圏は必要なときに色分けで見せる。</td></tr>
+<tr><td>地方・戦域</td><td><span class="k a">案</span> 市場町と村の印・街の広がり。戦域から高さの変更が入る。</td></tr>
+<tr><td>戦場〜兵の視点</td><td><span class="k">決</span> 家の形まで見え、地割り→基礎→骨組み→完成の変化も見える(実装は後)。</td></tr>
+</table>
+
+<h2>7. 例外</h2>
+<ul>
+<li><span class="k a">案</span> 住める場所が無い土地(極寒など)には街を置きません。ハブには、極寒では人がほとんど住まず、国も存在できないという決定があります。</li>
+<li><span class="k a">案</span> 気候に合う手本が22文化に無いときは、最も近い気候の文化を使い、そのことを記録します。</li>
+<li><span class="k a">案</span> 人口が0になった街は、廃墟として残します(消しません)。</li>
+<li><span class="k a">案</span> 人口動態がまだ無いあいだは、経済の素の「養える人の数」を仮の人口として使います(作り方は変えず、窓口だけ差し替えます)。</li>
+</ul>
+
+<h2>8. 完成条件</h2>
+<ol>
+<li><span class="k a">案</span> 町以上に住む人が全体の約1割に収まる(実測)。</li>
+<li><span class="k a">案</span> 市場町の間隔が、だいたい10〜15kmに収まる(実測)。</li>
+<li><span class="k a">案</span> 文化圏の境目が、山脈・海・砂漠に沿っている(目視)。</li>
+<li><span class="k a">案</span> 段階の上がり下がりが、毎月入れ替わらない(実測。試しに100年=1200ターンを回す)。</li>
+<li><span class="k a">案</span> 世界の生成とターンの計算が軽い(時間を測って報告する。数字の目安は詳細設計で決める)。</li>
+<li><span class="k">決</span> 見る価値(芸術性)がある、とユーザーが認める(工程の試験の門)。</li>
+</ol>
+
+<h2>9. 承認の前に決めていただきたい点</h2>
+<div class="q">
+<b><span class="k u">問</span>① 地図のマスが粗すぎる問題(仕様どおりにはできない所)</b><br>
+世界の層の地図は、1マスが約28kmです。市場町は約10〜15kmおきなので、1マスに2〜6個入ってしまいます。また、渡し場・丘の上・川の曲がりの内側といった立地の型は、28kmのマスでは見分けられません。<br>
+<span class="k a">案</span> 二段に分けます。世界の層では、マスごとに「どの段階の街が何個あるか」と人口の数字だけを持ちます(大きな街は場所も持ちます)。村や市場町の正確な場所は、その土地が地方・戦域の層で初めて見えるときに、細かい地形から決めて保存します。これは「細かな変化は見える所だけ」という決定と同じ考え方です。<br>
+ただし、地方・戦域の層の細かい地形をどう作るかは、まだ決まっていません。<br><br>
+<b><span class="k u">問</span>② 街の数</b><br>
+世界人口は約4.4億人です。その約9割が村と集落に住むので、村は数十万〜百万を超える数になります。<span class="k a">案</span> ①の二段にすれば、1つずつの村は見えるまで作らずにすみ、計算を軽くできます。
+</div>
+
+<p><small>元にした決定: ハブの m-townsim(12-14〜12-16)・世界を動かす b-run(12-15 の定義変更)・魔物 n-monster(征服した魔力だまり 12-10)・部品の作り方(CLAUDE.md Unity式 12-14)・国 b-run(極寒 11-25)。</small></p>
+</main></body></html>
