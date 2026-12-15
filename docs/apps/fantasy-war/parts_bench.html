@@ -80,6 +80,7 @@ import {generate as cGen,TYPES as CTYPES,makeTerrain} from './castle_gen2.js';
 import {CULTURES as CCUL,CULTURE_KEYS as CKEYS} from './castle_style.js';
 // 12-14 ユーザー「城の部品作成…今の城では全然、足りない…より多くの部品を作ってさらなる複雑化」: 段1の城の部品(ck_)と、部品だけで組む城の建物(cb_)
 import {assembleCastle,CASTLE_BUILDINGS,castleCulture} from './castle_parts1.js';
+import './castle_parts2.js';
 import {compare2,fantasyChecks} from './castle_test2.js';
 let JUDGE={};try{const j=await (await fetch('bench_judge.json',{cache:'no-store'})).json();for(const k in j.list)JUDGE[k]={...j.list[k],by:j.by}}catch(e){}
 const HB=await loadHouses(),POOL=HB.POOL,RECS=HB.RECS,HOUSES=HB.HOUSES;
@@ -140,7 +141,7 @@ let TAB='house',seed=1,PICK={},MATS={},CUR=null;
 function curRecipe(id=LV.i){
  // 部品で組む城の建物: 文化(孫)で胸壁の形・屋根・石の色が変わる。種で段の数・矢狭間・頂の形などが変わる
  if(LV.el==='castle'&&LV.m==='ckit'&&CASTLE_BUILDINGS.includes(id)){const A=assembleCastle(id,seed,LV.c),cc=castleCulture(LV.c);
-  const rec=toRecipe(id,A.L,{name:(HOUSE_NAMES[id]||[id])[0],culture:LV.c,from:'城の部品(castle_parts1.js)を組む決まりで組んだ1つ(文化 '+CCUL[LV.c].name+'・種'+seed+')',
+  const rec=toRecipe(id,A.L,{name:(HOUSE_NAMES[id]||[id])[0],culture:LV.c,from:'城の部品(castle_parts1.js・castle_parts2.js)を組む決まりで組んだ1つ(文化 '+CCUL[LV.c].name+'・種'+seed+')',
    model:{arch:'中世の石の城(欧州の13世紀ごろの囲みの城を中心に)。言葉の説明(石落とし・張り出し小塔・木の張り出し・矢狭間・胸壁・門の建屋・天守・幕壁)を読んで形にした',photos:[],checked:null}});
   rec.mats={...cc.mats};return{rec,src:'部品で組む城の建物(12-14)。部品はすべて段1(作業台の「部品」タブの「城の部品: …」)。文化で材料の色と胸壁・屋根の形、種で組み方が変わる'}}
  return recipeFor(HB,id,seed)}

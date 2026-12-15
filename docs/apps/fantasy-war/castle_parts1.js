@@ -119,14 +119,16 @@ part('ck_w_hoard','木の張り出し(一間)','歩廊の外に掛ける木の�
  for(const x of[-1,1])box(B,'timber',.16,2,.16,x,0,e-.12,0,'b');
  quad(B,'plank|0.8',[-LW/2,2.9,z],[LW/2,2.9,z],[LW/2,1.95,e+.3],[-LW/2,1.95,e+.3],[0,0,z]);quad(B,'plank|0.6',[-LW/2,2.88,z],[LW/2,2.88,z],[LW/2,1.93,e+.3],[-LW/2,1.93,e+.3],[0,9,z])});
 // 階段は下まで石を詰めた形(宙に浮かない)。base=この一続きの始まりの高さ
-const stair=(B,rise,base=0)=>{const n=Math.round(rise/.4);for(let i=0;i<n;i++)box(B,i%2?'rubble':'rubble|0.92',.4,base+(i+1)*.4,1.2,-rise/2+.2+i*.4,0,-WT/2-.6,0,'bf'+(i?'nx':'')+(i<n-1?'px':''))};
+const stair=(B,rise,base=0)=>{const n=Math.round(rise/.4);for(let i=0;i<n;i++)box(B,i%2?'rubble':'rubble|0.92',.4,base+(i+1)*.4,1.2,-rise/2+.2+i*.4,0,-WT/2-.6,0,'bf'+(i<n-1?'px':''))}// 12-16 直し: 段の蹴込み(-X の面)を消していたのを描く;
 part('ck_w_stair','壁の階段(一間・0〜4m)','中庭の側から歩廊へ上がる石の階段(長さ4m・幅1.2m・10段)。壁の内の面に沿う。地面から4mまで',MW,B=>stair(B,4));
 part('ck_w_stair_h','壁の階段(半間・0〜2m)','同じ階段の長さ2m・5段。裾広がりのある壁で高さの端数を上がる',MW,B=>stair(B,2));
 for(const b of[2,4,6])part('ck_w_stair_b'+b,'壁の階段(一間・'+b+'〜'+(b+4)+'m)','前の階段に続く一間。下は石を詰めて、'+b+'mから'+(b+4)+'mまで上がる',MW,B=>stair(B,4,b));
 // 壁の切れ口(一続きの端に置く、厚みを見せるふた)。表は +X
-part('ck_w_end','城壁の端(1段)','一続きの城壁の端の切り口(厚さ2m・高さ4m)。歩廊の床の厚み',MW,B=>quad(B,'rubble',[0,0,-WT/2],[0,0,WT/2],[0,SH,WT/2],[0,SH,-WT/2],[-1,SH/2,0]));
-part('ck_w_end_b','城壁の端(裾広がり)','裾広がりの段の端の切り口(下の厚さ3m→上2m・高さ2m)',MW,B=>{const a=[0,0,-WT/2],b=[0,0,WT/2+1],c=[0,2,WT/2],d=[0,2,-WT/2];quad(B,'rubble',a,b,c,d,[-1,1,0])});
-part('ck_w_end_top','城壁の端(胸壁)','胸壁の段の端の切り口(厚さ0.6m・高さ1m)',MW,B=>quad(B,'stone_cut',[0,0,WT/2-PT],[0,0,WT/2],[0,PB,WT/2],[0,PB,WT/2-PT],[-1,.5,0]));
+// 12-16 直し: 端の切り口は両面にする(左の端で π 回すと、裾広がりと胸壁の端が内の側へ移っていた。回さずに置く)
+const two=(B,k,a,b,c,d)=>{B.two(k,a,b,c);B.two(k,a,c,d)};
+part('ck_w_end','城壁の端(1段)','一続きの城壁の端の切り口(厚さ2m・高さ4m)。歩廊の床の厚み',MW,B=>two(B,'rubble',[0,0,-WT/2],[0,0,WT/2],[0,SH,WT/2],[0,SH,-WT/2]));
+part('ck_w_end_b','城壁の端(裾広がり)','裾広がりの段の端の切り口(下の厚さ3m→上2m・高さ2m)',MW,B=>{const a=[0,0,-WT/2],b=[0,0,WT/2+1],c=[0,2,WT/2],d=[0,2,-WT/2];two(B,'rubble',a,b,c,d)});
+part('ck_w_end_top','城壁の端(胸壁)','胸壁の段の端の切り口(厚さ0.6m・高さ1m)',MW,B=>two(B,'stone_cut',[0,0,WT/2-PT],[0,0,WT/2],[0,PB,WT/2],[0,PB,WT/2-PT]));
 part('ck_w_garderobe','便所の張り出し(一間)','壁の表に持ち送りで張り出す小部屋(幅1.4m・出1m)。下に落とし口、上に片流れの屋根',MW,B=>{const z=WT/2;
  corbels(B,'rubble',FZ(z),[-.45,.45],-1.25,1.0,.5);box(B,'stone_cut',1.4,2.1,1.0,0,0,z+.5,0,'k');quad(B,'dark',[-.3,-.01,z+.1],[.3,-.01,z+.1],[.3,-.01,z+.6],[-.3,-.01,z+.6],[0,1,z]);
  quad(B,'slate',[-.8,2.7,z],[.8,2.7,z],[.8,2.05,z+1.2],[-.8,2.05,z+1.2],[0,0,z]);quad(B,'dark',[-.1,1.1,z+1.01],[.1,1.1,z+1.01],[.1,1.5,z+1.01],[-.1,1.5,z+1.01],[0,1.3,z])});
@@ -139,6 +141,8 @@ function ringPar(B,R,n,kind,{proj=0}={}){const hb=kind==='plain'?1.3:PB,Ro=R+pro
   wallFace(B,'stone_cut',F(P(f,0,0,-pt),f.u,Y,f.n),-hi,hi,0,hb,[],0,-1);quad(B,'rubble',P(f,-hi,hb,-pt),P(f,hi,hb,-pt),P(f,hw,hb,0),P(f,-hw,hb,0),P(f,0,hb-1,-.3));
   if(proj){const g=facet(R,n,i,0);quad(B,'rubble|0.8',P(f,-hi,-.25,-pt),P(f,hi,-.25,-pt),P(f,hw,-.25,0),P(f,-hw,-.25,0),P(f,0,.75,-.3));
    quad(B,'dark',P(g.f,-g.hw,-.01,0),P(g.f,g.hw,-.01,0),P(f,hi,-.01,-pt),P(f,-hi,-.01,-pt),P(f,0,1,-.3));
+   const g2=facet(R-PT-.1,n,i,0);quad(B,'rubble|0.85',P(g2.f,-g2.hw,0,0),P(g2.f,g2.hw,0,0),P(g.f,g.hw,0,0),P(g.f,-g.hw,0,0),P(f,0,-1,-.3)); // 12-16 上から見える歩廊の床(屋根の軒の外・石落としの隙間の内)
+   quad(B,'dark',P(g.f,-g.hw,0,0),P(g.f,g.hw,0,0),P(f,hi,0,-pt),P(f,-hi,0,-pt),P(f,0,-1,-.3));
    corbels(B,'rubble',g.f,[0],-1.45,proj,.45)}
   if(kind!=='plain'){if(hw*2>2.4)merlon(B,f,0,kind,Math.min(1.6,hw*.9),hb,pt);else if(i%2===0)merlon(B,f,0,kind,Math.min(merW(kind),hw*1.7),hb,pt)}}
  disc(B,'rubble|0.85',proj?R:R-PT+.02,n,0,PH(n))}
@@ -175,7 +179,7 @@ function quoins(B,hs,y0,y1){for(const [sx,sz] of[[1,1],[1,-1],[-1,1],[-1,-1]])fo
 function sqPar(B,hs,kind,{proj=0}={}){const hb=kind==='plain'?1.3:PB,pt=proj?.45:PT;
  for(let i=0;i<4;i++){const f0=side(hs,i),f=F(P(f0,0,0,proj),f0.u,Y,f0.n),ho=hs+proj,hi=ho-pt;
   wallFace(B,'stone_cut',f,-ho,ho,proj?-.25:0,hb);wallFace(B,'stone_cut',f,-hi,hi,0,hb,[],-pt,-1);quad(B,'rubble',P(f,-hi,hb,-pt),P(f,hi,hb,-pt),P(f,ho,hb,0),P(f,-ho,hb,0),P(f,0,hb-1,-.3));
-  if(proj){quad(B,'rubble|0.8',P(f,-hi,-.25,-pt),P(f,hi,-.25,-pt),P(f,ho,-.25,0),P(f,-ho,-.25,0),P(f,0,.75,-.3));quad(B,'dark',P(f0,-hs,-.01,0),P(f0,hs,-.01,0),P(f,hi,-.01,-pt),P(f,-hi,-.01,-pt),P(f0,0,1,0));
+  if(proj){quad(B,'rubble|0.8',P(f,-hi,-.25,-pt),P(f,hi,-.25,-pt),P(f,ho,-.25,0),P(f,-ho,-.25,0),P(f,0,.75,-.3));quad(B,'dark',P(f0,-hs,-.01,0),P(f0,hs,-.01,0),P(f,hi,-.01,-pt),P(f,-hi,-.01,-pt),P(f0,0,1,0));quad(B,'dark',P(f0,-hs,0,0),P(f0,hs,0,0),P(f,hi,0,-pt),P(f,-hi,0,-pt),P(f0,0,-1,0));
    const us=[];for(let u=-hs+.5;u<hs;u+=1)us.push(u);corbels(B,'rubble',f0,us,-1.45,proj,.42)}
   if(kind!=='plain'){const m=Math.round(ho);for(let j=0;j<m;j++)merlon(B,f,-ho+(2*ho/m)*(j+.5),kind,merW(kind),hb,pt)}}
  quad(B,'rubble|0.85',[-hs,0,-hs],[hs,0,-hs],[hs,0,hs],[-hs,0,hs],[0,-1,0])}
@@ -238,7 +242,7 @@ part('ck_g_block','門の建屋(通り抜け)','8m角・高さ6m。前後に抜�
  for(let i=0;i<4;i++){const f=side(hs,i),H=i%2===0?[GA,...(i===0?slitH(-2.6).concat(slitH(2.6)).map(h=>({...h,v0:h.v0+2.4,v1:h.v1+2.4})):[])]:[{u0:-.07,u1:.07,v0:2.6,v1:4.4}];
   wallFace(B,'stone_cut',f,-hs,hs,0,6,H);H.slice(i%2===0?1:0).forEach(h=>hole(B,'stone_cut|0.8',f,h,.5))}
  reveal(B,'stone_cut|0.62',side(4,0),GA,8,0,false);quad(B,'cobble',[-1.8,.02,4],[1.8,.02,4],[1.8,.02,-4],[-1.8,.02,-4],[0,-1,0]);
- for(const s of[-1,1])quad(B,'dark',[s*1.79,0,3.3],[s*1.79,0,3.1],[s*1.79,3,3.1],[s*1.79,3,3.3],[0,1.5,3.2]);quoins(B,hs,0,6)});
+ for(const s of[-1,1])quad(B,'dark',[s*1.79,0,3.3],[s*1.79,0,3.1],[s*1.79,3,3.1],[s*1.79,3,3.3],[s*9,1.5,3.2]);quoins(B,hs,0,6)});// 12-16 直し: 溝の暗がりを通りの側へ向ける
 part('ck_portcullis','落とし格子','門のアーチの奥に半分下ろした格子(鉄を張った木・縦8本×横3本・下の端はとがる)',MG,B=>{
  for(let i=0;i<8;i++){const x=-1.58+i*.45;box(B,'timber|0.55',.12,1.6,.12,x,1.5,0,0,'');ring(B,'timber|0.45',.08,.01,1.3,1.5,4,{})}for(const y of[1.8,2.4,2.9])box(B,'timber|0.55',3.4,.12,.12,0,y,0,0,'')});
 part('ck_g_doors','門の扉(2枚)','アーチの形の厚い2枚の扉と鉄の帯',MG,B=>{const f=FZ(0);fill(B,'door_wood',f,GA,0);fill(B,'door_wood|0.85',f,GA,-.08,-1);
@@ -367,7 +371,7 @@ function wallRun(L,r,{x=0,z=0,ry=0,n=4,h=2,top=null,batter=true,post=false,stair
   if(i===stair){const fl=bt?[['ck_w_stair_h',-1],['ck_w_stair_b2',2],['ck_w_stair_b6',6]]:[['ck_w_stair',0],['ck_w_stair_b4',4]];
    for(const [kk,du] of fl.slice(0,bt?h+1:h)){const [qx,qz]=at(u+du,0);L.push({key:kk,x:qx,y:0,z:qz,ry})}}
   if(i===garde)L.push({key:'ck_w_garderobe',x:px,y:y-3,z:pz,ry})}
- if(ends)for(const sg of[-1,1]){const [ex,ez]=at(sg*n*LW/2,0),rr=ry+(sg<0?PI:0);let y=0;if(batter){L.push({key:'ck_w_end_b',x:ex,y,z:ez,ry:rr});y+=2}
+ if(ends)for(const sg of[-1,1]){const [ex,ez]=at(sg*n*LW/2,0),rr=ry;let y=0;if(batter){L.push({key:'ck_w_end_b',x:ex,y,z:ez,ry:rr});y+=2}
   for(let j=0;j<h;j++){L.push({key:'ck_w_end',x:ex,y,z:ez,ry:rr});y+=SH}if(t!=='machi'&&t!=='hoard')L.push({key:'ck_w_end_top',x:ex,y,z:ez,ry:rr})}
  return(bt?2:0)+h*SH}
 
@@ -434,3 +438,7 @@ addHouse('cb_castle','小さな城(部品だけで組む)','40m角の城壁(各�
  return{L,size:{w:2*E+12,d:2*E+12,h:30}}});
 for(const id of RULE_IDS_CB())CASTLE_BUILDINGS.push(id);
 function RULE_IDS_CB(){return['cb_castle','cb_corner','cb_wall_run','cb_tower_round','cb_tower_square','cb_tower_oct','cb_gatehouse','cb_keep','cb_hall','cb_chapel','cb_bridge']}
+// 12-15 第2便(castle_parts2.js)が同じ形の道具・組む道具を使うために出す(中身は変えない)
+export const CK={PI,TAU,LW,WT,SH,PT,PB,KH,HW,HD,HK,GR,RN,BRW,MW,MR,MS,MO,MK,MG,MH,MD,MY,F,P,FZ,tri,quad,wallFace,reveal,fill,hole,prism,flatBottom,facet,side,disc,PH,
+ MERLON,merlon,merW,corbels,ringWall,ringPar,sqWall,quoins,sqPar,pyramid,hipRoof,finial,roofCone,roofDome,ROOFS_R,ROOFS_S,stair,slitH,wallPar,
+ pick,roundTower,squareTower,wallRun,hall,cc:()=>CC};
