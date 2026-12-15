@@ -1054,6 +1054,7 @@ async function applyNow(it){
   applying=true;ov.style.pointerEvents="none";
   applyP=(async()=>{try{if((await commit([it]))==="cancel"&&items.includes(it))setTimeout(()=>select(it,true),0);}catch(e){it._noApply=true;console.error(e);status("反映できませんでした: "+(e.message||e));}finally{applying=false;ov.style.pointerEvents="";}})();
   await applyP;applyP=null;
+  {const n=cs;if(n&&n!==it&&n._wantFocus&&items.includes(n)&&n.type!=="img"&&!faithOn(n)){const el=itemEls.get(n.id),ae=document.activeElement;if(el&&!el.contains(ae)&&(!ae||ae===document.body))select(n,true);}}   // 反映で画面を描き直すと、次に選んだ枠の入力位置が消えて、続けて打った文字が入らなかった。入力位置を戻す(ほかの所を押していたら、戻さない)
 }
 function pruneEmpty(it){   // 何も入力しなかった新しい文字の枠は、選択を外したときに消す(枠だけが増えていくのを防ぐ)
   leaveEdit(it);   // 選択を外したら、入力モードも終わり(入力用の枠の見た目のまま、PDFに近い枠にする)
@@ -1063,7 +1064,7 @@ function pruneEmpty(it){   // 何も入力しなかった新しい文字の枠�
 function select(it,focus){
   if(cs&&cs!==it)pruneEmpty(cs);
   if(it!==cs)lastSel=null;
-  cs=it;renderOverlay();syncPanel();
+  cs=it;if(it)it._wantFocus=!!focus;renderOverlay();syncPanel();
   if(it&&focus&&faithOn(it))try{window.focus();}catch{}   // PDFに近い枠は入力欄にしないが、キーを受け取れるよう、この画面にフォーカスは置く
   if(it&&focus&&it.type!=="img"&&!faithOn(it)){const t=itemEls.get(it.id)?.querySelector(".t");if(t){t.focus({preventScroll:true});const r=document.createRange();r.selectNodeContents(t);r.collapse(false);const g=getSelection();g.removeAllRanges();g.addRange(r);}}
 }
@@ -1524,7 +1525,7 @@ ${it.type==="fix"?'<span></span><button class="sub-btn spErase" style="min-heigh
   inp.value=Math.round(it.size*10)/10;fsel.value=FONTS[it.font]?it.font:"orig";d.querySelector(".spBg").value=bgModeOf(it);col.value=/^#[0-9a-f]{6}$/i.test(it.color||"")?it.color:"#000000";
   const ok=async()=>{
     const v=parseFloat(String(inp.value).replace(",",".")),fk=fsel.value,cl=col.value,bgm=d.querySelector(".spBg").value;hideSizePop();
-    if(fk!=="orig"&&fk!==(it.font||"orig")&&!confirm("元のフォントとは別のフォントを使うと、フォントのデータがPDFに入り、ファイルが約2〜4MB大きくなります。\nよろしいですか？")){status("フォントは変えませんでした。");return;}
+    if(fk!=="orig"&&fk!==(it.font||"orig")&&!confirm("元のフォントとは別のフォントを使うと、使った文字のフォントのデータがPDFに入り、ファイルが少し(数KB〜数十KB)大きくなります。\nよろしいですか？")){status("フォントは変えませんでした。");return;}
     try{await ensureWebFontKey(fk==="orig"?"gothic":fk);}catch(e){status("フォントを読み込めませんでした: "+e.message);return;}
     it.ls=Math.max(-2,Math.min(40,+lsIn.value||0))||0;
     it.font=fk;it.color=cl;it.bgMode=bgm;it.erase=bgm!=="none";if(v>0)applySize(it,v,null);
@@ -1689,9 +1690,9 @@ let rub=null;
 let two=false;
 function beginRange(e){
   if(mode==="warp"&&OUT.on&&!OUT.confirmed){outPointer(e);return;}   // 動かす物の形を決める(範囲・頂点・タップ)
+  const rc=ov.getBoundingClientRect(),k=K();   // 押した位置は、選択を外す前に測る(外すと見出しの高さが変わり、ページが動くことがある。ページは見出しの監視で元の位置に戻す)
   if(cs){pruneEmpty(cs);cs=null;renderOverlay();syncPanel();}
   e.preventDefault();ov.setPointerCapture(e.pointerId);
-  const rc=ov.getBoundingClientRect(),k=K();
   const sx=(e.clientX-rc.left)/k,sy=(e.clientY-rc.top)/k;
   const d=document.createElement("div");d.className="rub";ov.appendChild(d);
   rub={sx,sy,x:sx,y:sy,d,id:e.pointerId};

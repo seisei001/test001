@@ -22,7 +22,7 @@ const fontCount=f=>execSync(`pdffonts ${f}`).toString().trim().split('\n').slice
     await page.mouse.click(ov.x+(b.x+Math.min(b.w/2,20))*sc,ov.y+(b.y+b.h/2)*sc);await page.waitForTimeout(700);
     const txt=(await f.evaluate(()=>window.pdfEditorDebug.items()))[0].txt;
     await page.keyboard.press('Control+a');const nt=newTxtOf(txt);await page.keyboard.type(nt);await page.waitForTimeout(400);
-    if(label==='a'){await f.evaluate(()=>{const h=document.querySelector('.hdl.mv');h&&h.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));});await page.waitForTimeout(600);global.optLabel=await f.evaluate(()=>{const o=document.querySelector('#spFont option[value=orig]');return o&&o.textContent;});await f.evaluate(()=>{const x=document.getElementById('spX');x&&x.click();});await page.waitForTimeout(300);}
+    if(label==='a'){await f.evaluate(()=>{const h=document.querySelector('.hdl.mv');h&&h.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));});await page.waitForTimeout(600);global.optLabel=await f.evaluate(()=>{const o=document.querySelector('#sizePop .spFont option[value=orig]');return o&&o.textContent;});await f.evaluate(()=>{const x=document.querySelector('#sizePop .spX');x&&x.click();});await page.waitForTimeout(300);}
 
     await fr.locator('#embSave').click();await page.waitForTimeout(5000);
     const bytes=await page.evaluate(()=>window.pdfStudioDebug.bytes(0));const out=`/tmp/origfont_${label}.pdf`;fs.writeFileSync(out,Buffer.from(bytes));

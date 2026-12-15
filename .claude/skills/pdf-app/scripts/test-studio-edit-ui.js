@@ -9,8 +9,8 @@ const {launch,WORK}=require('./harness');
   await page.locator('.card').first().locator('.mnb').click();await page.locator('#menuBtns button',{hasText:'ページ編集'}).click();await page.waitForTimeout(3500);
   const fr=page.frameLocator('#formFrame'),f=page.frames().find(x=>x!==page.mainFrame());
   const items=()=>f.evaluate(()=>window.pdfEditorDebug.items());
-  const ov=await fr.locator('#ov').boundingBox(),k=ov.width/420;
-  const drag=async(x,y,w,h)=>{await page.mouse.move(ov.x+x*k,ov.y+y*k);await page.mouse.down();await page.mouse.move(ov.x+(x+w)*k,ov.y+(y+h)*k,{steps:6});await page.mouse.up();await page.waitForTimeout(500);};
+  let ov=await fr.locator('#ov').boundingBox();const k=ov.width/420;
+  const drag=async(x,y,w,h)=>{ov=await fr.locator('#ov').boundingBox();await page.mouse.move(ov.x+x*k,ov.y+y*k);await page.mouse.down();await page.mouse.move(ov.x+(x+w)*k,ov.y+(y+h)*k,{steps:6});await page.mouse.up();await page.waitForTimeout(500);};
   // --- マウス ---
   await fr.locator('[data-m=text]').click();
   await drag(40,200,200,34);
@@ -36,7 +36,7 @@ const {launch,WORK}=require('./harness');
   const s1=(await items()).pop().size;ok(`矢印を引くと、1文字の大きさが変わる(${s0}→${s1}pt)`,s1>s0+3);
   await page.keyboard.type('Ab');await page.waitForTimeout(400);
   ok('大きさを決めたあとは、自動で枠に合わせない('+(await items()).pop().size+'pt)',(await items()).pop().size===s1);
-  await fr.locator('[data-m=text]').click();await drag(40,150,150,34);await page.keyboard.type('ABC');await page.waitForTimeout(300);
+  await fr.locator('[data-m=text]').click();await drag(40,235,150,34);await page.keyboard.type('ABC');await page.waitForTimeout(300);
   const q0=(await items()).find(i=>i.txt==='ABC');
   let bb=await fr.locator('.ibox.on').boundingBox();
   await page.mouse.move(bb.x+bb.width+2,bb.y+bb.height+2);await page.mouse.down();await page.mouse.move(bb.x+bb.width+2+60,bb.y+bb.height+2,{steps:5});await page.mouse.up();await page.waitForTimeout(300);
@@ -66,8 +66,8 @@ const {launch,WORK}=require('./harness');
   ok('貼り付け: 改行どおり・末尾の改行が増えず、続けて入力できる '+JSON.stringify(pt),/P1\nP2\nP3\nZ$/.test(pt)||/P1\nP2\nP3Z\n$/.test(pt));
   const mvb=await fr.locator('.hdl.mv').boundingBox();
   await page.mouse.dblclick(mvb.x+mvb.width/2,mvb.y+mvb.height/2);await page.waitForTimeout(300);
-  ok('✥のダブルクリックで、文字の設定(フォント・サイズ・文字色)が出る',await f.evaluate(()=>!!document.getElementById('sizePop')&&!!document.getElementById('spFont')&&!!document.getElementById('spIn')&&!!document.getElementById('spColor')&&document.querySelectorAll('#spFont option').length>=3));
-  await fr.locator('#spFont').selectOption('mincho');await fr.locator('#spIn').fill('14');await fr.locator('#spColor').fill('#ff0000');await fr.locator('#spOk').click();await page.waitForTimeout(2500);
+  ok('✥のダブルクリックで、文字の設定(フォント・サイズ・文字色)が出る',await f.evaluate(()=>!!document.getElementById('sizePop')&&!!document.querySelector('#sizePop .spFont')&&!!document.querySelector('#sizePop .spIn')&&!!document.querySelector('#sizePop .spColor')&&document.querySelectorAll('#sizePop .spFont option').length>=3));
+  await fr.locator('#sizePop .spFont').selectOption('mincho');await fr.locator('#sizePop .spIn').fill('14');await fr.locator('#sizePop .spColor').fill('#ff0000');await fr.locator('#sizePop .spOk').click();await page.waitForTimeout(2500);
   const wq=(await items()).find(i=>/^W+/.test(i.txt));
   const cs3=await f.evaluate(()=>{const t=document.querySelector('.ibox.on .t');const c=getComputedStyle(t);return{fam:c.fontFamily,color:c.color,size:parseFloat(t.style.fontSize)};});
   ok(`フォント(明朝)・サイズ(14pt)・文字色(赤)が変わる: ${cs3.fam} ${cs3.color} ${wq.size}pt`,wq.size===14&&/PdfMincho/.test(cs3.fam)&&cs3.color==='rgb(255, 0, 0)');
@@ -77,6 +77,7 @@ const {launch,WORK}=require('./harness');
   const T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
   await fr.locator('[data-m=sel]').click();
   const tap=async(x,y)=>{await T('touchStart',x,y);await page.waitForTimeout(60);await T('touchEnd');await page.waitForTimeout(500);};
+  ov=await fr.locator('#ov').boundingBox();ov=await fr.locator("#ov").boundingBox();await tap(ov.x+395*k,ov.y+10*k);await page.waitForTimeout(800);await page.waitForTimeout(1500);ov=await fr.locator('#ov').boundingBox();   // 先に選択を外して、反映(枠がPDFの文字になって消える)を済ませてから数える
   const n0=(await items()).length;
   await tap(ov.x+60*k,ov.y+60*k);
   ok('指で軽くタップしても、何も作られない',(await items()).length===n0);
@@ -84,7 +85,7 @@ const {launch,WORK}=require('./harness');
   ok('PDFの文字を長押し(動かさない)すると、その文字が訂正の部品になる',(await items()).some(i=>i.type==='fix'));
   const st=()=>f.evaluate(()=>({touch:document.body.classList.contains('pt-touch'),hdl:document.querySelectorAll('.hdl').length,edit:document.querySelector('.ibox.on .t')?.contentEditable,btn:!!document.querySelector('.editbtn'),active:document.activeElement?.className,mode:document.querySelector('.ibox.on')?.classList.contains('edit')}));
   const sA=await st();ok('PDFの文字を長押しすると、枠ができて、そのまま入力モード(入力できる・枠が入力モードの見た目): '+JSON.stringify(sA),sA.edit==='true'&&sA.active==='t'&&sA.mode===true);
-  await tap(ov.x+395*k,ov.y+10*k);   // 何もない所をタップ→選択を外す
+  ov=await fr.locator("#ov").boundingBox();await tap(ov.x+395*k,ov.y+10*k);await page.waitForTimeout(800);   // 何もない所をタップ→選択を外す
   const tb0=await fr.locator('.ibox').first().boundingBox();
   await tap(tb0.x+tb0.width/2,tb0.y+tb0.height/2);
   const s=await st();ok('指でタップ: 選ぶだけで、入力の状態にならない(キーボードなし)・印が出る: '+JSON.stringify(s),s.touch&&s.hdl===2&&s.edit!=='true'&&s.mode!==true);
@@ -96,7 +97,7 @@ const {launch,WORK}=require('./harness');
   await T('touchStart',tb.x+tb.width/2,tb.y+tb.height/2);await page.waitForTimeout(700);await T('touchEnd');await page.waitForTimeout(400);
   const s2=await st();ok('枠の中を長押しすると、入力モードになる: '+JSON.stringify(s2),s2.edit==='true'&&s2.active==='t'&&s2.mode===true);
   // 選んでいる枠の中をタップ→その位置で入力モード / 選んでいる間、ほかの枠の上は「ふつうの操作」(枠が選ばれない)
-  await tap(ov.x+395*k,ov.y+10*k);   // 何もない所をタップ→選択を外す
+  ov=await fr.locator("#ov").boundingBox();await tap(ov.x+395*k,ov.y+10*k);await page.waitForTimeout(800);   // 何もない所をタップ→選択を外す
   const tbX=await fr.locator('.ibox').first().boundingBox();
   await tap(tbX.x+tbX.width/2,tbX.y+tbX.height/2);   // 1回目のタップ: 選ぶだけ
   const sT1=await st();ok('1回目のタップは、選ぶだけ(入力モードではない)',sT1.edit!=='true');
@@ -118,7 +119,7 @@ const {launch,WORK}=require('./harness');
   ok('何もない所を長押し→ドラッグで、範囲(文字の枠)ができる',/枠の大きさから/.test(await f.evaluate(()=>document.getElementById('status').textContent))&&(await items()).pop().vw>30);
   // 2本指(拡大・縮小)では、範囲指定にならない
   await fr.locator('[data-m=text]').click();
-  await tap(ov.x+395*k,ov.y+10*k);   // 先に、指で何もない所をタップ(指の操作に切り替わる=ほかの枠が、タッチを受けなくなる)
+  ov=await fr.locator("#ov").boundingBox();await tap(ov.x+395*k,ov.y+10*k);await page.waitForTimeout(800);   // 先に、指で何もない所をタップ(指の操作に切り替わる=ほかの枠が、タッチを受けなくなる)
   const T2=(type,a,b)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:a[0],y:a[1],id:0},{x:b[0],y:b[1],id:1}]});
   await f.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(200);const ov3=await fr.locator('#ov').boundingBox();
   const nB=(await items()).length;
@@ -173,8 +174,8 @@ const {launch,WORK}=require('./harness');
   // ② ✥のダブルクリック → コピー
   let mvc=await fr.locator('.hdl.mv').boundingBox();
   await page.mouse.dblclick(mvc.x+mvc.width/2,mvc.y+mvc.height/2);await page.waitForTimeout(300);
-  ok('✥のダブルクリックで、コピー・消去が出る',await f.evaluate(()=>!!document.getElementById('spCopy')&&!!document.getElementById('spDel')));
-  await fr.locator('#spCopy').click();await page.waitForTimeout(400);
+  ok('✥のダブルクリックで、コピー・消去が出る',await f.evaluate(()=>!!document.querySelector('#sizePop .spCopy')&&!!document.querySelector('#sizePop .spDel')));
+  await fr.locator('#sizePop .spCopy').click();await page.waitForTimeout(400);
   let cps=(await items()).filter(i=>i.txt==='COPYME');
   const selId=await f.evaluate(()=>window.pdfEditorDebug.sel&&window.pdfEditorDebug.sel());
   ok(`コピー: 同じ内容の枠が、同じ位置にできる(${cps.length}個)`,cps.length===2&&cps[1].id!==orig.id&&Math.abs(cps[1].vx-orig.vx)<0.5&&Math.abs(cps[1].vy-orig.vy)<0.5&&cps[1].size===orig.size);
@@ -205,7 +206,7 @@ const {launch,WORK}=require('./harness');
   mvc=await fr.locator('.hdl.mv').boundingBox().catch(()=>null);
   if(!mvc){await page.mouse.click(ovc.x+20*k,ovc.y+200*k);await page.waitForTimeout(300);mvc=await fr.locator('.hdl.mv').boundingBox();}
   await page.mouse.dblclick(mvc.x+mvc.width/2,mvc.y+mvc.height/2);await page.waitForTimeout(300);
-  await fr.locator('#spDel').click();await page.waitForTimeout(400);
+  await fr.locator('#sizePop .spDel').click();await page.waitForTimeout(400);
   cps=(await items()).filter(i=>i.txt==='COPYME');
   ok(`✥のダブルクリック→消去でも、確認のあと消える(確認${asked}回・残り${cps.length}個)`,asked===2&&cps.length===1);
   await page.screenshot({path:WORK+'/shot_edit_ui.png'});

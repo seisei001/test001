@@ -14,7 +14,7 @@ async function run(mode){
   await page.mouse.move(ov.x+20*k,ov.y+60*k);await page.mouse.down();await page.mouse.move(ov.x+200*k,ov.y+125*k,{steps:6});await page.mouse.up();await page.waitForTimeout(400);
   await page.keyboard.type('A');await page.waitForTimeout(300);
   const m=await fr.locator('.hdl.mv').boundingBox();await page.mouse.dblclick(m.x+m.width/2,m.y+m.height/2);await page.waitForTimeout(300);
-  await fr.locator('#spBg').selectOption(mode);await fr.locator('#spOk').click();await page.waitForTimeout(800);
+  await fr.locator('#sizePop .spBg').selectOption(mode);await fr.locator('#sizePop .spOk').click();await page.waitForTimeout(800);
   await fr.locator('#embSave').click();await page.waitForFunction(()=>document.getElementById('formHost').classList.contains('hidden'),null,{timeout:60000});await page.waitForTimeout(1000);
   const bytes=await page.evaluate(()=>window.pdfStudioDebug.bytes(0));const out=`${WORK}/bg_${mode}.pdf`;fs.writeFileSync(out,Buffer.from(bytes));
   execSync(`pdftoppm -png -r 72 -f 1 -l 1 ${out} ${WORK}/bg_${mode}`);await browser.close();return errs;

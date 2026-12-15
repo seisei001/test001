@@ -30,7 +30,7 @@ const {launch,WORK}=require('./harness');
   await page.screenshot({path:WORK+'/shot_erase_on.png'});
   // 背景の三つの選び方(✥の設定): 完全透明・余白透明・白抜き
   const covs=()=>f.evaluate(()=>{const o=window.pdfEditorDebug.items();return[...document.querySelectorAll('.cover')].map(e=>[e.dataset.for,Math.round(parseFloat(e.style.width)),Math.round(parseFloat(e.style.height))]);});
-  const setBg=async v=>{const m=await fr.locator('.hdl.mv').boundingBox();await page.mouse.dblclick(m.x+m.width/2,m.y+m.height/2);await page.waitForTimeout(300);await fr.locator('#spBg').selectOption(v);await fr.locator('#spOk').click();await page.waitForTimeout(500);};
+  const setBg=async v=>{const m=await fr.locator('.hdl.mv').boundingBox();await page.mouse.dblclick(m.x+m.width/2,m.y+m.height/2);await page.waitForTimeout(300);await fr.locator('#sizePop .spBg').selectOption(v);await fr.locator('#sizePop .spOk').click();await page.waitForTimeout(500);};
   const id=await f.evaluate(()=>String(window.pdfEditorDebug.items().findIndex(i=>true)));
   const cOn=(await f.evaluate(()=>document.querySelectorAll('.cvo').length));
 const bgc=()=>f.evaluate(()=>getComputedStyle(document.querySelector('.ibox.on')).backgroundColor);

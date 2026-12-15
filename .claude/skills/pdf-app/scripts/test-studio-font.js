@@ -17,7 +17,7 @@ const {execSync}=require('child_process');const fs=require('fs');
     await page.mouse.move(ov.x+x*k,ov.y+y*k);await page.mouse.down();await page.mouse.move(ov.x+(x+170)*k,ov.y+(y+30)*k,{steps:5});await page.mouse.up();await page.waitForTimeout(400);
     await page.keyboard.type(txt);await page.waitForTimeout(300);
     const m=await fr.locator('.hdl.mv').boundingBox();await page.mouse.dblclick(m.x+m.width/2,m.y+m.height/2);await page.waitForTimeout(300);
-    await fr.locator('#spFont').selectOption(font);await fr.locator('#spIn').fill('16');await fr.locator('#spColor').fill(color);await fr.locator('#spOk').click();await page.waitForTimeout(3500);
+    await fr.locator('#sizePop .spFont').selectOption(font);await fr.locator('#sizePop .spIn').fill('16');await fr.locator('#sizePop .spColor').fill(color);await fr.locator('#sizePop .spOk').click();await page.waitForTimeout(3500);
   };
   await make(20,200,'明朝のテスト','mincho','#ff0000');
   await make(225,255,'丸ゴシックのテスト','maru','#0000ff',true);
