@@ -1,5 +1,5 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>街の形成シミュレーターの詳細設計(第1版・確認待ち)</title>
+<title>街の形成シミュレーターの詳細設計(第1版・確認待ち・07:45 見せ方の段を追加)</title>
 <style>:root{color-scheme:light dark}body{margin:0;font:15px/1.7 -apple-system,"Hiragino Sans",sans-serif;background:#f7f7f8;color:#1c1c1f}
 @media(prefers-color-scheme:dark){body{background:#17181c;color:#eaeaec}.c,.w,.q{background:#1f2024!important}}
 main{max-width:720px;margin:0 auto;padding:12px 16px 56px}a{color:#2563eb}h1{font-size:1.2rem}h2{font-size:1.05rem;margin:1.6em 0 .3em;border-left:4px solid #2563eb;padding-left:8px}h3{font-size:.98rem;margin:1.2em 0 .2em}
@@ -81,6 +81,17 @@ ol li,ul li{margin:.3em 0}</style></head><body><main>
 <li><span class="k">決</span> 久しぶりに見た街は、変化を劇的に見せる(原則④)。<span class="k a">案</span> 前に見た時刻を街ごとに1つだけ覚えておき、その時刻の姿から今の姿まで、消えた家が崩れ、新しい家が地割り→基礎→骨組み→完成と建つ様子を早回しで見せる(演出の実装は後 12-15)。</li>
 </ol>
 
+<h3>5-2 見せ方の段(遠くから近くへ)</h3>
+<div class="c"><span class="k">決</span> 見せ方の段(12-16 07:45 ユーザー「その方向で行こう」):<br>
+(1) 街の広がり・道・畑は、球体の地面に色として塗る。<br>
+(2) 家クラスごとに、作業台の部品を8〜16の向きから自動で撮る。<br>
+(3) 街クラスと種で、その絵を区画に何百枚も置き、見る向きに合った絵を出す。<br>
+(4) 城・教会などのランドマークだけは、はじめから粗い本物の形にする。<br>
+(5) 近づいたら、家の絵を1軒ずつ部品の実体に替える。</div>
+<div class="c"><span class="k a">案</span> 作る物: <code>house_shots</code>(作業台で家クラスを撮る道具。向き8〜16×家クラス。撮った絵は1枚の大きな絵にまとめる)。同じ家クラスの絵は使い回し、位置と向きだけを渡して描く。<br>
+<span class="k a">案</span> 絵の置き方: 5章の区画・家の決め方(街の種と親の寿命のくじ)をそのまま使う。絵で見ても実体で見ても、同じ家が同じ場所に建つ。<br>
+<span class="k a">案</span> 替える距離: 近いほうから順に家を実体に替える。替える距離と一度に替える軒数は、試験で測って決める。</div>
+
 <h2>6. ほかのシミュレーターとの窓口</h2>
 <table>
 <tr><th>相手</th><th>今</th><th>窓口(案)</th></tr>
@@ -88,7 +99,7 @@ ol li,ul li{margin:.3em 0}</style></head><body><main>
 <tr><td>国と戦争</td><td>国の原型(nations_proto)</td><td>征服の知らせを受ける口・大きな街の一覧を渡す口</td></tr>
 <tr><td>交通網</td><td>まだ無い</td><td>街の一覧を渡す口(交通網があとで街をつなぐ 12-15)</td></tr>
 <tr><td>経済</td><td>経済の素だけ</td><td>交易のつながりを受ける口(年1回)</td></tr>
-<tr><td>見せ方</td><td>3D表示 world3d・作業台</td><td>世界の層=大きな街の印と畑の割合。街の層=作業台の「街」タブで materialize を呼ぶ</td></tr>
+<tr><td>見せ方</td><td>3D表示 world3d・作業台</td><td>5-2 の見せ方の段(地面の色→家の絵→実体)。街の層の確認は作業台の「街」タブで materialize を呼ぶ</td></tr>
 </table>
 
 <h2>7. 確かめ方(試験の準備)</h2>
