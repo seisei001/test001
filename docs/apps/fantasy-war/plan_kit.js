@@ -25,11 +25,12 @@ export const NOPLAN={f_treehouse:'1本の木に載る家',f_floating:'1つの浮
 // 12-14 ユーザー「インドネシアの部品が変だね。交わる時にただ重なるだけだよね」: 家ごとに、手本にある間取りとつなぎ方だけを許す。
 // native=家のキットがマスの部品(谷・入り隅)で組む / join=棟を食い込ませる(平屋根・丸屋根で、重なっても形が崩れない家だけ) / apart=離して寄せ集める(1棟ずつ独立が本物の家)
 // どれにも無い家(屋根が1つの塊で、つなぎ目の部品が無い家)は一列だけ。つなぎ目の部品を作れば足せる。
-export const ALLOW={kr_hanok:['native','IL'],mu_house_a:['native','ILU'],mu_house_b:['native','ILU'],mu_house_c:['native','ILU'],
+// 3つめ(あれば)= 許さない間取りが出た時に代わりに使う間取り(無ければ一列)。12-16 ユーザー「韓国はランダムを押しても変更しない」: 韓屋は一列が半分を超え、一列どうしの違いが小さかったので、L字に寄せる
+export const ALLOW={kr_hanok:['native','IL','L'],mu_house_a:['native','ILU'],mu_house_b:['native','ILU'],mu_house_c:['native','ILU'],
  greek:['join','ILTUX'],tibet:['join','ILTUX'],f_ice:['join','ILTX'],f_shell:['join','ILTUX'],
  f_yurt:['apart','ILTX'],africa:['apart','ILTUX'],f_mushroom:['apart','ILTX'],f_burrow:['apart','IX'],f_stilt:['apart','IX']};
 export const WHY_I={tongkonan:'トンコナンは1棟ずつ独立して列に並ぶ家。舟形の屋根は1つの塊で、つなぐ部品も無い',izba:'屋根が1つの塊で、つなぐ部品が無い',roman:'屋根が1つの塊で、つなぐ部品が無い',inca:'屋根が1つの塊で、つなぐ部品が無い',maori:'集会所(ファレヌイ)は1棟',in_haveli:'ハヴェリはもとから中庭を囲む1棟'};
-export function assemblePlan(id,seed=1){const al=ALLOW[id];let plan=NOPLAN[id]||!al?'I':pickPlan(seed);if(al&&!al[1].includes(plan))plan='I';
+export function assemblePlan(id,seed=1){const al=ALLOW[id];let plan=NOPLAN[id]||!al?'I':pickPlan(seed);if(al&&!al[1].includes(plan))plan=al[2]||'I';
  if(plan!=='I'&&al[0]==='native'){if(plan==='T')plan='L';const o=id==='kr_hanok'?hkPlan(rnd(seed*31+1)):muPlan(id,rnd(seed*31+1),plan);if(o.cz)o.L.forEach(it=>it.z-=o.cz);return{L:o.L,plan}}
  const A=assemble(id,seed),apart=al&&al[0]==='apart';if(plan==='I')return{L:A.L,plan};
  const mb=box(A.L),out=[...A.L],dep=mb.M[2]-mb.m[2],wid=mb.M[0]-mb.m[0];

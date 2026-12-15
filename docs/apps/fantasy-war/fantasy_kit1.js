@@ -230,8 +230,10 @@ const NAMES={f_ice:['氷の館','雪の村(手本=イヌイットのイグルー
  f_stilt:['水上の高床の家','湖と川の村(手本=マレーの杭上の家。部品を決まりで組む: 母屋3×3〜4マス・縁側1〜2マス・格子の交点ごとの柱・窓と網代の壁・葉葺きの屋根の一間・X の破風板・半分の家に台所の別棟)']};
 export const KIT1={};// 代表の1軒(seed=1)の大きさ
 // 部品化した家を1軒足す(組む決まり・名前・役割)。第2回以降(fantasy_kit2.js ほか)もこれで足す
-export function addHouse(id,name,role,rule){if(rule)RULES[id]=rule;NAMES[id]=[name,role];if(!RULE_IDS.includes(id))RULE_IDS.push(id);const o=assemble(id,1),row=[id,name,role,b=>emit(b,mergeHouse(o.L)),'fant'];
- for(const k of new Set(o.L.map(it=>it.key)))partBag(k);const i=KITDEF.findIndex(k=>k[0]===id);if(i>=0)KITDEF[i]=row;else KITDEF.push(row);KIT1[id]=o.size}
+// 12-16(仕様 0-11 建物のクラス「見た時だけ組む」): 足す時には組まない。代表の1軒・部品の形・大きさは、使われた時に初めて組む(読み込みを軽くするため)
+const ONE={};const one=id=>ONE[id]||(ONE[id]=assemble(id,1));
+export function addHouse(id,name,role,rule){if(rule)RULES[id]=rule;NAMES[id]=[name,role];if(!RULE_IDS.includes(id))RULE_IDS.push(id);delete ONE[id];const row=[id,name,role,b=>emit(b,mergeHouse(one(id).L)),'fant'];
+ const i=KITDEF.findIndex(k=>k[0]===id);if(i>=0)KITDEF[i]=row;else KITDEF.push(row);Object.defineProperty(KIT1,id,{get:()=>one(id).size,enumerable:true,configurable:true})}
 for(const id in NAMES)addHouse(id,NAMES[id][0],NAMES[id][1]);
 export const PARTS1=PARTS,HOUSE_NAMES=NAMES;
 // 第2回以降が使う形の道具

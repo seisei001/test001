@@ -20,7 +20,7 @@ table{border-collapse:collapse;width:100%;font-size:.8rem}td{border-bottom:1px s
 tr.ck{cursor:pointer}#chk td:nth-child(2){white-space:nowrap}tr.ck.sel{background:rgba(37,99,235,.12)}
 .lv{display:inline-block;min-width:3.2em;text-align:center;font-size:.72rem;font-weight:700;border-radius:99px;padding:1px 6px;color:#fff}
 .lv.ng{background:var(--ng)}.lv.warn{background:var(--wa)}.lv.ok{background:var(--ok)}.lv.info{background:#64748b}
-.tg{position:absolute;transform:translate(-50%,-100%);font:600 11px/1.25 -apple-system,sans-serif;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.9);color:#111;white-space:nowrap;pointer-events:none}
+.tg{position:absolute;left:0;top:0;display:none;will-change:transform;transform:translate(-50%,-100%);font:600 11px/1.25 -apple-system,sans-serif;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.9);color:#111;white-space:nowrap;pointer-events:none}
 .tg.bad{background:var(--ng);color:#fff}.tg.hs{background:#fde68a}
 iframe{width:100%;height:82dvh;border:1px solid var(--bd);border-radius:12px;background:#fff}
 .hide{display:none}.lvr{display:flex;gap:6px;align-items:center;margin:4px 0}.lk{flex:0 0 3.6em;font-size:.74rem;color:var(--mu);text-align:right}.chips{display:flex;gap:5px;overflow-x:auto;padding:2px 0;flex:1}.chips button{flex:0 0 auto;font-size:.8rem;padding:5px 10px}.dice{flex:0 0 auto;padding:3px 7px;font-size:.85rem}.chips button.cf{box-shadow:inset 0 0 0 2px var(--ok)}
@@ -58,30 +58,16 @@ iframe{width:100%;height:82dvh;border:1px solid var(--bd);border-radius:12px;bac
 <script type="importmap">{"imports":{"three":"../sekai-hex/design/vendor/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import {RULE_IDS,assemble,PARTS1,partBag,HOUSE_NAMES,LOCAL} from './fantasy_kit1.js';
-import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';import './town_kit2.js';import './timber_kit1.js';
-import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';import './town_kit2.js';import './town_kit3.js';import './timber_kit1.js';
-import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';import './town_kit2.js';import './town_kit3.js';import './town_kit4.js';import './timber_kit1.js';
-import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';import './town_kit2.js';import './town_kit3.js';import './town_kit4.js';import './town_kit5.js';import './timber_kit1.js';
-import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';import './town_kit2.js';import './town_kit3.js';import './town_kit4.js';import './town_kit5.js';import './town_kit6.js';import './timber_kit1.js';
-import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';import './town_kit2.js';import './town_kit3.js';import './town_kit4.js';import './town_kit5.js';import './town_kit6.js';import './town_kit7.js';import './timber_kit1.js';
-import './fantasy_kit2.js';import './fantasy_kit3.js';import './town_kit1.js';import './town_kit2.js';import './town_kit3.js';import './town_kit4.js';import './town_kit5.js';import './town_kit6.js';import './town_kit7.js';import './town_kit8.js';import './timber_kit1.js';
-import {MATERIALS,CULTURES,FANTASY_FREE} from './parts_common.js';
-import {HOUSE_META} from './house_meta.js';
+// 12-16(仕様 parts_spec.html 0-11 建物のクラス): 家・城の建物はクラス。作業台はクラスの make だけで1軒を組む。
+// 部品キットは kits.js(街と同じ一覧)。城のクラス(castle_class.js)は、城を選んだ時か部品タブを開いた時に初めて読む(読み込みを軽くする)。
+import {assemble,PARTS1,partBag,HOUSE_NAMES,LOCAL} from './fantasy_kit1.js';
+import './kits.js';
+import {MATERIALS,CULTURES} from './parts_common.js';
 import {checkHouse} from './parts_check.js';
-import {REG,TYPES,RNG,makePlan,grammar,geoOf,PB} from './house_lib.js';
-import {TOWNPARTS,wholeTrace,WHOLE_SIZED} from './town_parts.js';
-// 12-14 街の小物(家でない・1つの部品で1つの物)。それ以外の丸ごとの建物は、形の道具の呼び出しごとに部品へ分けて組む(split)
-import {PROPS,geoAny,cultOf,loadHouses,recipeFor,makeKeyMat,collect,meshes,rotY,rotX} from './house_build.js';// 12-14 家を組む関数は house_build.js に移した(街 castle_town.html と同じ関数で家を組む)
-import {GRID_MAT,WHOLE_MAT} from './grid_mat.js';
+import {cultOf,loadHouses,recipeFor,geoAny,makeKeyMat,collect,meshes,rotY,rotX} from './house_build.js';
 import {toRecipe,fromRecipe,choicesOf} from './recipe.js';
-import {assemblePlan,PLANS} from './plan_kit.js';
-import {generate as cGen,TYPES as CTYPES,makeTerrain} from './castle_gen2.js';
-import {CULTURES as CCUL,CULTURE_KEYS as CKEYS} from './castle_style.js';
-// 12-14 ユーザー「城の部品作成…今の城では全然、足りない…より多くの部品を作ってさらなる複雑化」: 段1の城の部品(ck_)と、部品だけで組む城の建物(cb_)
-import {assembleCastle,CASTLE_BUILDINGS,castleCulture} from './castle_parts1.js';
-import './castle_parts2.js';
-import {compare2,fantasyChecks} from './castle_test2.js';
+let CAS=null;// 城のクラス(読んだら入る)
+async function needCastle(){if(!CAS){CAS=await import('./castle_class.js');MODELS=[...new Set(Object.values(PARTS1).map(p=>p.model))];fillModels()}return CAS}
 let JUDGE={};try{const j=await (await fetch('bench_judge.json',{cache:'no-store'})).json();for(const k in j.list)JUDGE[k]={...j.list[k],by:j.by}}catch(e){}
 const HB=await loadHouses(),POOL=HB.POOL,RECS=HB.RECS,HOUSES=HB.HOUSES;
 const FLOAT_OK=new Set(['f_floating']);// 浮島の家は浮くのが作り(K1 は知らせだけ)
@@ -91,19 +77,18 @@ const $=id=>document.getElementById(id);
 const OLD=[['castle_gen2.html','城の生成(31型・手本との比べ・試験の表)'],['castle_town.html','城と家の街'],['house_grammar.html','家の部品キットと形の文法(①〜⑤)'],['house_kit.html','家の部品庫の検証'],['hall_house.html','英国の家'],['castle_kit.html','城の部品キット'],['deco_parts.html','小物'],['castle_gen.html','城 第1段(過去)']];
 const FR={town:['castle_town.html','城と家の街(区画と並べ方はそのまま。いまは前の画面をこのタブで開く)']};
 // ---- 家の一覧: 組み合わせ表(データ)+ 組む決まりの家(書き出し前。決まりから表を作って見せる) ----
-const META={};HOUSE_META.forEach(m=>META[m.id]=m);
 // ---- 家の一覧・前の作り方の家(格子・丸ごと)の部品・材料キー: house_build.js(12-14 移した。中身は同じ) ----
 const CN={...Object.fromEntries(Object.entries(CULTURES).map(([k,v])=>[k,v.n])),free:'異世界(どこでも)',town:'街の定番・ほか(丸ごと)',other:'その他'};
 $('cult').innerHTML='<option value="">文化: すべて</option>'+Object.keys(CN).filter(k=>HOUSES.some(h=>h.cult.includes(k))).map(k=>'<option value="'+k+'">'+CN[k]+'</option>').join('');
 function fillHouses(){const c=$('cult').value,L=HOUSES.filter(h=>!c||h.cult.includes(c)),/* 12-14 から見る物は4段の選択(LV)で決める。この一覧は __bench.set のために残す */grp=[['◆ 組み合わせ表(データ)',h=>h.data],['部品キットの家(組む決まり)',h=>!h.data&&!h.grid&&!h.whole],['前の作り方: 格子の家',h=>h.grid],['前の作り方: 丸ごとの建物(部品に分かれていない)',h=>h.whole]];
  $('hsel').innerHTML=grp.map(([n,f])=>{const a=L.filter(f);return a.length?'<optgroup label="'+n+'">'+a.map(h=>'<option value="'+h.id+'">'+(h.data?'◆ ':'')+h.name+'</option>').join('')+'</optgroup>':''}).join('')}
 // 部品の一覧(手本ごと)
-const MODELS=[...new Set(Object.values(PARTS1).map(p=>p.model))];
-$('pmodel').innerHTML=MODELS.map(m=>'<option>'+m+'</option>').join('');
+let MODELS=[...new Set(Object.values(PARTS1).map(p=>p.model))];
+const fillModels=()=>{const v=$('pmodel').value;$('pmodel').innerHTML=MODELS.map(m=>'<option'+(m===v?' selected':'')+'>'+m+'</option>').join('')};fillModels();
 const fillParts=()=>{$('psel').innerHTML=Object.values(PARTS1).filter(p=>p.model===$('pmodel').value).map(p=>'<option value="'+p.id+'">'+p.name+'</option>').join('')};
 $('mto').innerHTML=Object.keys(MATERIALS).map(k=>'<option>'+k+'</option>').join('');
 // ---- 3D ----
-const cv=$('stage'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+const cv=$('stage'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));
 const S=new THREE.Scene();S.background=new THREE.Color(0xcfd8e3);const cam=new THREE.PerspectiveCamera(40,1,.1,900);
 S.add(new THREE.HemisphereLight(0xffffff,0x6d7a5a,.9));const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(-8,14,6);S.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshLambertMaterial({color:0x8aa070}));ground.rotation.x=-Math.PI/2;ground.position.y=-.01;S.add(ground);
@@ -118,11 +103,15 @@ const wrap=document.createElement('div');wrap.style.position='relative';cv.paren
 const LAY=document.createElement('div');LAY.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:12px';wrap.appendChild(LAY);let TAGS=[];
 wrap.appendChild($('stage2'));const STP=document.createElement('div');STP.id='stamp';wrap.appendChild(STP);
 function setTags(a){LAY.innerHTML='';TAGS=a.map(o=>{const d=document.createElement('div');d.className='tg '+(o.c||'');d.textContent=o.t;LAY.appendChild(d);return{v:new THREE.Vector3(...o.p),d,c:o.c}})}
-function placeTags(){const w=cv.clientWidth,h=cv.clientHeight,q=new THREE.Vector3();for(const t of TAGS){const show=TAGON&&(t.c==='bad'||t.c==='hs'||dist<SPAN*1.6);if(!show){t.d.style.display='none';continue}
- q.copy(t.v).project(cam);const x=(q.x+1)/2*w,y=(1-q.y)/2*h;if(q.z>1||x<-40||x>w+40||y<-20||y>h+30){t.d.style.display='none';continue}t.d.style.display='block';t.d.style.left=x+'px';t.d.style.top=y+'px'}}
+// 札は変わった所だけ書き換える(札が数百ある城で、指で回すたびに全部を書き換えて重かった)
+const vis=(t,on)=>{if(t.on!==on){t.on=on;t.d.style.display=on?'block':'none'}};
+function placeTags(){const w=cv.clientWidth,h=cv.clientHeight,q=new THREE.Vector3(),near=dist<SPAN*1.6;for(const t of TAGS){const show=TAGON&&(t.c==='bad'||t.c==='hs'||near);if(!show){vis(t,false);continue}
+ q.copy(t.v).project(cam);const x=(q.x+1)/2*w,y=(1-q.y)/2*h;if(q.z>1||x<-40||x>w+40||y<-20||y>h+30){vis(t,false);continue}vis(t,true);t.d.style.transform='translate('+x.toFixed(0)+'px,'+y.toFixed(0)+'px) translate(-50%,-100%)'}}
 // ---- カメラと動かし方(house_grammar.html ⑤ から引き継ぎ) ----
 let az=.6,el=.5,dist=30,SPAN=10;const tgt=new THREE.Vector3();let HOME=null;
-function draw(){const w=cv.clientWidth,h=cv.clientHeight;if(w){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);R.render(S,cam);placeTags()}
+// 12-16 ユーザー「動きが変・重過ぎる」: 指を動かすたびに描いていたのを、1コマに1回だけにする。描く板は大きさが変わった時だけ作り直す
+let RAF=0,SZ='';function draw(){if(!RAF)RAF=requestAnimationFrame(()=>{RAF=0;drawNow()})}
+function drawNow(){const w=cv.clientWidth,h=cv.clientHeight;if(w&&w+'x'+h!==SZ){SZ=w+'x'+h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);R.render(S,cam);placeTags()}
 const ptr=new Map();let pd=0,pm2=null,PAN1=false;const RC=new THREE.Raycaster(),PLN=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function groundAt(cx,cy){const r=cv.getBoundingClientRect();RC.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1),cam);PLN.constant=-tgt.y;const p=new THREE.Vector3();return RC.ray.intersectPlane(PLN,p)?p:null}
 function zoomAt(f,cx,cy){const nd=Math.max(1,Math.min(200,dist*f)),p=groundAt(cx,cy);if(p&&p.distanceTo(tgt)<dist*3){const k=1-nd/dist;tgt.x+=(p.x-tgt.x)*k;tgt.z+=(p.z-tgt.z)*k}dist=nd}
@@ -138,19 +127,17 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(1+e.deltaY*.001,e.clie
 addEventListener('resize',draw);
 // ---- 家を組んで検査する ----
 let TAB='house',seed=1,PICK={},MATS={},CUR=null;
-function curRecipe(id=LV.i){
- // 部品で組む城の建物: 文化(孫)で胸壁の形・屋根・石の色が変わる。種で段の数・矢狭間・頂の形などが変わる
- if(LV.el==='castle'&&LV.m==='ckit'&&CASTLE_BUILDINGS.includes(id)){const A=assembleCastle(id,seed,LV.c),cc=castleCulture(LV.c);
-  const rec=toRecipe(id,A.L,{name:(HOUSE_NAMES[id]||[id])[0],culture:LV.c,from:'城の部品(castle_parts1.js・castle_parts2.js)を組む決まりで組んだ1つ(文化 '+CCUL[LV.c].name+'・種'+seed+')',
-   model:{arch:'中世の石の城(欧州の13世紀ごろの囲みの城を中心に)。言葉の説明(石落とし・張り出し小塔・木の張り出し・矢狭間・胸壁・門の建屋・天守・幕壁)を読んで形にした',photos:[],checked:null}});
-  rec.mats={...cc.mats};return{rec,src:'部品で組む城の建物(12-14)。部品はすべて段1(作業台の「部品」タブの「城の部品: …」)。文化で材料の色と胸壁・屋根の形、種で組み方が変わる'}}
- return recipeFor(HB,id,seed)}
+// 1軒を組む: 見ているクラスの make を呼ぶだけ(家=house_build.js・城の建物=castle_class.js)
+const clsOf=(id=LV.i)=>id===LV.i&&LV.el==='castle'?(CAS&&CAS.CASTLE_CLS[id]):(HB.CLS[id]||(CAS&&CAS.CASTLE_CLS[id]));
+function curRecipe(id=LV.i){const c=clsOf(id);return c?c.make(seed,{culture:LV.c}):null}
 function bbTop(it){const P=geoAny(it.key);let m=[1e9,1e9,1e9],M=[-1e9,-1e9,-1e9];for(const k in P.g){const a=P.g[k];for(let j=0;j<a.length;j+=3){let p=[a[j],a[j+1],a[j+2]];if(it.rx)p=rotX(p,it.rx);if(it.ry)p=rotY(p,it.ry);for(let q=0;q<3;q++){m[q]=Math.min(m[q],p[q]);M[q]=Math.max(M[q],p[q])}}}return[it.x+(m[0]+M[0])/2,it.y+M[1]+.15,it.z+(m[2]+M[2])/2,m,M]}
 function build(keepCam){if(TAB==='house'&&LV.el==='castle'&&LV.m!=='ckit'){buildCastle();return}
  cv.style.display='';$('stage2').classList.add('hide');['mbar','cbar'].forEach(x=>$(x).classList.remove('hide'));
  const geo=geoAny,mats={...MATERIALS,...LOCAL};let L,rec=null,title,src='';
  if(TAB==='part'){const k=$('psel').value;L=[{key:k,x:0,y:0,z:0,ry:0,rx:0,mat:MATS}];const p=PARTS1[k];title='<b>部品 '+p.name+'</b>('+k+')<br>'+p.role+'<br>手本: '+p.model}
- else{const c=curRecipe();if(!c)return;rec=c.rec;src=c.src;L=fromRecipe(rec,seed,PICK).map(it=>({...it,mat:{...it.mat,...MATS}}));title='<b>'+rec.name+'</b>('+rec.id+')<br>'+((HOUSE_NAMES[rec.id]||[])[1]||rec.from||'')}
+ else{const c=curRecipe();if(!c)return;rec=c.rec;src=c.src;L=fromRecipe(rec,seed,PICK).map(it=>({...it,mat:{...it.mat,...MATS}}));title='<b>'+rec.name+'</b>('+rec.id+')<br>'+((HOUSE_NAMES[rec.id]||[])[1]||rec.from||'')
+  // 12-16 ユーザー「韓国はランダムを押しても変更しない」: 種で変わらない型は、そうと分かるように書く(理由はクラスが持つ)
+  const C=clsOf(),vr=!C||C.varies;$('rand').textContent=vr?'ランダム(この場所で新しく組む)':'ランダム(この型は種で変わりません)';if(!vr)title+='<br><span class="lab">この型は種で変わりません('+C.why()+')</span>'}
  const ids=HOUSES.map(h=>h.id),dup=ids.filter((x,i)=>ids.indexOf(x)!==i);
  const R0=checkHouse(L,geo,mats,TAB==='part'?{model:{photos:['部品だけ'],checked:'部品だけの検査(K8 は家で見る)'}}:rec,{dupIds:dup,judge:JUDGE[LV.i],floatOK:FLOAT_OK.has(LV.i)});CUR={L,rec,R0};
  const bad=new Set(SEL!=null?R0.res[SEL].idx:R0.res.filter(r=>r.lvl==='ng').flatMap(r=>r.idx));
@@ -171,9 +158,9 @@ function build(keepCam){if(TAB==='house'&&LV.el==='castle'&&LV.m!=='ckit'){build
  $('recsrc').textContent=src;$('recbox').classList.toggle('hide',TAB==='part');
  const md=rec&&rec.model;$('model').innerHTML=md?('手本: '+(md.arch||'未記入')+'<br>見た写真: '+((md.photos||[]).join('・')||'未記入')+'<br>確かめた記録: '+(md.checked||'未記入')):'';
  STAMP={path:TAB==='part'?['部品',PARTS1[$('psel').value].model,PARTS1[$('psel').value].name]:levelPath(),n:L.length,tri:Math.round(tri),ng:R0.res.filter(r=>r.lvl==='ng').map(r=>r.k.split(' ')[0]),warn:R0.res.filter(r=>r.lvl==='warn').map(r=>r.k.split(' ')[0]),code:TAB==='part'?'part/'+$('psel').value:code()};stamp();
- draw()}
+ drawNow()}
 // ---- タブとボタン ----
-function setTab(t){TAB=t;SEL=null;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+async function setTab(t){if(t==='part'&&!CAS){await needCastle();fillModels();fillParts()}TAB=t;SEL=null;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  const is3d=t==='house'||t==='part';$('v3d').classList.toggle('hide',!is3d);$('vframe').classList.toggle('hide',is3d);$('hbar').classList.toggle('hide',t!=='house');$('pbar').classList.toggle('hide',t!=='part');
  if(is3d){build();return}
  $('obar').innerHTML='';if(t==='old'){OLD.forEach(([u,n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('obar').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('fr').src=u};$('obar').appendChild(b);if(!i)b.click()});
@@ -186,16 +173,16 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.data
 const EL={house:'家',castle:'城'},MH={kit:'部品キット(組む決まり・組み合わせ表)',grid:'格子の家(形の文法・前の作り方)',whole:'街の小物(1つの部品で1つの物)',split:'丸ごとの建物を部品に分けた物(12-14)'},MC={real:'実在に学んだ型',fantasy:'異世界の型',ckit:'部品で組む城の建物(段1の部品)'};
 const KEYS=['g','el','m','c','i','s'],FIELD={bld:'建物'};let LV={g:'bld',el:'house',m:'kit',c:null,i:null,s:'1'};
 function opts(k){if(k===0)return Object.entries(FIELD);k--;if(k===0)return Object.entries(EL);if(k===1)return Object.entries(LV.el==='house'?MH:MC);if(k===4){const a=[1,2,3,4,5,6,7,8,9].map(n=>[String(n),'種'+n]);if(+LV.s>9)a.unshift([LV.s,'種'+LV.s+'(くじ)']);return a}
- if(k===2){if(LV.el==='house'){const cs=new Set(HOUSES.filter(h=>h.m===LV.m).flatMap(h=>h.cult));return Object.keys(CN).filter(c=>cs.has(c)).map(c=>[c,CN[c]])}return CKEYS.map(c=>[c,CCUL[c].name])}
+ if(k===2){if(LV.el==='house'){const cs=new Set(HOUSES.filter(h=>h.m===LV.m).flatMap(h=>h.cult));return Object.keys(CN).filter(c=>cs.has(c)).map(c=>[c,CN[c]])}return CAS?CAS.CKEYS.map(c=>[c,CAS.CCUL[c].name]):[]}
  if(LV.el==='house')return HOUSES.filter(h=>h.m===LV.m&&h.cult.includes(LV.c)).map(h=>[h.id,(h.data?'◆ ':'')+h.name.replace(/^格子の家 |^丸ごと /,'')]);
- if(LV.m==='ckit')return CASTLE_BUILDINGS.map(id=>[id,(HOUSE_NAMES[id]||[id])[0]]);
- return Object.keys(CTYPES).filter(t=>CTYPES[t].group===LV.m).map(t=>[t,CTYPES[t].name])}
+ if(!CAS)return[];if(LV.m==='ckit')return CAS.CASTLE_PARTS_CLASSES.map(c=>[c.id,c.name]);
+ return CAS.CASTLE_GEN_CLASSES.filter(c=>c.m===LV.m).map(c=>[c.id,c.name])}
 function fixLv(from){for(let k=from;k<6;k++){const o=opts(k);if(!o.some(x=>x[0]===LV[KEYS[k]]))LV[KEYS[k]]=o.length?o[0][0]:null}}
 const nameAt=k=>{const o=opts(k).find(x=>x[0]===LV[KEYS[k]]);return o?o[1]:'?'};
 function levelPath(){return [0,1,2,3,4,5].map(nameAt)}
 const code=()=>KEYS.map(k=>LV[k]).join('/');
 function drawLevels(){seed=+LV.s||1;for(let k=0;k<6;k++){const box=$('L'+k);box.innerHTML='';for(const [v,n] of opts(k)){const b=document.createElement('button');b.textContent=n;b.classList.toggle('on',LV[KEYS[k]]===v);if(k===3&&isConf(LV.el+'/'+LV.m+'/'+v))b.classList.add('cf');
-  b.onclick=()=>{LV[KEYS[k]]=v;fixLv(k+1);PICK={};MATS={};SEL=null;drawLevels();build()};box.appendChild(b)}
+  b.onclick=async()=>{LV[KEYS[k]]=v;if(LV.el==='castle')await needCastle();fixLv(k+1);PICK={};MATS={};SEL=null;drawLevels();build()};box.appendChild(b)}
  const on=box.querySelector('.on');if(on)box.scrollLeft=on.offsetLeft-box.offsetLeft-box.clientWidth/2+on.clientWidth/2}updConf()}
 // 確定(孫の単位)。まずこの端末に残し、「写す」でClaudeに送るとハブ(bench_confirmed.json と items.json)に記録する
 let CONF_FILE={};try{CONF_FILE=await (await fetch('bench_confirmed.json',{cache:'no-store'})).json()}catch(e){}
@@ -210,7 +197,7 @@ $('confcp').onclick=async()=>{const o=confLocal(),L=Object.entries(o).filter(([k
 // ランダム(12-14 ユーザー「その場所でのランダム」): いま選んでいる段はそのままにして、その場所で新しいばらつき(種)をくじで引き、自動で組む。
 // 各段の左の 🎲 は、その段から下だけをくじで選び直す(上の段はそのまま)。
 const rp=a=>a[Math.floor(Math.random()*a.length)];
-function randFrom(k){for(let q=k;q<5;q++){const o=opts(q);LV[KEYS[q]]=o.length?rp(o)[0]:null}LV.s=String(10+Math.floor(Math.random()*9990));PICK={};MATS={};SEL=null;drawLevels();build()}
+async function randFrom(k){for(let q=k;q<5;q++){const o=opts(q);LV[KEYS[q]]=o.length?rp(o)[0]:null;if(q===1&&LV.el==='castle')await needCastle()}LV.s=String(10+Math.floor(Math.random()*9990));PICK={};MATS={};SEL=null;drawLevels();build(k===5)}
 $('rand').onclick=()=>randFrom(5);
 document.querySelectorAll('.lvr').forEach((r,k)=>{if(k===0)return;const b=document.createElement('button');b.className='dice';b.textContent='🎲';b.title='この段から下をくじで選ぶ';b.onclick=()=>randFrom(k);r.insertBefore(b,r.children[1])});
 // 絵の中の札(12-14 ユーザー「おかしいと思うのはシュクショを取ってくる」): 画面の写しだけで、どの家・城の、どの種の、どの検査結果かが分かるようにする
@@ -221,18 +208,17 @@ function stamp(){const s=STAMP;if(!s.path){STP.textContent='';return}history.rep
 let CV3=null;
 async function buildCastle(){cv.style.display='none';$('stage2').classList.remove('hide');setTags([]);['mbar','cbar','recbox'].forEach(x=>$(x).classList.add('hide'));
  if(!CV3){CV3=await import('./castle_view3d2.js');CV3.init($('stage2'))}
- const T=makeTerrain(CTYPES[LV.i].terrain,seed),D=cGen({type:LV.i,seed,terrain:T,culture:LV.c}),st=CV3.show(D,T,'flat');
- const cr=compare2(LV.i,D),fc=fantasyChecks(D),rows=[...cr.rows.map(x=>({k:'手本との比べ: '+x.item,lvl:x.ok==null?'info':x.ok?'ok':'ng',msg:x.val+(x.ref!=null?'(手本 '+x.ref+')':'')})),...fc.map(x=>({k:'異世界の柱: '+x.item,lvl:x.ok==null?'info':x.ok?'ok':'ng',msg:String(x.val||'')}))];
+ const C=CAS.CASTLE_CLS[LV.i],{D,T}=C.make(seed,{culture:LV.c}),st=CV3.show(D,T,'flat'),cr=C.checks(D),rows=cr.rows;
  if(!rows.length)rows.push({k:'(この型は比べる項目なし)',lvl:'info',msg:''});
- $('info').innerHTML='<b>'+CTYPES[LV.i].name+'</b>('+LV.i+'・'+CCUL[LV.c].name+')<br>'+(CTYPES[LV.i].site||'')+'<br><span class="lab">三角形 約'+st.tri.toLocaleString('ja-JP')+'(城)+'+st.ttri.toLocaleString('ja-JP')+'(地面)・手本: '+cr.ref+'</span>';
+ $('info').innerHTML='<b>'+CAS.CTYPES[LV.i].name+'</b>('+LV.i+'・'+CAS.CCUL[LV.c].name+')<br>'+(CAS.CTYPES[LV.i].site||'')+'<br><span class="lab">三角形 約'+st.tri.toLocaleString('ja-JP')+'(城)+'+st.ttri.toLocaleString('ja-JP')+'(地面)・手本: '+cr.ref+'</span>';
  const ng=rows.filter(r=>r.lvl==='ng');$('verdict').innerHTML=ng.length?'<span class="lv ng">外れあり</span>':'<span class="lv ok">合格</span>';
  $('chk').innerHTML=rows.map(r=>'<tr><td><span class="lv '+r.lvl+'">'+{ng:'外れ',ok:'合格',info:'参考'}[r.lvl]+'</span></td><td>'+r.k+'</td><td>'+r.msg+'</td></tr>').join('');
  STAMP={path:levelPath(),n:null,tri:st.tri,ng:ng.map(r=>r.k.replace(/^.*: /,'')).slice(0,3),warn:[],code:code()};stamp()}
 $('cult').onchange=()=>{fillHouses();PICK={};MATS={};SEL=null;build()};$('hsel').onchange=()=>{PICK={};MATS={};SEL=null;build()};
 $('pmodel').onchange=()=>{fillParts();MATS={};build()};$('psel').onchange=()=>{MATS={};build()};
 $('seed').onclick=()=>{LV.s=String(seed%9+1);SEL=null;drawLevels();build(true)};
-addEventListener('hashchange',()=>{if(fromHash())build()});
-function fromHash(){const h=decodeURIComponent(location.hash.slice(1)).split('/');if(h.length<6||!FIELD[h[0]]||!EL[h[1]])return false;if(h.join('/')===code())return false;LV=Object.fromEntries(KEYS.map((k,i)=>[k,h[i]]));fixLv(1);drawLevels();return true}
+addEventListener('hashchange',async()=>{if(await fromHash())build()});
+async function fromHash(){const h=decodeURIComponent(location.hash.slice(1)).split('/');if(h.length<6||!FIELD[h[0]]||!EL[h[1]])return false;if(h.join('/')===code())return false;if(h[1]==='castle')await needCastle();LV=Object.fromEntries(KEYS.map((k,i)=>[k,h[i]]));fixLv(1);drawLevels();return true}
 $('mto').onchange=()=>{const f=$('mfrom').value;if(f){MATS[f]=$('mto').value;build(true)}};$('mreset').onclick=()=>{MATS={};build(true)};
 $('panb').onclick=()=>{PAN1=!PAN1;$('panb').textContent='1本指: '+(PAN1?'ずらす':'回す');$('panb').classList.toggle('on',PAN1)};
 $('home').onclick=()=>{if(HOME){tgt.copy(HOME[0]);[dist,el,az]=[HOME[1],HOME[2],HOME[3]];draw()}};
@@ -246,6 +232,6 @@ window.__bench={HOUSES,geoAny,curRecipe,RECS,assemble,toRecipe,checkHouse,partBa
  // 12-14 ユーザー「データから街を作る。支障のある家を洗い出して弾き出し、部品の構成にできるかを検証する」: 種を変えて家ごとに組み、検査と、種で形が変わるかを測る
  audit(seeds=[1,2,3,4,5]){const s0=seed,out=[];for(const h of HOUSES){const row={id:h.id,name:h.name,m:h.m,data:!!h.data,seeds:[]};for(const sd of seeds){seed=sd;try{const rec=curRecipe(h.id).rec,L=fromRecipe(rec,1),r=checkHouse(L,geoAny,{...MATERIALS,...LOCAL},rec,{judge:JUDGE[h.id],floatOK:FLOAT_OK.has(h.id)});row.seeds.push({s:sd,n:L.length,sig:L.map(x=>x.key+'@'+(+x.x).toFixed(2)+','+(+x.y).toFixed(2)+','+(+x.z).toFixed(2)).sort().join('|').length+':'+L.length,ng:r.res.filter(x=>x.lvl==='ng').map(x=>x.k.split(' ')[0]+' '+x.msg)})}catch(e){row.seeds.push({s:sd,err:String(e.message||e)})}}out.push(row)}seed=s0;return out},
  bake(id,seed=1,info={}){return toRecipe(id,assemble(id,seed).L,{name:(HOUSE_NAMES[id]||[id])[0],culture:cultOf(id)[0],from:'組む決まり(種'+seed+')から書き出し 12-14',...info})},
- set(o){if(o.tab)setTab(o.tab);if(o.lv){LV={...LV,...o.lv};fixLv(1);drawLevels()}if(o.house){const h=HOUSES.find(x=>x.id===o.house);LV={...LV,el:'house',m:h.m,c:o.cult||h.cult[0],i:o.house};drawLevels()}if(o.seed){LV.s=String(o.seed);drawLevels()}if(o.part){$('pmodel').value=PARTS1[o.part].model;fillParts();$('psel').value=o.part}if(o.sel!=null)SEL=o.sel;build();if(o.az!=null)az=o.az;if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;draw()}};
-fillHouses();fillParts();fixLv(1);fromHash();drawLevels();build();window.__ready=true;
+ async set(o){if((o.lv&&o.lv.el==='castle')||o.part||o.tab==='part')await needCastle();if(o.tab)await setTab(o.tab);if(o.lv){LV={...LV,...o.lv};fixLv(1);drawLevels()}if(o.house){const h=HOUSES.find(x=>x.id===o.house);LV={...LV,el:'house',m:h.m,c:o.cult||h.cult[0],i:o.house};drawLevels()}if(o.seed){LV.s=String(o.seed);drawLevels()}if(o.part){$('pmodel').value=PARTS1[o.part].model;fillParts();$('psel').value=o.part}if(o.sel!=null)SEL=o.sel;build();if(o.az!=null)az=o.az;if(o.el!=null)el=o.el;if(o.dist)dist=o.dist;drawNow()}};
+fillHouses();fillParts();fixLv(1);await fromHash();drawLevels();build();window.__ready=true;
 </script></body></html>

@@ -22,12 +22,15 @@ export function init(canvas){cv=canvas;R=new THREE.WebGLRenderer({canvas:cv,anti
  cam=new THREE.PerspectiveCamera(40,1,1,8000);hemi=new THREE.HemisphereLight(0xfffaf0,0x6d7458,0.95);S.add(hemi);
  sun=new THREE.DirectionalLight(0xfff4e0,1.25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.08;S.add(sun);S.add(sun.target);
  setOnTex(()=>draw());ROOT=new THREE.Group();S.add(ROOT);
- const ptr=new Map();let pd=0;
- cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==2){const[a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+ // 12-16 作業台と同じ動かし方にそろえる(1本指=回す、2本指=寄る・離れると、ずらす)。作業台の家の画面と城の画面で指の動きが違っていた
+ const ptr=new Map();let pd=0,pm=null;const mid=()=>{const[a,b]=[...ptr.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2]};
+ const panBy=(dx,dy)=>{const s=2*dist*Math.tan(cam.fov*Math.PI/360)/Math.max(1,cv.clientHeight),c=Math.cos(az),n=Math.sin(az),g=1/Math.max(.35,Math.sin(el));tgt.x-=(c*dx)*s;tgt.z-=(-n*dx)*s;tgt.x-=(n*dy)*s*g;tgt.z-=(c*dy)*s*g};
+ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size==2){const[a,b]=[...ptr.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1]);pm=mid()}});
  cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);
-  if(ptr.size==1){az-=(e.clientX-o[0])*.006;el=Math.max(.04,Math.min(1.5,el+(e.clientY-o[1])*.005));ptr.set(e.pointerId,[e.clientX,e.clientY])}
-  else{ptr.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)dist=Math.max(10,Math.min(MAXD,dist*pd/d));pd=d}draw()});
- const up=e=>{ptr.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  if(ptr.size==1){if(e.shiftKey||(e.buttons&2))panBy(e.clientX-o[0],e.clientY-o[1]);else{az-=(e.clientX-o[0])*.006;el=Math.max(.04,Math.min(1.5,el+(e.clientY-o[1])*.005))}ptr.set(e.pointerId,[e.clientX,e.clientY])}
+  else{ptr.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=mid();if(pm)panBy(m[0]-pm[0],m[1]-pm[1]);if(pd&&d)dist=Math.max(10,Math.min(MAXD,dist*pd/d));pd=d;pm=m}draw()});
+ cv.addEventListener('contextmenu',e=>e.preventDefault());
+ const up=e=>{ptr.delete(e.pointerId);pd=0;pm=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(10,Math.min(MAXD,dist*(1+e.deltaY*.001)));draw()},{passive:false});
  addEventListener('resize',draw)}
 
@@ -56,8 +59,10 @@ export function view(v,D){D=D||CUR;const {c,r:rad}=extent(D),top=(D.wards.length
  else if(v==='top'){az=0;el=1.5;dist=rad*2.6+80;tgt.set(c[0],top,c[1])}
  else{az=fromA+.6;el=.55;dist=rad*2.6+90;tgt.set(c[0],top*.6,c[1])}
  draw()}
-function size(){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
-function draw(){if(!R)return;size();cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);
+// 12-16 描くのは1コマに1回だけ。描く板は大きさが変わった時だけ作り直す(指を動かすたびに影つきで描き直していて重かった)
+let SZ='',RAF=0;function size(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||w+'x'+h===SZ)return;SZ=w+'x'+h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+function draw(){if(!R||RAF)return;RAF=requestAnimationFrame(()=>{RAF=0;drawNow()})}
+export function drawNow(){if(!R)return;size();cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);
  S.fog.near=dist*1.1;S.fog.far=dist*4+400;const sh=Math.min(600,Math.max(170,dist*.7)),c=sun.shadow.camera;if(c.right!==sh){c.left=-sh;c.right=sh;c.top=sh;c.bottom=-sh;c.near=10;c.far=sh*4;c.updateProjectionMatrix()}
  sun.position.set(tgt.x-sh*.7,tgt.y+sh*1.1,tgt.z+sh*.55);sun.target.position.copy(tgt);R.render(S,cam)}
 
