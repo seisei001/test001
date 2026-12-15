@@ -1,0 +1,112 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>街の形成シミュレーターの詳細設計(第1版・確認待ち)</title>
+<style>:root{color-scheme:light dark}body{margin:0;font:15px/1.7 -apple-system,"Hiragino Sans",sans-serif;background:#f7f7f8;color:#1c1c1f}
+@media(prefers-color-scheme:dark){body{background:#17181c;color:#eaeaec}.c,.w,.q{background:#1f2024!important}}
+main{max-width:720px;margin:0 auto;padding:12px 16px 56px}a{color:#2563eb}h1{font-size:1.2rem}h2{font-size:1.05rem;margin:1.6em 0 .3em;border-left:4px solid #2563eb;padding-left:8px}h3{font-size:.98rem;margin:1.2em 0 .2em}
+.c{background:#fff;border-radius:10px;padding:10px 14px;margin:10px 0}
+.w{background:#fff7e0;border:2px solid #e0a800;border-radius:10px;padding:10px 14px;margin:10px 0}
+.q{background:#fdecec;border:2px solid #d9534f;border-radius:10px;padding:10px 14px;margin:10px 0}
+.k{display:inline-block;font-size:12px;border-radius:4px;padding:0 5px;margin-right:4px;color:#fff;background:#2563eb}.k.a{background:#e0a800}.k.u{background:#d9534f}
+code{font-size:12.5px;background:#8882;border-radius:4px;padding:0 3px}
+small{color:#888}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #8884;padding:5px 7px;vertical-align:top;text-align:left}
+ol li,ul li{margin:.3em 0}</style></head><body><main>
+<a href="./">← 管理ページへ</a> ・ <a href="townsim_spec.html">仕様書(承認済み)</a>
+<h1>街の形成シミュレーターの詳細設計(第1版・2026-12-16 Claude)</h1>
+<div class="w"><b>確認待ちの第1版です。</b> 工程は詳細設計です。承認済みの仕様書を、「迷わず作れる粒度」まで落としたものです。決定の正はハブ(m-townsim)です。まだコードは書いていません。<br>
+印: <span class="k">決</span>=ユーザーの決定 <span class="k a">案</span>=私の設計(未確認) <span class="k u">問</span>=作る前に決めていただきたい点</div>
+
+<p><b>概要:</b> 街の形成シミュレーターは、世界フォルダを読んで結果を書き出す1本の部品(<code>townsim.py</code>)と、見えた街を組み立てる部品(<code>town_view.js</code>)の2つで作ります。前者は軽い計算だけを行い、保存するのは文化圏・市場町より上の街・マスごとの村の数だけです。後者は見えた瞬間だけ、作業台と同じ部品で家を組みます。家や区画は保存せず、「親の寿命」と種のくじで、いつ見ても同じ答えになるようにします。</p>
+
+<h2>1. 置き場所と全体の流れ</h2>
+<div class="c">
+<span class="k">決</span> 文化圏と街はシミュレーターが持ち、地図データの生成(make_world.py)には入れない(国と同じ扱い 12-15)。<br>
+<span class="k a">案</span> 国の原型 <code>nations_proto.py</code> と同じく、世界フォルダを読んで書き出す1本の部品にします: <code>mapstyle/tools/townsim.py &lt;世界フォルダ&gt;</code>。<br>
+<span class="k a">案</span> 読む物(今あるもの): <code>terrain.npz</code>(高さ)・<code>climate/</code>(気候・群系・川と湖)・<code>magic.npz</code>・<code>pools.json</code>(魔力・地脈・だまり)・<code>econ.npz</code>(養える人の数 people・水運 water_access・魔力の帯 band)・<code>nodes.json</code>(河口・合流・渡り場・港・峠の候補)。<br>
+<span class="k a">案</span> 書き出す物: <code>town/cultures.npz</code>・<code>town/cultures.json</code>・<code>town/classes.json</code>・<code>town/towns.json</code>・<code>town/settle.npz</code>・<code>town/landuse.npz</code>(地図への書き込み)・<code>town/state.json</code>(ターンの状態)。
+</div>
+
+<h2>2. データの形(クラス)</h2>
+<table>
+<tr><th>クラス</th><th>メンバー(保存する値)</th><th>数と量の目安</th></tr>
+<tr><td>文化圏</td><td>番号・名前・手本の文化キー(parts_common.js の CULTURES のキー)・種の場所・混ざり具合の相手</td><td>約20。範囲はマスごとの番号(<code>cultures.npz</code>・1マス1バイト、約1MB)</td></tr>
+<tr><td>街のクラス</td><td>番号・段階・文化キー・付属(城・城壁・柵)・親の寿命の値・使う組み合わせ表の候補(recipes の id)・ランドマークの候補</td><td>段階6×文化約22×付属の組み合わせのうち使う物だけ(数百行・小さい)</td></tr>
+<tr><td>街(市場町より上)</td><td>番号・場所(マスの中の小数の位置)・街のクラスの番号・人口・種・段階の上がり下がりの数え(月数)・ランドマークの状態</td><td>約2〜3万件・1MB未満</td></tr>
+<tr><td>村と集落</td><td>マスごとの村の数・集落の数・その人口(1つずつは持たない)</td><td>陸のマス約30万・数MB</td></tr>
+<tr><td>ランドマーク</td><td>部品クラスの番号・状態(ある・壊れた・建て直し中)</td><td>街1つに数個</td></tr>
+</table>
+<div class="c"><span class="k">決</span> 家・区画・小物・人・馬車はメンバーとして保存しない。見えた時だけ実体化し、残る・消えるは親の寿命と種のくじで決める(12-16 04:20〜04:48)。</div>
+
+<h2>3. 世界を作るときの手順(一度だけ)</h2>
+<h3>3-1 文化圏</h3>
+<ol>
+<li><span class="k a">案</span> 住みやすさの山を探す: 養える人の数(econ の people)を約300kmでならし、山の頂を約20か所選ぶ。互いに約1500km以上離す(国の原型と同じやり方)。</li>
+<li><span class="k a">案</span> 広げる: 国の原型の <code>reach()</code>(歩きにくさを足しながら一番近い種へ)をそのまま使う。山・急な坂・大河・砂漠・氷を重くし、海は越えない(島は一番近い岸の文化圏)。</li>
+<li><span class="k a">案</span> 手本の文化を割り当てる: 種の場所の気候(ケッペンの区分と年の気温・雨)で、22文化の表から合う物を選ぶ(寒い=北欧・ロシア・アルプス/乾いた=中東・砂漠/暑く湿った=インドネシア・インドなど)。同じ文化キーが3つ以上にならないようにする。魔力の帯が「豊か」の種には、異世界の3文化を当てる。</li>
+<li><span class="k a">案</span> 混ざり: 境目から約100kmまでを「混ざる帯」とし、境に近いほど隣の文化の家を選ぶくじの割合を上げる(最大5割)。値は見た時にだけ使う。</li>
+</ol>
+<h3>3-2 立地の点数</h3>
+<div class="c"><span class="k">決</span> マスごとに重なる理由を数えるだけ(12-15)。<br>
+<span class="k a">案</span> 数える理由(1つ1点): 水運が近い(water_access が半分以上)/要所の候補が近く(河口・合流・渡り場・港・峠)/丘の上か岬/食べ物が多い/地脈の近く/征服済みのだまり(魔力の帯「大都会」)。魔物の巣(帯「巣」)の近くは0点にする。<br>
+<span class="k a">案</span> 交通の要=河口・合流・渡り場・港・道の交わり。道はまだ無いので、いまは前の4つだけで数える。</div>
+<h3>3-3 街を置く</h3>
+<ol>
+<li><span class="k a">案</span> 人口: 人口動態がまだ無いので、養える人の数(econ の people)を仮の人口にする。読む口は1か所の窓口にし、人口動態ができたら中身だけ差し替える。</li>
+<li><span class="k a">案</span> 町に住む人を決める: 全体の約1割(決定)。マスごとの割り当ては、立地の点数が高いマスほど多くする。</li>
+<li><span class="k a">案</span> 大きい順に置く: 立地の点数が最も高く、交通の要を持つマスから順に、首都→大都市→都市→市場町を置く。大きさは「順位と大きさの決まり」(中世の地球で見られる、2番目の街は1番目の約半分、3番目は約3分の1…という並び)に、くじで少し揺らぎを足して決める。文化圏ごとに1回ずつ並べる。</li>
+<li><span class="k a">案</span> 間隔: 市場町どうしは約10km以上、都市より上は約50km以上離す。マスの中の位置は種のくじで決める(1マス約28kmなので、1マスに複数の市場町が入ることがある)。</li>
+<li><span class="k a">案</span> 村と集落: 残りの人口(約9割)を、マスごとに村と集落の数に割る。魔物の危険が高いマス(巣に近い・魔力が濃い)ほど集落を減らして村に寄せ、村に柵の印を付ける(決定)。</li>
+<li><span class="k a">案</span> 付属: 都市より上は城壁あり。城は「守り」の理由があるマスか、首都と大都市。国境に近い街は城の確率を上げる。</li>
+</ol>
+<h3>3-4 地図への書き込み</h3>
+<div class="c"><span class="k">決</span> 書くのは土地の種類(森・畑・街・水)と、ならした高さだけ。世界の層は土地の種類だけ(12-15)。<br>
+<span class="k a">案</span> <code>landuse.npz</code> にマスごとの「畑の割合」「街の割合」を持つ。畑の割合は、そのマスの人口を養うのに要る畑の広さが、マスの何割になるかで決める(上限あり)。その分だけ森の割合を減らす。見せ方(森の塊の絵)は、この割合を読む。</div>
+
+<h2>4. 毎ターン(1か月)の手順</h2>
+<ol>
+<li><span class="k a">案</span> 人口の窓口から、街ごとの人口とマスごとの村の人口を読む(人数を決めるのは人口動態 12-16)。</li>
+<li><span class="k">決</span> 段階の上がり下がり: 境を超えた月数を数え、12か月続いたら上げる。境の約8割を下回ったら下げる。数えは街ごとに1つの数で持つ。</li>
+<li><span class="k a">案</span> 新しい集落: マスの村の人口が、そのマスで養える人の数の9割を超えたら、隣の点数の高いマスの集落の数を1つ増やす。</li>
+<li><span class="k a">案</span> 滅び: 街の人口が0になったら、その街を消す(中身も消える 12-16 04:29)。消す前の数年は、見えたら廃墟として見せる(親の寿命の尽きかけ)。</li>
+<li><span class="k a">案</span> 文化の動き: 年に1回だけ。征服された所は、征服した国の文化圏へ少しずつ塗り替える(国と戦争ができてから)。交易での歩み寄りは、交通網と経済ができてから。</li>
+</ol>
+<div class="c">1か月の計算は、街約2〜3万件の数字を見るだけです。家は1軒も動かしません。</div>
+
+<h2>5. 見えた時の組み立て(実体化)</h2>
+<ol>
+<li><span class="k a">案</span> 入口: <code>town_view.js</code> の <code>materialize(街, 今の時刻)</code>。作業台の <code>house_build.js</code>(<code>recipeFor</code>・<code>collect</code>・<code>meshes</code>)と城の生成(<code>castle_gen2.js</code>)をそのまま使う。</li>
+<li><span class="k a">案</span> 区画: 街のクラスと種から、道と区画を作る(城下町の試作 castle_town.html の区画の作り方を使う)。人口から家の数(1軒約5人)を出し、必要な区画数を決める。</li>
+<li><span class="k">決</span> 残る・消える: 親の寿命と経った時間から「消えた確率」を出し、種で決まるくじで決める(12-16 04:47・04:48)。</li>
+<li><span class="k a">案</span> 親子の並び: 街(寿命=段階で決まる長さ)→区画(街の寿命の一部)→家(区画の寿命の一部)→部品。くじの種は「街の種+区画の番号+代の番号」。同じ時刻なら必ず同じ答えになる。</li>
+<li><span class="k a">案</span> 寿命の目安: ランドマーク=消えない(状態だけ保存)/区画=約80年/建物=石は約100年・木は約40年/季節と日の物=季節と曜日で入れ替え/人・馬車・荷物=入るたびに新しく作る。</li>
+<li><span class="k">決</span> 久しぶりに見た街は、変化を劇的に見せる(原則④)。<span class="k a">案</span> 前に見た時刻を街ごとに1つだけ覚えておき、その時刻の姿から今の姿まで、消えた家が崩れ、新しい家が地割り→基礎→骨組み→完成と建つ様子を早回しで見せる(演出の実装は後 12-15)。</li>
+</ol>
+
+<h2>6. ほかのシミュレーターとの窓口</h2>
+<table>
+<tr><th>相手</th><th>今</th><th>窓口(案)</th></tr>
+<tr><td>人口動態</td><td>試験台だけ</td><td>人口を読む口1つ。いまは養える人の数を返す</td></tr>
+<tr><td>国と戦争</td><td>国の原型(nations_proto)</td><td>征服の知らせを受ける口・大きな街の一覧を渡す口</td></tr>
+<tr><td>交通網</td><td>まだ無い</td><td>街の一覧を渡す口(交通網があとで街をつなぐ 12-15)</td></tr>
+<tr><td>経済</td><td>経済の素だけ</td><td>交易のつながりを受ける口(年1回)</td></tr>
+<tr><td>見せ方</td><td>3D表示 world3d・作業台</td><td>世界の層=大きな街の印と畑の割合。街の層=作業台の「街」タブで materialize を呼ぶ</td></tr>
+</table>
+
+<h2>7. 確かめ方(試験の準備)</h2>
+<ul>
+<li><span class="k a">案</span> 実測: 町に住む人の割合(約1割)・市場町の間隔・段階ごとの数・計算の時間(生成と1か月)・100年(1200ターン)回したときの段階の入れ替わり回数・同じ時刻で2回 materialize した時に全く同じになるか。</li>
+<li><span class="k a">案</span> 目視: 文化圏の境目と地形(世界の3D表示に色で重ねる)・街の印の並び・作業台の「街」タブで、同じ街を10年・50年後に見た時の変わり方。</li>
+<li><span class="k">決</span> 確認ページは作業台1枚に足す(新しいページは作らない 12-14)。世界の成果は3D表示に載せる(11-21)。</li>
+</ul>
+
+<h2>8. 作る前に決めていただきたい点</h2>
+<div class="q">
+<b><span class="k u">問</span>① 国の首都と街の首都</b><br>
+国の原型(nations_proto)は、人の多い所に約1500kmおきに12国の首都を置いています。街の形成でも「首都」の段階を置きます。2つがばらばらに決めると食い違います。<br>
+<span class="k a">案</span> 街の形成が大きな街を先に置き、国はその中から首都を選ぶ形に変える(街の規模は街の形成が決める 12-15 と合う)。国の原型の作り方が変わるので、確認をお願いします。<br><br>
+<b><span class="k u">問</span>② 経済の素の「大都会」</b><br>
+経済の素(段6)には、すでに「水辺のだまり=駆逐済みの大都会」という魔力の帯があり、人が使える割合を1.2倍にしています。街の形成の「征服された魔力だまりには街が寄る」(12-15)と同じ考えなので、<span class="k a">案</span> この帯を「寄る理由」として読む形でつなぎます(経済の素は変えません)。<br><br>
+<b><span class="k u">問</span>③ 最初に作る範囲</b><br>
+<span class="k a">案</span> 第1歩は 3章(文化圏・立地・街を置く・地図への書き込み)だけを作り、3D表示に文化圏と街の印を載せて見ていただく。4章(ターン)と5章(見えた時の組み立て)は、そのあとに作る。
+</div>
+<p><small>元にした物: 仕様書 townsim_spec.html(承認 12-16 04:49)・ハブ m-townsim と b-run の決定・nations_proto.py・econ_base.py・house_build.js・castle_gen2.js。数値は目安で、試験で直す前提です。</small></p>
+</main></body></html>
