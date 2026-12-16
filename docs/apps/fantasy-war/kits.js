@@ -22,3 +22,5 @@ import './timber_kit1.js';
 import './hanok_l.js';
 import './flag_parts.js';
 import './kit_json.js';
+// 12-17 街の家以外の部品(地面・神殿・柱廊・橋・泉・井戸。仕様 0-12。並べ方は townpart_class.js)
+import './townpart_kit1.js';

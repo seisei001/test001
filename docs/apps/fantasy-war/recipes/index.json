@@ -124,5 +124,12 @@
  "flag_id",
  "flag_alp",
  "flag_bt",
- "flag_oc"
+ "flag_oc",
+ "tp_temple_fant",
+ "tp_stoa_fant",
+ "tp_bridge_stone",
+ "tp_bridge_wood",
+ "tp_plaza_fant",
+ "tp_streets_fant",
+ "tp_lot_fant"
 ]

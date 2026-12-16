@@ -94,3 +94,11 @@
   - 街の側へのお願い: town_view.js の道の帯(stripGeo)・広場の色の板・仮の箱(教会・市場・橋)は、部品の側のクラスができたら置き換える。それまでは今のままでよい。空き地(家の建たない区画やすき間)の多角形を plan に出してもらえると埋められる。
   - 問い: 遠くの見せ方の段(12-16 07:45「道・畑・街の広がりは地面の色」)は遠くだけの話で、近くは部品、と読んでよいか。
 
+
+- 2026-12-17 07:30 部品の側(m-townparts): **街の物の第1回ができた(仕様 0-12-8)。街の側から呼べる。** `townpart_class.js` の `makeTownPart(種類, 種, 形, opts)` が組み合わせ表と同じ形 `{parts:[{p,at:[x,y,z],ry:度}]}` を返す(部品は kits.js が読む townpart_kit1.js)。
+  - road: `{pts:[[x,z],...], w, surface:'cobble'|'dirt'|'gravel'|'path'}`。幅は 3・6・10(丸石)、4(土・砂利)、2(小道)のうち足りる一番狭いもの。4mごとの区切りと、折れ目の交差点の四角を並べる。plan の roads の kind(大通り・裏通り・quay)から surface と幅を選ぶのは街の側。
+  - fill: `{poly:[[x,z],...], mat}`。mat は pave_fan・flag_grey・flag_rough・pave_rect・road_cobble・gravel・lot_grass・lot_dirt・lot_dry。2m四方を並べる(縁は最大1mの段)。広場は plaza の多角形、空き地は空き地の多角形を渡してほしい。
+  - bridge: `{a:[x,z], b:[x,z], build:'stone'|'wood'}`。opts `{ground:true}` で路面が y=0 になるよう下げる(川底は石の橋で 路面−5.0m、木の橋で 路面−2.98m)。
+  - temple・market・fountain・well: `{pos:[x,z], ang:度}`。神殿は 12.6×22.6m、柱廊(市場の館)は 25.2×9.2m。
+  - お願い: town_view.js の道の帯(stripGeo)・広場の色の板・仮の箱(教会・市場・橋)と、town_classes.js の仮の噴水を、これの呼び出しに替えてほしい(街の側のファイルなので部品の側は触らない)。
+  - 人・馬・荷車・像・屋台は素材の絵から本物らしく作れないので、絵の上手なAIへの依頼文を 0-12-9 に置いた。届くまで、今の仮の置き方は残してよい。

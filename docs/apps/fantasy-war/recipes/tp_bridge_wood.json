@@ -1,0 +1,134 @@
+{
+ "id": "tp_bridge_wood",
+ "name": "街の物・木の桁橋",
+ "culture": "fant",
+ "from": "townpart_class.js の BridgeClass(12-17)",
+ "model": {
+  "arch": "ヨーロッパの村の木の桁橋(杭の脚・梁・板の床・手すり)。寸法は私の見立て(脚の間4m・幅5m)",
+  "photos": [],
+  "checked": ""
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "tp_wbr_bank",
+   "at": [
+    0,
+    0,
+    -10.5
+   ]
+  },
+  {
+   "p": "tp_wbr_bent",
+   "at": [
+    0,
+    0,
+    -8
+   ]
+  },
+  {
+   "p": "tp_wbr_bent",
+   "at": [
+    0,
+    0,
+    -4
+   ]
+  },
+  {
+   "p": "tp_wbr_bent",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "tp_wbr_bent",
+   "at": [
+    0,
+    0,
+    4
+   ]
+  },
+  {
+   "p": "tp_wbr_bent",
+   "at": [
+    0,
+    0,
+    8
+   ]
+  },
+  {
+   "p": "tp_wbr_deck4",
+   "at": [
+    0,
+    0,
+    -6
+   ]
+  },
+  {
+   "p": "tp_wbr_rail4",
+   "at": [
+    0,
+    2.98,
+    -6
+   ]
+  },
+  {
+   "p": "tp_wbr_deck4",
+   "at": [
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "p": "tp_wbr_rail4",
+   "at": [
+    0,
+    2.98,
+    -2
+   ]
+  },
+  {
+   "p": "tp_wbr_deck4",
+   "at": [
+    0,
+    0,
+    2
+   ]
+  },
+  {
+   "p": "tp_wbr_rail4",
+   "at": [
+    0,
+    2.98,
+    2
+   ]
+  },
+  {
+   "p": "tp_wbr_deck4",
+   "at": [
+    0,
+    0,
+    6
+   ]
+  },
+  {
+   "p": "tp_wbr_rail4",
+   "at": [
+    0,
+    2.98,
+    6
+   ]
+  },
+  {
+   "p": "tp_wbr_bank",
+   "at": [
+    0,
+    0,
+    10.5
+   ]
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+{
+ "id": "tp_bridge_stone",
+ "name": "街の物・石のアーチ橋(3径間)",
+ "culture": "fant",
+ "from": "townpart_class.js の BridgeClass(12-17)",
+ "model": {
+  "arch": "ヨーロッパの中世の石のアーチ橋(弓形のアーチ・川上の水切り・石の手すり壁)。寸法は私の見立て(径間8m・アーチの高さ2.5m・幅6m)",
+  "photos": [],
+  "checked": ""
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "tp_br_bank",
+   "at": [
+    0,
+    0,
+    -17
+   ]
+  },
+  {
+   "p": "tp_br_parapet6",
+   "at": [
+    0,
+    5,
+    -17
+   ]
+  },
+  {
+   "p": "tp_br_arch8",
+   "at": [
+    0,
+    0,
+    -10
+   ]
+  },
+  {
+   "p": "tp_br_parapet10",
+   "at": [
+    0,
+    5,
+    -10
+   ]
+  },
+  {
+   "p": "tp_br_arch8",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "tp_br_parapet10",
+   "at": [
+    0,
+    5,
+    0
+   ]
+  },
+  {
+   "p": "tp_br_pier",
+   "at": [
+    0,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_br_arch8",
+   "at": [
+    0,
+    0,
+    10
+   ]
+  },
+  {
+   "p": "tp_br_parapet10",
+   "at": [
+    0,
+    5,
+    10
+   ]
+  },
+  {
+   "p": "tp_br_pier",
+   "at": [
+    0,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_br_bank",
+   "at": [
+    0,
+    0,
+    17
+   ]
+  },
+  {
+   "p": "tp_br_parapet6",
+   "at": [
+    0,
+    5,
+    17
+   ]
+  }
+ ]
+}

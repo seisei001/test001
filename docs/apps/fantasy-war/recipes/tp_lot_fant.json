@@ -1,0 +1,886 @@
+{
+ "id": "tp_lot_fant",
+ "name": "街の物・空き地の見本(草地・土・井戸)",
+ "culture": "fant",
+ "from": "townpart_class.js の FillClass・WellClass(12-17)",
+ "model": {
+  "arch": "村の空き地(草地・ならした土・枯れ草)と石の井戸。地面は Poly Haven の写真の素材(CC0)",
+  "photos": [],
+  "checked": ""
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -9,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -9,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -9,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -9,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -9,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -9,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -9,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -9,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -7,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -7,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -7,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -7,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -7,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -7,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -7,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -7,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -5,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -5,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -5,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -5,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -5,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -5,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -5,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -5,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -3,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -3,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -3,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -3,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -3,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -3,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -3,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -3,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -1,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -1,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -1,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -1,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -1,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -1,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -1,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    -1,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    1,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    1,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    1,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    1,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    1,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    1,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    1,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    1,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    3,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    3,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    3,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    3,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    3,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    3,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    3,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_grass",
+   "at": [
+    3,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    5,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    5,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    5,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    5,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    5,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    5,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    5,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    5,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    7,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    7,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    7,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    7,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    7,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    7,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    7,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    7,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    9,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    9,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    9,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    9,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    9,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    9,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    9,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    11,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    11,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    11,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    11,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    11,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    11,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_lot_dirt",
+   "at": [
+    11,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    -9,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    -9,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    -7,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    -7,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    -5,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    -5,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    -3,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    -3,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    -1,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    -1,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    1,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    1,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    3,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    3,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    5,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    5,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    7,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    7,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    9,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    9,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    11,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_lot_dry",
+   "at": [
+    11,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_well",
+   "at": [
+    8,
+    0,
+    0
+   ]
+  }
+ ]
+}
