@@ -131,5 +131,11 @@
  "tp_bridge_wood",
  "tp_plaza_fant",
  "tp_streets_fant",
- "tp_lot_fant"
+ "tp_lot_fant",
+ "tp_walls_fant",
+ "tp_quay_fant",
+ "tp_storehouse_fant",
+ "tp_workyard_fant",
+ "tp_fields_fant",
+ "tp_square2_fant"
 ]

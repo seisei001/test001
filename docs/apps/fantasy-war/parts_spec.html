@@ -246,7 +246,7 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 </ul>
 <h3 id="townparts9">0-12-9 絵の上手なAIに頼む物(第1回・12-17)</h3>
 <p class="note">上の探し方でも素材の絵や写真が見つからず、本物らしく作れなかった物。1つの物に1つの依頼文(そのまま貼れる。共通の部分と個別の部分に分けない)。3Dの物は OBJ で届けてもらい、<code>mapstyle/tools/intake_part.mjs</code> で parts_in/ に取り込む(10章の予備の道具)。届いたファイルはユーザーのドライブの「ポリゴン」フォルダに入れてもらう。</p>
-<table><tr><th>id</th><th>物</th><th>自分で作らない理由</th></tr><tr><td>tp_ai_citizen</td><td>白亜の街の市民(歩く人)</td><td>人の形は素材の絵からは本物らしく作れない</td></tr><tr><td>tp_ai_horse</td><td>馬</td><td>動物の形は素材の絵からは本物らしく作れない</td></tr><tr><td>tp_ai_cart</td><td>馬が引く二輪の荷車</td><td>車輪の輻や荷の形が細かく、手で組むと不自然になる</td></tr><tr><td>tp_ai_statue</td><td>広場の大理石の像(台座つき)</td><td>人の像は素材の絵からは本物らしく作れない</td></tr><tr><td>tp_ai_stall</td><td>市場の屋台(布の日よけと品物)</td><td>品物(果物・壺・布)の形と色が細かく、手で組むと不自然になる</td></tr><tr><td>tp_ai_relief</td><td>神殿の破風の浮き彫り</td><td>人や馬の群像の彫刻は素材の絵からは本物らしく作れない</td></tr><tr><td>water(絵)</td><td>川と泉の水面の絵</td><td>水は今は色だけ。探した無料の素材に、上から見た水面のつながる絵が無かった</td></tr></table>
+<table><tr><th>id</th><th>物</th><th>自分で作らない理由</th></tr><tr><td>tp_ai_citizen</td><td>白亜の街の市民(歩く人)</td><td>人の形は素材の絵からは本物らしく作れない</td></tr><tr><td>tp_ai_horse</td><td>馬</td><td>動物の形は素材の絵からは本物らしく作れない</td></tr><tr><td>tp_ai_cart</td><td>馬が引く二輪の荷車</td><td>車輪の輻や荷の形が細かく、手で組むと不自然になる</td></tr><tr><td>tp_ai_statue</td><td>広場の大理石の像(台座つき)</td><td>人の像は素材の絵からは本物らしく作れない</td></tr><tr><td>tp_ai_stall</td><td>市場の屋台(布の日よけと品物)</td><td>品物(果物・壺・布)の形と色が細かく、手で組むと不自然になる</td></tr><tr><td>tp_ai_relief</td><td>神殿の破風の浮き彫り</td><td>人や馬の群像の彫刻は素材の絵からは本物らしく作れない</td></tr><tr><td>water(絵)</td><td>川と泉の水面の絵</td><td><b>済み(12-17 第2回)</b>: 画像を作るAI(Z-Image-Turbo)で作り、材料キー water_tex にした(0-12-10)。下の依頼文 t7 は頼まなくてよい</td></tr></table>
 <p><b>白亜の街の市民(歩く人)</b>(tp_ai_citizen)</p><pre id="t1">異世界の白い石の街(古代ギリシャ風)に暮らす市民を1人、3Dのローポリの形で作ってください。
 【見た目】大人1人が左足を前に出して歩いている。白いひざ下までの服(チュニック)に、赤い布を片方の肩から斜めに掛けている。茶色の革のサンダル。黒っぽい髪。腕は体の横で少し振る。顔の細部は作らない(鼻の高さだけ少し出す)。
 【大きさ】高さ1.70m・肩幅0.45m・奥行き0.30m 前後。
@@ -318,12 +318,23 @@ marble #e9e2d2(大理石) / ashlar_cream #b19c79(クリーム色の切石) / sto
 marble #e9e2d2(大理石) / ashlar_cream #b19c79(クリーム色の切石) / stone_rough #a18261(粗い石) / plaster #ebe3d0(漆喰) / felt #eee8da(白い布) / paint_white #f0ece2(白い塗り) / paint_red #8c2f24(赤い布・赤い塗り) / paint_blue #3f6ea3(青い布) / paint_orange #d2691e(橙) / brass #c9a23a(金色の金属) / metal_green #4f7a68(緑青の金属) / plank #8a5a3c(板) / timber #4a3524(濃い木) / door_wood #5b3b22(戸の板) / weave #c9ad72(籐・かご) / rope #7a5a3a(綱・革) / thatch #b0925a(わら) / leaf #4f8a3c(葉・野菜) / earth #7a5a3a(土) / dark #23211f(黒・髪・影)
 【自己検査】作ったあとにコードで数えて報告する: 三角形の数 / 幅・奥行き・高さ(m) / 一番低い点の y が 0 か / 使った材料の名前の一覧 / 壊れた面が0か。</pre>
 <button data-c="t6">写す</button>
-<p><b>川と泉の水面の絵</b>(water(絵)。届いたら castle_water.jpg にし、材料キー water に絵を足す)</p><pre id="t7">3Dの街の川と泉の水面に貼る、上から見た水面の絵を1枚作ってください。
+<p><b>川と泉の水面の絵</b>【<b>頼まなくてよい</b>: 12-17 第2回で作った。0-12-10】(water(絵)。届いたら castle_water.jpg にし、材料キー water に絵を足す)</p><pre id="t7">3Dの街の川と泉の水面に貼る、上から見た水面の絵を1枚作ってください。
 【見た目】真上から見た、ゆるやかに流れる川の水面。青緑から灰青の色で、細かいさざ波と、空の光の映り込みが少し。底の石や魚や葉は描かない。光と影の向きの強い偏りは入れない。
 【大きさと形式】1024×1024 ピクセルの PNG 1枚。上下左右の端がつながる(並べて敷いても継ぎ目が見えない)絵にする。
 【確かめ】同じ絵を2×2に並べた見本も1枚つけて、継ぎ目が見えないことを確かめて報告する。</pre>
 <button data-c="t7">写す</button>
 
+<h3 id="townparts10">0-12-10 作った物(第2回・12-17)</h3>
+<p class="note"><b>決 12-17 08:10 ユーザー:</b>「どんどん進めて」。絵の上手なAIへの依頼(0-12-9)を待たずに、素材の絵で本物らしく作れる物を続けて作る。持ち分は 0-12 のまま(街の側が置き場所と形を決め、部品の側が中身を組む)。<b>ここに書いたことは決定ではなく、作った物の記録</b>(決定は 0-12 の「決」の行と items.json の m-townparts)。</p>
+<ul>
+<li><b>部品</b>(<code>townpart_kit2.js</code>・40種・三角形の合計 約1,670): 苔の石畳(3・6m幅)と草の平石の道(3m幅)の道の区切りと交差点、敷き物8種(畝の畑・耕した土・川原の小石・湿った砂・川底の小石・木くず・苔の石畳・草の平石)、水面の板(4m四方)、区画の囲い5種(乾いた石積み・漆喰の塀・板の柵・生け垣・丸太の柵。2mの区切りと柱か端)、門(幅3m・板戸2枚・小さな屋根)、岸壁(4mの区切り・降りる階段・係船柱)、木の桟橋(4mの区切り)、広場と通りの小物(水桶・石と木のベンチ・街灯・樽・木箱)、板張りの倉(8×12m・土台・壁・大戸・屋根の4部品)、差し掛けの作業小屋。</li>
+<li><b>クラス</b>(<code>townpart_class.js</code>。<code>makeTownPart(種類, 種, 形)</code>): fence={pts,closed,kind:dry|plaster|plank|hedge|palisade,gate:{edge,w}}(角と門の脇に柱)・quay={pts,water:1|-1,steps,bollard}(water=1 は線の進む向きの右手が水)・water={poly,level}・jetty={a,b}・storehouse={pos:[x,z],ang}・shed={pos:[x,z],ang}・prop={id,pos,ang}(id は tp_trough・tp_bench_stone・tp_bench_wood・tp_lamp_post・tp_barrel・tp_crate)。数値は QUAY={seg:4,water:-1.5,bed:-3.0}(水面は地面から1.5m下)、FENCE_SEG=2、WATER_TILE=4。</li>
+<li><b>作業台の見本</b>(recipes/、文化 fant): tp_walls_fant(囲い5種と門)・tp_quay_fant(岸壁・階段・水面・桟橋)・tp_storehouse_fant・tp_workyard_fant・tp_fields_fant(畑2種・生け垣・石積み・草の道)・tp_square2_fant(敷石の広場と小物)。自動の検査 K1〜K7・K9 は不合格0件・注意0件。K8 は Claude(感性)の判定(bench_judge.json)。</li>
+<li><b>素材の絵</b>: Poly Haven(CC0)の18枚と、画像を作るAIで作った水面1枚。材料キーは parts_common.js(wall_dry・wall_mossy・quay_block・plaster_worn・plank_fence・plank_siding・gate_plank・roof_slate_grey・barrel・farm_furrow・farm_soil・road_mossy・road_grassy・shore_pebble・riverbed・sand_damp・yard_chips・palisade・water_tex)。城の堀の材料 water(色だけ)は変えない。出典と作り方は assets/castle/tex/CREDITS.md。</li>
+<li><b>探した所</b>(12-17 第2回): GitHub の Poly Haven の写しの倉庫(石・地面・木・コンクリート・金属。zuujis-cc0)、Hugging Face の画像を作る道具(Z-Image-Turbo。水面を作った)。Unsplash と Hugging Face のデータセットの取り寄せは、この作業場から拒まれた(第1回と同じ)。</li>
+<li><b>街の側に頼むこと</b>(liaison.md): 区画の縁に fence を文化ごとの kind で置く、川沿いの道に quay、川に water、倉の区画に storehouse を置く。持ち物は街の側の townsim の決め方に従う。</li>
+<li><b>まだ絵の上手なAIに頼む物</b>: 0-12-9 の6つ(市民・馬・荷車・像・屋台・破風の浮き彫り)。水面の絵は済み。</li>
+</ul>
 <h2 id="inv">1. 棚卸し(いまハブにある物)</h2>
 <h3>1-1 数(実測)</h3>
 <table><tr><th>種類</th><th>数</th><th>ファイル</th><th>担当の項目</th></tr>

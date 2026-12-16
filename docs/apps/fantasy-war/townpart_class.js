@@ -3,6 +3,7 @@
 // どのクラスも make(seed, 形) を持ち、組み合わせ表と同じ形 {parts:[{p,at:[x,y,z],ry:度}]} を返す(house_build.js の家と同じ読み方)。
 // 形の座標: x,z は街の平面(m)。y は地面=0。部品は townpart_kit1.js。
 import {ROADS,SEG,TILE,BRIDGE} from './townpart_kit1.js';
+import {FENCE_SEG,QUAY,WATER_TILE} from './townpart_kit2.js';
 const deg=r=>r*180/Math.PI;
 // 道: 形={pts:[[x,z],...],w:幅,surface:'cobble'|'dirt'|'gravel'|'path'}(街の側の道の kind=道の格は別に持ってよい)。幅は用意した幅のうち、足りる一番狭いもの(無ければ一番広いもの)
 export function roadPart(kind,w){const R=ROADS[kind]||ROADS.cobble,k=ROADS[kind]?kind:'cobble',ws=R.w;const pick=ws.find(v=>v>=w-.01)||ws[ws.length-1];return{seg:'tp_g_'+k+pick,junc:'tp_x_'+k+pick,w:pick}}
@@ -40,6 +41,43 @@ export const TempleClass={kind:'temple',make:(seed,s={})=>put(templeLayout(),s)}
 export const StoaClass={kind:'market',make:(seed,s={})=>put(stoaLayout(),s)};
 export const FountainClass={kind:'fountain',make:(seed,s={})=>put([{p:'tp_fountain',at:[0,0,0]}],s)};
 export const WellClass={kind:'well',make:(seed,s={})=>put([{p:'tp_well',at:[0,0,0]}],s)};
+// ===== 第2回(12-17) =====
+// 線の上に長さ len の部品を並べる共通の手順: a→b を ceil(L/len) 等分し、それぞれの真ん中に置く(端が足りない時は少し重ねる。絵は世界の座標で貼るので重なりの継ぎ目は出ない)
+const along=(a,b,len,id,y=0,ryAdd=0)=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.3)return[];const n=Math.max(1,Math.ceil(L/len-.05)),s=L/n,ry=deg(Math.atan2(dx,dz))+ryAdd,o=[];
+ for(let j=0;j<n;j++){const t=Math.min(Math.max(s*(j+.5),Math.min(len/2,L/2)),L-Math.min(len/2,L/2));o.push({p:id,at:[a[0]+dx/L*t,y,a[1]+dz/L*t],ry})}return o};
+// 区画の塀・柵・生け垣: 形={pts:[[x,z],...],closed:true|false,kind:'dry'|'plaster'|'plank'|'hedge'|'palisade',gate:{edge:辺の番号,w:3}}。
+// 角と端に柱を立て、gate の辺の真ん中を幅3mあけて門(tp_gate3)を置く。どの塀を使うかは街の側が区画の種類と文化で選ぶ(0-12-10)
+export const FENCES={dry:{seg:'tp_wall_dry2',post:'tp_wall_dry_pier'},plaster:{seg:'tp_wall_plaster2',post:'tp_wall_plaster_pier'},
+ plank:{seg:'tp_fence_plank2',post:'tp_fence_post'},hedge:{seg:'tp_hedge2',post:'tp_hedge_end'},palisade:{seg:'tp_palisade2',post:null}};
+export const FenceClass={kind:'fence',make(seed,s){const F=FENCES[s.kind]||FENCES.dry,P=s.pts.slice(),out=[];if(s.closed!==false&&P.length>2)P.push(P[0]);
+ for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1];
+  if(s.gate&&s.gate.edge===i){const gw=s.gate.w||3,dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],h=Math.min(gw/2+.2,L/2-.1),g0=[m[0]-dx/L*h,m[1]-dz/L*h],g1=[m[0]+dx/L*h,m[1]+dz/L*h];
+   out.push(...along(a,g0,FENCE_SEG,F.seg),...along(g1,b,FENCE_SEG,F.seg),{p:'tp_gate3',at:[m[0],0,m[1]],ry:deg(Math.atan2(dx,dz))});
+   if(F.post)out.push({p:F.post,at:[g0[0],0,g0[1]]},{p:F.post,at:[g1[0],0,g1[1]]})}
+  else out.push(...along(a,b,FENCE_SEG,F.seg))}
+ if(F.post)for(let i=0;i<P.length-(s.closed!==false&&s.pts.length>2?1:0);i++)out.push({p:F.post,at:[P[i][0],0,P[i][1]]});
+ return{parts:out}}};
+// 岸壁: 形={pts:[[x,z],...](岸の縁の線),water:1|-1(線の向き (dx,dz) に対し、水が (dz,-dx) の側なら 1、反対なら -1),steps:石段の間(m・既定16),bollard:係船柱の間(m・既定8)}。
+// 岸の上の地面=0、水面=QUAY.water。石段は線の途中に、岸壁の1区切りの代わりに置く
+export const QuayClass={kind:'quay',make(seed,s){const P=s.pts,out=[],side=(s.water||1)>0?0:180,stepE=s.steps||16,bolE=s.bollard||8;let run=0;
+ for(let i=0;i+1<P.length;i++){const segs=along(P[i],P[i+1],QUAY.seg,'tp_quay4',0,side);
+  segs.forEach((q,j)=>{run+=QUAY.seg;if(run%stepE===stepE/2)q.p='tp_quay_steps4';out.push(q);
+   if(q.p==='tp_quay_steps4')out.push({p:'tp_quay4',at:q.at,ry:q.ry});
+   if(run%bolE===0){const r=q.ry*Math.PI/180;out.push({p:'tp_bollard',at:[q.at[0]-Math.cos(r)*.6,0,q.at[2]+Math.sin(r)*.6]})}})}
+ return{parts:out}}};
+// 水面: 形={poly:[[x,z],...],level:水面の高さ(既定 QUAY.water)}。4m四方の水面を、真ん中が多角形の中に入る所に並べる(岸の下に入り込む所は岸が隠す)
+export const WaterClass={kind:'water',make(seed,s){const P=s.poly,xs=P.map(p=>p[0]),zs=P.map(p=>p[1]),y=s.level??QUAY.water,T=WATER_TILE,out=[];
+ for(let x=Math.floor(Math.min(...xs)/T)*T+T/2;x<Math.max(...xs)+T/2;x+=T)for(let z=Math.floor(Math.min(...zs)/T)*T+T/2;z<Math.max(...zs)+T/2;z+=T)if(inside([x,z],P))out.push({p:'tp_water4',at:[x,y,z]});
+ return{parts:out}}};
+// 桟橋: 形={a:[x,z](岸の縁),b:[x,z](先)}。4mごとに木の桟橋を並べる
+export const JettyClass={kind:'jetty',make(seed,s){return{parts:along(s.a,s.b,4,'tp_jetty4')}}};
+// 倉・作業小屋と、広場と通りの小物: 形={pos:[x,z],ang:度}。小物は形に id を入れる(PROPS2 のどれか)
+export function storehouseLayout(){return[{p:'tp_sh_base',at:[0,0,0]},{p:'tp_sh_walls',at:[0,.6,0]},{p:'tp_sh_doors',at:[0,.6,0]},{p:'tp_sh_roof',at:[0,5.1,0]}]}
+export const StorehouseClass={kind:'storehouse',make:(seed,s={})=>put(storehouseLayout(),s)};
+export const ShedClass={kind:'shed',make:(seed,s={})=>put([{p:'tp_shed',at:[0,0,0]}],s)};
+export const PROPS2=['tp_trough','tp_bench_stone','tp_bench_wood','tp_lamp_post','tp_barrel','tp_crate','tp_bollard'];
+export const PropClass={kind:'prop',make(seed,s={}){if(!PROPS2.includes(s.id))throw new Error('小物の id が無い: '+s.id);return put([{p:s.id,at:[0,0,0]}],s)}};
 // 物の種類 → クラス(街の側は種類の名前で選ぶ)
-export const TOWNPART_CLASSES={road:RoadClass,fill:FillClass,bridge:BridgeClass,temple:TempleClass,market:StoaClass,fountain:FountainClass,well:WellClass};
+export const TOWNPART_CLASSES={road:RoadClass,fill:FillClass,bridge:BridgeClass,temple:TempleClass,market:StoaClass,fountain:FountainClass,well:WellClass,
+ fence:FenceClass,quay:QuayClass,water:WaterClass,jetty:JettyClass,storehouse:StorehouseClass,shed:ShedClass,prop:PropClass};
 export function makeTownPart(type,seed,shape,opts){const C=TOWNPART_CLASSES[type];if(!C)throw new Error('街の物のクラスが無い: '+type);return C.make(seed,shape,opts)}

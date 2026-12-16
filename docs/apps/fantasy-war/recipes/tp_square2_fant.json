@@ -1,0 +1,655 @@
+{
+ "id": "tp_square2_fant",
+ "name": "街の物・広場の小物(水槽・腰かけ・街灯)",
+ "culture": "fant",
+ "from": "townpart_class.js の PropClass・FillClass・RoadClass(12-17 第2回)",
+ "model": {
+  "arch": "ヨーロッパの小さな広場の石の水槽・石の腰かけ・木の長椅子・鉄の街灯。寸法は私の見立て",
+  "photos": [],
+  "checked": ""
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -7,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -7,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -7,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -7,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -7,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -7,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -7,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -7,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -5,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -5,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -5,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -5,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -5,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -5,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -5,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -5,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -3,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -3,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -3,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -3,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -3,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -3,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -3,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -3,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -1,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -1,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -1,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -1,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -1,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -1,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -1,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    -1,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    1,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    1,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    1,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    1,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    1,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    1,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    1,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    1,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    3,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    3,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    3,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    3,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    3,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    3,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    3,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    3,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    5,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    5,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    5,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    5,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    5,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    5,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    5,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    5,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    7,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    7,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    7,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    7,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    7,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    7,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    7,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_flag_grey",
+   "at": [
+    7,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_g_mossy6",
+   "at": [
+    0,
+    0,
+    10
+   ]
+  },
+  {
+   "p": "tp_g_mossy6",
+   "at": [
+    0,
+    0,
+    14
+   ]
+  },
+  {
+   "p": "tp_g_mossy6",
+   "at": [
+    0,
+    0,
+    18
+   ]
+  },
+  {
+   "p": "tp_g_mossy3",
+   "at": [
+    10,
+    0,
+    0
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_g_mossy3",
+   "at": [
+    14,
+    0,
+    0
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_g_mossy3",
+   "at": [
+    18,
+    0,
+    0
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_trough",
+   "at": [
+    0,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_bench_stone",
+   "at": [
+    -5,
+    0,
+    0
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_bench_stone",
+   "at": [
+    5,
+    0,
+    -4
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_bench_wood",
+   "at": [
+    -4,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_bench_wood",
+   "at": [
+    4,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_lamp_post",
+   "at": [
+    -7,
+    0,
+    -7
+   ],
+   "ry": 45
+  },
+  {
+   "p": "tp_lamp_post",
+   "at": [
+    7,
+    0,
+    -7
+   ],
+   "ry": 135
+  },
+  {
+   "p": "tp_lamp_post",
+   "at": [
+    -7,
+    0,
+    7
+   ],
+   "ry": -45
+  },
+  {
+   "p": "tp_lamp_post",
+   "at": [
+    7,
+    0,
+    7
+   ],
+   "ry": -135
+  }
+ ]
+}

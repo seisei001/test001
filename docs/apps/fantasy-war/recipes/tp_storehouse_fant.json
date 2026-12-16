@@ -1,0 +1,640 @@
+{
+ "id": "tp_storehouse_fant",
+ "name": "街の物・村の倉",
+ "culture": "fant",
+ "from": "townpart_class.js の StorehouseClass(12-17 第2回)",
+ "model": {
+  "arch": "ヨーロッパの村の穀物と荷の倉(石の土台・横板の壁・急な切妻の石の屋根板・妻の大戸・荷揚げ口と梁)。8×12m・壁の高さ4.5m は私の見立て",
+  "photos": [],
+  "checked": ""
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "tp_sh_base",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "tp_sh_walls",
+   "at": [
+    0,
+    0.6,
+    0
+   ]
+  },
+  {
+   "p": "tp_sh_doors",
+   "at": [
+    0,
+    0.6,
+    0
+   ]
+  },
+  {
+   "p": "tp_sh_roof",
+   "at": [
+    0,
+    5.1,
+    0
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    -7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    7
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    9
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    11
+   ]
+  },
+  {
+   "p": "tp_barrel",
+   "at": [
+    3.2,
+    0,
+    8
+   ]
+  },
+  {
+   "p": "tp_barrel",
+   "at": [
+    4,
+    0,
+    8.5
+   ]
+  },
+  {
+   "p": "tp_crate",
+   "at": [
+    -3.4,
+    0,
+    8.2
+   ],
+   "ry": 20
+  },
+  {
+   "p": "tp_crate",
+   "at": [
+    -4.4,
+    0,
+    8.6
+   ],
+   "ry": -8
+  }
+ ]
+}

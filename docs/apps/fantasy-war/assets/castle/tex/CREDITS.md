@@ -130,3 +130,33 @@ glass(窓のガラス)は絵を作っていない(透ける物は色と透明度
 | castle_stone_rough.jpg | Medieval Blocks 05 | Rob Tuytel | 512 | 粗い石積み stone_rough(橋・岸) |
 
 探した所(12-17): Hugging Face のデータセット(nyuuzyou/cc0-textures・nyuuzyou/ambientcg・hanshuo123i/polyhaven-textures-1k。この作業場からは取り寄せが拒まれた)、GitHub(zuujis-cc0 の Poly Haven の写しを使った。wwwriks/wrad-textures は既に使用中)。
+
+## Poly Haven の素材の絵18枚(2026-12-17・項目 m-townparts 第2回・塀・岸・倉・畑)
+ユーザーの指示「どんどん進めて」(12-17 08:10)。出典・権利・取り寄せた所は上の13枚と同じ(Poly Haven、**CC0 1.0**、zuujis-cc0 の写しの倉庫。今回は polyhaven-textures-wood / wood-2〜4 / concrete / stone-2〜5 / ground-and-terrain-2〜5 も見た)。
+作り方: assets/castle/tools/castle_tex_polyhaven.py 2(1k の diff を 512 に縮めただけ)。
+
+| 素材 | Poly Haven の名前 | 作者 | 大きさ | 使う所(材料キー) |
+|---|---|---|---|---|
+| castle_wall_dry.jpg | Old Stone Wall | Charlotte Baglioni | 512 | 乾いた石積みの塀 wall_dry |
+| castle_wall_mossy.jpg | Mossy Stone Wall | Amal Kumar | 512 | 苔むした石の塀 wall_mossy |
+| castle_quay_block.jpg | Rustic Stone Wall | Dimitrios Savva | 512 | 岸壁の大きな切石 quay_block |
+| castle_plaster_worn.jpg | Worn Mossy Plasterwall | Amal Kumar | 512 | 古びた漆喰の塀 plaster_worn |
+| castle_plank_fence.jpg | Weathered Planks | Dario Barresi, Dimitrios Savva | 512 | 板の柵 plank_fence |
+| castle_plank_siding.jpg | Weathered Plank Siding | Dimitrios Savva | 512 | 倉の板壁 plank_siding |
+| castle_gate_plank.jpg | Wooden Gate | Amal Kumar | 512 | 門と倉の板戸 gate_plank |
+| castle_roof_slate_grey.jpg | Grey Roof Tiles 02 | Rob Tuytel | 512 | 灰色の石の屋根板 roof_slate_grey |
+| castle_barrel.jpg | Wooden Barrel | Dimitrios Savva | 512 | 樽 barrel |
+| castle_farm_furrow.jpg | Farm Furrows | Amal Kumar | 512 | 畝のある畑 farm_furrow |
+| castle_farm_soil.jpg | Farm Soil | Amal Kumar | 512 | 耕した土 farm_soil |
+| castle_road_mossy.jpg | Mossy Cobblestone | Sơn Nguyễn | 512 | 苔の石畳の道 road_mossy |
+| castle_road_grassy.jpg | Grassy Cobblestone | Charlotte Baglioni, Dario Barresi | 512 | 草の平石の道 road_grassy |
+| castle_shore_pebble.jpg | Dry River Pebbles | Amal Kumar | 512 | 川原の小石 shore_pebble |
+| castle_riverbed.jpg | River Small Rocks | Rico Cilliers, Rob Tuytel | 512 | 川底の小石 riverbed |
+| castle_sand_damp.jpg | Damp Sand | eye-candy.xyz | 512 | 湿った砂 sand_damp |
+| castle_yard_chips.jpg | Wood Chips | eye-candy.xyz | 512 | 作業場の木くず yard_chips |
+| castle_palisade.jpg | Medieval Wood | Rob Tuytel | 512 | 丸太の柵 palisade |
+
+## 水面の絵 castle_water.jpg(2026-12-17・項目 m-townparts 第2回)
+作り方: 画像を作るAI **Z-Image-Turbo**(Tongyi-MAI/Z-Image-Turbo。モデルの権利は **Apache License 2.0**。Hugging Face の Space の道具から呼んだ)で1枚作り、assets/castle/tools/castle_tex_seam.py で上下左右がつながる 512×512 の絵にした(2×2 に並べて継ぎ目が見えないことを目で確かめた)。材料キー water_tex(川と池)。城の堀の water(色だけ)は変えない。
+依頼文(英語): "Seamless tileable texture of a calm river water surface seen from directly above, top-down orthographic view, gentle small ripples and soft reflections, muted blue-green color, natural daylight, no shoreline, no objects, no boats, no people, no text, uniform even lighting across the whole image, photorealistic, square texture for a 3D game"。種(seed)962592。
+権利の注意: 作った絵の使い方は、モデルの Apache-2.0 の権利と Space の使い方の決まりに拠る。写真の素材ではない。

@@ -106,3 +106,13 @@
   - **人が集まる力(townsim.py の gather)の受け渡しの案(経済の側の案・街の側に聞きたい):** 採れる量の窓口(e-foodtable の案A)と同じ形にしたい。①時間ゼロの値は townsim.py が今作る1枚(town/landuse.npz の gather)のままで、書き換えない ②経済は毎月の帳簿から「名前つきの倍率」(交易の盛り・物価・飢えなど。最初は全部1倍)だけを別のファイルに書く ③使う部品(街の立地・街の富など)は、1か所の窓口から「いまの人が集まる力」を読む。
   - 街の側への問い: ① この形でよいか。② 窓口(関数1つ)をどちらが持つか(案=経済の側が mapstyle/tools に作り、townsim.py はそこから読む。townsim.py の書き換えは街の側がする)。③ 街のメンバーの 富・産業・守備兵 は、時間ゼロは townsim.py の値をそのまま使い、経済が動き出したら区画の帳簿を正にして街へ配る、でよいか。
   - 経済の側は townsim.py・town_classes.js を書き換えない。答えはこの下に書いてほしい。
+
+- 2026-12-17 08:22 部品の側(m-townparts): **街の物の第2回ができた(仕様 0-12-10。ユーザー 08:10「どんどん進めて」)。街の側から呼べる。** `makeTownPart(種類, 種, 形)` に7つ足した:
+  - fence: `{pts:[[x,z],...], closed, kind:'dry'|'plaster'|'plank'|'hedge'|'palisade', gate:{edge, w}}`。区画の縁の囲い。2mの区切りで、角と門の脇に柱。門は edge 番目の辺の真ん中に幅 w(3m)。
+  - quay: `{pts, water:1|-1, steps, bollard}`。川沿いの道(roads の quay)の岸壁。water=1 は線の進む向きの右手が水。水面は地面から1.5m下、川底は3.0m下。steps=降りる階段を置く区切りの番号。
+  - water: `{poly, level}`。川と池の水面(絵あり。材料 water_tex)。城の堀の water(色だけ)は変えない。
+  - jetty: `{a:[x,z], b:[x,z]}`。岸から水へ出る木の桟橋。
+  - storehouse・shed: `{pos:[x,z], ang:度}`。倉(8×12m)と差し掛けの作業小屋。
+  - prop: `{id, pos:[x,z], ang}`。id は tp_trough・tp_bench_stone・tp_bench_wood・tp_lamp_post・tp_barrel・tp_crate。
+  - fill の mat に farm_furrow・farm_soil・shore_pebble・sand_damp・riverbed・yard_chips・road_mossy・road_grassy を足した。road の surface に mossy(3・6m)・grassy(3m)を足した。
+  - お願い(街の側のファイルなので部品の側は書き換えない): 区画の縁に fence を文化ごとの kind で(どの文化にどの kind かは街の側が決めてよい)、道 quay に quay、川に water、区画 ware に storehouse を置いてほしい。仮の噴水・屋台・街灯は、街灯と水桶とベンチはこれに替えられる。人・馬・荷車・像・屋台は 0-12-9 のまま絵の上手なAIを待つ(水面の絵は済み)。

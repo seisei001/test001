@@ -1,0 +1,659 @@
+{
+ "id": "tp_workyard_fant",
+ "name": "街の物・作業小屋と板塀の囲い",
+ "culture": "fant",
+ "from": "townpart_class.js の ShedClass・FenceClass(12-17 第2回)",
+ "model": {
+  "arch": "村の片流れの作業小屋(奥の板壁と前の柱・片流れの屋根・木屑の土間・作業台)と板塀の囲い。寸法は私の見立て",
+  "photos": [],
+  "checked": ""
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "tp_shed",
+   "at": [
+    0,
+    0,
+    -2
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -7,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -5,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -3,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    -1,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    1,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    3,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_f_yard_chips",
+   "at": [
+    5,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -6,
+    0,
+    -6
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -4,
+    0,
+    -6
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -2,
+    0,
+    -6
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    0,
+    0,
+    -6
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    2,
+    0,
+    -6
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    4,
+    0,
+    -6
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    6,
+    0,
+    -6
+   ],
+   "ry": 90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    7,
+    0,
+    -5
+   ]
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    7,
+    0,
+    -3
+   ]
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    7,
+    0,
+    -1
+   ]
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    7,
+    0,
+    1
+   ]
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    7,
+    0,
+    3
+   ]
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    7,
+    0,
+    5
+   ]
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    6,
+    0,
+    6
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    4.35,
+    0,
+    6
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    2.7,
+    0,
+    6
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -2.7,
+    0,
+    6
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -4.35,
+    0,
+    6
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -6,
+    0,
+    6
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_gate3",
+   "at": [
+    0,
+    0,
+    6
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_fence_post",
+   "at": [
+    1.7,
+    0,
+    6
+   ]
+  },
+  {
+   "p": "tp_fence_post",
+   "at": [
+    -1.7,
+    0,
+    6
+   ]
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -7,
+    0,
+    5
+   ],
+   "ry": 180
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -7,
+    0,
+    3
+   ],
+   "ry": 180
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -7,
+    0,
+    1
+   ],
+   "ry": 180
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -7,
+    0,
+    -1
+   ],
+   "ry": 180
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -7,
+    0,
+    -3
+   ],
+   "ry": 180
+  },
+  {
+   "p": "tp_fence_plank2",
+   "at": [
+    -7,
+    0,
+    -5
+   ],
+   "ry": 180
+  },
+  {
+   "p": "tp_fence_post",
+   "at": [
+    -7,
+    0,
+    -6
+   ]
+  },
+  {
+   "p": "tp_fence_post",
+   "at": [
+    7,
+    0,
+    -6
+   ]
+  },
+  {
+   "p": "tp_fence_post",
+   "at": [
+    7,
+    0,
+    6
+   ]
+  },
+  {
+   "p": "tp_fence_post",
+   "at": [
+    -7,
+    0,
+    6
+   ]
+  },
+  {
+   "p": "tp_barrel",
+   "at": [
+    4.5,
+    0,
+    2
+   ]
+  },
+  {
+   "p": "tp_crate",
+   "at": [
+    -4.6,
+    0,
+    2.5
+   ]
+  },
+  {
+   "p": "tp_bench_wood",
+   "at": [
+    0,
+    0,
+    3.6
+   ],
+   "ry": 180
+  }
+ ]
+}
