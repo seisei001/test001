@@ -502,6 +502,68 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 <button data-c="n9">写す</button>
 <p class="note">作成: 統合の担当(m-partspec)・12-12、0章と9章は 12-14(m-unity)。直す時は、この文書と items.json の m-partspec を一緒に直す。</p>
 </div>
+
+<h2 id="aiorder">10. 絵の描けるAIへの部品の発注(12-17 から)</h2>
+<p class="note">12-17 05:54 ユーザー指示「部品は作るのが上手なAIがいる。それは絵を描けるAIだよ。…部品作りをそのAIに頼めるようにハブを整備して欲しい」。部品は、3Dの形を作れるAIに頼む。Claude は依頼文を用意し、届いた物を取り込んで検査する。</p>
+<h3>10-1 流れ</h3>
+<ol>
+<li><b>頼む:</b> ユーザーが、下の依頼文(10-3)を写して、部品を作るAIに渡す。</li>
+<li><b>受け取る:</b> 届いた3Dのファイル(GLB か OBJ)と見本の絵を、ユーザーが街や部品のスレッドに送る。</li>
+<li><b>取り込む:</b> Claude が <code>mapstyle/tools/intake_part.mjs</code> で、ハブの部品の形(材料キーごとの三角形)に直し、<code>parts_in/&lt;キット&gt;.json</code> に置く。<code>parts_in/index.json</code> に載った物は、<code>kit_json.js</code> が部品の表に足す(作業台と街の両方が読む)。</li>
+<li><b>確かめる:</b> 作業台(parts_bench.html)の「部品」タブで見て、検査 K1〜K9 と K8(本物の写真と比べる)を通す。街に出す物は town_pool.json で ok にする。直す所があれば、また頼む。</li>
+</ol>
+<h3>10-2 取り込みの決まり</h3>
+<ul>
+<li>材料: ファイルの材料の名前が材料キーなら、そのキーにする。違う名前の時は、色が一番近いキーにする(取り込みの表に「色が近い」と出る。外れやすいので、依頼文で名前を材料キーにするよう頼んでいる)。</li>
+<li>向き・原点: +Y が上・+Z が表のまま読み、足元の真ん中を原点に動かす。大きさは m のまま。単位が違う時は高さ(--h)か幅(--w)を渡して合わせる。</li>
+<li>絵(テクスチャ)は読まない。こちらで材料キーごとに絵を貼る(作業台・街と同じ見た目にするため)。</li>
+<li>読めない物: Draco で縮めたファイル、三角形でない面(線・点)。</li>
+<li>AIが絵しか描けない時: 正面・横・上の3枚の絵(寸法つき)を出してもらい、絵から3Dを作るAIに渡して GLB にする。その後は同じ流れ。</li>
+</ul>
+<h3>10-3 依頼文(第1便・写して渡す)</h3>
+<button data-c="ai1">写す</button>
+<pre id="ai1">【部品の制作の依頼(第1便): ファンタジーの街に足りない部品】
+
+あなたに、3Dの「部品」を作ってほしい。部品は、ファンタジーの世界戦争のゲームで、街を自動で組むのに使う。
+街を組むプログラムが、区画や道に合わせて部品を並べる。だから部品は「1つの物」ずつ、決まった向きと大きさで作ってほしい。
+見た目の良さを一番に考えてほしい。中世(1000〜1600年頃)の実在の建物・物を手本にし、物理的にあり得る太さ・厚さ・支えにする。
+
+■ 1. 渡してほしい物(部品1つごとに)
+1) 3Dのファイル1つ。GLB(glTF のバイナリ)がいちばん良い。OBJ(.obj と材料の .mtl)でもよい。
+   ファイル名は部品の id にする(例 eu_cathedral.glb)。Draco などで縮めない。
+2) 斜め上から見た絵1枚(できあがりの見本)。
+3) 手本にした実在の物の名前と、だいたいの寸法(m)を1〜3行。
+ファイルが出せない時は、形を作るプログラム(Python か JavaScript)の全文を渡す。省略しない。
+
+■ 2. 共通の約束(必ず守る)
+1) 単位は m。+Y が上。表(道・広場に面する側)は +Z。地面は y=0。
+2) 原点は足元の真ん中。部品は地面から上に置く(下に埋めない・浮かせない)。
+3) 色や写真の絵(テクスチャ)は使わない。こちらで材料ごとに絵を貼る。
+   その代わり、面を材料ごとに分け、**材料の名前を下の「材料キー」のどれかにする**(例 stone_cut)。表に無い材料が要る時は、近いキーで代えず、報告に書く。
+4) 軽く作る。三角形の目安: 小物(人・樽・柵1区間) 300以下 / 家くらい 3000以下 / 大きな建物(聖堂・城門) 12000以下。細かい模様は形にしない。
+5) 長さを伸び縮みさせる物(橋・城壁・塀・岸壁)は、つなげて並べられる「区切り」で作る: 始まりの端・1区間(長さ4m か 8m)・終わりの端・角。区間どうしはすき間なく、重ならずにつながること。
+6) 他のゲーム・映画・アニメの形・名前・デザインを写さない。他の人が配っている3Dのファイルを読み込んだり、なぞったりしない。
+7) 窓や戸の奥の暗がりは dark、窓のガラスは glass。
+
+使える材料キー(キー=意味):
+stone_cut=切石 / rubble=荒石 / cobble=石畳 / cobble_square=石畳(四角い敷石) / stone_honey=蜂蜜色の石 / slate=石のスレート / slate_blue=青いスレート / roof_dark=黒い屋根 / plaster=漆喰 / timber=木骨(柱・梁) / plank=板 / door_wood=戸・門の板 / thatch=茅 / tile_red=赤い瓦 / kawara=瓦(東アジア) / brick_red=赤煉瓦 / brick_grey=灰色の煉瓦 / mud=日干し煉瓦・土壁 / tapial=版築 / sandstone=砂岩 / granite=花崗岩 / ishigaki=石垣 / marble=大理石 / obsidian=黒曜石 / metal_green=緑青の金属屋根 / bark=木の皮 / leaf=葉 / grass=草地 / grass_lawn=草地(芝) / earth=土 / rock=岩 / water=水(堀・池) / lava=溶岩 / snow=雪の塊 / ice=氷 / felt=フェルト・布の覆い / rope=綱・紐 / weave=竹・籐の網代 / paint_red=赤く塗った板 / paint_white=白く塗った面 / paint_orange=橙に塗った板 / plaster_ochre=黄土色の塗り壁 / timber_red=赤茶に塗った木骨 / paint_blue=青く塗った板 / paint_purple=紫に塗った板 / tuff=凝灰岩 / brass=真鍮・金色の金属 / thatch_bk_brown=茅(茶・写真集) / thatch_bk_grey=茅(灰茶・写真集) / slate_bk_nail=スレート(釘の頭あり・写真集) / slate_bk_flat=スレート(平ら・写真集) / tile_bk_lichen=平瓦(苔と地衣・写真集) / tile_bk_red=平瓦(赤茶・写真集) / timber_bk_brick=木骨と斜めの煉瓦(写真集) / timber_bk_studs=細い柱と煉瓦の木骨(写真集) / glass=窓のガラス / dark=開口の暗がり(窓・戸の奥)
+
+■ 3. 作る部品(第1便。文化はまず「欧州の石の街」。id の頭は eu_)
+ 1 eu_cathedral   聖堂(街の核。広場の脇)。幅20〜30m・長さ40〜70m・塔の高さ40〜60m。ゴシックかロマネスク。
+ 2 eu_chapel      小さな教会(村・小さな町)。幅8m・長さ15m・小さな鐘楼。
+ 3 eu_bridge_*    石のアーチ橋の区切り: eu_bridge_end(岸の端)・eu_bridge_span(アーチ1つ分・長さ12m)・eu_bridge_pier(橋脚)。幅6〜8m。
+ 4 eu_bridge_wood_* 木の桁橋の区切り(村・小さな川)。端・1区間(長さ6m)。幅4m。
+ 5 eu_wall_*      街を囲む城壁の区切り: eu_wall_seg(1区間・長さ8m・高さ8〜10m・厚さ2.5m・上に歩廊と胸壁)・eu_wall_tower(丸い塔・径8m・高さ14m)・eu_wall_corner(角)・eu_wall_gate(城門・門の通り抜け幅4m)。
+ 6 eu_market_hall 屋根つき市場(柱と大屋根、15×25m)。
+ 7 eu_town_hall   市庁舎(1階は柱のある吹き放ち、上に議場。14×20m)。
+ 8 eu_quay_*      川岸の荷揚げ場: eu_quay_seg(石積みの岸壁1区間・長さ8m・水面からの高さ2m)・eu_quay_crane(木の荷揚げクレーン)。
+ 9 eu_ruin_*      壊れた家・焼け跡: eu_ruin_roofless(屋根が落ちた石の家・8×10m)・eu_ruin_burnt(焼けて柱と梁だけの木骨の家)・eu_rubble(瓦礫の山・8×8m)。
+10 eu_fence_*     塀・柵・生垣の区切り(各 1区間 長さ4m と 端): eu_fence_stone(石の塀・高さ1.8m)・eu_fence_wood(板塀)・eu_fence_rail(木の柵・高さ1.2m)・eu_hedge(生垣)。
+11 eu_people_*    人と動物(立った姿1つずつ。動きは付けなくてよい): 町人の男・女・子ども・兵・商人(高さ1.6〜1.8m)、馬・牛・犬・鶏、荷馬車(長さ4m)。
+
+■ 4. 確かめ
+こちらで、浮き・すき間・細すぎ・三角形の数・材料キーを自動で調べ、本物の写真と見比べる。直してほしい所があれば、また頼む。
+</pre>
 <script>
 document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=async()=>{const t=document.getElementById(b.dataset.c).innerText;try{await navigator.clipboard.writeText(t);b.textContent='写しました'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById(b.dataset.c));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='選びました(長押しで写す)'}setTimeout(()=>b.textContent='写す',2000)});
 </script>
