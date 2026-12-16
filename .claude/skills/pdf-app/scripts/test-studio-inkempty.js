@@ -18,7 +18,7 @@ im.save('/tmp/rulesonly.jpg',quality=92)"`);
  const ob=await fr.locator('#ov').boundingBox(),k=ob.width/595.2,X=v=>ob.x+v*k,Y=v=>ob.y+v*k;
  await page.mouse.move(X(200),Y(185));await page.mouse.down();await page.mouse.move(X(260),Y(240),{steps:8});await page.mouse.up();await page.waitForTimeout(800);
  await page.keyboard.type('あ');await page.waitForTimeout(800);
- const m=await fr.locator('.hdl.mv').boundingBox();await page.mouse.dblclick(m.x+m.width/2,m.y+m.height/2);await fr.locator('#spOk').waitFor({timeout:8000});await fr.locator('#spBg').selectOption('ink');await fr.locator('#spOk').click();await page.waitForTimeout(3000);
+ const m=await fr.locator('.hdl.mv').boundingBox();await page.mouse.dblclick(m.x+m.width/2,m.y+m.height/2);await fr.locator('#sizePop .spOk').waitFor({timeout:8000});await fr.locator('#sizePop .spBg').selectOption('ink');await fr.locator('#sizePop .spOk').click();await page.waitForTimeout(3000);
  ok('画面に、四角のおおい(cover)が出ない',await f.evaluate(()=>document.querySelectorAll('.cover').length===0));
  await fr.locator('#embSave').click();await page.waitForTimeout(3500);
  fs.writeFileSync('/tmp/inkempty_out.pdf',Buffer.from(await page.evaluate(()=>Array.from(window.pdfStudioDebug.bytes(0)))));
