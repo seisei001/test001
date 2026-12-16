@@ -68,6 +68,21 @@ export const MATERIALS={
  tile_bk_red:{n:'平瓦(赤茶・写真集)',tex:'tile_bk_red',col:0x857169,tile:2.6,note:'12-16 写真集の写真(元の屋根が小さくぼやけ気味)。tile_red の別の案'},
  timber_bk_brick:{n:'木骨と斜めの煉瓦(写真集)',tex:'timber_bk_brick',col:0x907e6f,tile:1.6,note:'12-16 写真集の写真。柱と煉瓦の詰め物が一枚の壁の絵'},
  timber_bk_studs:{n:'細い柱と煉瓦の木骨(写真集)',tex:'timber_bk_studs',col:0xa48a73,tile:1.0,note:'12-16 写真集の写真。柱の傾きを縦にそろえた。柱と煉瓦が一枚の壁の絵'},
+ // 12-17 街の物(項目 m-townparts・仕様 parts_spec.html 0-12)。ユーザー「街の道は全て部品」「広場も空き地もテクスチャなどの部品で埋めよう」「ちゃんと検索してよ」。
+ // Poly Haven(CC0)の写真の絵。取り出し元と作者は assets/castle/tex/CREDITS.md。今ある絵は変えず、新しいキーとして足した。tile は Poly Haven の絵の実寸の目安(私の見立て)
+ road_cobble:{n:'灰色の石畳(道)',tex:'road_cobble',col:0x918b7f,tile:2.5,note:'12-17 Poly Haven cobblestone_floor_08(CC0)'},
+ pave_fan:{n:'扇形の石畳(広場)',tex:'pave_fan',col:0x514b43,tile:3.0,note:'12-17 Poly Haven patterned_cobblestone(CC0)'},
+ flag_grey:{n:'灰色の大きな敷石',tex:'flag_grey',col:0x837e72,tile:3.0,note:'12-17 Poly Haven large_grey_tiles(CC0)'},
+ ashlar_cream:{n:'白亜の切石(淡いクリーム)',tex:'ashlar_cream',col:0xb19c79,tile:2.5,note:'12-17 Poly Haven marble_01(CC0)。白亜(fant)の壁と床'},
+ flag_rough:{n:'不揃いの平石の敷石',tex:'flag_rough',col:0x655547,tile:2.5,note:'12-17 Poly Haven monastery_stone_floor(CC0)'},
+ pave_rect:{n:'長方形の敷石',tex:'pave_rect',col:0x7f6c55,tile:2.5,note:'12-17 Poly Haven rectangular_paving(CC0)'},
+ road_dirt:{n:'小石まじりの土の道',tex:'road_dirt',col:0x463423,tile:3.0,note:'12-17 Poly Haven stony_dirt_path(CC0)'},
+ path_grass:{n:'草の生えた踏み分け道',tex:'path_grass',col:0x8d8062,tile:3.0,note:'12-17 Poly Haven grass_path_2(CC0)'},
+ gravel:{n:'砂利',tex:'gravel',col:0xa28564,tile:2.0,note:'12-17 Poly Haven gravel_floor(CC0)'},
+ lot_grass:{n:'まばらな草地(空き地)',tex:'lot_grass',col:0x4f3d15,tile:3.0,note:'12-17 Poly Haven sparse_grass(CC0)'},
+ lot_dirt:{n:'ならした土(空き地)',tex:'lot_dirt',col:0x6f6250,tile:3.0,note:'12-17 Poly Haven raked_dirt(CC0)'},
+ lot_dry:{n:'枯れ草の地面(空き地)',tex:'lot_dry',col:0xac9379,tile:3.0,note:'12-17 Poly Haven withered_grass(CC0)'},
+ stone_rough:{n:'不揃いの石積み',tex:'stone_rough',col:0xa18261,tile:2.5,note:'12-17 Poly Haven medieval_blocks_05(CC0)。橋・岸壁'},
  glass:{n:'窓のガラス',tex:null,col:0x9ad0e8,tile:1.0,note:'絵は貼らない(透ける物は色で表す)'},
  dark:{n:'開口の暗がり(窓・戸の奥)',tex:null,col:0x23211f,tile:1.0,note:'絵は貼らない'}
 };

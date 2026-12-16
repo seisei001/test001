@@ -106,3 +106,27 @@ glass(窓のガラス)は絵を作っていない(透ける物は色と透明度
 | castle_tile_bk_red.jpg | IMG_9269 | 512 | 平瓦(赤茶・ぼやけ気味) tile_bk_red |
 | castle_timber_bk_brick.jpg | IMG_9264 | 512 | 木骨と斜めの煉瓦 timber_bk_brick |
 | castle_timber_bk_studs.jpg | IMG_9264 | 512 | 細い柱と煉瓦の木骨 timber_bk_studs |
+
+## Poly Haven の素材の絵13枚(2026-12-17・項目 m-townparts・街の地面と石)
+ユーザーの指示「君が得意な物…テクスチャや写真がある物…どんどんして」「手元に限られないよ。ちゃんと検索してよ」(12-17 06:52・06:53)。
+出典: Poly Haven(https://polyhaven.com)。権利: **CC0 1.0**(パブリックドメイン。クレジット不要・商用可・改変可。https://polyhaven.com/license)。
+取り寄せた所: Poly Haven の写しを GitHub に置いている zuujis-cc0 の倉庫(polyhaven-textures-stone / stone-2 / stone-3 / ground-and-terrain-2 / -4 / -5。各倉庫の LICENSE は CC0 1.0 Universal、MANIFEST.tsv に元の住所 dl.polyhaven.org の 1k の diff を記載)。Poly Haven とは無関係の写しである。
+作り方: assets/castle/tools/castle_tex_polyhaven.py(1k の色の絵 diff_1k を 1024 か 512 に縮めただけ。元から上下左右がつながる)。
+
+| 素材 | Poly Haven の名前 | 作者 | 大きさ | 使う所(材料キー) |
+|---|---|---|---|---|
+| castle_road_cobble.jpg | Cobblestone Floor 08 | Rob Tuytel | 1024 | 丸石の道 road_cobble |
+| castle_pave_fan.jpg | Patterned Cobblestone | Rob Tuytel | 1024 | 扇形の石畳 pave_fan(広場) |
+| castle_flag_grey.jpg | Large Grey Tiles | Rob Tuytel | 512 | 灰色の大きな敷石 flag_grey |
+| castle_ashlar_cream.jpg | Marble 01 | Rob Tuytel | 512 | クリーム色の切石 ashlar_cream |
+| castle_flag_rough.jpg | Monastery Stone Floor | Amal Kumar | 512 | 粗い敷石 flag_rough |
+| castle_pave_rect.jpg | Rectangular Paving | Dimitrios Savva | 512 | 長方形の敷石 pave_rect |
+| castle_road_dirt.jpg | Stony Dirt Path | eye-candy.xyz | 512 | 石まじりの土の道 road_dirt |
+| castle_path_grass.jpg | Grass Path 2 | Rob Tuytel | 512 | 草の中の小道 path_grass |
+| castle_gravel.jpg | Gravel Floor | Jenelle van Heerden, Matterfield | 512 | 砂利 gravel |
+| castle_lot_grass.jpg | Sparse Grass | Amal Kumar | 512 | まばらな草地 lot_grass(空き地) |
+| castle_lot_dirt.jpg | Raked Dirt | Dario Barresi, Dimitrios Savva | 512 | ならした土 lot_dirt(空き地) |
+| castle_lot_dry.jpg | Withered Grass | Charlotte Baglioni | 512 | 枯れ草 lot_dry(空き地) |
+| castle_stone_rough.jpg | Medieval Blocks 05 | Rob Tuytel | 512 | 粗い石積み stone_rough(橋・岸) |
+
+探した所(12-17): Hugging Face のデータセット(nyuuzyou/cc0-textures・nyuuzyou/ambientcg・hanshuo123i/polyhaven-textures-1k。この作業場からは取り寄せが拒まれた)、GitHub(zuujis-cc0 の Poly Haven の写しを使った。wwwriks/wrad-textures は既に使用中)。
