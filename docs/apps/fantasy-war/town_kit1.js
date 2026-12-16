@@ -206,7 +206,7 @@ const RULES={
   for(let i=1;i<nf;i++)L.push({key:'tb_floor2',x:0,y:TB.fl*i,z:0});
   const top=TB.fl*nf;L.push({key:'tb_kemaru',x:0,y:top,z:0});
   L.push({key:'tb_door',x:0,y:PL,z:TB.d/2+.02});
-  for(let f=0;f<nf;f++){const z=TB.d/2-.25*f+.03,xs=f?[-2.2,0,2.2]:[-2.5,2.5];
+  for(let f=0;f<nf;f++){const z=f?TB.d/2-.22:TB.d/2+.03,xs=f?[-2.2,0,2.2]:[-2.5,2.5];/* 12-16 3階目の窓が勾配壁に埋まっていた: tb_floor2 は階ごとに同じ形なので上の階の窓の z はそろえる */
    for(const x of xs)if(!(f===0&&x===0))L.push({key:'tb_window',x,y:TB.fl*f+1.0,z})}
   const fl=r()<.8;if(fl)L.push({key:'tb_flags',x:2.7,y:top+.78,z:-2.3});
   return{L,size:{w:8.4,d:7.4,h:top+(fl?3.6:.9)}}},
