@@ -4,6 +4,7 @@
 // 離れた家=家クラスを部品から8つの向きで撮った絵(見る向きに合った絵を出す板)。箱と屋根の仮の形は使わない(12-17 ユーザー指摘)。
 // 単位は m。y が上。
 import {planTown} from './town_plan.js';
+import {Town, House, River, Moat, CityWall, Gate, StoneBase, WallTrace, Bridge, Castle, Enclosure, Prop} from './town_classes.js';
 import {loadHouses, recipeFor, makeKeyMat, collect, meshes, bounds, fromRecipe} from './house_build.js';
 import * as CL from './castle_lib.js';
 import * as CB from './castle_build.js';
@@ -32,83 +33,93 @@ function stripGeo(THREE, pts, w, y) { // 線を幅 w の平たい帯にする
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
+// 街を見る: 街クラスの木(town_classes.js)を「見せ方」が必要とする深さまで作り、木を読んで3Dにする。
+// 戻り値の Group の userData.town を release('view') すると、木はデストラクトされる(詳細設計 0-1)。
 export async function buildTown(THREE, o) {
-  const P = o.plan || planTown(o), R = rng((o.seed ^ 0x5bd1e995) >>> 0), look = LOOK[o.look] || LOOK.default;
-  const G = new THREE.Group(); G.userData.plan = P;
-  // 地面: 街の広さより一回り大きい畑と草地
+  const town = new Town(null, {stage: o.stage, pop: o.pop, story: o.story, castle: o.castle, defense: o.defense ?? (o.stage >= 4 ? 3 : o.stage >= 3 ? 2 : 0), garrison: o.garrison ?? 0, wealth: o.wealth ?? 0.5, industry: o.industry || 'craft', danger: o.danger ?? 0}, o.seed);
+  const T0 = performance.now(); town.need('view'); const tTree = performance.now() - T0;
+  const P = town.plan, R = rng((o.seed ^ 0x5bd1e995) >>> 0);
+  const G = new THREE.Group(); G.userData.plan = P; G.userData.town = town;
+  const keyMat = makeKeyMat(THREE, {tex: () => true, loaded: () => o.redraw && o.redraw()});
+  await houses();
+  // 地面: 街の広さより一回り大きい草地と畑の帯(5-2 の地面の色)
   let ext = 200; for (const l of P.lots) ext = Math.max(ext, Math.abs(l.c[0]), Math.abs(l.c[1]));
   ext += 250;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(ext * 2, ext * 2), new THREE.MeshLambertMaterial({color: 0x8fa463}));
   ground.rotation.x = -Math.PI / 2; G.add(ground);
-  // 畑の帯(街の外。5-2 の「地面の色」)
   const fieldM = [0xb7a55a, 0x9fae5c, 0xc4b46e, 0x7f9a4e].map(c => new THREE.MeshLambertMaterial({color: c}));
   for (let i = 0; i < 70; i++) {
     const a = R() * Math.PI * 2, r = ext * (0.45 + R() * 0.5), w = 40 + R() * 80, d = 120 + R() * 160;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fieldM[i % 4]); m.rotation.x = -Math.PI / 2; m.rotation.z = a; m.position.set(Math.cos(a) * r, 0.05, Math.sin(a) * r); G.add(m);
   }
-  if (P.river) { const m = new THREE.Mesh(stripGeo(THREE, P.river.pts, P.river.w, 0.15), new THREE.MeshLambertMaterial({color: 0x5f8fb4, side: THREE.DoubleSide})); G.add(m); }
+  const waterM = new THREE.MeshLambertMaterial({color: 0x5f8fb4, side: THREE.DoubleSide});
+  for (const n of town.all(River)) G.add(new THREE.Mesh(stripGeo(THREE, n.m.pts, n.m.w, 0.15), waterM));
+  for (const n of town.all(Moat)) { const pts = n.m.pts.map(p => mul2(p, 1 + n.m.off / Math.hypot(p[0], p[1]))); G.add(new THREE.Mesh(stripGeo(THREE, pts.concat([pts[0]]), n.m.width, 0.12), waterM)); }
   const roadM = new THREE.MeshLambertMaterial({color: 0xcdbb8e, side: THREE.DoubleSide}), ringM = new THREE.MeshLambertMaterial({color: 0xb8a070, side: THREE.DoubleSide});
   for (const r of P.roads) G.add(new THREE.Mesh(stripGeo(THREE, r.pts, r.w, 0.25), r.kind === 'ring' ? ringM : roadM));
   if (P.plaza) { const sh = new THREE.Shape(P.plaza.map(p => new THREE.Vector2(p[0], -p[1]))); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({color: 0xd9cba0})); m.rotation.x = -Math.PI / 2; m.position.y = 0.3; G.add(m); }
-  // ---- 家 ----
-  const keyMat = makeKeyMat(THREE, {tex: () => true, loaded: () => o.redraw && o.redraw()});
-  // 家の型と、8つの向きの絵(作り置き。文化ごとに1回だけ。12-17 ユーザー「直して」)
+
+  // ---- 家(区画のメンバーを受け取る House)。家クラスの入口に区画を渡す口が無いので、今は型の中から区画に入る物を選ぶ(liaison.md で依頼中) ----
   const HT = await houseTypes(THREE, o.renderer, o.look), TYPES = HT.types, atlas = HT.atlas, useIds = [...new Set(TYPES.map(t => t.id))];
-  await houses();
-  // 区画に入る型を選ぶ(区画の種で決まる。入らなければ別の型を試す)
   const fitType = (l, i) => { const n = TYPES.length; for (let k = 0; k < n; k++) { const t = TYPES[(i * 7 + k * 3 + o.seed) % n]; if (t.w <= l.w + 1 && t.d <= l.d + 1) return t; } return null; };
-  const near = o.near ?? 80; const order = P.lots.map((l, i) => [Math.hypot(l.c[0], l.c[1]), i]).sort((a, b) => a[0] - b[0]);
+  const near = o.near ?? 80; const HS = town.all(House).map(h => [Math.hypot((h.m.poly[0][0] + h.m.poly[2][0]) / 2, (h.m.poly[0][1] + h.m.poly[2][1]) / 2), h]).sort((a, b) => a[0] - b[0]);
   const realG = {}, bb = []; let nReal = 0, noFit = 0;
-  order.forEach(([, i], rank) => {
-    const l = P.lots[i], t = fitType(l, i); if (!t) { noFit++; return; }
+  HS.forEach(([, h], rank) => {
+    const l = h.m, t = fitType(l, l.i); if (!t) { noFit++; return; }
     const f = l.face, ry = Math.atan2(f[0], f[1]);           // 家の正面(+z)を道へ向ける
     const fx = l.poly[0][0] + (l.poly[1][0] - l.poly[0][0]) / 2, fz = l.poly[0][1] + (l.poly[1][1] - l.poly[0][1]) / 2;
     const ax = [Math.cos(ry), -Math.sin(ry)], cxh = (t.b[0] + t.b[1]) / 2;
     const x = fx - f[0] * (t.b[3] + 0.5) - ax[0] * cxh, z = fz - f[1] * (t.b[3] + 0.5) - ax[1] * cxh;
-    if (rank < near) { collect(house(t.id, t.sd)[0], realG, null, {x, y: 0, z, ry, shade: 0.94 + ((i * 31) % 13) / 100}); nReal++; }
+    h.placed = {id: t.id, sd: t.sd, x, z, ry};
+    if (rank < near) { collect(house(t.id, t.sd)[0], realG, null, {x, y: 0, z, ry, shade: 0.94 + ((l.i * 31) % 13) / 100}); nReal++; }
     else { const cx = x + (ax[0] * cxh + f[0] * (t.b[2] + t.b[3]) / 2), cz = z + (ax[1] * cxh + f[1] * (t.b[2] + t.b[3]) / 2); bb.push([cx, cz, ry, TYPES.indexOf(t)]); }
   });
   const real = new THREE.Group(); const tri = meshes(THREE, realG, keyMat, real); G.add(real);
   if (bb.length) G.add(boards(THREE, atlas, TYPES, bb));
-  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri, baked: HT.baked};
-  // ---- 城壁・塔・門・橋・城(城の部品 castle_lib.js / castle_build.js。城の生成と同じ形の道具) ----
+
+  // ---- 守り・水の建物(城の部品 castle_lib.js / castle_build.js) ----
   CL.reset();
   const outN = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; let n = CL.perp(d); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (n[0] * m[0] + n[1] * m[1] < 0) n = [-n[0], -n[1]]; return n; };   // 外向き
-  const wall = (a, b, T, H) => CL.wallRun(a, b, T, H, outN(a, b));
-  for (const w of P.walls) {
-    const pts = w.pts.concat([w.pts[0]]);
-    if (w.razed) { for (let i = 0; i < w.pts.length; i += 6) CL.drumTower(w.pts[i][0], w.pts[i][1], 4.5, 12, {small: true}); continue; }   // 壁の跡: 塔が所々に残る
+  for (const n of town.all(StoneBase)) { const pts = n.m.pts.concat([n.m.pts[0]]); for (let i = 1; i < pts.length; i++) CB.plinth(pts[i - 1], pts[i], outN(pts[i - 1], pts[i]), 6, 0, 3); }   // 石垣(壁の足もと)
+  const lift = town.all(StoneBase).length ? 3 : 0;
+  for (const w of town.all(CityWall)) {
+    const pts = w.m.pts.concat([w.m.pts[0]]), gates = town.all(Gate).map(g => g.m.pos), H = w.m.height;
     for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i];
-      // 門のある区間は、門の建物の幅だけ壁を空ける
-      const gate = w.gates.find(g => CB.segD(g, a, b) < 6);
-      if (gate) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], t = (gate[0] - a[0]) * d[0] + (gate[1] - a[1]) * d[1];
-        wall(a, [a[0] + d[0] * Math.max(0, t - 7), a[1] + d[1] * Math.max(0, t - 7)], 3, 9); wall([a[0] + d[0] * Math.min(L, t + 7), a[1] + d[1] * Math.min(L, t + 7)], b, 3, 9);
-        CL.gateBlock(a[0] + d[0] * t, a[1] + d[1] * t, d, outN(a, b), 14, 10, 13); }
-      else wall(a, b, 3, 9);
-      CL.drumTower(a[0], a[1], 4.5, 13);
+      const a = pts[i - 1], b = pts[i], nn = outN(a, b), L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      const g = gates.find(g => CB.segD(g, a, b) < 6), wall = (A, B) => w.m.kind === 'stone' ? CB.at(lift, () => CL.wallRun(A, B, 3, H, nn)) : palisade(A, B);
+      if (g) { const t = (g[0] - a[0]) * d[0] + (g[1] - a[1]) * d[1]; wall(a, [a[0] + d[0] * Math.max(0, t - 7), a[1] + d[1] * Math.max(0, t - 7)]); wall([a[0] + d[0] * Math.min(L, t + 7), a[1] + d[1] * Math.min(L, t + 7)], b); CB.at(lift, () => CL.gateBlock(a[0] + d[0] * t, a[1] + d[1] * t, d, nn, 14, 10, H + 4)); }
+      else wall(a, b);
+      if (w.m.kind === 'stone') CB.at(lift, () => CL.drumTower(a[0], a[1], 4.5, H + 4));
     }
   }
-  for (const k of P.marks) {
-    if (k.kind === 'bridge' && k.a) CB.bridge(k.a, k.b, 3, false);
-    if (k.kind === 'castle') { const [x, z] = k.pos; CL.keep(x, z, 18, 18, 24, 0); const q = [[-26, -26], [26, -26], [26, 26], [-26, 26]]; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; { const A = [x + a[0], z + a[1]], B = [x + b[0], z + b[1]]; let n = outN([a[0], a[1]], [b[0], b[1]]); CL.wallRun(A, B, 3, 10, n); } CL.drumTower(x + a[0], z + a[1], 5, 15); } }
-  }
+  function palisade(A, B) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), d = [(B[0] - A[0]) / L, (B[1] - A[1]) / L]; CL.obox('wood', A, d, CL.perp(d), 0, L, -0.3, 0.3, 0, 4); }   // 柵(仮: 柵の部品が無い liaison.md 4章)
+  for (const n of town.all(WallTrace)) for (let i = 0; i < n.m.pts.length; i += 6) CL.drumTower(n.m.pts[i][0], n.m.pts[i][1], 4.5, 12, {small: true});
+  for (const n of town.all(Bridge)) CB.bridge(n.m.a, n.m.b, 3, false);
+  for (const n of town.all(Castle)) { const [x, z] = n.m.pos; CL.keep(x, z, 18, 18, 24, 0); const q = [[-26, -26], [26, -26], [26, 26], [-26, 26]]; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; CL.wallRun([x + a[0], z + a[1]], [x + b[0], z + b[1]], 3, 10, outN(a, b)); CL.drumTower(x + a[0], z + a[1], 5, 15); } }
+  // 区画の石の塀(豊かな区画。区画の奥側の3辺)
+  const nearR0 = (HS[Math.min(near, HS.length) - 1] || [60])[0] * 1.5 + 20;
+  for (const n of town.all(Enclosure)) if (n.m.kind === 'stone' && Math.hypot(n.m.poly[0][0], n.m.poly[0][1]) < nearR0) { const [a, b, c, e] = n.m.poly; for (const [A, B] of [[b, c], [c, e], [e, a]]) CB.plinth(A, B, outN(A, B), 0.6, 0, 1.6); }   // 石積みの低い塀(城の石垣の部品。塀の専用部品は liaison.md 4章で依頼)
   const CM = CL.makeMats(); let ctri = 0;
   for (const m of CL.MAT_KEYS) { const g = CL.G[m]; if (!g.p.length) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); geo.computeVertexNormals(); G.add(new THREE.Mesh(geo, CM[m] || CM.wall)); ctri += g.p.length / 9; }
-  // ---- 広場の建物(作業台の部品の建物 house_build.js。今あるのは欧州風の1種ずつ。無い物は liaison.md 4章で依頼済み) ----
-  const lmG = {}, LM = {church: 'whole:church', market: 'whole:stall'};
+
+  // ---- 広場の建物・道に置く物・区画の庭と柵(作業台の部品 house_build.js) ----
+  const lmG = {};
   const putB = (id, x, z, ry, sd = 1) => { try { const [L, b] = house(id, sd); const cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2, c = Math.cos(ry), s2 = Math.sin(ry); collect(L, lmG, null, {x: x - (cx * c + cz * s2), y: 0, z: z - (-cx * s2 + cz * c), ry}); return true; } catch (e) { console.warn('建物が組めない', id, e); return false; } };
-  for (const k of P.marks) {
-    const [x, z] = k.pos, toC = Math.atan2(-x, -z);                     // 正面を広場の中心へ
-    if (k.kind === 'church') putB(LM.church, x, z, toC);
-    else if (k.kind === 'market') { for (let i = 0; i < 4; i++) putB(LM.market, x + (i % 2) * 7 - 3.5, z + Math.floor(i / 2) * 6 - 3, toC, 1 + i); putB('whole:well2', x + 10, z + 6, 0); }
-  }
-  if (P.plaza) putB('whole:fountain', 0, 0, 0);
+  for (const k of P.marks) if (k.kind === 'church') putB('whole:church', k.pos[0], k.pos[1], Math.atan2(-k.pos[0], -k.pos[1]));
+  // 小物は近くだけ形にする(遠くは見えない大きさ。木には残る)。近く=実体化した家の範囲の1.5倍
+  const nearR = (HS[Math.min(near, HS.length) - 1] || [60])[0] * 1.5 + 20, isNear = p => Math.hypot(p[0], p[1]) < nearR;
+  let nProp = 0; for (const n of town.all(Prop)) { if (n.m.why === '広場' || isNear(n.m.pos)) { if (putB(n.m.id, n.m.pos[0], n.m.pos[1], n.m.ry || 0, 1 + (n.seed % 5))) nProp++; } }
+  for (const n of town.all(Enclosure)) if (n.m.kind === 'fence') { const [a, b, c, e] = n.m.poly, back = [(c[0] + e[0]) / 2, (c[1] + e[1]) / 2], f = n.parent.m.face, p = [back[0] + f[0] * 5, back[1] + f[1] * 5]; if (n.parent.m.d >= 18 && n.parent.m.w >= 9 && isNear(p)) { putB('whole:fence', p[0], p[1], Math.atan2(f[0], f[1])); nProp++; } }
   const lm = new THREE.Group(); meshes(THREE, lmG, keyMat, lm); G.add(lm);
-  G.userData.castleTri = ctri;
+  const T1 = performance.now(); const C = town.check(), W = town.walkGrid(); const tWalk = performance.now() - T1;
+  let walk = 0; for (const v of W.g) if (v === 1) walk++;
+  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri, baked: HT.baked, props: nProp, castleTri: ctri, check: C, walkCells: walk, walkKm2: +(walk * W.cell * W.cell / 1e6).toFixed(3), nodes: [...town.walk()].length, ms: {tree: Math.round(tTree), walk: Math.round(tWalk)}};
   G.userData.ext = ext;
   return G;
 }
+const mul2 = (p, k) => [p[0] * k, p[1] * k];
+// 見終わった街を壊す(デストラクタ)。3Dの網を捨て、街の木も壊す
+export function dropTown(G) { if (!G) return; G.traverse(m => { if (m.geometry) m.geometry.dispose(); }); if (G.userData.town) G.userData.town.release('view'); G.userData.town = null; }
 
 // ---- 家の型(家クラス×種)と、8つの向きの絵 ----
 // 作り置きの絵 w3d/houses/<文化>.png と型の表 .json があれば読むだけ。無ければその場で1回だけ撮り、ページを開いている間は使い回す。

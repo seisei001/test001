@@ -95,8 +95,9 @@ def main(d, show=None, seed=36):
     cape = land & (ndi.uniform_filter((kind == 1).astype(np.float32), 5) > 0.55)
     food = ec['food_year'].astype(np.float32); rich = food > np.percentile(food[habit], 60)
     vein = mg['veins'].any(0); nest = band == 3
+    near_v = near(vein, kmpx * 0.8)
     gather = np.clip(0.6 * wa + 1.0 * near(band == 4, kmpx), 0, 1.6).astype(np.float32)   # 人が集まる力(経済と街で共有する値・12-16 22:22)
-    score = (wa >= 0.5).astype(np.float32) + hubn + hill + cape + rich + near(vein, kmpx * 0.8) + (band == 4)
+    score = (wa >= 0.5).astype(np.float32) + hubn + hill + cape + rich + near_v + (band == 4)
     score = np.where(habit & ~near(nest, 60), score, 0).astype(np.float32)
     # ---- 3 街を置く ----
     attract = ndi.uniform_filter(ppl, 3) * (1 + 0.6 * score) * (1 + gather)
@@ -147,6 +148,15 @@ def main(d, show=None, seed=36):
     villages = np.round(rural * (1 - hamlet_share) / 220).astype(np.int32)
     hamlets = np.round(rural * hamlet_share / 25).astype(np.int32)
     fence = danger > 0.4
+    # ---- 街の必須メンバー: 経済と軍(詳細設計 0-1・12-17 ユーザー決定「街の大きさ・人口・経済・軍など最も基礎的な必須情報」) 案・数値は試験で直す ----
+    for t in towns:
+        r, c = t['row'], t['col']; dg = float(danger[r, c]); st = t['段階']
+        t['富'] = round(float(np.clip(0.3 + 0.35 * gather[r, c] / 1.6 + 0.2 * rich[r, c] + 0.15 * hubn[r, c] + 0.1 * near_v[r, c], 0, 1)), 2)
+        t['産業'] = 'trade' if (hubn[r, c] or wa[r, c] >= 0.6) else 'mining' if near_v[r, c] else 'magic' if band[r, c] == 4 else 'farming' if rich[r, c] else 'craft'
+        t['守備兵'] = int(t['人口'] * (0.01 + 0.03 * dg) * (1.5 if t['城'] else 1))
+        t['守りの段'] = int(min(3, (st >= 3) + (st >= 4) + (dg > 0.4 or t['城'])))   # 0=無し 1=土塁と柵 2=城壁 3=城壁と堀と石垣
+        t['危険'] = round(dg, 2)
+        t['創建の年'] = -int((100 + 140 * st) * rng.uniform(0.6, 1.4))                # いまから何年前か(大きな街ほど古い)
     # ---- 街のクラス(段階×文化の手本×付属) ----
     classes = {};
     def cls(st, key, castle, wall, fen):
@@ -182,7 +192,7 @@ def main(d, show=None, seed=36):
     if show is None: show = int(np.argmax([c['人口'] for c in cults]))
     summ['見せる文化圏'] = dict(番号=show, 手本=cults[show]['手本'], 気候=cults[show]['気候'], 人口=cults[show]['人口'], 街=sum(1 for t in towns if t['文化圏'] == show))
     json.dump(summ, open(os.path.join(od, 'summary.json'), 'w'), ensure_ascii=False, indent=1)
-    near = [dict(id=t['id'], 段階=t['段階'], 人口=t['人口'], x=t['x'], y=t['y'], 城=t['城'], 筋書き=t['筋書き'], 種=t['種']) for t in towns if t['文化圏'] == show and t['段階'] >= 3]
+    near = [dict(id=t['id'], 段階=t['段階'], 人口=t['人口'], x=t['x'], y=t['y'], 城=t['城'], 筋書き=t['筋書き'], 種=t['種'], 富=t['富'], 産業=t['産業'], 守備兵=t['守備兵'], 守りの段=t['守りの段'], 危険=t['危険'], 創建の年=t['創建の年']) for t in towns if t['文化圏'] == show and t['段階'] >= 3]
     near.sort(key=lambda t: -t['人口'])
     json.dump(dict(文化圏=show, 手本=cults[show]['手本'], 気候=cults[show]['気候'], 街=near[:40]), open(os.path.join(od, 'near_towns.json'), 'w'), ensure_ascii=False)
     return summ, O, towns, cults, farm, townf, show
