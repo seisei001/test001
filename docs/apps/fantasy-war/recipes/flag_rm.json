@@ -1,0 +1,49 @@
+{
+ "id": "flag_rm",
+ "name": "ローマの旗 #1",
+ "culture": "rm",
+ "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
+ "model": {
+  "arch": "ローマの赤と金、鷲と狼と月桂樹。縦の軍旗(ウェクシルム)の考え方",
+  "photos": [
+   "旗の意匠の伝統: ローマの赤と金、鷲と狼と月桂樹。縦の軍旗(ウェクシルム)の考え方(実在の国旗の写しではない)"
+  ],
+  "checked": "12-17 部品の形と紋章の読みやすさを描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "fg_pole_ball",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "fg_cloth_solid",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "mat": {
+    "cloth_a": "flag_white",
+    "cloth_b": "flag_red",
+    "cloth_c": "flag_gold"
+   }
+  },
+  {
+   "p": "fg_charge_star8",
+   "at": [
+    0.55,
+    3.1,
+    0.045
+   ],
+   "mat": {
+    "cloth_charge": "flag_red",
+    "cloth_b": "flag_red"
+   }
+  }
+ ]
+}

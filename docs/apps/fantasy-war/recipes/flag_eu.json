@@ -1,0 +1,49 @@
+{
+ "id": "flag_eu",
+ "name": "欧州の石の旗 #1",
+ "culture": "eu",
+ "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
+ "model": {
+  "arch": "中世ヨーロッパの紋章学。十字・斜め十字・四分割と獣・鷲の紋章、燕尾の軍旗",
+  "photos": [
+   "旗の意匠の伝統: 中世ヨーロッパの紋章学。十字・斜め十字・四分割と獣・鷲の紋章、燕尾の軍旗(実在の国旗の写しではない)"
+  ],
+  "checked": "12-17 部品の形と紋章の読みやすさを描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "fg_pole_fleur",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "fg_cloth_cross",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "mat": {
+    "cloth_a": "flag_black",
+    "cloth_b": "flag_gold",
+    "cloth_c": "flag_red"
+   }
+  },
+  {
+   "p": "fg_charge_ship",
+   "at": [
+    1.25,
+    3.1,
+    0.045
+   ],
+   "mat": {
+    "cloth_charge": "flag_gold",
+    "cloth_b": "flag_gold"
+   }
+  }
+ ]
+}

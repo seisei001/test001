@@ -1,0 +1,57 @@
+{
+ "id": "flag_fant",
+ "name": "白亜(異世界)の旗 #1",
+ "culture": "fant",
+ "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
+ "model": {
+  "arch": "白亜の異世界。白と空色と銀、星と水晶と白い木",
+  "photos": [
+   "旗の意匠の伝統: 白亜の異世界。白と空色と銀、星と水晶と白い木(実在の国旗の写しではない)"
+  ],
+  "checked": "12-17 部品の形と紋章の読みやすさを描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "fg_pole_ring",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "fg_vertical_border",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "mat": {
+    "cloth_a": "flag_white",
+    "cloth_b": "flag_gold",
+    "cloth_c": "flag_sky"
+   }
+  },
+  {
+   "p": "fg_crossbar",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "fg_charge_tree",
+   "at": [
+    0.6,
+    2.7,
+    0.045
+   ],
+   "mat": {
+    "cloth_charge": "flag_gold",
+    "cloth_b": "flag_gold"
+   }
+  }
+ ]
+}

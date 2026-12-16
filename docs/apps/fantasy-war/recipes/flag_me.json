@@ -1,0 +1,49 @@
+{
+ "id": "flag_me",
+ "name": "中東・イスラームの旗 #1",
+ "culture": "me",
+ "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
+ "model": {
+  "arch": "汎アラブ色(赤・白・黒・緑)と三日月・星、アラム(金属の竿頭)とトゥグ(馬の尾)",
+  "photos": [
+   "旗の意匠の伝統: 汎アラブ色(赤・白・黒・緑)と三日月・星、アラム(金属の竿頭)とトゥグ(馬の尾)(実在の国旗の写しではない)"
+  ],
+  "checked": "12-17 部品の形と紋章の読みやすさを描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "fg_pole_tuft",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "fg_cloth_h3",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "mat": {
+    "cloth_a": "flag_black",
+    "cloth_b": "flag_white",
+    "cloth_c": "flag_green"
+   }
+  },
+  {
+   "p": "fg_charge_star8",
+   "at": [
+    1.25,
+    3.1,
+    0.045
+   ],
+   "mat": {
+    "cloth_charge": "flag_red",
+    "cloth_b": "flag_white"
+   }
+  }
+ ]
+}

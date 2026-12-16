@@ -1,0 +1,49 @@
+{
+ "id": "flag_an",
+ "name": "アンデスの旗 #1",
+ "culture": "an",
+ "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
+ "model": {
+  "arch": "アンデスの虹の縞(ウィパラの多色)と太陽・山・コンドル",
+  "photos": [
+   "旗の意匠の伝統: アンデスの虹の縞(ウィパラの多色)と太陽・山・コンドル(実在の国旗の写しではない)"
+  ],
+  "checked": "12-17 部品の形と紋章の読みやすさを描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "fg_pole_disc",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "fg_cloth_solid",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "mat": {
+    "cloth_a": "flag_red",
+    "cloth_b": "flag_yellow",
+    "cloth_c": "flag_green"
+   }
+  },
+  {
+   "p": "fg_charge_sun",
+   "at": [
+    1.25,
+    3.1,
+    0.045
+   ],
+   "mat": {
+    "cloth_charge": "flag_white",
+    "cloth_b": "flag_yellow"
+   }
+  }
+ ]
+}
