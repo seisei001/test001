@@ -1,0 +1,49 @@
+{
+ "id": "flag_jp",
+ "name": "日本の旗 #1",
+ "culture": "jp",
+ "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
+ "model": {
+  "arch": "日の丸の丸、家紋の簡潔な紋、のぼり(縦の旗)。色は白・赤・紺・黒と金",
+  "photos": [
+   "旗の意匠の伝統: 日の丸の丸、家紋の簡潔な紋、のぼり(縦の旗)。色は白・赤・紺・黒と金(実在の国旗の写しではない)"
+  ],
+  "checked": "12-17 部品の形と紋章の読みやすさを描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "fg_pole_ball",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "fg_cloth_solid",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "mat": {
+    "cloth_a": "flag_black",
+    "cloth_b": "flag_gold",
+    "cloth_c": "flag_white"
+   }
+  },
+  {
+   "p": "fg_charge_bird",
+   "at": [
+    1.25,
+    3.1,
+    0.045
+   ],
+   "mat": {
+    "cloth_charge": "flag_gold",
+    "cloth_b": "flag_gold"
+   }
+  }
+ ]
+}

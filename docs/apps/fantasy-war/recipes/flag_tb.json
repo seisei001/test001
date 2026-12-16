@@ -1,0 +1,57 @@
+{
+ "id": "flag_tb",
+ "name": "チベットの旗 #1",
+ "culture": "tb",
+ "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
+ "model": {
+  "arch": "祈りの旗の五色(青・白・赤・緑・黄)と雪山・結び目・炎",
+  "photos": [
+   "旗の意匠の伝統: 祈りの旗の五色(青・白・赤・緑・黄)と雪山・結び目・炎(実在の国旗の写しではない)"
+  ],
+  "checked": "12-17 部品の形と紋章の読みやすさを描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "fg_pole_tuft",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "fg_vertical_solid",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "mat": {
+    "cloth_a": "flag_yellow",
+    "cloth_b": "flag_red",
+    "cloth_c": "flag_green"
+   }
+  },
+  {
+   "p": "fg_crossbar",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "fg_charge_mountain",
+   "at": [
+    0.6,
+    2.7,
+    0.045
+   ],
+   "mat": {
+    "cloth_charge": "flag_red",
+    "cloth_b": "flag_red"
+   }
+  }
+ ]
+}

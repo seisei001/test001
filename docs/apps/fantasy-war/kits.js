@@ -20,3 +20,4 @@ import './town_kit12.js';
 import './town_kit13.js';
 import './timber_kit1.js';
 import './hanok_l.js';
+import './flag_parts.js';
