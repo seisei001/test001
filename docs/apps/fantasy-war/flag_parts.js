@@ -45,13 +45,15 @@ for(const [k,n] of [['cloth_a','布の地色'],['cloth_b','布の第二色'],['c
 // 波打つ布。横8×縦4の格子で、竿から離れるほど波が大きくなる。分け方は格子の中心で決める。
 const FW=2.4,FH=1.6,FTOP=3.9;
 function cloth(B,shape,div){
- const NX=16,NY=8;
+ const NX=12,NY=6; // 格子は粗くして軽く(分け方の境界は保てる粗さ)
  const P=(i,j)=>{const u=i/NX,v=j/NY; // u=竿から先へ, v=上から下へ
-  let x=u*FW,y=FTOP-v*FH;
+  let x=u*FW;
+  // 先へ行くほど布の高さを細くし(旗らしく)、波を大きくする(12-17 改善)
+  let y=FTOP-FH/2+(v-.5)*FH*(1-.17*u);
   if(shape==='pennant')y=FTOP-FH/2+(v-.5)*FH*(1-u*.92);
-  if(shape==='swallow'&&u>.72){const t=(u-.72)/.28;y=FTOP-FH/2+(v-.5)*FH*(1-t*.55)}
-  const z=Math.sin(u*5.2)*.08*u+Math.sin(v*3.1+u*2)*.015*u;
-  return[x,y-.06*u*u,z]};
+  if(shape==='swallow'&&u>.72){const t=(u-.72)/.28;y=FTOP-FH/2+(v-.5)*FH*(1-.17*u)*(1-t*.55)}
+  const z=Math.sin(u*5.6)*.15*u+Math.sin(v*3.4+u*2.6)*.03*u;
+  return[x,y-.1*u*u,z]};
  for(let i=0;i<NX;i++)for(let j=0;j<NY;j++){
   const u=(i+.5)/NX,v=(j+.5)/NY,k=divKey(div,u,v);
   B.push(k,P(i,j),P(i,j+1),P(i+1,j+1));B.push(k,P(i,j),P(i+1,j+1),P(i+1,j))}}
@@ -71,13 +73,15 @@ function divKey(div,u,v){
   case 'triangle':return u<.34*(1-Math.abs(v-.5)*2)?'cloth_b':'cloth_a';
   case 'border':return (u<.1||u>.92||v<.13||v>.87)?'cloth_b':'cloth_a';
   case 'quarter':return (u<.5)===(v<.5)?'cloth_a':'cloth_b';
+  case 'h5':return ['cloth_a','cloth_b','cloth_c','cloth_b','cloth_a'][Math.min(4,Math.floor(v*5))];
+  case 'v5':return ['cloth_a','cloth_b','cloth_c','cloth_b','cloth_a'][Math.min(4,Math.floor(u*5))];
   case 'chevron':return u<.3&&Math.abs(v-.5)<.5-u*1.2?'cloth_b':(u<.42&&Math.abs(v-.5)<.5-(u-.12)*1.2?'cloth_c':'cloth_a');
   default:return 'cloth_a'}}
 const DIVS={solid:'単色',h2:'横二色',h3:'横三色',v2:'縦二色',v3:'縦三色',cross:'十字',nordic:'北欧十字',
- saltire:'斜め十字',canton:'隅の区画',diag:'斜め分け',triangle:'竿側の三角',border:'縁取り',quarter:'四分割',chevron:'山形'};
+ saltire:'斜め十字',canton:'隅の区画',diag:'斜め分け',triangle:'竿側の三角',border:'縁取り',quarter:'四分割',chevron:'山形',h5:'横五縞',v5:'縦五縞'};
 for(const d in DIVS)part('fg_cloth_'+d,'旗の布・'+DIVS[d],'波打つ布(2.4×1.6m)。色は mat で差し替える','旗の分け方',B=>cloth(B,'rect',d));
 // 形の違いは、よく使う分け方だけ用意する(部品を増やしすぎない)
-for(const d of ['solid','h2','h3','triangle','border'])
+for(const d of ['solid','h2','h3','h5','triangle','border'])
  part('fg_swallow_'+d,'燕尾の旗の布・'+DIVS[d],'先が二つに割れた布','燕尾旗',B=>cloth(B,'swallow',d));
 for(const d of ['solid','h2','triangle'])
  part('fg_pennant_'+d,'三角の小旗・'+DIVS[d],'先へ細る三角の布','三角旗',B=>cloth(B,'pennant',d));
@@ -86,7 +90,7 @@ function vertical(B,div){const NX=3,NY=8,W=.95,H=2.7,TOP=3.75;
  const P=(i,j)=>{const u=i/NX,v=j/NY;return[.12+u*W,TOP-v*H,Math.sin(v*4.2)*.07*v+Math.sin(u*3)*.02]};
  for(let i=0;i<NX;i++)for(let j=0;j<NY;j++){const k=divKey(div,(i+.5)/NX,(j+.5)/NY);
   B.push(k,P(i,j),P(i,j+1),P(i+1,j+1));B.push(k,P(i,j),P(i+1,j+1),P(i+1,j))}}
-for(const d of ['solid','border','h3'])
+for(const d of ['solid','border','h3','h5'])
  part('fg_vertical_'+d,'縦の旗・'+DIVS[d],'横棒から垂らす縦長の布','のぼり・垂れ幕',B=>vertical(B,d));
 
 // ---- 竿と竿頭 ----
@@ -137,15 +141,15 @@ const CHARGES={
    poly(B,A);poly(B,C,'cloth_b')}],
  tree:['木',B=>{poly(B,[[-.06,-.46],[.06,-.46],[.05,-.1],[.3,-.1],[.12,.08],[.34,.08],[0,.48],[-.34,.08],[-.12,.08],[-.3,-.1],[-.05,-.1]])}],
  mountain:['山',B=>poly(B,[[-.48,-.34],[-.16,.3],[0,.08],[.18,.42],[.48,-.34]])],
- wave:['波',B=>{for(let r=0;r<3;r++){const P=[];for(let i=0;i<=12;i++){const x=-.46+.92*i/12;P.push([x,.24-r*.24+.09*Math.sin(i/12*Math.PI*3)])}
-   for(let i=12;i>=0;i--){const x=-.46+.92*i/12;P.push([x,.13-r*.24+.09*Math.sin(i/12*Math.PI*3)])}poly(B,P)}}],
+ wave:['波',B=>{for(let r=0;r<3;r++){const P=[];for(let i=0;i<=8;i++){const x=-.46+.92*i/8;P.push([x,.24-r*.24+.09*Math.sin(i/8*Math.PI*3)])}
+   for(let i=8;i>=0;i--){const x=-.46+.92*i/8;P.push([x,.13-r*.24+.09*Math.sin(i/8*Math.PI*3)])}poly(B,P)}}],
  bird:['鳥',B=>poly(B,[[.46,.34],[.2,.3],[.34,.08],[.12,.12],[.2,-.3],[.02,-.14],[-.14,-.42],[-.1,-.08],[-.42,-.2],[-.24,.06],[-.46,.3],[-.12,.26],[.02,.46],[.16,.4]])],
  beast:['獣',B=>poly(B,[[.44,.3],[.3,.42],[.14,.3],[.1,.1],[-.3,.14],[-.46,.34],[-.4,.02],[-.3,-.06],[-.28,-.42],[-.14,-.42],[-.1,-.12],[.14,-.12],[.18,-.42],[.32,-.42],[.3,-.02],[.44,.08]])],
  dragon:['竜',B=>poly(B,[[.46,.4],[.24,.44],[.3,.24],[.08,.3],[-.06,.12],[-.3,.2],[-.46,.02],[-.28,-.02],[-.34,-.3],[-.12,-.14],[.04,-.34],[.12,-.1],[.34,-.16],[.26,.06],[.46,.14]])],
  ship:['船',B=>{poly(B,[[-.48,-.18],[.48,-.18],[.34,-.42],[-.34,-.42]]);
    poly(B,[[.02,-.12],[.02,.44],[.34,-.12]]);poly(B,[[-.06,-.12],[-.06,.34],[-.3,-.12]])}],
  sword:['剣',B=>poly(B,[[0,.5],[.07,.34],[.07,-.06],[.3,-.06],[.3,-.16],[.06,-.16],[.06,-.34],[.12,-.44],[-.12,-.44],[-.06,-.34],[-.06,-.16],[-.3,-.16],[-.3,-.06],[-.07,-.06],[-.07,.34]])],
- flower:['花',B=>{for(let i=0;i<5;i++){const a=Math.PI/2+i*Math.PI*2/5;poly(B,discPts(.2,8,.26*Math.cos(a),.26*Math.sin(a)))}poly(B,discPts(.14,10),'cloth_b')}],
+ flower:['花',B=>{for(let i=0;i<5;i++){const a=Math.PI/2+i*Math.PI*2/5;poly(B,discPts(.2,6,.26*Math.cos(a),.26*Math.sin(a)))}poly(B,discPts(.14,8),'cloth_b')}],
  knot:['結び目',B=>{const s=.3,w=.09;[[0,s],[s,0],[0,-s],[-s,0]].forEach(([x,y])=>box(B,'cloth_charge',w*2.4,w*2.4,.02,x,y,0,Math.PI/4,''));
    box(B,'cloth_charge',s*2,w,.02,0,s,0,0,'');box(B,'cloth_charge',s*2,w,.02,0,-s,0,0,'');
    box(B,'cloth_charge',w,s*2,.02,-s,0,0,0,'');box(B,'cloth_charge',w,s*2,.02,s,0,0,0,'');poly(B,starPts(.16,4,.4))}],
@@ -155,9 +159,38 @@ const CHARGES={
  wheel:['輪',B=>{const P=discPts(.44,16),Q=discPts(.34,16);
    for(let i=0;i<16;i++){B.two('cloth_charge',[P[i][0],P[i][1],0],[P[(i+1)%16][0],P[(i+1)%16][1],0],[Q[(i+1)%16][0],Q[(i+1)%16][1],0]);
     B.two('cloth_charge',[P[i][0],P[i][1],0],[Q[(i+1)%16][0],Q[(i+1)%16][1],0],[Q[i][0],Q[i][1],0])}
-   for(let i=0;i<8;i++){const a=i/8*Math.PI*2;rod(B,'cloth_charge',[0,0,0],[.34*Math.cos(a),.34*Math.sin(a),0],.05,.02,'')}
+   for(let i=0;i<8;i++){const a=i/8*Math.PI*2,px=-Math.sin(a)*.025,py=Math.cos(a)*.025;
+    poly(B,[[px,py],[.34*Math.cos(a)+px,.34*Math.sin(a)+py],[.34*Math.cos(a)-px,.34*Math.sin(a)-py],[-px,-py]])}
    poly(B,discPts(.1,10))}]};
-for(const c in CHARGES)part('fg_charge_'+c,'紋章・'+CHARGES[c][0],'布に付ける平たい紋章(約0.9m)','旗の紋章',CHARGES[c][1]);
+// 紋章は大きく(布の高さの約7割)、縁取り(フィンブリエーション)つきの版も用意する(12-17 改善)。
+// 形を作り直さず、元の紋章の三角形を集めて拡大する。縁取りは一回り大きい同じ形を cloth_c で後ろに置く。
+function chargeScaled(fn,s,rimS){return B=>{
+ const cap={g:{},push(k,a,b,c){(this.g[k]||(this.g[k]=[])).push(...a,...b,...c)},
+  two(k,a,b,c){this.push(k,a,b,c);this.push(k,a,c,b)}};
+ fn(cap);
+ const emit=(sc,z,remap)=>{for(const k in cap.g){const a=cap.g[k];
+  for(let i=0;i<a.length;i+=9)B.push(remap?remap(k):k,
+   [a[i]*sc,a[i+1]*sc,a[i+2]*sc+z],[a[i+3]*sc,a[i+4]*sc,a[i+5]*sc+z],[a[i+6]*sc,a[i+7]*sc,a[i+8]*sc+z])}};
+ if(rimS)emit(rimS,-.016,()=>'cloth_c');
+ emit(s,0,null)}}
+const SMALL_OK=['star','sun','moon','disc','diamond','cross','flower','tree','bird','ship','star8','flame'];
+for(const c in CHARGES){
+ part('fg_charge_'+c,'紋章・'+CHARGES[c][0],'布に付ける平たい紋章(約1.15m)','旗の紋章',chargeScaled(CHARGES[c][1],1.25,0));
+ part('fg_charge_'+c+'_rim','紋章・'+CHARGES[c][0]+'(縁取り)','縁取りつきの紋章。縁の色は cloth_c で差し替える','旗の紋章',chargeScaled(CHARGES[c][1],1.25,1.42));
+ if(SMALL_OK.includes(c)){
+  part('fg_charge_'+c+'_s','小さい紋章・'+CHARGES[c][0],'隅の区画や双子用(約0.55m)','旗の紋章',chargeScaled(CHARGES[c][1],.6,0));
+  part('fg_charge_'+c+'_s_rim','小さい紋章・'+CHARGES[c][0]+'(縁取り)','縁取りつきの小さい紋章','旗の紋章',chargeScaled(CHARGES[c][1],.6,.72))}}
+// 副要素の部品(12-17 改善: 細部で国を分ける)
+part('fg_canton','隅の区画の板','竿側上の区画。色は cloth_b で差し替える','旗の副要素',B=>{
+ const NX=7,NY=4;const P=(i,j)=>{const u=i/NX*.42,v=j/NY*.5;
+  return[u*FW,FTOP-FH/2+(v-.5)*FH*(1-.17*u)-.1*u*u,Math.sin(u*5.6)*.15*u+.05]};
+ for(let i=0;i<NX;i++)for(let j=0;j<NY;j++){B.push('cloth_b',P(i,j),P(i,j+1),P(i+1,j+1));B.push('cloth_b',P(i,j),P(i+1,j+1),P(i+1,j))}});
+part('fg_stars3','小さい星3つ','副要素の星の列。色は cloth_charge','旗の副要素',B=>{
+ for(const dx of[-.42,0,.42])plate(B,'cloth_charge',starPts(.15,5),[dx,0,0],X,Y)});
+part('fg_frame','内側の縁取り','副要素の二重の縁。色は cloth_b','旗の副要素',B=>{
+ const w=.07,x0=.22,x1=FW-.22,y0=FTOP-FH+.2,y1=FTOP-.2;
+ box(B,'cloth_b',x1-x0,w,.02,(x0+x1)/2,y1-.14,0,0,'');box(B,'cloth_b',x1-x0,w,.02,(x0+x1)/2,y0-.02,0,0,'');
+ box(B,'cloth_b',w,y1-y0,.02,x0,y0,0,0,'');box(B,'cloth_b',w,y1-y0,.02,x1,y0,0,0,'')});
 
 // ---- 文化ごとの意匠の文法 ----
 // shapes: 布の形 / divs: 分け方 / palettes: 色の組 [地,第二色,第三色,紋章] / charges: 紋章 / finials: 竿頭
@@ -255,8 +288,28 @@ export const FLAG_GRAMMAR={
 
 // ---- 旗のクラス ----
 // 種から引くだけ。形は作らない。同じ文化・同じ種なら必ず同じ旗になる。
+// 12-17 改善: 紋章学の対比の規則(金属色=白・黄・金・銀・砂色 と 色 を重ね、
+// 同じ側どうしを重ねない)、紋章は必ず付ける(何も無い旗を出さない)、
+// 副要素(隅の区画・星の列・内側の縁・双子の紋章・五縞)で細部を分ける。
 function rng(seed){let s=(seed*2654435761)>>>0;return()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^(s>>>15),1|s);
  t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+const METAL=new Set(['flag_white','flag_silver','flag_gold','flag_yellow','flag_sand']);
+const tinct=k=>METAL.has(k)?'metal':'colour';
+// 文化の色の組に出てくる色の中から、against と対比する色を選ぶ(文化の色の範囲を出ない)
+function contrastColour(pool,against,r,avoid){
+ if(tinct(against)!==tinct(avoid||against)&&avoid!==against)return avoid;
+ const cand=pool.filter(k=>tinct(k)!==tinct(against)&&k!==against);
+ if(cand.length)return cand[Math.floor(r()*cand.length)];
+ return tinct(against)==='metal'?'flag_red':'flag_white'}
+// 副要素の候補(文化ごと)。canton=隅の区画に小さい紋章、stars=星の列、frame=内側の縁、twin=双子の紋章
+const STRIPE5=new Set(['an','af','in','me','tb','eub','ru','gr','id']); // 五縞が似合う文化
+const EXTRAS={
+ eu:['canton','frame','twin'],eub:['canton','stars'],ru:['frame','stars'],jp:['frame'],
+ cn:['frame','canton'],kr:['frame'],me:['stars','canton'],mea:['frame','stars'],
+ in:['stars','frame'],fant:['stars','frame'],dark:['frame','stars'],wood:['frame'],
+ gr:['canton','stars'],tb:['frame','stars'],ne:['canton'],rm:['frame','twin'],
+ an:['stars','frame'],af:['stars','canton'],id:['canton','stars'],alp:['frame'],
+ bt:['frame'],oc:['stars','canton']};
 export class Flag{
  constructor(culture,seed=1){
   const g=FLAG_GRAMMAR[culture];if(!g)throw new Error('文化が無い: '+culture);
@@ -265,25 +318,62 @@ export class Flag{
   const pick=a=>a[Math.floor(r()*a.length)];
   const wpick=a=>{let t=0;const w=a.map((_,i)=>Math.max(1,4-i));w.forEach(x=>t+=x);let x=r()*t;for(let i=0;i<a.length;i++){x-=w[i];if(x<0)return a[i]}return a[0]}; // 表の先頭ほど文化らしい形
   this.shape=wpick(g.shapes);
-  const divs=g.divs.filter(d=>this.shape==='rect'||CLOTH_OK[this.shape].includes(d));
+  // 五縞は三色の文化に副要素として足す
+  let divs0=g.divs.slice();
+  if(divs0.includes('h3')&&STRIPE5.has(culture))divs0.push('h5');
+  if(divs0.includes('v3'))divs0.push('v5');
+  const divs=divs0.filter(d=>this.shape==='rect'||CLOTH_OK[this.shape].includes(d));
   this.division=wpick(divs.length?divs:['solid']);
-  this.palette=pick(g.palettes);
-  this.charge=r()<.9?pick(g.charges):null;      // 紋章なしの旗もある
-  this.chargePos=this.division==='canton'?'canton':(r()<.18?'hoist':'center');
+  const pool=g._pool||(g._pool=[...new Set(g.palettes.flat())]); // 文化の色の一覧は一度だけ作る
+  let[a,b,c,ch]=pick(g.palettes);
+  // 対比の規則: 隣り合う分け方の色、紋章と地の色は、金属色と色の組み合わせにする
+  if(this.division!=='solid')b=contrastColour(pool,a,r,b);
+  if(['h3','v3','h5','v5','chevron'].includes(this.division))c=contrastColour(pool,b,r,c);
+  this.charge=pick(g.charges);           // 紋章は必ず付ける
+  this.chargePos=this.division==='canton'?'canton':(r()<.15?'hoist':'center');
+  // 副要素(縦・三角の旗には付けない。隅の区画の分け方と重ねない)
+  this.extra=null;
+  if(this.shape==='rect'||this.shape==='swallow'){
+   if(r()<.5){const cand=(EXTRAS[culture]||['frame']).filter(e=>
+     !(e==='canton'&&(this.division==='canton'||this.chargePos!=='center'))&&
+     !(e==='twin'&&!SMALL_OK.includes(this.charge))&&
+     !(e==='frame'&&this.division==='border'));
+    if(cand.length)this.extra=pick(cand)}}
+  if(this.extra==='frame'&&this.division==='solid')b=contrastColour(pool,a,r,b);
+  const behind=this.chargePos==='canton'||this.extra==='canton'?b:a;
+  ch=contrastColour(pool,behind,r,ch);
+  // 縁取りの色: 紋章と対比し、地とも違う色を文化の色から選ぶ
+  const rimCand=pool.filter(k=>tinct(k)!==tinct(ch)&&k!==behind);
+  this.rim=rimCand.length?rimCand[Math.floor(r()*rimCand.length)]
+   :(tinct(ch)==='metal'?'flag_black':'flag_white');
+  this.palette=[a,b,c,ch];
   this.finial=pick(g.finials);
   this.name=(CULTURES[culture]?CULTURES[culture].n:culture)+'の旗 #'+seed;
  }
  clothId(){return 'fg_'+(this.shape==='rect'?'cloth':this.shape)+'_'+this.division}
+ // 見分けの署名。分け方・色・紋章が同じ旗は「似ている」とみなす
+ signature(){return[this.division,this.palette.join(),this.charge].join('|')}
  placements(){
   const[a,b,c,ch]=this.palette;
   const L=[{key:'fg_pole_'+this.finial,x:0,y:0,z:0,ry:0},
            {key:this.clothId(),x:0,y:0,z:0,ry:0,mat:{cloth_a:a,cloth_b:b,cloth_c:c}}];
   if(this.shape==='vertical')L.push({key:'fg_crossbar',x:0,y:0,z:0,ry:0});
-  if(this.charge){
-   const vert=this.shape==='vertical';
-   const pos=this.chargePos==='canton'?[.52,3.5]:this.chargePos==='hoist'?[.55,3.1]:vert?[.6,2.7]:[1.25,3.1];
-   L.push({key:'fg_charge_'+this.charge,x:pos[0],y:pos[1],z:.045,ry:0,
-           mat:{cloth_charge:ch,cloth_b:b}})}
+  const waveZ=x=>Math.sin(x/FW*5.6)*.15*(x/FW)+.05;
+  const chargeMat={cloth_charge:ch,cloth_b:b,cloth_c:this.rim};
+  if(this.extra==='canton'){
+   L.push({key:'fg_canton',x:0,y:0,z:0,ry:0,mat:{cloth_b:b}});
+   const cc=SMALL_OK.includes(this.charge)?this.charge:'star';
+   L.push({key:'fg_charge_'+cc+'_s_rim',x:.5,y:3.48,z:waveZ(.5),ry:0,mat:chargeMat});
+  }else if(this.extra==='twin'){
+   for(const x of[.82,1.68])L.push({key:'fg_charge_'+this.charge+'_s_rim',x,y:3.08,z:waveZ(x),ry:0,mat:chargeMat});
+  }else{
+   const vert=this.shape==='vertical',penn=this.shape==='pennant';
+   const small=vert||penn||this.chargePos!=='center';
+   const id='fg_charge_'+this.charge+(small?(SMALL_OK.includes(this.charge)?'_s_rim':'_rim'):'_rim');
+   const pos=this.chargePos==='canton'?[.52,3.5]:this.chargePos==='hoist'?[.55,3.08]:vert?[.6,2.7]:[1.25,3.08];
+   L.push({key:id,x:pos[0],y:pos[1],z:vert?.06:waveZ(pos[0]),ry:0,mat:chargeMat})}
+  if(this.extra==='stars')L.push({key:'fg_stars3',x:1.25,y:3.66,z:waveZ(1.25),ry:0,mat:{cloth_charge:ch}});
+  if(this.extra==='frame')L.push({key:'fg_frame',x:0,y:0,z:.04,ry:0,mat:{cloth_b:b}});
   return L}
  recipe(){
   const L=this.placements();
@@ -291,13 +381,29 @@ export class Flag{
    from:'旗のクラス flag_parts.js(文化の意匠の文法+種)',
    model:{arch:this.grammar.note,
     photos:['旗の意匠の伝統: '+this.grammar.note+'(実在の国旗の写しではない)'],
-    checked:'12-17 部品の形と紋章の読みやすさを描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安'},
+    checked:'12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安'},
    mats:{},parts:L.map(it=>{const o={p:it.key,at:[it.x,it.y,it.z]};if(it.mat)o.mat=it.mat;return o})}}
  describe(){
   const[a,b,c,ch]=this.palette,n=k=>MATERIALS[k].n.replace('旗の','');
-  return n(a)+'地・'+DIVS[this.division]+(this.charge?'・'+n(ch)+'の'+CHARGES[this.charge][0]:'・紋章なし')
+  return n(a)+'地・'+DIVS[this.division]+'・'+n(ch)+'の'+CHARGES[this.charge][0]
+   +(this.extra?'・'+{canton:'隅の区画',stars:'星の列',frame:'内側の縁',twin:'双子'}[this.extra]:'')
    +'・竿頭は'+FINIALS[this.finial][0]+(this.shape!=='rect'?'・'+{swallow:'燕尾',pennant:'三角',vertical:'縦の旗'}[this.shape]:'')}
+ // 国の集まりに旗を割り当てる。似た旗(分け方・色・紋章が同じ)が出たら種を決定的にずらす。
+ // list は [{culture,seed}] か [[culture,seed],…]。戻りは Flag の並び(種がずれたものは seed が変わる)。
+ static assign(list){
+  const seen=new Set(),out=[];
+  for(const it of list){
+   const culture=Array.isArray(it)?it[0]:it.culture;
+   let seed=Array.isArray(it)?it[1]:it.seed;
+   let f=new Flag(culture,seed),tries=0;
+   while(seen.has(f.signature())&&tries<500){seed+=7919;f=new Flag(culture,seed);tries++}
+   seen.add(f.signature());out.push(f)}
+  return out}
 }
-const CLOTH_OK={swallow:['solid','h2','h3','triangle','border'],
- pennant:['solid','h2','triangle'],vertical:['solid','border','h3']};
+// 国の集まりそのものを持つ形。flags が割り当て済みの旗の並び。
+export class FlagSet{
+ constructor(list){this.flags=Flag.assign(list)}
+ get length(){return this.flags.length}}
+const CLOTH_OK={swallow:['solid','h2','h3','h5','triangle','border'],
+ pennant:['solid','h2','triangle'],vertical:['solid','border','h3','h5']};
 export const FLAG_CULTURES=Object.keys(FLAG_GRAMMAR);

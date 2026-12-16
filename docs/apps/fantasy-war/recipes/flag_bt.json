@@ -8,7 +8,7 @@
   "photos": [
    "旗の意匠の伝統: ブータンの橙と黄の斜め分けと竜、祈りの旗の縦の形(実在の国旗の写しではない)"
   ],
-  "checked": "12-17 部品の形と紋章の読みやすさを描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+  "checked": "12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
  },
  "mats": {},
  "parts": [
@@ -34,15 +34,16 @@
    }
   },
   {
-   "p": "fg_charge_dragon",
+   "p": "fg_charge_knot_rim",
    "at": [
-    0.55,
-    3.1,
-    0.045
+    1.25,
+    3.08,
+    0.06742454796949594
    ],
    "mat": {
-    "cloth_charge": "flag_white",
-    "cloth_b": "flag_orange"
+    "cloth_charge": "flag_orange",
+    "cloth_b": "flag_orange",
+    "cloth_c": "flag_gold"
    }
   }
  ]

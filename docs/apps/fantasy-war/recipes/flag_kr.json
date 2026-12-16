@@ -8,12 +8,12 @@
   "photos": [
    "旗の意匠の伝統: 太極と四卦の考え方、五色。白地に赤と青(実在の国旗の写しではない)"
   ],
-  "checked": "12-17 部品の形と紋章の読みやすさを描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+  "checked": "12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
  },
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_flame",
+   "p": "fg_pole_ball",
    "at": [
     0,
     0,
@@ -42,15 +42,16 @@
    ]
   },
   {
-   "p": "fg_charge_mountain",
+   "p": "fg_charge_mountain_rim",
    "at": [
     0.6,
     2.7,
-    0.045
+    0.06
    ],
    "mat": {
     "cloth_charge": "flag_red",
-    "cloth_b": "flag_red"
+    "cloth_b": "flag_red",
+    "cloth_c": "flag_white"
    }
   }
  ]
