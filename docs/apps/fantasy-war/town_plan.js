@@ -108,7 +108,8 @@ export function planTown(o) {
       // 川岸の荷揚げ場と倉の列(川沿いの道+倉の区画)
       const bank = pts.map(p => add(p, mul([-d[1], d[0]], -(P.river.w / 2 + 6))));
       const r = road(bank, 'quay', 6); lotsAlong(r, L0 * 1.6, L0 * 3.4, [-1], 'ware');
-      P.marks.push({kind: 'bridge', pos: add(p0, mul(d, L0 * 2.5))});
+      // 橋: 川を渡る大通りごとに、川の手前から向こう岸まで
+      for (const r of radials) { const i = r.pts.findIndex(wet); if (i < 1) continue; let j = i; while (j < r.pts.length - 1 && wet(r.pts[j])) j++; if (wet(r.pts[j])) continue; P.marks.push({kind: 'bridge', a: r.pts[i - 1], b: r.pts[j], pos: mul(add(r.pts[i - 1], r.pts[j]), 0.5)}); }
     } else if (k === 'street') {
       gen++;
       // 今ある道に沿って区画を切る。足りなければ枝の道を出す

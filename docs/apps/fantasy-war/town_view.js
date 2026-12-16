@@ -5,6 +5,8 @@
 // 単位は m。y が上。
 import {planTown} from './town_plan.js';
 import {loadHouses, recipeFor, makeKeyMat, collect, meshes, bounds, fromRecipe} from './house_build.js';
+import * as CL from './castle_lib.js';
+import * as CB from './castle_build.js';
 let HB = null; const HC = {};
 async function houses() { return HB || (HB = await loadHouses()); }
 function house(id, s) { const k = id + '#' + s; if (HC[k]) return HC[k]; const L = fromRecipe(recipeFor(HB, id, s).rec, s); return (HC[k] = [L, bounds(L)]); }
@@ -69,27 +71,41 @@ export async function buildTown(THREE, o) {
   const real = new THREE.Group(); const tri = meshes(THREE, realG, keyMat, real); G.add(real);
   if (bb.length) G.add(boards(THREE, atlas, TYPES, bb));
   G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri, baked: HT.baked};
-  // 城壁と塔
-  const stone = new THREE.MeshLambertMaterial({color: 0x9a9284}), ruin = new THREE.MeshLambertMaterial({color: 0x8a8274});
+  // ---- 城壁・塔・門・橋・城(城の部品 castle_lib.js / castle_build.js。城の生成と同じ形の道具) ----
+  CL.reset();
+  const outN = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; let n = CL.perp(d); const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (n[0] * m[0] + n[1] * m[1] < 0) n = [-n[0], -n[1]]; return n; };   // 外向き
+  const wall = (a, b, T, H) => CL.wallRun(a, b, T, H, outN(a, b));
   for (const w of P.walls) {
-    if (w.razed) continue;
     const pts = w.pts.concat([w.pts[0]]);
+    if (w.razed) { for (let i = 0; i < w.pts.length; i += 6) CL.drumTower(w.pts[i][0], w.pts[i][1], 4.5, 12, {small: true}); continue; }   // 壁の跡: 塔が所々に残る
     for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const m = new THREE.Mesh(new THREE.BoxGeometry(l, 9, 2.5), stone); m.position.set((a[0] + b[0]) / 2, 4.5, (a[1] + b[1]) / 2); m.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); G.add(m);
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.5, 14, 8), stone); t.position.set(a[0], 7, a[1]); G.add(t);
+      const a = pts[i - 1], b = pts[i];
+      // 門のある区間は、門の建物の幅だけ壁を空ける
+      const gate = w.gates.find(g => CB.segD(g, a, b) < 6);
+      if (gate) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], t = (gate[0] - a[0]) * d[0] + (gate[1] - a[1]) * d[1];
+        wall(a, [a[0] + d[0] * Math.max(0, t - 7), a[1] + d[1] * Math.max(0, t - 7)], 3, 9); wall([a[0] + d[0] * Math.min(L, t + 7), a[1] + d[1] * Math.min(L, t + 7)], b, 3, 9);
+        CL.gateBlock(a[0] + d[0] * t, a[1] + d[1] * t, d, outN(a, b), 14, 10, 13); }
+      else wall(a, b, 3, 9);
+      CL.drumTower(a[0], a[1], 4.5, 13);
     }
   }
-  // ランドマーク(粗い実体。5-2 ④)
   for (const k of P.marks) {
-    const [x, z] = k.pos;
-    if (k.kind === 'church') { const b = new THREE.Mesh(new THREE.BoxGeometry(34, 16, 14), new THREE.MeshLambertMaterial({color: 0xcfc6b0})); b.position.set(x, 8, z); G.add(b); const s = new THREE.Mesh(new THREE.ConeGeometry(5, 38, 4), new THREE.MeshLambertMaterial({color: 0x4f5a66})); s.position.set(x + 15, 32, z); G.add(s); const tw = new THREE.Mesh(new THREE.BoxGeometry(9, 26, 9), new THREE.MeshLambertMaterial({color: 0xcfc6b0})); tw.position.set(x + 15, 13, z); G.add(tw); }
-    else if (k.kind === 'gate') { const g = new THREE.Mesh(new THREE.BoxGeometry(12, 16, 10), stone); g.position.set(x, 8, z); G.add(g); }
-    else if (k.kind === 'tower') { const t = new THREE.Mesh(new THREE.CylinderGeometry(5, 6, 20, 8), ruin); t.position.set(x, 10, z); G.add(t); }
-    else if (k.kind === 'bridge') { const b = new THREE.Mesh(new THREE.BoxGeometry(10, 2, (P.river?.w || 20) + 10), stone); b.position.set(x, 2, z); G.add(b); }
-    else if (k.kind === 'castle') { const k2 = new THREE.Mesh(new THREE.BoxGeometry(30, 26, 30), stone); k2.position.set(x, 13, z); G.add(k2); for (const [dx, dz] of [[-28, -28], [28, -28], [28, 28], [-28, 28]]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(6, 7, 22, 8), stone); t.position.set(x + dx, 11, z + dz); G.add(t); } const cw = new THREE.Mesh(new THREE.BoxGeometry(60, 8, 60), stone); cw.position.set(x, 4, z); G.add(cw); }
-    else if (k.kind === 'market') { const m = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 8), new THREE.MeshLambertMaterial({color: 0xb08850})); m.position.set(x, 3, z); G.add(m); }
+    if (k.kind === 'bridge' && k.a) CB.bridge(k.a, k.b, 3, false);
+    if (k.kind === 'castle') { const [x, z] = k.pos; CL.keep(x, z, 18, 18, 24, 0); const q = [[-26, -26], [26, -26], [26, 26], [-26, 26]]; for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; { const A = [x + a[0], z + a[1]], B = [x + b[0], z + b[1]]; let n = outN([a[0], a[1]], [b[0], b[1]]); CL.wallRun(A, B, 3, 10, n); } CL.drumTower(x + a[0], z + a[1], 5, 15); } }
   }
+  const CM = CL.makeMats(); let ctri = 0;
+  for (const m of CL.MAT_KEYS) { const g = CL.G[m]; if (!g.p.length) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2)); geo.computeVertexNormals(); G.add(new THREE.Mesh(geo, CM[m] || CM.wall)); ctri += g.p.length / 9; }
+  // ---- 広場の建物(作業台の部品の建物 house_build.js。今あるのは欧州風の1種ずつ。無い物は liaison.md 4章で依頼済み) ----
+  const lmG = {}, LM = {church: 'whole:church', market: 'whole:stall'};
+  const putB = (id, x, z, ry, sd = 1) => { try { const [L, b] = house(id, sd); const cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2, c = Math.cos(ry), s2 = Math.sin(ry); collect(L, lmG, null, {x: x - (cx * c + cz * s2), y: 0, z: z - (-cx * s2 + cz * c), ry}); return true; } catch (e) { console.warn('建物が組めない', id, e); return false; } };
+  for (const k of P.marks) {
+    const [x, z] = k.pos, toC = Math.atan2(-x, -z);                     // 正面を広場の中心へ
+    if (k.kind === 'church') putB(LM.church, x, z, toC);
+    else if (k.kind === 'market') { for (let i = 0; i < 4; i++) putB(LM.market, x + (i % 2) * 7 - 3.5, z + Math.floor(i / 2) * 6 - 3, toC, 1 + i); putB('whole:well2', x + 10, z + 6, 0); }
+  }
+  if (P.plaza) putB('whole:fountain', 0, 0, 0);
+  const lm = new THREE.Group(); meshes(THREE, lmG, keyMat, lm); G.add(lm);
+  G.userData.castleTri = ctri;
   G.userData.ext = ext;
   return G;
 }
