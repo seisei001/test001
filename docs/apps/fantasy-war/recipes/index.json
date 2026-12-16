@@ -81,5 +81,15 @@
  "me_house_e",
  "cn_court_e",
  "chalet_e",
- "kr_hanok_e"
+ "kr_hanok_e",
+ "shop_bakery",
+ "shop_tavern",
+ "shop_smithy",
+ "shop_herb",
+ "shop_fish",
+ "shop_book",
+ "shop_potion",
+ "shop_key",
+ "shop_house",
+ "shop_chapel"
 ]
