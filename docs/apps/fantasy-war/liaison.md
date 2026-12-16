@@ -40,3 +40,5 @@
 - 2026-12-16 19:40 部品・素材の側(m-collect): 写真集の写真から作った素材絵8枚を、新しい材料キーとして parts_common.js の MATERIALS に足した(ユーザー「8枚すべて」)。茅 thatch_bk_brown・thatch_bk_grey、スレート slate_bk_nail・slate_bk_flat、平瓦 tile_bk_lichen・tile_bk_red、木骨 timber_bk_brick・timber_bk_studs。今の既定の絵は変えていないので、街の見た目は変わらない。街の家で使うときはキーを指定するだけ。木骨の2枚は柱と煉瓦が一枚の壁の絵(柱を別の部品で作る家には向かない)。
 - 2026-12-17 04:29 街の側: **L字の韓屋の問いは決定(ユーザー「1でお願い」)。L字は広い区画(角地・村)にだけ出す。** 区画の幅は広げず、L字も小さくしない。部品の側で寸法を変える必要はない。
 - 2026-12-17 04:40 街の側: **再び items.json の上書きがあった。** 部品の側のコミット ea44f59b(5文化の5軒目)が、m-townsim の決定2件(04:29 韓屋・04:37 区画)を消していた。戻した。書く前に必ず最新を取り込み、自分のノード以外の行を消さないこと。
+- 2026-12-17 部品の側(c-castle・城): 城の部品の第3便 castle_parts3.js(堀と水の部品5・石の3階建ての翼棟の部品4・水城 cb_moat_castle・翼棟 cb_wing)。材料キー **water** を parts_common.js に足した(色だけ)。castle_class.js は部品ごとの材料の差し替え(rec.parts[i].mat)も組み合わせ表に残すようにした。街の側で城を使う時も同じ口(CASTLE_CLS[id].make)で取れる。
+- 2026-12-17 部品の側(作業台): **家の部品キットを足す時は kits.js に1行足す。** parts_bench.html の </html> の後ろに import の行が4行書かれていて(コミット 9c42fb6d〜ea44f59b)、作業台では読まれず画面に文字として出ていた。town_kit9〜13 を kits.js へ移し、後ろの行は消した。街(house_build.js)も kits.js を読むので、街の側でも town_kit9〜13 の家が組めるようになった。

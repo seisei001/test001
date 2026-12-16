@@ -338,7 +338,7 @@ export function castleCulture(c){const s=CS[c]||CS.eu,m=t=>TEX_MATERIAL[t]||null
   mats:{stone_cut:m(s.tex.wall)||'stone_cut',rubble:m(s.tex.rubble)||'rubble',slate:m(s.tex.roof)||'slate'}}}
 let CC=castleCulture('eu');
 // 文化 c で、組む決まり id の種 seed の1つを組む。置いた部品それぞれに材料の差し替え(mat)をつける
-export function assembleCastle(id,seed=1,c='eu'){const keep=CC;CC=castleCulture(c);try{const o=assemble(id,seed);o.L.forEach(it=>it.mat={...CC.mats});o.culture=CC;return o}finally{CC=keep}}
+export function assembleCastle(id,seed=1,c='eu'){const keep=CC;CC=castleCulture(c);try{const o=assemble(id,seed);o.L.forEach(it=>it.mat={...CC.mats,...(it.mat||{})});o.culture=CC;return o}finally{CC=keep}}
 export const CASTLE_BUILDINGS=[];
 
 // ==================== 部品で組む城の建物(cb_。組む決まり=組み合わせ表を作る道具) ====================

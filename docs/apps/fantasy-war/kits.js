@@ -1,6 +1,7 @@
 // kits.js — 家の部品キットの一覧(12-16・仕様 parts_spec.html 0-11)。作業台(parts_bench.html)と街(castle_town.html・house_build.js)は、これ1つを読む。
 // 部品キットのファイルを足したら、ここに1行足す(足さないと、作業台か街のどちらかで「部品が無い」になる)。
-// 城の部品(castle_parts1.js・castle_parts2.js)は城を選んだ時に castle_class.js が読む(ここには入れない)。
+// 12-17 town_kit9〜13 をここへ移した(作業台の </html> の後ろに書かれていて、作業台では読まれず文字として出ていた)。
+// 城の部品(castle_parts1.js〜castle_parts3.js)は城を選んだ時に castle_class.js が読む(ここには入れない)。
 import './fantasy_kit1.js';
 import './fantasy_kit2.js';
 import './fantasy_kit3.js';
@@ -12,5 +13,10 @@ import './town_kit5.js';
 import './town_kit6.js';
 import './town_kit7.js';
 import './town_kit8.js';
+import './town_kit9.js';
+import './town_kit10.js';
+import './town_kit11.js';
+import './town_kit12.js';
+import './town_kit13.js';
 import './timber_kit1.js';
 import './hanok_l.js';

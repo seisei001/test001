@@ -41,6 +41,7 @@ export const MATERIALS={
  grass_lawn:{n:'草地(芝)',tex:'grass_lawn',col:0x6f8a59,tile:9.0,note:'12-13 WRAD TEXTURES(CC0)の写真。grass の別の案'},
  earth:{n:'土',tex:'earth',col:0x7a5a3a,tile:4.0},
  rock:{n:'岩',tex:'rock',col:0x8a847b,tile:4.0},
+ water:{n:'水(堀・池)',col:0x4a86b0,tile:6.0,note:'12-17 城の水の堀(castle_parts3.js)のために足した。絵は無く色だけ(城の画面の水と同じ色)'},
  lava:{n:'溶岩',tex:'lava',col:0xc0461c,tile:4.0},
  // 12-13 ユーザー「部品作りに活かそう」: m-collect が集めた CC0 の絵(CREDITS.md)で、足りなかったキーを足した(家の部品 fantasy_kit1.js が使う)
  snow:{n:'雪の塊',tex:'snow',col:0xf2f6f8,tile:2.0},
