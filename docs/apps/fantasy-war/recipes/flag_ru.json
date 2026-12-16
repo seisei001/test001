@@ -1,19 +1,19 @@
 {
- "id": "flag_ru",
+ "id": "flag_ru_1",
  "name": "ロシアの旗 #1",
  "culture": "ru",
  "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
  "model": {
-  "arch": "スラヴの三色(白・青・赤)と双頭の鷲・熊、教会の十字の竿頭",
+  "arch": "スラヴの三色と双頭の鷲・騎手・聖像の丸枠、教会の十字の竿頭と垂れ幕(ホルグフ)",
   "photos": [
-   "旗の意匠の伝統: スラヴの三色(白・青・赤)と双頭の鷲・熊、教会の十字の竿頭(実在の国旗の写しではない)"
+   "旗の意匠の伝統: スラヴの三色と双頭の鷲・騎手・聖像の丸枠、教会の十字の竿頭と垂れ幕(ホルグフ)(実在の国旗の写しではない)"
   ],
-  "checked": "12-17 横三角の模様を除去(描画の重心座標の誤りで布に三角形の穴が出ていた。布の区画も平面にして陰影の三角形を出さない)。88本を描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+  "checked": "12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
  },
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_spear",
+   "p": "fg_pole_ball",
    "at": [
     0,
     0,
@@ -28,21 +28,21 @@
     0
    ],
    "mat": {
-    "cloth_a": "flag_blue",
-    "cloth_b": "flag_white",
+    "cloth_a": "flag_crimson",
+    "cloth_b": "flag_gold",
     "cloth_c": "flag_red"
    }
   },
   {
-   "p": "fg_charge_sun_s_rim",
+   "p": "fg_charge_tree_s_rim",
    "at": [
     0.55,
     3.08,
     0.08296446496679229
    ],
    "mat": {
-    "cloth_charge": "flag_white",
-    "cloth_b": "flag_white",
+    "cloth_charge": "flag_gold",
+    "cloth_b": "flag_gold",
     "cloth_c": "flag_black"
    }
   }

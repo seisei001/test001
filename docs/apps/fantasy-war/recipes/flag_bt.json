@@ -1,19 +1,19 @@
 {
- "id": "flag_bt",
+ "id": "flag_bt_1",
  "name": "ブータンの旗 #1",
  "culture": "bt",
  "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
  "model": {
-  "arch": "ブータンの橙と黄の斜め分けと竜、祈りの旗の縦の形",
+  "arch": "ブータンの竜と吉祥八宝、祈りの旗の五色と縦の旗。橙と黄の斜め分けに竜を置く現代旗の構図は写さない",
   "photos": [
-   "旗の意匠の伝統: ブータンの橙と黄の斜め分けと竜、祈りの旗の縦の形(実在の国旗の写しではない)"
+   "旗の意匠の伝統: ブータンの竜と吉祥八宝、祈りの旗の五色と縦の旗。橙と黄の斜め分けに竜を置く現代旗の構図は写さない(実在の国旗の写しではない)"
   ],
-  "checked": "12-17 横三角の模様を除去(描画の重心座標の誤りで布に三角形の穴が出ていた。布の区画も平面にして陰影の三角形を出さない)。88本を描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+  "checked": "12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
  },
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_flame",
+   "p": "fg_pole_disc",
    "at": [
     0,
     0,
@@ -21,29 +21,37 @@
    ]
   },
   {
-   "p": "fg_cloth_border",
+   "p": "fg_vertical_chief",
    "at": [
     0,
     0,
     0
    ],
    "mat": {
-    "cloth_a": "flag_yellow",
-    "cloth_b": "flag_orange",
-    "cloth_c": "flag_maroon"
+    "cloth_a": "flag_orange",
+    "cloth_b": "flag_yellow",
+    "cloth_c": "flag_white"
    }
+  },
+  {
+   "p": "fg_crossbar",
+   "at": [
+    0,
+    0,
+    0
+   ]
   },
   {
    "p": "fg_charge_knot_rim",
    "at": [
-    1.25,
+    0.55,
     3.08,
-    0.06742454796949594
+    0.06
    ],
    "mat": {
-    "cloth_charge": "flag_maroon",
-    "cloth_b": "flag_orange",
-    "cloth_c": "flag_white"
+    "cloth_charge": "flag_white",
+    "cloth_b": "flag_yellow",
+    "cloth_c": "flag_blue"
    }
   }
  ]

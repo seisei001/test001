@@ -1,19 +1,19 @@
 {
- "id": "flag_cn",
+ "id": "flag_cn_1",
  "name": "中国の旗 #1",
  "culture": "cn",
  "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
  "model": {
-  "arch": "竜旗・五色の軍旗・炎の竿頭。赤と金、黄と黒",
+  "arch": "竜と鳳凰・四神・十二章・八卦、八旗の「縁取りの有無」、雷文の縁、炎の三角旗。赤と金、黄と黒",
   "photos": [
-   "旗の意匠の伝統: 竜旗・五色の軍旗・炎の竿頭。赤と金、黄と黒(実在の国旗の写しではない)"
+   "旗の意匠の伝統: 竜と鳳凰・四神・十二章・八卦、八旗の「縁取りの有無」、雷文の縁、炎の三角旗。赤と金、黄と黒(実在の国旗の写しではない)"
   ],
-  "checked": "12-17 横三角の模様を除去(描画の重心座標の誤りで布に三角形の穴が出ていた。布の区画も平面にして陰影の三角形を出さない)。88本を描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+  "checked": "12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
  },
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_tuft",
+   "p": "fg_pole_fan",
    "at": [
     0,
     0,
@@ -21,46 +21,30 @@
    ]
   },
   {
-   "p": "fg_vertical_border",
+   "p": "fg_streamer_diag",
    "at": [
     0,
     0,
     0
    ],
    "mat": {
-    "cloth_a": "flag_green",
+    "cloth_a": "flag_indigo",
     "cloth_b": "flag_gold",
-    "cloth_c": "flag_red"
+    "cloth_c": "flag_white"
    }
   },
   {
-   "p": "fg_crossbar",
+   "p": "fg_charge_turtle_s_rim",
    "at": [
-    0,
-    0,
-    0
-   ]
-  },
-  {
-   "p": "fg_charge_mountain_rim",
-   "at": [
-    0.6,
-    2.7,
-    0.06
+    0.62,
+    3.55,
+    0.08845184978163842
    ],
    "mat": {
     "cloth_charge": "flag_gold",
     "cloth_b": "flag_gold",
     "cloth_c": "flag_blue"
    }
-  },
-  {
-   "p": "fg_fringe",
-   "at": [
-    0,
-    0,
-    0.03
-   ]
   }
  ]
 }

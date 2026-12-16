@@ -1,19 +1,19 @@
 {
- "id": "flag_wood",
+ "id": "flag_wood_1",
  "name": "木と石(異世界)の旗 #1",
  "culture": "wood",
  "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
  "model": {
-  "arch": "木と石の異世界。森の緑と茶と生成り、木と花",
+  "arch": "木と石の異世界。大樹・年輪・団栗・鹿角・梟・石門、森の緑と茶と生成り",
   "photos": [
-   "旗の意匠の伝統: 木と石の異世界。森の緑と茶と生成り、木と花(実在の国旗の写しではない)"
+   "旗の意匠の伝統: 木と石の異世界。大樹・年輪・団栗・鹿角・梟・石門、森の緑と茶と生成り(実在の国旗の写しではない)"
   ],
-  "checked": "12-17 横三角の模様を除去(描画の重心座標の誤りで布に三角形の穴が出ていた。布の区画も平面にして陰影の三角形を出さない)。88本を描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+  "checked": "12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
  },
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_spear",
+   "p": "fg_pole_axe",
    "at": [
     0,
     0,
@@ -28,22 +28,22 @@
     0
    ],
    "mat": {
-    "cloth_a": "flag_sand",
-    "cloth_b": "flag_green",
+    "cloth_a": "flag_green",
+    "cloth_b": "flag_gold",
     "cloth_c": "flag_brown"
    }
   },
   {
-   "p": "fg_charge_bird_hero",
+   "p": "fg_charge_acorn_hero",
    "at": [
     1.25,
     3.08,
     0.06742454796949594
    ],
    "mat": {
-    "cloth_charge": "flag_green",
-    "cloth_b": "flag_green",
-    "cloth_c": "flag_white"
+    "cloth_charge": "flag_gold",
+    "cloth_b": "flag_gold",
+    "cloth_c": "flag_brown"
    }
   }
  ]

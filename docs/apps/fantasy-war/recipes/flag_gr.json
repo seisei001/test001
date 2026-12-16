@@ -1,19 +1,19 @@
 {
- "id": "flag_gr",
+ "id": "flag_gr_1",
  "name": "ギリシャの旗 #1",
  "culture": "gr",
  "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
  "model": {
-  "arch": "青と白の縞と十字、船とオリーブと太陽",
+  "arch": "ギリシャとビザンツ。梟・月桂冠・竪琴・三段櫂船、雷文(メアンダー)の縁、キ・ローと双頭の鷲、紫と金",
   "photos": [
-   "旗の意匠の伝統: 青と白の縞と十字、船とオリーブと太陽(実在の国旗の写しではない)"
+   "旗の意匠の伝統: ギリシャとビザンツ。梟・月桂冠・竪琴・三段櫂船、雷文(メアンダー)の縁、キ・ローと双頭の鷲、紫と金(実在の国旗の写しではない)"
   ],
-  "checked": "12-17 横三角の模様を除去(描画の重心座標の誤りで布に三角形の穴が出ていた。布の区画も平面にして陰影の三角形を出さない)。88本を描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+  "checked": "12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
  },
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_disc",
+   "p": "fg_pole_ring",
    "at": [
     0,
     0,
@@ -21,40 +21,37 @@
    ]
   },
   {
-   "p": "fg_cloth_cross",
+   "p": "fg_vertical_meander",
    "at": [
     0,
     0,
     0
    ],
    "mat": {
-    "cloth_a": "flag_blue",
-    "cloth_b": "flag_white",
+    "cloth_a": "flag_white",
+    "cloth_b": "flag_blue",
     "cloth_c": "flag_gold"
    }
   },
   {
-   "p": "fg_charge_cross_rim",
+   "p": "fg_crossbar",
    "at": [
-    1.25,
-    3.08,
-    0.06742454796949594
-   ],
-   "mat": {
-    "cloth_charge": "flag_white",
-    "cloth_b": "flag_white",
-    "cloth_c": "flag_black"
-   }
+    0,
+    0,
+    0
+   ]
   },
   {
-   "p": "fg_stars3",
+   "p": "fg_charge_owl_s_rim",
    "at": [
-    1.25,
-    3.66,
-    0.06742454796949594
+    0.6,
+    2.7,
+    0.06
    ],
    "mat": {
-    "cloth_charge": "flag_white"
+    "cloth_charge": "flag_blue",
+    "cloth_b": "flag_blue",
+    "cloth_c": "flag_gold"
    }
   }
  ]

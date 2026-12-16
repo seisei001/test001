@@ -1,19 +1,19 @@
 {
- "id": "flag_mea",
+ "id": "flag_mea_1",
  "name": "砂漠(日干し煉瓦)の旗 #1",
  "culture": "mea",
  "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
  "model": {
-  "arch": "砂漠の隊商とオアシス。砂・土・白と太陽、トゥグの房",
+  "arch": "砂漠の隊商とオアシス、ベルベル・トゥアレグの織物文様(菱形・自由の印)、駱駝と椰子、藍と砂色",
   "photos": [
-   "旗の意匠の伝統: 砂漠の隊商とオアシス。砂・土・白と太陽、トゥグの房(実在の国旗の写しではない)"
+   "旗の意匠の伝統: 砂漠の隊商とオアシス、ベルベル・トゥアレグの織物文様(菱形・自由の印)、駱駝と椰子、藍と砂色(実在の国旗の写しではない)"
   ],
-  "checked": "12-17 横三角の模様を除去(描画の重心座標の誤りで布に三角形の穴が出ていた。布の区画も平面にして陰影の三角形を出さない)。88本を描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+  "checked": "12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
  },
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_crescent",
+   "p": "fg_pole_spear",
    "at": [
     0,
     0,
@@ -21,29 +21,40 @@
    ]
   },
   {
-   "p": "fg_cloth_h2",
+   "p": "fg_cloth_lozenge",
    "at": [
     0,
     0,
     0
    ],
    "mat": {
-    "cloth_a": "flag_white",
-    "cloth_b": "flag_orange",
+    "cloth_a": "flag_ochre",
+    "cloth_b": "flag_white",
+    "cloth_c": "flag_sand"
+   }
+  },
+  {
+   "p": "fg_charge_camel_rim",
+   "at": [
+    1.25,
+    3.08,
+    0.06742454796949594
+   ],
+   "mat": {
+    "cloth_charge": "flag_white",
+    "cloth_b": "flag_white",
     "cloth_c": "flag_teal"
    }
   },
   {
-   "p": "fg_charge_moon_hero",
+   "p": "fg_stars3",
    "at": [
-    1.88,
-    3.12,
-    -0.06132183097749001
+    1.25,
+    3.66,
+    0.06742454796949594
    ],
    "mat": {
-    "cloth_charge": "flag_orange",
-    "cloth_b": "flag_orange",
-    "cloth_c": "flag_sand"
+    "cloth_charge": "flag_white"
    }
   }
  ]

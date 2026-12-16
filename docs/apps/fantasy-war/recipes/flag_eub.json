@@ -1,19 +1,19 @@
 {
- "id": "flag_eub",
+ "id": "flag_eub_1",
  "name": "欧州の煉瓦の旗 #1",
  "culture": "eub",
  "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
  "model": {
-  "arch": "煉瓦の欧州(ハンザ・低地・ドイツ圏)。三色旗と港町の船・星",
+  "arch": "ハンザ・低地・ドイツの町。コグ船・鍵・錨・双塔の門・魚、赤と白の横分けと吹き流し",
   "photos": [
-   "旗の意匠の伝統: 煉瓦の欧州(ハンザ・低地・ドイツ圏)。三色旗と港町の船・星(実在の国旗の写しではない)"
+   "旗の意匠の伝統: ハンザ・低地・ドイツの町。コグ船・鍵・錨・双塔の門・魚、赤と白の横分けと吹き流し(実在の国旗の写しではない)"
   ],
-  "checked": "12-17 横三角の模様を除去(描画の重心座標の誤りで布に三角形の穴が出ていた。布の区画も平面にして陰影の三角形を出さない)。88本を描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+  "checked": "12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
  },
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_ball",
+   "p": "fg_pole_bell",
    "at": [
     0,
     0,
@@ -21,29 +21,29 @@
    ]
   },
   {
-   "p": "fg_cloth_v3",
+   "p": "fg_pennant_h2",
    "at": [
     0,
     0,
     0
    ],
    "mat": {
-    "cloth_a": "flag_white",
-    "cloth_b": "flag_blue",
-    "cloth_c": "flag_white"
+    "cloth_a": "flag_red",
+    "cloth_b": "flag_white",
+    "cloth_c": "flag_gold"
    }
   },
   {
-   "p": "fg_charge_ship_s_rim",
+   "p": "fg_charge_tree_s_rim",
    "at": [
     0.55,
     3.08,
     0.08296446496679229
    ],
    "mat": {
-    "cloth_charge": "flag_blue",
-    "cloth_b": "flag_blue",
-    "cloth_c": "flag_gold"
+    "cloth_charge": "flag_gold",
+    "cloth_b": "flag_white",
+    "cloth_c": "flag_terracotta"
    }
   }
  ]

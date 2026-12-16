@@ -1,19 +1,19 @@
 {
- "id": "flag_jp",
+ "id": "flag_jp_1",
  "name": "日本の旗 #1",
  "culture": "jp",
  "from": "旗のクラス flag_parts.js(文化の意匠の文法+種)",
  "model": {
-  "arch": "日の丸の丸、家紋の簡潔な紋、のぼり(縦の旗)。色は白・赤・紺・黒と金",
+  "arch": "家紋(鶴・巴・蝶・桐・扇・松)と指物・のぼり。源平の白と赤、紺・黒と金。丸は単独中央を避け組み合わせる",
   "photos": [
-   "旗の意匠の伝統: 日の丸の丸、家紋の簡潔な紋、のぼり(縦の旗)。色は白・赤・紺・黒と金(実在の国旗の写しではない)"
+   "旗の意匠の伝統: 家紋(鶴・巴・蝶・桐・扇・松)と指物・のぼり。源平の白と赤、紺・黒と金。丸は単独中央を避け組み合わせる(実在の国旗の写しではない)"
   ],
-  "checked": "12-17 横三角の模様を除去(描画の重心座標の誤りで布に三角形の穴が出ていた。布の区画も平面にして陰影の三角形を出さない)。88本を描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
+  "checked": "12-17 対比の規則・大きい紋章と縁取り・副要素を入れて描画で確認。竿4.2m・布2.4×1.6mは世界層の記号としての目安"
  },
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_spear",
+   "p": "fg_pole_disc",
    "at": [
     0,
     0,
@@ -21,29 +21,37 @@
    ]
   },
   {
-   "p": "fg_cloth_solid",
+   "p": "fg_vertical_solid",
    "at": [
     0,
     0,
     0
    ],
    "mat": {
-    "cloth_a": "flag_black",
-    "cloth_b": "flag_gold",
-    "cloth_c": "flag_white"
+    "cloth_a": "flag_purple",
+    "cloth_b": "flag_white",
+    "cloth_c": "flag_gold"
    }
   },
   {
-   "p": "fg_charge_mountain_hero",
+   "p": "fg_crossbar",
    "at": [
-    1.88,
-    3.12,
-    -0.06132183097749001
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "fg_charge_moon_s_rim",
+   "at": [
+    0.6,
+    2.7,
+    0.06
    ],
    "mat": {
-    "cloth_charge": "flag_gold",
-    "cloth_b": "flag_gold",
-    "cloth_c": "flag_red"
+    "cloth_charge": "flag_white",
+    "cloth_b": "flag_white",
+    "cloth_c": "flag_black"
    }
   }
  ]

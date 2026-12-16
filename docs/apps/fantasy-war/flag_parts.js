@@ -35,10 +35,11 @@ const FLAG_COLS={
  flag_blue:['旗の青',0x2a4a8a],flag_sky:['旗の空色',0x7ab0d8],flag_navy:['旗の紺',0x1e2e52],
  flag_green:['旗の緑',0x2a6a3a],flag_teal:['旗の青緑',0x1f7a72],flag_purple:['旗の紫',0x5e3a7a],
  flag_orange:['旗の橙',0xd86a20],flag_brown:['旗の茶',0x6e4a2a],flag_silver:['旗の銀',0xc8ccd2],
- flag_sand:['旗の砂色',0xd8bc84],flag_maroon:['旗のえんじ',0x6a2430],flag_pink:['旗の桃',0xe0a0b0]};
+ flag_sand:['旗の砂色',0xd8bc84],flag_maroon:['旗のえんじ',0x6a2430],flag_pink:['旗の桃',0xe0a0b0],
+ flag_ochre:['旗の黄土色',0xc07828],flag_terracotta:['旗の赤土色',0xa8502e],flag_indigo:['旗の藍',0x24365e],flag_jade:['旗の翡翠色',0x2e8a6a]};
 for(const k in FLAG_COLS)if(!MATERIALS[k])MATERIALS[k]={n:FLAG_COLS[k][0],tex:null,col:FLAG_COLS[k][1],tile:1};
 // 布の分け方の仮のキー。置く時に mat で旗の色へ差し替える(組み合わせ表の mat の仕組み)
-for(const [k,n] of [['cloth_a','布の地色'],['cloth_b','布の第二色'],['cloth_c','布の第三色'],['cloth_charge','紋章の色']])
+for(const [k,n] of [['cloth_a','布の地色'],['cloth_b','布の第二色'],['cloth_c','布の第三色'],['cloth_d','布の第四色'],['cloth_e','布の第五色'],['cloth_charge','紋章の色']])
  if(!MATERIALS[k])MATERIALS[k]={n,tex:null,col:0xcccccc,tile:1};
 
 // ---- 布の形 ----
@@ -79,21 +80,35 @@ function divKey(div,u,v){
   case 'quarter':return (u<.5)===(v<.5)?'cloth_a':'cloth_b';
   case 'h5':return ['cloth_a','cloth_b','cloth_c','cloth_b','cloth_a'][Math.min(4,Math.floor(v*5))];
   case 'v5':return ['cloth_a','cloth_b','cloth_c','cloth_b','cloth_a'][Math.min(4,Math.floor(u*5))];
+  case 'obang':return ['cloth_a','cloth_b','cloth_c','cloth_d','cloth_e'][Math.min(4,Math.floor(v*5))]; // 五色(五方色・祈りの旗)
+  case 'chief':return v<.28?'cloth_b':'cloth_a';
+  case 'bend':return Math.abs(v-(u*.8+.1))<.13?'cloth_b':'cloth_a';
+  case 'pale':return Math.abs(u-.5)<.13?'cloth_b':'cloth_a';
+  case 'fess':return Math.abs(v-.5)<.16?'cloth_b':'cloth_a';
+  case 'chevron':return Math.abs(v-(.75-Math.abs(u-.5)*.9))<.12?'cloth_b':'cloth_a';
+  case 'checker':return (Math.floor(u*6)+Math.floor(v*4))%2?'cloth_b':'cloth_a';
+  case 'rays':{const a=Math.atan2((v-.5)*1.6,u+.05);return Math.floor((a+Math.PI)/Math.PI*7)%2?'cloth_b':'cloth_a'}
+  case 'roundel':return ((u-.5)*1.5)**2+(v-.5)**2<.11?'cloth_b':'cloth_a';
+  case 'lozenge':return Math.abs(((u*4)%1)-.5)+Math.abs(v-.5)*1.6<.34?'cloth_b':'cloth_a';
+  case 'meander':{const i=Math.floor(u*12),j=Math.floor(v*6);
+   if(i===0||i===11||j===0||j===5)return (i+j)%2?'cloth_b':'cloth_a';
+   if(i===1||i===10||j===1||j===4)return 'cloth_b';return 'cloth_a'}
   default:return 'cloth_a'}}
 const DIVS={solid:'単色',h2:'横二色',h3:'横三色',v2:'縦二色',v3:'縦三色',cross:'十字',nordic:'北欧十字',
- saltire:'斜め十字',canton:'隅の区画',diag:'斜め分け',triangle:'竿側の三角',border:'縁取り',quarter:'四分割',h5:'横五縞',v5:'縦五縞'};
+ saltire:'斜め十字',canton:'隅の区画',diag:'斜め分け',triangle:'竿側の三角',border:'縁取り',quarter:'四分割',h5:'横五縞',v5:'縦五縞',
+ obang:'五色の縞',chief:'上帯',bend:'斜め帯',pale:'縦帯',fess:'横帯',chevron:'山形帯',checker:'格子',rays:'放射',roundel:'中央の丸',lozenge:'菱形の列',meander:'雷文の縁'};
 for(const d in DIVS)part('fg_cloth_'+d,'旗の布・'+DIVS[d],'波打つ布(2.4×1.6m)。色は mat で差し替える','旗の分け方',B=>cloth(B,'rect',d));
 // 形の違いは、よく使う分け方だけ用意する(部品を増やしすぎない)
-for(const d of ['solid','h2','h3','h5','triangle','border'])
+for(const d of ['solid','h2','h3','h5','triangle','border','diag','bend','chief','obang'])
  part('fg_swallow_'+d,'燕尾の旗の布・'+DIVS[d],'先が二つに割れた布','燕尾旗',B=>cloth(B,'swallow',d));
-for(const d of ['solid','h2','triangle'])
+for(const d of ['solid','h2','triangle','diag','bend'])
  part('fg_pennant_'+d,'三角の小旗・'+DIVS[d],'先へ細る三角の布','三角旗',B=>cloth(B,'pennant',d));
 // 縦の旗(のぼり・垂れ幕): 横棒から垂らす。原点は竿の根元、布は竿の右に垂れる
 function vertical(B,div){const NX=3,NY=8,W=.95,H=2.7,TOP=3.75;
  const P=(i,j)=>{const u=i/NX,v=j/NY;return[.12+u*W,TOP-v*H,Math.sin(v*4.2)*.07*v+(u-.5)*W*TILT]}; // 区画が平面=横三角の陰影が出ない
  for(let i=0;i<NX;i++)for(let j=0;j<NY;j++){const k=divKey(div,(i+.5)/NX,(j+.5)/NY);
   B.push(k,P(i,j),P(i,j+1),P(i+1,j+1));B.push(k,P(i,j),P(i+1,j+1),P(i+1,j))}}
-for(const d of ['solid','border','h3','h5'])
+for(const d of ['solid','border','h3','h5','obang','chief','meander'])
  part('fg_vertical_'+d,'縦の旗・'+DIVS[d],'横棒から垂らす縦長の布','のぼり・垂れ幕',B=>vertical(B,d));
 // 吹き流し: 長く細く、先が二つに割れて鋭い(絵の検証で格好良さの要素だった形)
 function streamer(B,div){const NX=14,NY=4,W=3.4,H=1.05;
@@ -104,7 +119,7 @@ function streamer(B,div){const NX=14,NY=4,W=3.4,H=1.05;
   return[u*W,y,Math.sin(u*7)*.17*u+(v-.5)*h*TILT]}; // 区画が平面=横三角の陰影が出ない
  for(let i=0;i<NX;i++)for(let j=0;j<NY;j++){const k=divKey(div,(i+.5)/NX,(j+.5)/NY);
   B.push(k,P(i,j),P(i,j+1),P(i+1,j+1));B.push(k,P(i,j),P(i+1,j+1),P(i+1,j))}}
-for(const d of ['solid','diag','h2'])
+for(const d of ['solid','diag','h2','bend','h3'])
  part('fg_streamer_'+d,'吹き流し・'+DIVS[d],'長く細い鋭い布(3.4m)','吹き流し',B=>streamer(B,d));
 part('fg_fringe','旗の房飾り','縦の旗の下の金の房','旗の副要素',B=>{
  for(let i=0;i<9;i++){const x=.16+i*.1;plate(B,'brass',[[x,1.08],[x+.05,1.08],[x+.025,.82]],[0,0,0],X,Y)}});
@@ -133,6 +148,16 @@ const FINIALS={
    const Q=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2;Q.push([.19*Math.cos(a),.3+.19*Math.sin(a)])}
    for(let i=0;i<14;i++){B.two('brass',[P[i][0],POLE_H+P[i][1],0],[P[(i+1)%14][0],POLE_H+P[(i+1)%14][1],0],[Q[(i+1)%14][0],POLE_H+Q[(i+1)%14][1],0]),
     B.two('brass',[P[i][0],POLE_H+P[i][1],0],[Q[(i+1)%14][0],POLE_H+Q[(i+1)%14][1],0],[Q[i][0],POLE_H+Q[i][1],0])}}]};
+Object.assign(FINIALS,{
+ fan:['扇',B=>{const P=[[0,0]];for(let i=0;i<=8;i++){const a=Math.PI*(.15+.7*i/8);P.push([.42*Math.cos(a),.42*Math.sin(a)])}plate(B,'brass',P,[0,POLE_H,0],X,Y)}],
+ gourd:['瓢箪',B=>{ring(B,'brass',.02,.2,POLE_H,POLE_H+.2,8,{});ring(B,'brass',.2,.02,POLE_H+.2,POLE_H+.38,8,{});ring(B,'brass',.02,.13,POLE_H+.36,POLE_H+.5,8,{});ring(B,'brass',.13,.02,POLE_H+.5,POLE_H+.64,8,{cap:true})}],
+ orb:['宝珠',B=>{plate(B,'brass',[[0,.66],[.14,.4],[.3,.3],[.16,.18],[.26,.02],[0,.1],[-.26,.02],[-.16,.18],[-.3,.3],[-.14,.4]],[0,POLE_H,0],X,Y)}],
+ dorje:['金剛杵',B=>{plate(B,'brass',[[0,.68],[.1,.44],[.3,.52],[.18,.3],[.3,.16],[.08,.26],[.08,-.02],[-.08,-.02],[-.08,.26],[-.3,.16],[-.18,.3],[-.3,.52],[-.1,.44]],[0,POLE_H,0],X,Y)}],
+ parasol:['傘蓋',B=>{plate(B,'brass',[[0,.62],[.44,.14],[.3,.2],[.2,.06],[.1,.18],[0,.04],[-.1,.18],[-.2,.06],[-.3,.2],[-.44,.14]],[0,POLE_H,0],X,Y)}],
+ axe:['斧',B=>{plate(B,'brass',[[.02,.66],[.4,.5],[.44,.16],[.02,.3]],[0,POLE_H,0],X,Y);rod(B,'timber',[0,POLE_H-.1,0],[0,POLE_H+.66,0],.07,.07)}],
+ crystal:['結晶',B=>{plate(B,'brass',[[0,.7],[.2,.34],[.12,0],[-.12,0],[-.2,.34]],[0,POLE_H,0],X,Y)}],
+ antler:['鹿角',B=>{for(const s of[-1,1]){rod(B,'brass',[0,POLE_H,0],[s*.3,POLE_H+.55,0],.06,.04);rod(B,'brass',[s*.16,POLE_H+.3,0],[s*.4,POLE_H+.5,0],.045,.03);rod(B,'brass',[s*.24,POLE_H+.44,0],[s*.3,POLE_H+.7,0],.04,.025)}}],
+ bell:['鐘',B=>{plate(B,'brass',[[-.12,.58],[.12,.58],[.2,.12],[.34,0],[-.34,0],[-.2,.12]],[0,POLE_H,0],X,Y)}]});
 part('fg_crossbar','旗の横棒','縦の旗を吊る横棒(竿の上部)','のぼりの横棒',B=>{
  rod(B,'timber',[-.05,3.82,0],[1.25,3.82,0],.07,.07);box(B,'brass',.09,.09,.09,1.25,3.78,0,0,'')});
 for(const f in FINIALS)part('fg_pole_'+f,'旗竿・'+FINIALS[f][0],'竿(4.2m)と竿頭・根元の石','旗竿の竿頭',B=>{poleBase(B);FINIALS[f][1](B)});
@@ -181,6 +206,76 @@ const CHARGES={
    for(let i=0;i<8;i++){const a=i/8*Math.PI*2,px=-Math.sin(a)*.025,py=Math.cos(a)*.025;
     poly(B,[[px,py],[.34*Math.cos(a)+px,.34*Math.sin(a)+py],[.34*Math.cos(a)-px,.34*Math.sin(a)-py],[-px,-py]])}
    poly(B,discPts(.1,10))}]};
+
+Object.assign(CHARGES,{
+ crane:['鶴',B=>poly(B,[[.52,.3],[.36,.3],[.44,.14],[.28,.16],[.42,-.02],[.22,-.02],[.3,-.3],[.1,-.16],[.06,-.48],[-.06,-.48],[-.08,-.16],[-.3,-.3],[-.22,-.02],[-.42,-.02],[-.28,.16],[-.44,.14],[-.36,.3],[-.52,.3],[-.34,.42],[-.1,.34],[0,.5],[.1,.34],[.34,.42]])],
+ pine:['松',B=>{poly(B,[[-.05,-.48],[.05,-.48],[.04,-.16],[.34,-.16],[.4,-.02],[.14,.02],[.36,.16],[.4,.3],[.12,.3],[.2,.46],[0,.36],[-.2,.46],[-.12,.3],[-.4,.3],[-.36,.16],[-.14,.02],[-.4,-.02],[-.34,-.16],[-.04,-.16]])}],
+ tiger:['虎',B=>poly(B,[[.48,.34],[.34,.44],[.4,.24],[.26,.28],[.34,.08],[.18,.06],[.28,-.14],[.12,-.12],[.14,-.34],[.02,-.2],[-.02,-.48],[-.14,-.32],[-.24,-.48],[-.28,-.24],[-.48,-.3],[-.4,-.08],[-.5,.04],[-.32,.1],[-.42,.26],[-.24,.24],[-.28,.44],[-.1,.34],[.02,.5],[.14,.36],[.3,.48]])],
+ phoenix:['鳳凰',B=>poly(B,[[.5,.44],[.34,.4],[.46,.22],[.28,.26],[.4,.02],[.2,.08],[.3,-.18],[.12,-.08],[.16,-.4],[.02,-.22],[-.04,-.5],[-.14,-.24],[-.3,-.44],[-.26,-.14],[-.46,-.24],[-.34,0],[-.5,.06],[-.32,.18],[-.44,.34],[-.24,.32],[-.26,.5],[-.08,.38],[.04,.52],[.16,.38],[.34,.5]])],
+ turtle:['亀',B=>{poly(B,discPts(.4,12,0,-.04));poly(B,discPts(.13,8,0,.42));poly(B,[[.3,-.34],[.48,-.48],[.24,-.48]]);poly(B,[[-.3,-.34],[-.48,-.48],[-.24,-.48]]);poly(B,discPts(.2,6,0,-.04),'cloth_b')}],
+ peony:['牡丹',B=>{for(let i=0;i<6;i++){const a=i*Math.PI/3;poly(B,discPts(.21,6,.24*Math.cos(a),.24*Math.sin(a)+.06))}poly(B,discPts(.15,8,0,.06),'cloth_b');poly(B,[[-.34,-.3],[0,-.16],[.34,-.3],[.2,-.48],[-.2,-.48]])}],
+ trigram:['卦',B=>{for(let r=0;r<3;r++){const y=.3-r*.3;if(r===1){box(B,'cloth_charge',.34,.13,.02,-.24,y,0,0,'');box(B,'cloth_charge',.34,.13,.02,.24,y,0,0,'')}else box(B,'cloth_charge',.82,.13,.02,0,y,0,0,'')}}],
+ fan:['扇',B=>{const P=[[0,-.42]];for(let i=0;i<=10;i++){const a=Math.PI*(.08+.84*i/10);P.push([.5*Math.cos(a),-.42+.62*Math.sin(a)])}poly(B,P);poly(B,discPts(.09,8,0,-.34),'cloth_b')}],
+ tomoe:['巴',B=>{for(let k=0;k<3;k++){const P=[];for(let i=0;i<=12;i++){const a=k*2.094+i/12*2.6,r=.44*(1-i/12*.62);P.push([r*Math.cos(a),r*Math.sin(a)])}for(let i=12;i>=0;i--){const a=k*2.094+i/12*2.6,r=.44*(1-i/12*.62)-.16;P.push([r*Math.cos(a),r*Math.sin(a)])}poly(B,P)}}],
+ butterfly:['蝶',B=>{for(const s of[-1,1]){poly(B,discPts(.24,8,s*.26,.18));poly(B,discPts(.19,8,s*.24,-.2))}poly(B,[[-.05,.44],[.05,.44],[.07,-.44],[-.07,-.44]],'cloth_b')}],
+ paulownia:['桐',B=>{poly(B,[[-.36,-.1],[0,.42],[.36,-.1],[.2,-.44],[-.2,-.44]]);for(const x of[-.24,0,.24])poly(B,starPts(.11,5),);for(const x of[-.24,0,.24])plate(B,'cloth_b',starPts(.1,5),[x,.44,0],X,Y)}],
+ owl:['梟',B=>{poly(B,discPts(.4,12));poly(B,discPts(.13,8,-.16,.12),'cloth_b');poly(B,discPts(.13,8,.16,.12),'cloth_b');poly(B,[[0,-.02],[.09,-.16],[-.09,-.16]],'cloth_b');poly(B,[[-.4,.3],[-.2,.5],[-.12,.32]]);poly(B,[[.4,.3],[.2,.5],[.12,.32]])}],
+ wreath:['月桂冠',B=>{for(const s of[-1,1])for(let i=0;i<6;i++){const a=-1.2+i*.48;poly(B,discPts(.11,5,s*.36*Math.cos(a*.7),-.4+i*.16))}poly(B,starPts(.16,5))}],
+ lyre:['竪琴',B=>{poly(B,[[-.34,.46],[-.2,.46],[-.24,-.2],[-.1,-.42],[.1,-.42],[.24,-.2],[.2,.46],[.34,.46],[.38,-.24],[.18,-.5],[-.18,-.5],[-.38,-.24]]);box(B,'cloth_charge',.68,.09,.02,0,.42,0,0,'');for(const x of[-.12,0,.12])box(B,'cloth_b',.035,.62,.02,x,-.02,0,0,'')}],
+ key:['鍵',B=>{const P=discPts(.2,12,-.2,.26),Q=discPts(.11,12,-.2,.26);for(let i=0;i<12;i++){B.two('cloth_charge',[P[i][0],P[i][1],0],[P[(i+1)%12][0],P[(i+1)%12][1],0],[Q[(i+1)%12][0],Q[(i+1)%12][1],0]);B.two('cloth_charge',[P[i][0],P[i][1],0],[Q[(i+1)%12][0],Q[(i+1)%12][1],0],[Q[i][0],Q[i][1],0])}poly(B,[[-.08,.32],[.42,.32],[.42,.2],[.3,.2],[.3,.02],[.16,.02],[.16,.2],[-.08,.2]]);poly(B,[[.3,-.06],[.42,-.06],[.42,-.3],[.3,-.3]])}],
+ anchor:['錨',B=>{poly(B,[[-.06,.5],[.06,.5],[.06,.34],[.3,.34],[.3,.22],[.06,.22],[.06,-.3],[.34,-.06],[.46,-.3],[.2,-.44],[0,-.34],[-.2,-.44],[-.46,-.3],[-.34,-.06],[-.06,-.3],[-.06,.22],[-.3,.22],[-.3,.34],[-.06,.34]]);poly(B,discPts(.1,8,0,.5),'cloth_b')}],
+ tower:['塔',B=>poly(B,[[-.34,.5],[-.2,.5],[-.2,.36],[-.07,.36],[-.07,.5],[.07,.5],[.07,.36],[.2,.36],[.2,.5],[.34,.5],[.34,-.48],[-.34,-.48]])],
+ ibex:['山羊',B=>poly(B,[[.4,.44],[.5,.3],[.36,.28],[.44,.1],[.28,.12],[.34,-.1],[.18,-.08],[.2,-.34],[.08,-.22],[.04,-.48],[-.08,-.34],[-.18,-.48],[-.2,-.24],[-.42,-.3],[-.34,-.06],[-.48,.02],[-.3,.14],[-.4,.3],[-.22,.26],[-.2,.46],[-.04,.34],[.08,.5],[.2,.36],[.32,.52]])],
+ edelweiss:['雪の花',B=>{for(let i=0;i<6;i++){const a=i*Math.PI/3;poly(B,[[.1*Math.cos(a)-.09*Math.sin(a),.1*Math.sin(a)+.09*Math.cos(a)],[.48*Math.cos(a),.48*Math.sin(a)],[.1*Math.cos(a)+.09*Math.sin(a),.1*Math.sin(a)-.09*Math.cos(a)]])}poly(B,discPts(.13,8),'cloth_b')}],
+ bull:['牛頭',B=>poly(B,[[-.5,.42],[-.34,.3],[-.3,.44],[-.14,.34],[.14,.34],[.3,.44],[.34,.3],[.5,.42],[.42,.12],[.28,.16],[.24,-.2],[.12,-.48],[-.12,-.48],[-.24,-.2],[-.28,.16],[-.42,.12]])],
+ hammer:['槌',B=>poly(B,[[-.42,.5],[.42,.5],[.42,.2],[.1,.2],[.1,-.5],[-.1,-.5],[-.1,.2],[-.42,.2]])],
+ valknut:['三つ巴の三角',B=>{for(let k=0;k<3;k++){const cx=.17*Math.cos(k*2.094+1.57),cy=.17*Math.sin(k*2.094+1.57);const P=[],Q=[];for(let i=0;i<3;i++){const a=1.57+i*2.094;P.push([cx+.3*Math.cos(a),cy+.3*Math.sin(a)]);Q.push([cx+.19*Math.cos(a),cy+.19*Math.sin(a)])}for(let i=0;i<3;i++){B.two('cloth_charge',[P[i][0],P[i][1],0],[P[(i+1)%3][0],P[(i+1)%3][1],0],[Q[(i+1)%3][0],Q[(i+1)%3][1],0]);B.two('cloth_charge',[P[i][0],P[i][1],0],[Q[(i+1)%3][0],Q[(i+1)%3][1],0],[Q[i][0],Q[i][1],0])}}}],
+ chakana:['階段十字',B=>poly(B,[[-.16,.5],[.16,.5],[.16,.34],[.32,.34],[.32,.18],[.5,.18],[.5,-.18],[.32,-.18],[.32,-.34],[.16,-.34],[.16,-.5],[-.16,-.5],[-.16,-.34],[-.32,-.34],[-.32,-.18],[-.5,-.18],[-.5,.18],[-.32,.18],[-.32,.34],[-.16,.34]])],
+ llama:['駱駝科の獣',B=>poly(B,[[.36,.5],[.48,.42],[.38,.3],[.3,.32],[.26,.02],[.42,-.06],[.4,-.24],[.28,-.2],[.28,-.48],[.16,-.48],[.14,-.26],[-.2,-.26],[-.22,-.48],[-.34,-.48],[-.36,-.2],[-.5,-.1],[-.44,.08],[-.1,.12],[.12,.2],[.18,.44],[.28,.38]])],
+ maize:['玉蜀黍',B=>{poly(B,[[-.14,.5],[.14,.5],[.18,-.2],[0,-.34],[-.18,-.2]]);poly(B,[[-.16,-.1],[-.44,-.34],[-.3,-.5],[-.06,-.3]]);poly(B,[[.16,-.1],[.44,-.34],[.3,-.5],[.06,-.3]]);for(let i=0;i<4;i++)box(B,'cloth_b',.24,.035,.02,0,.34-i*.17,0,0,'')}],
+ camel:['駱駝',B=>poly(B,[[.5,.36],[.38,.46],[.34,.28],[.22,.3],[.16,.12],[-.02,.3],[-.2,.14],[-.38,.18],[-.5,.02],[-.4,-.12],[-.3,-.08],[-.3,-.36],[-.2,-.36],[-.16,-.14],[.14,-.14],[.18,-.38],[.3,-.38],[.3,-.1],[.42,.08],[.5,.2]])],
+ palm:['椰子',B=>{poly(B,[[-.06,-.5],[.08,-.5],[.04,.08],[.42,.3],[.46,.44],[.14,.26],[.3,.5],[.16,.52],[.02,.3],[-.08,.52],[-.2,.5],[-.06,.26],[-.38,.44],[-.44,.3],[-.08,.1]])}],
+ yaz:['自由の印',B=>poly(B,[[-.08,.5],[.08,.5],[.08,.16],[.44,.44],[.52,.3],[.16,0],[.34,-.5],[.18,-.5],[0,-.16],[-.18,-.5],[-.34,-.5],[-.16,0],[-.52,.3],[-.44,.44],[-.08,.16]])],
+ conch:['法螺貝',B=>{const P=[];for(let i=0;i<=20;i++){const a=i/20*Math.PI*3.2,r=.42*(1-i/20*.7);P.push([r*Math.cos(a),r*Math.sin(a)+.1])}for(let i=20;i>=0;i--){const a=i/20*Math.PI*3.2,r=.42*(1-i/20*.7)-.12;P.push([r*Math.cos(a),r*Math.sin(a)+.1])}poly(B,P);poly(B,[[.1,-.24],[.34,-.5],[.02,-.5],[-.12,-.3]])}],
+ lotus:['蓮',B=>{poly(B,[[0,.5],[.16,.1],[.1,-.24],[-.1,-.24],[-.16,.1]]);poly(B,[[-.16,.34],[-.02,.02],[-.14,-.24],[-.34,-.1],[-.4,.2]]);poly(B,[[.16,.34],[.02,.02],[.14,-.24],[.34,-.1],[.4,.2]]);poly(B,[[-.48,-.3],[.48,-.3],[.34,-.48],[-.34,-.48]])}],
+ dorje:['金剛杵',B=>poly(B,[[0,.5],[.12,.26],[.36,.36],[.22,.12],[.36,-.04],[.12,.04],[.1,-.24],[.24,-.44],[0,-.34],[-.24,-.44],[-.1,-.24],[-.12,.04],[-.36,-.04],[-.22,.12],[-.36,.36],[-.12,.26]])],
+ fish:['魚',B=>{poly(B,[[-.5,0],[-.2,.3],[.24,.3],[.5,.5],[.42,0],[.5,-.5],[.24,-.3],[-.2,-.3]]);poly(B,discPts(.07,8,-.32,.06),'cloth_b')}],
+ vase:['宝瓶',B=>poly(B,[[-.18,.5],[.18,.5],[.14,.34],[.34,.14],[.3,-.3],[.14,-.48],[-.14,-.48],[-.3,-.3],[-.34,.14],[-.14,.34]])],
+ parasol:['傘蓋',B=>{poly(B,[[0,.52],[.5,.08],[.36,.14],[.26,-.02],[.14,.1],[0,-.04],[-.14,.1],[-.26,-.02],[-.36,.14],[-.5,.08]]);box(B,'cloth_charge',.07,.42,.02,0,-.28,0,0,'')}],
+ elephant:['象',B=>poly(B,[[.42,.4],[.52,.24],[.4,.2],[.46,-.1],[.34,-.34],[.24,-.12],[.26,-.44],[.12,-.44],[.1,-.2],[-.24,-.2],[-.26,-.44],[-.4,-.44],[-.42,-.1],[-.52,.1],[-.4,.36],[-.1,.46],[.24,.44]])],
+ peacock:['孔雀',B=>{for(let i=0;i<7;i++){const a=Math.PI*(.12+.76*i/6);poly(B,discPts(.13,6,.4*Math.cos(a),.42*Math.sin(a)-.06))}poly(B,[[0,.34],[.12,.1],[.08,-.48],[-.08,-.48],[-.12,.1]]);poly(B,discPts(.1,8,0,.4),'cloth_b')}],
+ kris:['波刃の剣',B=>{const P=[];for(let i=0;i<=10;i++){const y=.5-i*.082;P.push([.09*Math.sin(i*1.4)+.05,y])}for(let i=10;i>=0;i--){const y=.5-i*.082;P.push([.09*Math.sin(i*1.4)-.05,y])}poly(B,P);box(B,'cloth_charge',.44,.09,.02,0,-.36,0,0,'');box(B,'cloth_charge',.09,.16,.02,0,-.46,0,0,'')}],
+ buffalo:['水牛頭',B=>poly(B,[[-.52,.46],[-.36,.26],[-.28,.4],[-.12,.3],[.12,.3],[.28,.4],[.36,.26],[.52,.46],[.44,.08],[.28,.14],[.22,-.24],[.1,-.48],[-.1,-.48],[-.22,-.24],[-.28,.14],[-.44,.08]])],
+ rice:['稲穂',B=>{for(const dx of[-.26,0,.26]){for(let i=0;i<4;i++)poly(B,discPts(.09,5,dx+(i%2?.07:-.07),.36-i*.16))}poly(B,[[-.06,-.5],[.06,-.5],[.03,-.08],[-.03,-.08]])}],
+ crown:['冠',B=>poly(B,[[-.46,.4],[-.24,.08],[0,.48],[.24,.08],[.46,.4],[.38,-.34],[-.38,-.34]])],
+ stag:['鹿',B=>poly(B,[[.3,.5],[.42,.36],[.3,.3],[.44,.16],[.28,.14],[.36,-.06],[.2,-.08],[.26,-.32],[.12,-.24],[.08,-.48],[-.06,-.38],[-.16,-.48],[-.2,-.24],[-.4,-.3],[-.32,-.06],[-.48,-.1],[-.34,.08],[-.44,.22],[-.24,.2],[-.26,.42],[-.08,.3],[.02,.48],[.14,.34]])],
+ shell:['貝',B=>{const P=[[0,-.44]];for(let i=0;i<=10;i++){const a=Math.PI*i/10;P.push([.48*Math.cos(a),-.44+.9*Math.sin(a)])}poly(B,P);for(const x of[-.28,-.14,0,.14,.28])box(B,'cloth_b',.035,.62,.02,x,-.06,0,x*.7,'')}],
+ rose:['薔薇',B=>{for(let i=0;i<5;i++){const a=i*1.257;poly(B,discPts(.2,6,.25*Math.cos(a),.25*Math.sin(a)))}poly(B,discPts(.16,8),'cloth_b');poly(B,discPts(.08,6))}],
+ fleur:['百合紋',B=>poly(B,[[0,.52],[.12,.22],[.36,.34],[.26,.02],[.42,-.04],[.16,-.14],[.16,-.3],[.3,-.44],[-.3,-.44],[-.16,-.3],[-.16,-.14],[-.42,-.04],[-.26,.02],[-.36,.34],[-.12,.22]])],
+ horse:['馬',B=>poly(B,[[.48,.4],[.36,.5],[.32,.32],[.44,.18],[.28,.16],[.34,-.04],[.18,-.06],[.24,-.3],[.1,-.2],[.06,-.48],[-.08,-.34],[-.18,-.48],[-.22,-.22],[-.44,-.28],[-.36,-.02],[-.5,.08],[-.32,.16],[-.4,.32],[-.2,.26],[-.18,.46],[-.02,.34],[.1,.5],[.22,.36]])],
+ eagle2:['双頭の鷲',B=>poly(B,[[-.5,.34],[-.34,.44],[-.3,.28],[-.44,.12],[-.26,.12],[-.34,-.1],[-.18,-.06],[-.14,-.34],[0,-.22],[.14,-.34],[.18,-.06],[.34,-.1],[.26,.12],[.44,.12],[.3,.28],[.34,.44],[.5,.34],[.4,.5],[.24,.44],[.12,.52],[0,.4],[-.12,.52],[-.24,.44],[-.4,.5]])],
+ chirho:['キ・ロー',B=>{box(B,'cloth_charge',.11,.96,.02,0,0,0,0,'');poly(B,[[-.4,.48],[-.28,.48],[.4,-.4],[.28,-.48]]);poly(B,[[.4,.48],[.28,.48],[-.4,-.4],[-.28,-.48]]);const P=discPts(.2,12,0,.3),Q=discPts(.11,12,0,.3);for(let i=0;i<12;i++){B.two('cloth_charge',[P[i][0],P[i][1],0],[P[(i+1)%12][0],P[(i+1)%12][1],0],[Q[(i+1)%12][0],Q[(i+1)%12][1],0]);B.two('cloth_charge',[P[i][0],P[i][1],0],[Q[(i+1)%12][0],Q[(i+1)%12][1],0],[Q[i][0],Q[i][1],0])}}],
+ axe:['斧',B=>{poly(B,[[.04,.5],[.44,.34],[.48,-.02],[.04,.1]]);box(B,'cloth_charge',.09,.96,.02,-.02,0,0,0,'')}],
+ shield:['盾',B=>poly(B,[[-.4,.48],[.4,.48],[.4,-.02],[0,-.52],[-.4,-.02]])],
+ stool:['王の椅子',B=>poly(B,[[-.44,.34],[-.3,.44],[.3,.44],[.44,.34],[.36,.12],[.14,.12],[.2,-.3],[.36,-.3],[.36,-.46],[-.36,-.46],[-.36,-.3],[-.2,-.3],[-.14,.12],[-.36,.12]])],
+ porcupine:['山荒',B=>{for(let i=0;i<12;i++){const a=i/12*Math.PI*2;poly(B,[[.3*Math.cos(a)-.07*Math.sin(a),.3*Math.sin(a)+.07*Math.cos(a)],[.52*Math.cos(a),.52*Math.sin(a)],[.3*Math.cos(a)+.07*Math.sin(a),.3*Math.sin(a)-.07*Math.cos(a)]])}poly(B,discPts(.34,12));poly(B,discPts(.08,6,.18,.08),'cloth_b')}],
+ cosmogram:['宇宙図',B=>{const P=discPts(.46,16),Q=discPts(.37,16);for(let i=0;i<16;i++){B.two('cloth_charge',[P[i][0],P[i][1],0],[P[(i+1)%16][0],P[(i+1)%16][1],0],[Q[(i+1)%16][0],Q[(i+1)%16][1],0]);B.two('cloth_charge',[P[i][0],P[i][1],0],[Q[(i+1)%16][0],Q[(i+1)%16][1],0],[Q[i][0],Q[i][1],0])}box(B,'cloth_charge',.8,.08,.02,0,0,0,0,'');box(B,'cloth_charge',.08,.8,.02,0,0,0,0,'');for(const[x,y]of[[0,.46],[0,-.46],[.46,0],[-.46,0]])poly(B,discPts(.07,8,x,y))}],
+ hook:['釣り針',B=>{const P=[];for(let i=0;i<=16;i++){const a=Math.PI*(.5+1.5*i/16);P.push([.36*Math.cos(a),.36*Math.sin(a)])}for(let i=16;i>=0;i--){const a=Math.PI*(.5+1.5*i/16);P.push([.24*Math.cos(a),.24*Math.sin(a)])}poly(B,P);poly(B,[[.24,.36],[.48,.5],[.36,.2]])}],
+ feather:['羽根',B=>poly(B,[[.34,.52],[.44,.2],[.3,-.2],[.02,-.5],[-.06,-.44],[.1,-.14],[-.3,-.3],[-.36,-.16],[-.02,.02],[-.34,.02],[-.36,.16],[0,.2],[-.24,.36],[-.16,.48],[.12,.34]])],
+ bell:['鐘',B=>poly(B,[[-.14,.46],[.14,.46],[.22,-.1],[.4,-.34],[-.4,-.34],[-.22,-.1]])],
+ crystal:['結晶',B=>poly(B,[[0,.52],[.3,.2],[.18,-.48],[-.18,-.48],[-.3,.2]])],
+ gate:['石門',B=>poly(B,[[-.46,.5],[.46,.5],[.46,-.5],[.24,-.5],[.24,.12],[0,.3],[-.24,.12],[-.24,-.5],[-.46,-.5]])],
+ eclipse:['日食',B=>{poly(B,discPts(.44,16));poly(B,discPts(.34,16,.1,.06),'cloth_b')}],
+ thorn:['茨輪',B=>{for(let i=0;i<10;i++){const a=i/10*Math.PI*2;poly(B,[[.34*Math.cos(a)-.06*Math.sin(a),.34*Math.sin(a)+.06*Math.cos(a)],[.52*Math.cos(a),.52*Math.sin(a)],[.34*Math.cos(a)+.06*Math.sin(a),.34*Math.sin(a)-.06*Math.cos(a)]])}const P=discPts(.38,16),Q=discPts(.29,16);for(let i=0;i<16;i++){B.two('cloth_charge',[P[i][0],P[i][1],0],[P[(i+1)%16][0],P[(i+1)%16][1],0],[Q[(i+1)%16][0],Q[(i+1)%16][1],0]);B.two('cloth_charge',[P[i][0],P[i][1],0],[Q[(i+1)%16][0],Q[(i+1)%16][1],0],[Q[i][0],Q[i][1],0])}}],
+ acorn:['団栗',B=>{poly(B,[[-.3,.18],[.3,.18],[.24,-.3],[0,-.52],[-.24,-.3]]);poly(B,[[-.36,.4],[.36,.4],[.3,.14],[-.3,.14]],'cloth_b');box(B,'cloth_charge',.07,.18,.02,0,.48,0,0,'')}],
+ antler:['鹿角',B=>{for(const s of[-1,1]){poly(B,[[s*.04,-.5],[s*.14,-.5],[s*.4,.34],[s*.3,.4]]);poly(B,[[s*.2,-.12],[s*.44,.08],[s*.36,.18],[s*.14,.02]]);poly(B,[[s*.3,.14],[s*.5,.3],[s*.42,.4],[s*.24,.26]])}}],
+ mushroom:['茸',B=>{poly(B,[[-.48,.06],[0,.52],[.48,.06],[.3,-.06],[-.3,-.06]]);poly(B,[[-.14,-.06],[.14,-.06],[.2,-.48],[-.2,-.48]],'cloth_b')}],
+ wing:['翼',B=>poly(B,[[.5,.44],[.3,.42],[.46,.22],[.24,.24],[.38,0],[.16,.04],[.26,-.24],[.04,-.12],[.08,-.44],[-.1,-.24],[-.3,-.4],[-.26,-.1],[-.46,-.18],[-.34,.08],[-.5,.1],[-.3,.26],[-.4,.44],[-.16,.36],[0,.5],[.2,.36]])],
+ cup:['杯',B=>poly(B,[[-.36,.46],[.36,.46],[.3,.02],[.08,-.16],[.08,-.34],[.28,-.34],[.28,-.46],[-.28,-.46],[-.28,-.34],[-.08,-.34],[-.08,-.16],[-.3,.02]])],
+ tulip:['鬱金香',B=>{poly(B,[[-.3,.46],[-.12,.24],[0,.5],[.12,.24],[.3,.46],[.26,-.06],[0,-.2],[-.26,-.06]]);box(B,'cloth_charge',.07,.3,.02,0,-.34,0,0,'')}],
+ cypress:['糸杉',B=>poly(B,[[0,.52],[.2,.1],[.14,-.3],[.05,-.3],[.05,-.5],[-.05,-.5],[-.05,-.3],[-.14,-.3],[-.2,.1]])],
+});
+
 // 紋章は大きく(布の高さの約7割)、縁取り(フィンブリエーション)つきの版も用意する(12-17 改善)。
 // 形を作り直さず、元の紋章の三角形を集めて拡大する。縁取りは一回り大きい同じ形を cloth_c で後ろに置く。
 function chargeScaled(fn,s,rimS,rot=0){return B=>{
@@ -193,7 +288,7 @@ function chargeScaled(fn,s,rimS,rot=0){return B=>{
    R(a[i]*sc,a[i+1]*sc,a[i+2]*sc+z),R(a[i+3]*sc,a[i+4]*sc,a[i+5]*sc+z),R(a[i+6]*sc,a[i+7]*sc,a[i+8]*sc+z))}};
  if(rimS)emit(rimS,-.016,()=>'cloth_c');
  emit(s,0,null)}}
-const SMALL_OK=['star','sun','moon','disc','diamond','cross','flower','tree','bird','ship','star8','flame'];
+const SMALL_OK=['star','sun','moon','disc','diamond','cross','flower','tree','bird','ship','star8','flame','crane','pine','turtle','peony','trigram','fan','tomoe','butterfly','owl','wreath','key','anchor','tower','edelweiss','hammer','valknut','chakana','palm','yaz','conch','lotus','dorje','fish','vase','parasol','crown','shell','rose','fleur','chirho','shield','cosmogram','hook','feather','bell','crystal','gate','eclipse','acorn','mushroom','cup','tulip','cypress'];
 for(const c in CHARGES){
  part('fg_charge_'+c,'紋章・'+CHARGES[c][0],'布に付ける平たい紋章(約1.15m)','旗の紋章',chargeScaled(CHARGES[c][1],1.25,0));
  part('fg_charge_'+c+'_rim','紋章・'+CHARGES[c][0]+'(縁取り)','縁取りつきの紋章。縁の色は cloth_c で差し替える','旗の紋章',chargeScaled(CHARGES[c][1],1.25,1.42));
@@ -219,94 +314,128 @@ part('fg_frame','内側の縁取り','副要素の二重の縁。色は cloth_b'
 // 出典の目安は各文化の旗・軍旗・紋章の伝統(実在の国旗の写しではない)。note に根拠を短く書く。
 const F=(...a)=>a.map(c=>'flag_'+c);
 export const FLAG_GRAMMAR={
- eu:{shapes:['rect','swallow'],divs:['cross','saltire','quarter','border','canton','solid'],
-  palettes:[F('red','white','gold','gold'),F('blue','white','red','white'),F('black','gold','red','gold'),F('white','red','blue','red')],
-  charges:['beast','bird','cross','ship','star'],finials:['spear','ball','fleur'],
-  note:'中世ヨーロッパの紋章学。十字・斜め十字・四分割と獣・鷲の紋章、燕尾の軍旗'},
- eub:{shapes:['rect'],divs:['v3','h3','canton','h2'],
-  palettes:[F('red','white','blue','white'),F('black','red','gold','black'),F('blue','white','red','gold'),F('white','blue','red','blue')],
-  charges:['ship','star','tree','key' in CHARGES?'key':'diamond'],finials:['ball','spear'],
-  note:'煉瓦の欧州(ハンザ・低地・ドイツ圏)。三色旗と港町の船・星'},
- ru:{shapes:['rect','swallow'],divs:['h3','solid','canton','border'],
-  palettes:[F('white','blue','red','gold'),F('red','gold','black','gold'),F('blue','white','gold','white')],
-  charges:['bird','beast','star','sun'],finials:['cross','spear','ball'],
-  note:'スラヴの三色(白・青・赤)と双頭の鷲・熊、教会の十字の竿頭'},
- jp:{shapes:['rect','vertical'],divs:['solid','border','h3'],
-  palettes:[F('white','red','navy','red'),F('navy','white','red','white'),F('black','gold','white','gold'),F('white','navy','red','navy')],
-  charges:['disc','bird','flower','wave','mountain'],finials:['ball','spear'],
-  note:'日の丸の丸、家紋の簡潔な紋、のぼり(縦の旗)。色は白・赤・紺・黒と金'},
- cn:{shapes:['rect','swallow','vertical','streamer'],divs:['solid','border','triangle','canton'],
-  palettes:[F('red','gold','black','gold'),F('yellow','black','red','black'),F('blue','white','red','white'),F('green','gold','red','gold')],
-  charges:['dragon','sun','wave','mountain','flame'],finials:['flame','spear','tuft'],
-  note:'竜旗・五色の軍旗・炎の竿頭。赤と金、黄と黒'},
- kr:{shapes:['rect','vertical'],divs:['solid','border'],
-  palettes:[F('white','red','blue','red'),F('blue','white','red','white'),F('white','black','red','blue')],
-  charges:['taegeuk','disc','mountain','flower'],finials:['flame','ball'],
-  note:'太極と四卦の考え方、五色。白地に赤と青'},
- me:{shapes:['rect','swallow','pennant','streamer'],divs:['h3','solid','triangle','v2'],
-  palettes:[F('green','white','black','white'),F('black','white','green','red'),F('red','white','green','white'),F('white','green','gold','green')],
-  charges:['moon','star','sword','star8'],finials:['crescent','tuft','spear'],
-  note:'汎アラブ色(赤・白・黒・緑)と三日月・星、アラム(金属の竿頭)とトゥグ(馬の尾)'},
- mea:{shapes:['rect','pennant','streamer'],divs:['solid','h2','triangle','border'],
-  palettes:[F('sand','brown','white','brown'),F('orange','white','brown','white'),F('green','white','sand','white'),F('white','orange','teal','orange')],
-  charges:['sun','mountain','moon','diamond'],finials:['crescent','tuft','spear'],
-  note:'砂漠の隊商とオアシス。砂・土・白と太陽、トゥグの房'},
- in:{shapes:['rect','pennant','vertical'],divs:['h3','solid','border','triangle'],
-  palettes:[F('orange','white','green','navy'),F('red','gold','white','gold'),F('green','gold','orange','gold'),F('white','orange','red','orange')],
-  charges:['wheel','flower','bird','beast','sun'],finials:['disc','flame','spear'],
-  note:'サフラン・白・緑の三色と法輪、蓮・孔雀・虎。三角の寺の旗'},
- fant:{shapes:['rect','swallow','vertical'],divs:['border','solid','canton','diag'],
-  palettes:[F('white','sky','silver','sky'),F('sky','white','gold','white'),F('white','gold','sky','gold')],
-  charges:['star','tree','diamond','bird','moon'],finials:['ring','disc','ball'],
-  note:'白亜の異世界。白と空色と銀、星と水晶と白い木'},
- dark:{shapes:['rect','swallow','streamer'],divs:['solid','saltire','diag','border'],
-  palettes:[F('black','purple','red','silver'),F('black','red','silver','red'),F('purple','black','silver','silver')],
-  charges:['moon','flame','diamond','bird','star8'],finials:['flame','spear','ring'],
-  note:'黒い石の異世界。黒と紫と赤、三日月と炎'},
- wood:{shapes:['rect','vertical'],divs:['solid','border','h2'],
-  palettes:[F('green','brown','sand','sand'),F('brown','green','white','white'),F('sand','green','brown','green')],
-  charges:['tree','flower','bird','mountain'],finials:['tuft','ball','spear'],
-  note:'木と石の異世界。森の緑と茶と生成り、木と花'},
- gr:{shapes:['rect'],divs:['canton','cross','h3','solid'],
-  palettes:[F('blue','white','gold','white'),F('white','blue','gold','blue')],
-  charges:['cross','ship','tree','sun'],finials:['spear','disc'],
-  note:'青と白の縞と十字、船とオリーブと太陽'},
- tb:{shapes:['rect','vertical'],divs:['solid','border','h3'],
-  palettes:[F('red','blue','yellow','white'),F('maroon','gold','white','gold'),F('blue','white','red','white'),F('yellow','red','green','red')],
-  charges:['sun','mountain','knot','flame'],finials:['flame','disc','tuft'],
-  note:'祈りの旗の五色(青・白・赤・緑・黄)と雪山・結び目・炎'},
- ne:{shapes:['rect','swallow','streamer'],divs:['nordic','solid','canton'],
-  palettes:[F('red','white','blue','white'),F('blue','gold','white','gold'),F('blue','white','red','white'),F('white','blue','red','blue')],
-  charges:['ship','bird','tree','star'],finials:['spear','ball'],
-  note:'北欧十字(竿側に寄った十字)と船・カラス'},
- rm:{shapes:['rect','vertical'],divs:['solid','border','canton'],
-  palettes:[F('red','gold','purple','gold'),F('purple','gold','red','gold'),F('white','red','gold','red')],
-  charges:['bird','beast','tree','star8'],finials:['spear','disc','ball'],
-  note:'ローマの赤と金、鷲と狼と月桂樹。縦の軍旗(ウェクシルム)の考え方'},
- an:{shapes:['rect'],divs:['h3','triangle','solid','border'],
-  palettes:[F('red','yellow','green','white'),F('orange','red','purple','white'),F('green','yellow','red','yellow')],
-  charges:['sun','mountain','bird','diamond'],finials:['disc','spear'],
-  note:'アンデスの虹の縞(ウィパラの多色)と太陽・山・コンドル'},
- af:{shapes:['rect'],divs:['h3','triangle','diag','solid'],
-  palettes:[F('green','gold','red','black'),F('red','black','green','gold'),F('black','red','gold','gold'),F('gold','green','red','black')],
-  charges:['star','tree','sun','beast'],finials:['spear','tuft'],
-  note:'汎アフリカ色(緑・金・赤、黒)と星・バオバブ・獣'},
- id:{shapes:['rect','pennant','streamer'],divs:['h2','solid','border','triangle'],
-  palettes:[F('red','white','gold','gold'),F('green','gold','white','gold'),F('white','red','black','red')],
-  charges:['bird','ship','wave','mountain','sun'],finials:['flame','spear'],
-  note:'赤と白の二色、ガルーダと船と波と火山'},
- alp:{shapes:['rect'],divs:['cross','h2','solid','border'],
-  palettes:[F('red','white','blue','white'),F('blue','white','red','white'),F('white','red','green','red')],
-  charges:['cross','mountain','tree','star'],finials:['cross','ball'],
-  note:'アルプスの十字と山、赤と白・青と白'},
- bt:{shapes:['rect','vertical'],divs:['diag','solid','border'],
-  palettes:[F('orange','yellow','white','white'),F('maroon','gold','orange','gold'),F('yellow','orange','maroon','white')],
-  charges:['dragon','knot','flame','mountain'],finials:['flame','disc'],
-  note:'ブータンの橙と黄の斜め分けと竜、祈りの旗の縦の形'},
- oc:{shapes:['rect','pennant','streamer'],divs:['canton','solid','triangle','diag'],
-  palettes:[F('red','black','white','white'),F('blue','white','red','white'),F('teal','sand','white','white'),F('black','red','gold','gold')],
-  charges:['koru','star','wave','ship','bird'],finials:['spear','tuft'],
-  note:'オセアニアの渦巻き(コル)・南十字の星・波と舟、赤・黒・白'}};
+ // 意匠の見直し(12-17 ユーザー指示「世界中の意匠を見直し増やしたら?古い意匠に商標権なんて無いでしょ」)。
+ // 古い意匠は公共の語彙として模倣するが、現代の国旗そのものの複製は避ける。
+ // 調査の出典(要旨): 紋章学と軍旗 en.wikipedia.org/wiki/Gonfalon, /wiki/Hanseatic_flags, /wiki/Khorugv,
+ // /wiki/Byzantine_flags_and_insignia, /wiki/Raven_banner, worldhistory.org/Roman_Standard,
+ // /wiki/Flags_and_arms_of_cantons_of_Switzerland; 家紋 en.wikipedia.org/wiki/Mon_(badge),
+ // sengokudaimyo.com/banners-flags; 朝鮮 folkency.nfm.go.kr, collections.vam.ac.uk/item/O34030;
+ // 中国 /wiki/Flag_of_the_Qing_dynasty, /wiki/Twelve_Ornaments, /wiki/Bagua;
+ // チベット・ブータン /wiki/Prayer_flag, /wiki/Ashtamangala, tibetmuseum.org;
+ // 中東 /wiki/Islamic_flag, /wiki/Ottoman_flag, /wiki/Alam_(Muharram_rituals), iranicaonline.org Derafsh;
+ // インド /wiki/Dhvaja, /wiki/Historical_Indian_flags; インドネシア /wiki/Flags_and_emblems_of_Majapahit;
+ // アンデス /wiki/Chakana, /wiki/Wiphala(抽象化); アフリカ smarthistory.org/asafo-flags, /wiki/Ashanti_flag,
+ // /wiki/Kongo_cosmogram, /wiki/Nguni_shield; オセアニア /wiki/Koru, teara.govt.nz(マオリの旗の色)。
+ eu:{shapes:['rect','swallow','vertical','pennant'],divs:['cross','saltire','quarter','border','canton','solid','bend','chief','pale','fess','chevron','roundel'],
+  palettes:[F('red','white','gold','gold'),F('blue','white','red','white'),F('black','gold','red','gold'),F('white','red','blue','red'),F('green','gold','white','gold'),F('purple','gold','white','gold'),F('red','gold','black','white'),F('blue','gold','white','gold')],
+  charges:['beast','bird','cross','ship','star','fleur','tower','key','stag','rose','shell','griffin' in CHARGES?'griffin':'beast','sword','diamond','crown','shield'],
+  finials:['spear','ball','fleur','cross','axe'],
+  note:'中世ヨーロッパの紋章学。獅子・鷲・百合・塔・鍵・鹿・薔薇・貝、十字・斜め十字・四分割・帯の紋章、燕尾と垂れ幕'},
+ eub:{shapes:['rect','pennant','swallow'],divs:['v3','h3','canton','h2','h5','chief','border','quarter','fess'],
+  palettes:[F('red','white','blue','white'),F('black','red','gold','black'),F('blue','white','red','gold'),F('white','blue','red','blue'),F('red','white','gold','gold'),F('white','red','black','red'),F('terracotta','sand','white','white')],
+  charges:['ship','star','tree','key','anchor','tower','fish','crown','bird','diamond','cross'],
+  finials:['ball','spear','cross','bell'],
+  note:'ハンザ・低地・ドイツの町。コグ船・鍵・錨・双塔の門・魚、赤と白の横分けと吹き流し'},
+ ru:{shapes:['rect','swallow','vertical'],divs:['h3','solid','canton','border','roundel','chief','quarter','h5'],
+  palettes:[F('white','blue','red','gold'),F('red','gold','black','gold'),F('blue','white','gold','white'),F('crimson','gold','white','gold'),F('white','crimson','gold','crimson'),F('black','gold','white','gold')],
+  charges:['eagle2','bird','beast','star','sun','horse','cross','star8','tree','diamond'],
+  finials:['cross','spear','ball','tuft'],
+  note:'スラヴの三色と双頭の鷲・騎手・聖像の丸枠、教会の十字の竿頭と垂れ幕(ホルグフ)'},
+ jp:{shapes:['rect','vertical','pennant'],divs:['solid','border','h3','chief','diag','canton','roundel','checker','bend'],
+  palettes:[F('white','red','navy','red'),F('navy','white','red','white'),F('black','gold','white','gold'),F('white','navy','red','navy'),F('purple','white','gold','white'),F('green','gold','white','gold'),F('red','white','black','white'),F('indigo','white','red','white')],
+  charges:['disc','crane','tomoe','butterfly','paulownia','fan','flower','wave','mountain','pine','diamond','moon','bird','feather'],
+  finials:['ball','spear','fan','gourd','disc'],
+  note:'家紋(鶴・巴・蝶・桐・扇・松)と指物・のぼり。源平の白と赤、紺・黒と金。丸は単独中央を避け組み合わせる'},
+ cn:{shapes:['rect','swallow','vertical','streamer','pennant'],divs:['solid','border','triangle','canton','meander','roundel','obang','chief','diag'],
+  palettes:[F('red','gold','black','gold'),F('yellow','black','red','black'),F('blue','white','red','white'),F('green','gold','red','gold'),F('black','white','gold','white'),F('white','red','gold','red'),F('indigo','gold','white','gold')],
+  charges:['dragon','phoenix','sun','wave','mountain','flame','crane','pine','peony','turtle','fish','vase','trigram','taegeuk','bird'],
+  finials:['flame','spear','tuft','orb','fan'],
+  note:'竜と鳳凰・四神・十二章・八卦、八旗の「縁取りの有無」、雷文の縁、炎の三角旗。赤と金、黄と黒'},
+ kr:{shapes:['rect','vertical','pennant','swallow'],divs:['solid','border','obang','roundel','chief','meander','canton','diag'],
+  palettes:[F('white','red','blue','red','yellow','black'),F('blue','white','red','white'),F('red','blue','white','blue'),F('yellow','red','blue','red'),F('white','black','red','blue'),F('green','white','gold','white'),F('navy','white','gold','white')],
+  charges:['dragon','phoenix','tiger','crane','turtle','pine','peony','lotus','taegeuk','trigram','sun','moon','mountain','flower','bird'],
+  finials:['flame','ball','orb','spear','tuft'],
+  note:'朝鮮王朝の儀仗・軍旗。竜・鳳凰・虎・鶴・亀・松・牡丹・蓮、五方色(青白赤黄黒)と卦、赤い縁。現代国旗の配置は写さない'},
+ me:{shapes:['rect','swallow','pennant','streamer'],divs:['h3','solid','triangle','v2','roundel','border','canton','fess','rays'],
+  palettes:[F('green','white','black','white'),F('black','white','green','red'),F('red','white','green','white'),F('white','green','gold','green'),F('purple','gold','red','gold'),F('turquoise' in {}?'teal':'teal','white','gold','white'),F('yellow','red','black','black'),F('navy','gold','white','gold')],
+  charges:['moon','star','sword','star8','beast','sun','bird','cup','tulip','cypress','diamond','flame'],
+  finials:['crescent','tuft','spear','disc','flame'],
+  note:'汎アラブ色と三日月・星、ズルフィカール、マムルークの杯の紋、ペルシアの太陽と獅子・糸杉、アラムとトゥグ。聖句は書かない'},
+ mea:{shapes:['rect','pennant','streamer','vertical'],divs:['solid','h2','triangle','border','lozenge','checker','chief','diag','h3'],
+  palettes:[F('sand','brown','white','brown'),F('orange','white','brown','white'),F('green','white','sand','white'),F('white','orange','teal','orange'),F('indigo','sand','white','white'),F('terracotta','sand','black','black'),F('black','white','red','white'),F('ochre','black','cream' in {}?'sand':'sand','black')],
+  charges:['camel','palm','yaz','diamond','sun','mountain','moon','star','sword','tree','wave'],
+  finials:['crescent','tuft','spear','disc'],
+  note:'砂漠の隊商とオアシス、ベルベル・トゥアレグの織物文様(菱形・自由の印)、駱駝と椰子、藍と砂色'},
+ in:{shapes:['rect','pennant','vertical','swallow'],divs:['h3','solid','border','triangle','roundel','chief','rays','canton','diag'],
+  palettes:[F('orange','white','green','navy'),F('red','gold','white','gold'),F('green','gold','orange','gold'),F('white','orange','red','orange'),F('maroon','gold','orange','gold'),F('teal','gold','white','gold'),F('yellow','red','white','red'),F('black','gold','red','gold')],
+  charges:['wheel','lotus','peacock','elephant','tiger','beast','conch','fish','sun','bird','flame','flower','tree','parasol'],
+  finials:['disc','flame','spear','trident','parasol','bell'],
+  note:'ドヴァジャ(軍旗・寺の旗)。法輪・蓮・孔雀・象・虎・法螺貝、サフランと燕尾、三角の旗'},
+ fant:{shapes:['rect','swallow','vertical','pennant'],divs:['border','solid','canton','diag','rays','chief','roundel','checker'],
+  palettes:[F('white','sky','silver','sky'),F('sky','white','gold','white'),F('white','gold','sky','gold'),F('silver','blue','white','white'),F('white','blue','silver','blue')],
+  charges:['star','tree','diamond','bird','moon','crystal','key','bell','wing','feather','tower','sun'],
+  finials:['ring','disc','ball','crystal','bell'],
+  note:'白亜の異世界。白い塔・銀の星・羽根・鍵・鐘・結晶、白と空色と銀'},
+ dark:{shapes:['rect','swallow','streamer','vertical'],divs:['solid','saltire','diag','border','bend','chief','checker','roundel'],
+  palettes:[F('black','purple','red','silver'),F('black','red','silver','red'),F('purple','black','silver','silver'),F('black','gold','purple','gold'),F('maroon','black','silver','silver')],
+  charges:['moon','flame','diamond','bird','star8','eclipse','gate','thorn','crystal','sword','tower'],
+  finials:['flame','spear','ring','crystal','axe'],
+  note:'黒い石の異世界。石門・日食・茨輪・紫の炎・黒曜石、黒と紫と赤'},
+ wood:{shapes:['rect','vertical','pennant'],divs:['solid','border','h2','chief','chevron','checker','diag'],
+  palettes:[F('green','brown','sand','sand'),F('brown','green','white','white'),F('sand','green','brown','green'),F('green','gold','brown','gold'),F('brown','sand','green','sand')],
+  charges:['tree','pine','flower','bird','mountain','acorn','antler','owl','mushroom','gate','stag','leaf' in CHARGES?'leaf':'feather'],
+  finials:['tuft','ball','spear','antler','axe'],
+  note:'木と石の異世界。大樹・年輪・団栗・鹿角・梟・石門、森の緑と茶と生成り'},
+ gr:{shapes:['rect','vertical','swallow'],divs:['canton','cross','h3','solid','meander','quarter','border','roundel','chief'],
+  palettes:[F('blue','white','gold','white'),F('white','blue','gold','blue'),F('red','gold','purple','gold'),F('purple','gold','red','gold'),F('terracotta','black','white','black'),F('white','gold','blue','gold')],
+  charges:['owl','wreath','lyre','ship','tree','sun','cross','chirho','eagle2','fish','star','diamond'],
+  finials:['spear','disc','cross','ring'],
+  note:'ギリシャとビザンツ。梟・月桂冠・竪琴・三段櫂船、雷文(メアンダー)の縁、キ・ローと双頭の鷲、紫と金'},
+ tb:{shapes:['rect','vertical','pennant'],divs:['solid','border','h3','obang','rays','meander','chief','diag'],
+  palettes:[F('blue','white','red','white','green','yellow'),F('red','blue','yellow','white'),F('maroon','gold','white','gold'),F('blue','white','red','white'),F('yellow','red','green','red'),F('white','red','gold','red')],
+  charges:['sun','mountain','knot','flame','dorje','conch','lotus','vase','parasol','fish','wheel','beast','bird','dragon','tiger'],
+  finials:['flame','disc','tuft','dorje','trident','parasol'],
+  note:'祈りの旗の五色(青白赤緑黄)と雪山、吉祥八宝(傘・魚・瓶・蓮・法螺・結び目・勝利幢・輪)、金剛杵。現代旗の構図は写さない'},
+ ne:{shapes:['rect','swallow','streamer','pennant'],divs:['nordic','solid','canton','cross','quarter','border','diag','chief'],
+  palettes:[F('red','white','blue','white'),F('blue','gold','white','gold'),F('blue','white','red','white'),F('white','blue','red','blue'),F('white','black','red','black'),F('black','gold','white','gold'),F('green','white','gold','white')],
+  charges:['ship','bird','tree','star','hammer','valknut','axe','sword','beast','wave','knot'],
+  finials:['spear','ball','axe','cross'],
+  note:'北欧十字とカラスの旗・長船・槌・三つ巴の三角・斧。白地に黒いカラス、赤と白'},
+ rm:{shapes:['rect','vertical','swallow'],divs:['solid','border','canton','roundel','chief','fess'],
+  palettes:[F('red','gold','purple','gold'),F('purple','gold','red','gold'),F('white','red','gold','red'),F('crimson','gold','black','gold'),F('red','white','gold','white')],
+  charges:['bird','beast','tree','star8','wreath','sword','sun','shield','horse','diamond'],
+  finials:['spear','disc','ball','ring','axe'],
+  note:'ローマの赤と金、鷲と狼と月桂冠、縦の軍旗(ウェクシルム)。文字は入れず紋章で示す'},
+ an:{shapes:['rect','vertical'],divs:['h3','triangle','solid','border','checker','quarter','chief','lozenge','h5'],
+  palettes:[F('red','yellow','green','white'),F('orange','red','purple','white'),F('green','yellow','red','yellow'),F('purple','red','white','gold'),F('black','white','red','red'),F('blue','green','white','yellow')],
+  charges:['chakana','sun','mountain','bird','diamond','llama','maize','moon','beast','wave'],
+  finials:['disc','spear','ball','tuft'],
+  note:'アンデスの階段十字(チャカナ)・太陽・コンドル・駱駝科の獣・玉蜀黍、格子の織物と虹の縞(抽象化)'},
+ af:{shapes:['rect','vertical'],divs:['h3','triangle','diag','solid','border','checker','roundel','chief','lozenge'],
+  palettes:[F('green','gold','red','black'),F('red','black','green','gold'),F('black','red','gold','gold'),F('gold','green','red','black'),F('black','white','red','white'),F('ochre','black','white','black')],
+  charges:['star','tree','sun','beast','porcupine','stool','cosmogram','fish','bird','shield','spear' in CHARGES?'spear':'sword','diamond'],
+  finials:['spear','tuft','cross','ball'],
+  note:'アサンテの山荒と椅子、アサフォのアップリケ旗、ダホメーの王の象徴、コンゴの宇宙図、楕円の盾。汎アフリカ色'},
+ id:{shapes:['rect','pennant','streamer','swallow'],divs:['h2','solid','border','triangle','canton','quarter','diag','h5','chief'],
+  palettes:[F('red','white','gold','gold'),F('green','gold','white','gold'),F('white','red','black','red'),F('yellow','black','white','black'),F('black','white','red','white'),F('teal','white','gold','white'),F('brown','sand','black','sand')],
+  charges:['bird','ship','wave','mountain','sun','kris','buffalo','rice','dragon','tiger','lotus','conch','crown','tree'],
+  finials:['flame','spear','disc','tuft'],
+  note:'マジャパヒトの八芒の太陽と赤白の縞、ガルーダ・波刃の剣・水牛・稲穂、マレー王家の黄と黒'},
+ alp:{shapes:['rect','pennant'],divs:['cross','h2','solid','border','bend','chief','quarter','diag','fess'],
+  palettes:[F('red','white','blue','white'),F('blue','white','red','white'),F('white','red','green','red'),F('black','gold','white','gold'),F('white','black','gold','black'),F('green','white','gold','gold')],
+  charges:['cross','mountain','tree','star','ibex','edelweiss','bull','beast','key','bird','flower'],
+  finials:['cross','ball','spear','axe'],
+  note:'アルプスの十字と山、山羊・雪の花・牛頭・熊、カントンの二色と斜め分け。四角い軍旗'},
+ bt:{shapes:['rect','vertical','pennant'],divs:['diag','solid','border','obang','h2','v2','meander','chief'],
+  palettes:[F('orange','yellow','white','white'),F('maroon','gold','orange','gold'),F('yellow','orange','maroon','white'),F('white','red','gold','red'),F('saffron' in {}?'orange':'orange','maroon','white','white'),F('blue','white','red','white','green','yellow')],
+  charges:['dragon','knot','flame','mountain','dorje','conch','lotus','vase','parasol','fish','wheel','bird'],
+  finials:['flame','disc','dorje','parasol','orb'],
+  note:'ブータンの竜と吉祥八宝、祈りの旗の五色と縦の旗。橙と黄の斜め分けに竜を置く現代旗の構図は写さない'},
+ oc:{shapes:['rect','pennant','streamer','swallow'],divs:['canton','solid','triangle','diag','border','chief','lozenge','h3'],
+  palettes:[F('red','black','white','white'),F('blue','white','red','white'),F('teal','sand','white','white'),F('black','red','gold','gold'),F('green','white','black','white'),F('ochre','black','white','white')],
+  charges:['koru','star','wave','ship','bird','hook','turtle','fish','tree','sun','diamond'],
+  finials:['spear','tuft','disc','ball'],
+  note:'オセアニアの渦巻き(コル)・釣り針・亀・南十字の星・波と舟、赤・黒・白と海の青'}};
 
 // ---- 旗のクラス ----
 // 種から引くだけ。形は作らない。同じ文化・同じ種なら必ず同じ旗になる。
@@ -326,12 +455,12 @@ function contrastColour(pool,against,r,avoid){
 // 副要素の候補(文化ごと)。canton=隅の区画に小さい紋章、stars=星の列、frame=内側の縁、twin=双子の紋章
 const STRIPE5=new Set(['an','af','in','me','tb','eub','ru','gr','id']); // 五縞が似合う文化
 const EXTRAS={
- eu:['canton','frame','twin'],eub:['canton','stars'],ru:['frame','stars'],jp:['frame'],
- cn:['frame','canton'],kr:['frame'],me:['stars','canton'],mea:['frame','stars'],
- in:['stars','frame'],fant:['stars','frame'],dark:['frame','stars'],wood:['frame'],
- gr:['canton','stars'],tb:['frame','stars'],ne:['canton'],rm:['frame','twin'],
- an:['stars','frame'],af:['stars','canton'],id:['canton','stars'],alp:['frame'],
- bt:['frame'],oc:['stars','canton']};
+ eu:['canton','frame','twin','stars'],eub:['canton','stars','frame','twin'],ru:['frame','stars','canton','twin'],jp:['frame','twin','stars'],
+ cn:['frame','canton','stars','twin'],kr:['frame','stars','twin','canton'],me:['stars','canton','frame','twin'],mea:['frame','stars','canton','twin'],
+ in:['stars','frame','canton','twin'],fant:['stars','frame','canton','twin'],dark:['frame','stars','canton','twin'],wood:['frame','stars','twin','canton'],
+ gr:['canton','stars','frame','twin'],tb:['frame','stars','canton','twin'],ne:['canton','frame','stars','twin'],rm:['frame','twin','stars','canton'],
+ an:['stars','frame','canton','twin'],af:['stars','canton','frame','twin'],id:['canton','stars','frame','twin'],alp:['frame','stars','canton','twin'],
+ bt:['frame','stars','canton','twin'],oc:['stars','canton','frame','twin']};
 const vertFringe=f=>f.shape==='vertical'&&(f.culture==='rm'||f.culture==='eu'||f.culture==='cn');
 export class Flag{
  constructor(culture,seed=1){
@@ -339,7 +468,7 @@ export class Flag{
   this.culture=culture;this.seed=seed;this.grammar=g;
   const r=rng(seed*97+culture.length*131+culture.charCodeAt(0));
   const pick=a=>a[Math.floor(r()*a.length)];
-  const wpick=a=>{let t=0;const w=a.map((_,i)=>Math.max(1,4-i));w.forEach(x=>t+=x);let x=r()*t;for(let i=0;i<a.length;i++){x-=w[i];if(x<0)return a[i]}return a[0]}; // 表の先頭ほど文化らしい形
+  const wpick=a=>{let t=0;const w=a.map((_,i)=>Math.max(1,3-i*.45));w.forEach(x=>t+=x);let x=r()*t;for(let i=0;i<a.length;i++){x-=w[i];if(x<0)return a[i]}return a[0]}; // 表の先頭ほど文化らしい形
   this.shape=wpick(g.shapes);
   // 五縞は三色の文化に副要素として足す
   let divs0=g.divs.slice();
@@ -348,15 +477,15 @@ export class Flag{
   const divs=divs0.filter(d=>this.shape==='rect'||CLOTH_OK[this.shape].includes(d));
   this.division=wpick(divs.length?divs:['solid']);
   const pool=g._pool||(g._pool=[...new Set(g.palettes.flat())]); // 文化の色の一覧は一度だけ作る
-  let[a,b,c,ch]=pick(g.palettes);
+  let[a,b,c,ch,d,e]=wpick(g.palettes); // 色の組も先頭ほど文化らしいd=d||b;e=e||c;
   // 対比の規則: 隣り合う分け方の色、紋章と地の色は、金属色と色の組み合わせにする
   if(this.division!=='solid')b=contrastColour(pool,a,r,b);
   if(['h3','v3','h5','v5'].includes(this.division))c=contrastColour(pool,b,r,c);
-  this.charge=pick(g.charges);           // 紋章は必ず付ける
+  this.charge=wpick(g.charges); // 紋章も先頭ほど文化の顔           // 紋章は必ず付ける
   this.chargePos=this.division==='canton'?'canton':(r()<.15?'hoist':'center');
   // 構図の型(絵の検証から: 大きく・斜めに・端で切れる紋章が格好良さの源)
   const cr=r();
-  const HERO_OK=['bird','beast','dragon','sun','moon','koru','disc','taegeuk','tree','ship','flame','wave','mountain'];
+  const HERO_OK=['bird','beast','dragon','sun','moon','koru','disc','taegeuk','tree','ship','flame','wave','mountain','crane','tiger','phoenix','tomoe','owl','ibex','bull','chakana','llama','camel','elephant','peacock','buffalo','stag','horse','eagle2','porcupine','wing','pine','turtle','fan','butterfly','lotus','dorje','conch','fish','vase','parasol','crown','shield','gate','eclipse','thorn','antler','acorn','feather','crystal','bell','hook','cosmogram','stool','axe','hammer','valknut','edelweiss','tower','anchor','key','lyre','wreath','chirho','rose','shell','fleur','rice','kris','peacock','maize','palm','yaz','trigram','paulownia','peony'];
   this.comp=(this.shape==='vertical'||this.shape==='pennant'||this.shape==='streamer'||this.chargePos!=='center'||!HERO_OK.includes(this.charge))?'center'
    :cr<.45?'hero':cr<.65?'diag':cr<.8?'crop':'center';
   // 副要素(縦・三角の旗には付けない。隅の区画の分け方と重ねない)
@@ -368,23 +497,23 @@ export class Flag{
      !(e==='frame'&&this.division==='border'));
     if(cand.length)this.extra=pick(cand)}}
   if(this.extra==='frame'&&this.division==='solid')b=contrastColour(pool,a,r,b);
-  const behind=this.chargePos==='canton'||this.extra==='canton'?b:a;
+  const behind=(this.chargePos==='canton'||this.extra==='canton'||['roundel','fess','pale','cross','nordic','saltire','bend','chevron'].includes(this.division))?b:a; // 中央が第二色の分け方はそちらと対比させる
   ch=contrastColour(pool,behind,r,ch);
   // 縁取りの色: 紋章と対比し、地とも違う色を文化の色から選ぶ
   const rimCand=pool.filter(k=>tinct(k)!==tinct(ch)&&k!==behind);
   this.rim=rimCand.length?rimCand[Math.floor(r()*rimCand.length)]
    :(tinct(ch)==='metal'?'flag_black':'flag_white');
-  this.palette=[a,b,c,ch];
+  this.palette=[a,b,c,ch,d,e];
   this.finial=pick(g.finials);
   this.name=(CULTURES[culture]?CULTURES[culture].n:culture)+'の旗 #'+seed;
  }
  clothId(){return 'fg_'+(this.shape==='rect'?'cloth':this.shape)+'_'+this.division}
  // 見分けの署名。分け方・色・紋章が同じ旗は「似ている」とみなす
- signature(){return[this.division,this.palette.join(),this.charge,this.comp].join('|')}
+ signature(){return[this.shape,this.division,this.palette.join(),this.charge,this.comp,this.extra,this.finial].join('|')}
  placements(){
-  const[a,b,c,ch]=this.palette;
+  const[a,b,c,ch,d,e]=this.palette;
   const L=[{key:'fg_pole_'+this.finial,x:0,y:0,z:0,ry:0},
-           {key:this.clothId(),x:0,y:0,z:0,ry:0,mat:{cloth_a:a,cloth_b:b,cloth_c:c}}];
+           {key:this.clothId(),x:0,y:0,z:0,ry:0,mat:{cloth_a:a,cloth_b:b,cloth_c:c,cloth_d:d,cloth_e:e}}];
   if(this.shape==='vertical')L.push({key:'fg_crossbar',x:0,y:0,z:0,ry:0});
   const waveZ=x=>Math.sin(x/FW*5.6)*.15*(x/FW)+.05;
   const chargeMat={cloth_charge:ch,cloth_b:b,cloth_c:this.rim};
@@ -416,7 +545,7 @@ export class Flag{
    mats:{},parts:L.map(it=>{const o={p:it.key,at:[it.x,it.y,it.z]};if(it.mat)o.mat=it.mat;return o})}}
  describe(){
   const[a,b,c,ch]=this.palette,n=k=>MATERIALS[k].n.replace('旗の','');
-  return n(a)+'地・'+DIVS[this.division]+'・'+n(ch)+'の'+CHARGES[this.charge][0]
+  return n(a)+'地・'+DIVS[this.division]+(this.division!=='solid'?'('+n(b)+')':'')+'・'+n(ch)+'の'+CHARGES[this.charge][0]
    +(this.extra?'・'+{canton:'隅の区画',stars:'星の列',frame:'内側の縁',twin:'双子'}[this.extra]:'')
    +(this.comp&&this.comp!=='center'?'・'+{hero:'大紋章',diag:'斜めの大紋章',crop:'端で切れる紋章'}[this.comp]:'')+'・竿頭は'+FINIALS[this.finial][0]+(this.shape!=='rect'?'・'+{swallow:'燕尾',pennant:'三角',vertical:'縦の旗',streamer:'吹き流し'}[this.shape]:'')}
  // 国の集まりに旗を割り当てる。似た旗(分け方・色・紋章が同じ)が出たら種を決定的にずらす。
@@ -435,6 +564,6 @@ export class Flag{
 export class FlagSet{
  constructor(list){this.flags=Flag.assign(list)}
  get length(){return this.flags.length}}
-const CLOTH_OK={swallow:['solid','h2','h3','h5','triangle','border'],
- pennant:['solid','h2','triangle'],vertical:['solid','border','h3','h5'],streamer:['solid','diag','h2']};
+const CLOTH_OK={swallow:['solid','h2','h3','h5','triangle','border','diag','bend','chief','obang'],
+ pennant:['solid','h2','triangle','diag','bend'],vertical:['solid','border','h3','h5','obang','chief','meander'],streamer:['solid','diag','h2','bend','h3']};
 export const FLAG_CULTURES=Object.keys(FLAG_GRAMMAR);
