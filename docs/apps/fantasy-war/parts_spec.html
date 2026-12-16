@@ -157,7 +157,7 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 <h3 id="townparts">0-12 街の家以外の部品「街の物」(12-17 案・項目 m-townparts)</h3>
 <div class="box q"><b>この節の扱い</b>(ほかの担当・AIは最初にここを読む)
 <ul>
-<li>この節は<b>案</b>です(2026-12-17 部品の側のスレッドがまとめた。ユーザーの決定はまだ無い)。決定の正は items.json の各項目の decided だけ。下の<span class="tag">決</span>は出典の決定の要約、<span class="tag">案</span>は私の案、<span class="tag">問</span>は未決です。</li>
+<li>この節は 2026-12-17 部品の側のスレッドがまとめた。分け方・作る順(06:46)、地面(06:45)、道・広場・空き地・その他すべてを部品にすること(06:49〜06:51)はユーザーが決めた。残りの<b>案</b>と問いは印のとおり。決定の正は items.json の各項目の decided だけ。下の<span class="tag">決</span>は出典の決定の要約、<span class="tag">案</span>は私の案、<span class="tag">問</span>は未決です。</li>
 <li>街の家以外の部品の仕様は<b>この節だけ</b>に書く。別の仕様書・確認ページは作らない(確認ページは作業台1枚 12-14 02:31)。</li>
 <li>つながる文書: 街の仕様 <a href="townsim_spec.html">townsim_spec.html</a>(承認済み)/街の詳細設計 <a href="townsim_design.html">townsim_design.html</a>(5-1 区画・5-2 見せ方)/街の平面 <code>town_plan.js</code>/両側の連絡帳 <code>liaison.md</code>/建物のクラス <a href="#class">0-11</a>/作り方 <a href="#unity">0章</a>。</li>
 <li>仕事の地図の項目: <b>m-townparts</b>(親 m-partspec)。依頼のユーザーの言葉: 「街の部品として家以外の部品を作る。街の構成要素の案を出して現在の街シミュレーターと衝突しないように進めて欲しい」「部品の仕様をハブに置いて別のAIも混乱しないようにして欲しい」(12-17)。<b>部品を作るのは、ユーザーがこの案を決めてから</b>。</li>
@@ -174,6 +174,7 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 <tr><td><span class="tag">決</span> 部品作りは Unity式(部品・組み合わせ表・作業台1枚・検査 K1〜K9。公開前に本物の写真と比べる K8)</td><td>m-partspec 12-14 02:17・02:31・CLAUDE.md</td></tr>
 </table>
 
+<p><span class="tag">決</span> <b>12-17 06:49〜06:51 ユーザー: 街の物はすべて部品で作る。</b>「街の道は全て部品とする」「広場も空き地もテクスチャなどの部品で埋めよう」「その他は全て部品化しよう」。仮の箱や、色を塗っただけの地面は残さない。どこを通るか・どの形か(道の線・広場と区画の多角形)は今どおり街の側が決め、部品の側は受け取った形を部品で埋める(m-townparts の decided)。遠くの見せ方の段(12-16 07:45 道・畑は地面の色)との関係は <span class="tag">問</span>(近くは部品、遠くは色、と読む案)。</p>
 <h3>0-12-2 持ち分(ぶつからないための境目)</h3>
 <p class="note"><span class="tag">案</span> 一言でいうと、<b>街の側は「どこに・何の種類を」</b>(点・線・多角形と種類の名前)を決め、<b>部品の側は「その形の中身」</b>(受け取った形に合わせて部品を組むクラス)を作る。互いのファイルは書き換えない。</p>
 <table><tr><th>決める物</th><th>持ち主(項目)</th><th>置き場</th><th>この節での扱い</th></tr>
@@ -194,7 +195,7 @@ button{font:inherit;font-size:.82rem;padding:5px 12px;border-radius:99px;border:
 <tr><td>D 区画の縁と外(区画の寿命)</td><td>区画の境の塀・柵・生け垣・石垣・裏の菜園・薪置き場</td><td>線(区画の辺)。区画 lots</td><td>柵と門 fence・家庭菜園 garden・薪置き場 woodpile</td><td>文化ごとの塀(土塀・板塀・石垣・生け垣)の一間と角と切れ目</td></tr>
 <tr><td>E 仕事の建物(建物の寿命)</td><td>倉・粉ひき(風車・水車)・鍛冶場・納屋・宿と酒場・ギルド・店</td><td>区画に入る建物。区画 ware・wide・scatter</td><td>木の倉庫・風車・水車小屋・鍛冶屋・納屋・酒場・ギルド・店つきの家・魔法の店・灯台</td><td>文化ごとの倉と作業場。家と同じ建物クラスの口で作る(家の担当とは住まいでない建物で分ける)</td></tr>
 <tr><td>F 季節と日の物・動く物(とても短い)</td><td>屋台・荷車・荷箱と樽・干し草・洗濯物・家畜の囲い</td><td>点。広場・通り・区画の中にくじで撒く。入るたびに作り直す</td><td>市場の屋台 stall・荷車 cart・荷箱と樽 crates・犬小屋 doghouse</td><td>洗濯物・干し草・家畜の囲い。人と家畜そのものは動く物の仕組みが無いので作らない</td></tr>
-<tr><td>G 地面(道・広場・畑の面)</td><td>道の面・広場の舗装・畑の畝</td><td>面と線</td><td>材料キー cobble・cobble_square・earth・grass</td><td><span class="tag">問</span> 近くでも地面の素材絵で描くか、板の部品にするか(私の案は素材絵。部品は縁石・段・溝だけ)</td></tr>
+<tr><td>G 地面(道・広場・畑の面)</td><td>道の面・広場の舗装・畑の畝</td><td>面と線</td><td>材料キー cobble・cobble_square・earth・grass</td><td><span class="tag">決</span> 12-17 06:49〜06:50 ユーザー: 道はすべて部品(道の一間・交差・行き止まり・縁石・溝)。広場と空き地も地面の部品(舗装・土・草の面)で埋める。道の線と広場・区画の形は街の側が渡し、部品の側が中を並べる・埋めるクラスを作る。<span class="tag">問</span> 作る順のどこに入れるか</td></tr>
 <tr><td>H 城壁・門・塔・堀</td><td>街の城壁の輪・門・壁の跡の塔</td><td>線と点。城壁 walls・印 gate・tower</td><td>城の部品(castle_parts1〜3)</td><td>作らない(城の担当)。城壁の線に城の一間を並べる道具をどちらが持つかは <span class="tag">問</span></td></tr>
 </table>
 
