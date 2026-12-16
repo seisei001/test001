@@ -49,15 +49,10 @@ export async function buildTown(THREE, o) {
   for (const r of P.roads) G.add(new THREE.Mesh(stripGeo(THREE, r.pts, r.w, 0.25), r.kind === 'ring' ? ringM : roadM));
   if (P.plaza) { const sh = new THREE.Shape(P.plaza.map(p => new THREE.Vector2(p[0], -p[1]))); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({color: 0xd9cba0})); m.rotation.x = -Math.PI / 2; m.position.y = 0.3; G.add(m); }
   // ---- 家 ----
-  const ids = (o.houses && o.houses.length) ? o.houses : await cultureHouses(o.look);
   const keyMat = makeKeyMat(THREE, {tex: () => true, loaded: () => o.redraw && o.redraw()});
-  // 家の型(家クラス×種)を用意し、それぞれを8つの向きから撮って1枚の絵(アトラス)にする
-  const TYPES = [];
-  // 型は24まで(絵の大きさの上限)。家クラスが多い文化は、街の種で選んだ一部だけを使う
-  const maxT = 24, per = Math.max(1, Math.min(o.variants || 3, Math.floor(maxT / Math.max(1, ids.length))));
-  const useIds = ids.length * per <= maxT ? ids : ids.map((id, i) => [((i + 1) * 2654435761 + o.seed) >>> 0, id]).sort((a, b) => a[0] - b[0]).slice(0, maxT).map(x => x[1]);
-  for (const id of useIds) for (let k = 0; k < per; k++) { const sd = 1 + k * 7 + (o.seed % 97); try { const [L, b] = house(id, sd); TYPES.push({id, sd, L, b, w: b[1] - b[0], d: b[3] - b[2], h: b[4]}); } catch (e) { console.warn('家が組めない', id, e); } }
-  const atlas = shootAtlas(THREE, o.renderer, TYPES, makeKeyMat(THREE, {tex: () => false, loaded: () => {}}));   // 絵は色だけの材料で撮る(絵の読み込みを待たない)
+  // 家の型と、8つの向きの絵(作り置き。文化ごとに1回だけ。12-17 ユーザー「直して」)
+  const HT = await houseTypes(THREE, o.renderer, o.look), TYPES = HT.types, atlas = HT.atlas, useIds = [...new Set(TYPES.map(t => t.id))];
+  await houses();
   // 区画に入る型を選ぶ(区画の種で決まる。入らなければ別の型を試す)
   const fitType = (l, i) => { const n = TYPES.length; for (let k = 0; k < n; k++) { const t = TYPES[(i * 7 + k * 3 + o.seed) % n]; if (t.w <= l.w + 1 && t.d <= l.d + 1) return t; } return null; };
   const near = o.near ?? 80; const order = P.lots.map((l, i) => [Math.hypot(l.c[0], l.c[1]), i]).sort((a, b) => a[0] - b[0]);
@@ -68,12 +63,12 @@ export async function buildTown(THREE, o) {
     const fx = l.poly[0][0] + (l.poly[1][0] - l.poly[0][0]) / 2, fz = l.poly[0][1] + (l.poly[1][1] - l.poly[0][1]) / 2;
     const ax = [Math.cos(ry), -Math.sin(ry)], cxh = (t.b[0] + t.b[1]) / 2;
     const x = fx - f[0] * (t.b[3] + 0.5) - ax[0] * cxh, z = fz - f[1] * (t.b[3] + 0.5) - ax[1] * cxh;
-    if (rank < near) { collect(t.L, realG, null, {x, y: 0, z, ry, shade: 0.94 + ((i * 31) % 13) / 100}); nReal++; }
+    if (rank < near) { collect(house(t.id, t.sd)[0], realG, null, {x, y: 0, z, ry, shade: 0.94 + ((i * 31) % 13) / 100}); nReal++; }
     else { const cx = x + (ax[0] * cxh + f[0] * (t.b[2] + t.b[3]) / 2), cz = z + (ax[1] * cxh + f[1] * (t.b[2] + t.b[3]) / 2); bb.push([cx, cz, ry, TYPES.indexOf(t)]); }
   });
   const real = new THREE.Group(); const tri = meshes(THREE, realG, keyMat, real); G.add(real);
   if (bb.length) G.add(boards(THREE, atlas, TYPES, bb));
-  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri};
+  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri, baked: HT.baked};
   // 城壁と塔
   const stone = new THREE.MeshLambertMaterial({color: 0x9a9284}), ruin = new THREE.MeshLambertMaterial({color: 0x8a8274});
   for (const w of P.walls) {
@@ -99,6 +94,32 @@ export async function buildTown(THREE, o) {
   return G;
 }
 
+// ---- 家の型(家クラス×種)と、8つの向きの絵 ----
+// 作り置きの絵 w3d/houses/<文化>.png と型の表 .json があれば読むだけ。無ければその場で1回だけ撮り、ページを開いている間は使い回す。
+const TYPE_CACHE = {};
+const U = p => new URL(p, import.meta.url).href;
+function pickTypes(ids) { // 型は24まで(絵の大きさの上限)。家クラスが多い文化は、決まった一部を使う
+  const maxT = 24, per = Math.max(1, Math.min(3, Math.floor(maxT / Math.max(1, ids.length))));
+  const useIds = ids.length * per <= maxT ? ids : ids.map((id, i) => [((i + 1) * 2654435761) >>> 0, id]).sort((a, b) => a[0] - b[0]).slice(0, maxT).map(x => x[1]);
+  const T = []; for (const id of useIds) for (let k = 0; k < per; k++) { const sd = 1 + k * 7; try { const b = house(id, sd)[1]; T.push({id, sd, b, w: b[1] - b[0], d: b[3] - b[2], h: b[4]}); } catch (e) { console.warn('家が組めない', id, e); } }
+  return T;
+}
+export async function houseTypes(THREE, Rr, key) {
+  if (TYPE_CACHE[key]) return TYPE_CACHE[key];
+  try {
+    const r = await fetch(U('w3d/houses/' + key + '.json'));
+    if (r.ok) { const meta = await r.json(); const tex = await new THREE.TextureLoader().loadAsync(U('w3d/houses/' + key + '.png')); tex.colorSpace = THREE.LinearSRGBColorSpace; return (TYPE_CACHE[key] = {types: meta.types, atlas: tex, baked: true}); }
+  } catch (e) {}
+  await houses(); const ids = await cultureHouses(key), types = pickTypes(ids);
+  const atlas = shootAtlas(THREE, Rr, types, makeKeyMat(THREE, {tex: () => false, loaded: () => {}}));
+  return (TYPE_CACHE[key] = {types, atlas, baked: false});
+}
+// 作り置きの絵を作る(道具 mapstyle/tools/bake_houses.js から呼ぶ)。{meta, png(dataURL)}
+export async function bakeHouseTypes(THREE, Rr, key) {
+  await houses(); const ids = await cultureHouses(key), types = pickTypes(ids);
+  const atlas = shootAtlas(THREE, Rr, types, makeKeyMat(THREE, {tex: () => false, loaded: () => {}}));
+  return {meta: {note: '家クラスを部品から8つの向きで撮った絵の型の表(town_view.js)。行=型、列=向き(正面から右回りに45度ずつ)', key, views: VIEWS, cell: CELL, types: types.map(t => ({id: t.id, sd: t.sd, b: t.b, w: t.w, d: t.d, h: t.h, bw: t.bw, bh: t.bh}))}, png: atlas.userData.canvas.toDataURL('image/png')};
+}
 // 家の型を8つの向きから撮る(正面=+z から右回りに45度ずつ。見下ろし20度)。1枚の絵に並べる
 function shootAtlas(THREE, Rr, TYPES, keyMat) {
   const cv = document.createElement('canvas'); cv.width = VIEWS * CELL; cv.height = Math.max(1, TYPES.length) * CELL;
@@ -107,7 +128,7 @@ function shootAtlas(THREE, Rr, TYPES, keyMat) {
   const EL = 20 * Math.PI / 180, prevT = Rr.getRenderTarget(), prevC = Rr.getClearAlpha(), prevCol = Rr.getClearColor(new THREE.Color());
   Rr.setClearColor(0x000000, 0);
   TYPES.forEach((t, k) => {
-    const grp = new THREE.Group(); meshes(THREE, collect(t.L, {}), keyMat, grp); sc.add(grp);
+    const grp = new THREE.Group(); meshes(THREE, collect(house(t.id, t.sd)[0], {}), keyMat, grp); sc.add(grp);
     const cx = (t.b[0] + t.b[1]) / 2, cz = (t.b[2] + t.b[3]) / 2, r = Math.hypot(t.w, t.d) / 2 + 0.3, H = t.h + 0.3;
     // 板の大きさ: 幅=2r、高さ=見下ろしで見える高さ
     t.bw = 2 * r; t.bh = H * Math.cos(EL) + 2 * r * Math.sin(EL);

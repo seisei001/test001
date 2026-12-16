@@ -21,14 +21,16 @@ const len = a => Math.hypot(a[0], a[1]), nrm = a => { const l = len(a) || 1; ret
 class Occ {
   constructor() { this.m = new Map(); }
   key(x, y) { return (Math.floor(x / 3) + 20000) * 40000 + (Math.floor(y / 3) + 20000); }
-  cells(poly) { // 多角形の外箱の中で、多角形に入るます目
-    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of poly) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
-    const out = []; for (let x = Math.floor(x0 / 3) * 3 + 1.5; x < x1; x += 3) for (let y = Math.floor(y0 / 3) * 3 + 1.5; y < y1; y += 3) if (inside([x, y], poly)) out.push(this.key(x, y));
-    if (!out.length) { let cx = 0, cy = 0; for (const p of poly) { cx += p[0]; cy += p[1]; } out.push(this.key(cx / poly.length, cy / poly.length)); }
-    return out;
+  // 多角形の外箱の中で、多角形に入るます目を順に見る(配列を作らない)。fn が true を返したらそこで止める
+  each(poly, fn) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of poly) { if (p[0] < x0) x0 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[0] > x1) x1 = p[0]; if (p[1] > y1) y1 = p[1]; }
+    let any = false;
+    for (let x = Math.floor(x0 / 3) * 3 + 1.5; x < x1; x += 3) for (let y = Math.floor(y0 / 3) * 3 + 1.5; y < y1; y += 3) if (inside([x, y], poly)) { any = true; if (fn(this.key(x, y))) return true; }
+    if (!any) { let cx = 0, cy = 0; for (const p of poly) { cx += p[0]; cy += p[1]; } return !!fn(this.key(cx / poly.length, cy / poly.length)); }
+    return false;
   }
-  free(poly) { return this.cells(poly).every(k => !this.m.has(k)); }
-  take(poly, v = 1) { for (const k of this.cells(poly)) this.m.set(k, v); }
+  free(poly) { return !this.each(poly, k => this.m.has(k)); }
+  take(poly, v = 1) { this.each(poly, k => { this.m.set(k, v); }); }
 }
 export function inside(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 
@@ -112,14 +114,15 @@ export function planTown(o) {
       // 今ある道に沿って区画を切る。足りなければ枝の道を出す
       for (const r of P.roads.filter(r => r.kind !== 'quay')) lotsAlong(r);
       let tries = 0, cand = [];
-      while (P.lots.length < need * (gen < 3 ? 0.45 * gen : 1) && tries++ < 40 + need / 15) {
+      while (P.lots.length < need * (gen < 3 ? 0.45 * gen : 1) && tries++ < 40 + need / 10) {
         // 枝は、いまの街の外寄り(空きのある所)から出す
         if (tries % 25 === 1) { const rr = gen <= 1 ? 0 : reachR() * 0.55; cand = []; for (const r of P.roads) if (r.kind !== 'quay') for (let j = 1; j < r.pts.length; j++) if (len(r.pts[j]) > rr) cand.push([r, j]); }
         if (!cand.length) break;
         const [base, i] = cand[Math.floor(R() * cand.length)], p = base.pts[i], q = base.pts[i - 1];
         const u = nrm(sub(p, q)), sd = R() < 0.5 ? 1 : -1, n = [-u[1] * sd, u[0] * sd];
-        const bp = wander(R, add(p, mul(n, 5)), n, 40 + R() * 80, 8, 0.5, o.slope, wet); if (bp.length < 3) continue; const br = road(bp, 'lane', 4);
-        lotsAlong(br);
+        const bp = wander(R, add(p, mul(n, 5)), n, 40 + R() * 80, 8, 0.5, o.slope, wet); if (bp.length < 3) continue;
+        if (!occ.free([bp[1], add(bp[1], [1, 0]), add(bp[1], [1, 1]), add(bp[1], [0, 1])])) continue;   // 出口がふさがっていれば道を引かない
+        const br = road(bp, 'lane', 4); if (!lotsAlong(br)) P.roads.pop();   // 区画が1つも取れない道は残さない
       }
     } else if (k === 'wall') {
       gen++;

@@ -86,16 +86,16 @@ document.getElementById('nt').onclick=()=>{natOn=!natOn; if(nat)nat.visible=natO
 document.getElementById('mg').onclick=()=>{magOn=!magOn; if(mag)mag.visible=magOn; document.getElementById('mg').textContent=magOn?'魔力 隠す':'魔力 表示';};
 document.getElementById('tw').onclick=()=>{twnOn=!twnOn; if(twn)twn.visible=twnOn; document.getElementById('tw').textContent=twnOn?'街 隠す':'街 表示';};
 // 街の近景(街の形成シミュレーター 第1版 12-17): 見せる文化圏の都市を1つ選び、歴史を重ねた平面から3Dで組む
-const tsel=document.getElementById('tsel'), tin=document.getElementById('tin'), hsel=document.getElementById('hsel'); let near=null, city=null, S2=null, save=null;
+const tsel=document.getElementById('tsel'), tin=document.getElementById('tin'), hsel=document.getElementById('hsel'); let near=null, city=null, S2=null, save=null; const TOWN_CACHE={};
 function leaveCity(){ if(!city)return; S2=null; city=null; tin.textContent='街に入る'; if(save){[az,el,dist]=save;} }
 tin.onclick=async()=>{ if(city){leaveCity(); st.textContent=info; return;}
  const t=near['街'][+tsel.value], t0=performance.now();
  st.textContent='街を組んでいます…(家を部品から撮っています)'; const lk=hsel.value||near['手本'];
- const G=await buildTown(THREE,{seed:t['種'],stage:t['段階'],pop:Math.min(t['人口'],60000),story:t['筋書き'],castle:t['城'],look:lk,renderer:R});
+ const ck=t['id']+'|'+lk; const G=TOWN_CACHE[ck]||(TOWN_CACHE[ck]=await buildTown(THREE,{seed:t['種'],stage:t['段階'],pop:Math.min(t['人口'],60000),story:t['筋書き'],castle:t['城'],look:lk,renderer:R}));   // 一度組んだ街は、ページを開いている間は使い回す
  S2=new THREE.Scene(); S2.background=new THREE.Color(0xb9cdd6); S2.fog=new THREE.Fog(0xb9cdd6,G.userData.ext*1.5,G.userData.ext*4);
  const l2=new THREE.DirectionalLight(0xffffff,1.2); l2.position.set(-0.5,0.8,-0.3).multiplyScalar(1000); S2.add(l2,new THREE.AmbientLight(0xffffff,0.6),G);
  save=[az,el,dist]; city=G; az=0.6; el=0.5; dist=G.userData.ext*1.1; tin.textContent='世界に戻る';
- const P=G.userData.plan, U=G.userData.stat; st.textContent=`街: 区画 ${P.lots.length}(必要 ${P.need})・層 ${P.layers.join('→')}・組み立て ${(performance.now()-t0).toFixed(0)}ms\n家(${lk}): 部品で実体化 ${U.real}軒・絵の板 ${U.boards}軒・区画に入らない ${U.noFit}・家の型 ${U.types}(${U.ids.join(',')})`+(t['人口']>60000?`\n人口が多いので、第1版では6万人分だけ組んでいます。`:'');
+ const P=G.userData.plan, U=G.userData.stat; st.textContent=`街: 区画 ${P.lots.length}(必要 ${P.need})・層 ${P.layers.join('→')}・組み立て ${(performance.now()-t0).toFixed(0)}ms\n家(${lk}): 部品で実体化 ${U.real}軒・絵の板 ${U.boards}軒・区画に入らない ${U.noFit}・家の型 ${U.types}(${U.baked?'作り置きの絵':'その場で撮った絵'})`+(t['人口']>60000?`\n人口が多いので、第1版では6万人分だけ組んでいます。`:'');
  window.__city=P;};
 const ws=document.getElementById('w'); ws.onchange=()=>load(ws.value);
 window.__set=(a,e,d)=>{az=a;el=e;dist=d;};
