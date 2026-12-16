@@ -5,11 +5,12 @@
 #ui button,#ui select{font-size:15px;padding:6px 10px;margin:2px;border:1px solid #8a7a52;background:#f4ecd8;border-radius:6px;color:#2b2418}
 #ui label{margin-left:6px;white-space:nowrap}#ui a{color:#2563eb}
 #st{color:#6b5f44;font-size:12px}</style></head><body>
+<script type="importmap">{"imports":{"three":"../sekai-hex/design/vendor/three.module.min.js"}}</script>
 <canvas id="c"></canvas>
 <div id="ui"><b>世界の3D表示</b> <a href="./">← ハブ</a><br>
 世界 <select id="w"><option value="sp39">塗り替え seed39(12-07)</option><option value="sp38">塗り替え seed38(12-07)</option><option value="sp37">塗り替え seed37(12-07)</option><option value="sp36">自前の地形 seed36(12-07・確定の見本)</option><option value="sp35">自前の地形(パンゲア分裂) seed35(12-07)</option><option value="sp34">PWG 陸3割 seed34(12-06)</option><option value="sp33">陸5割の世界 seed33(12-06)</option><option value="sp31">前の世界 seed31(ドライブに保存済み)</option><option value="sp32">前の世界 seed32(ドライブに保存済み)</option></select>
 <br>
-<button id="zi">近づく</button><button id="zo">遠ざかる</button><button id="v">視点リセット</button><button id="mg">魔力 表示</button><button id="nt">国 隠す</button><button id="tw">街 表示</button><br><select id="tsel" style="display:none"></select><button id="tin" style="display:none">街に入る</button>
+<button id="zi">近づく</button><button id="zo">遠ざかる</button><button id="v">視点リセット</button><button id="mg">魔力 表示</button><button id="nt">国 隠す</button><button id="tw">街 表示</button><br><select id="tsel" style="display:none"></select><select id="hsel" style="display:none"><option value="">家=文化圏の手本</option><option value="eu">家=欧州の石</option><option value="eub">家=欧州の煉瓦</option><option value="jp">家=日本</option><option value="kr">家=韓国</option><option value="mea">家=中東・砂漠</option><option value="cn">家=中国</option><option value="ne">家=北欧</option></select><button id="tin" style="display:none">街に入る</button>
 <div id="st">読み込み中…</div></div>
 <script type="module">
 import * as THREE from '../sekai-hex/design/vendor/three.module.min.js';
@@ -56,8 +57,8 @@ async function load(id){
   const ng=new THREE.BufferGeometry(); ng.setAttribute('position',new THREE.BufferAttribute(pos.slice(),3)); ng.setAttribute('uv',new THREE.BufferAttribute(uv,2)); ng.setIndex(d.f);
   nat=new THREE.Mesh(ng,new THREE.MeshBasicMaterial({map:nt,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
   nat.visible=natOn; S.add(nat);}catch(e){console.log('nations',e);}
- leaveCity(); near=null; tsel.style.display=tin.style.display='none';
- try{const nr=await fetch(`w3d/world${id}_near.json`); if(nr.ok){near=await nr.json(); tsel.innerHTML=near['街'].map((t,i)=>`<option value="${i}">${['','','市場町','都市','大都市','首都'][t['段階']]} 人口${t['人口'].toLocaleString()}(${{river:'川港',hill:'丘の上',cross:'十字路',castle:'城下',planned:'計画都市'}[t['筋書き']]})</option>`).join(''); tsel.style.display=tin.style.display='';}}catch(e){}
+ leaveCity(); near=null; tsel.style.display=tin.style.display=hsel.style.display='none';
+ try{const nr=await fetch(`w3d/world${id}_near.json`); if(nr.ok){near=await nr.json(); tsel.innerHTML=near['街'].map((t,i)=>`<option value="${i}">${['','','市場町','都市','大都市','首都'][t['段階']]} 人口${t['人口'].toLocaleString()}(${{river:'川港',hill:'丘の上',cross:'十字路',castle:'城下',planned:'計画都市'}[t['筋書き']]})</option>`).join(''); tsel.style.display=tin.style.display=hsel.style.display='';}}catch(e){}
  if(twn){S.remove(twn);twn.geometry.dispose();twn=null;}
  try{const tt=await new THREE.TextureLoader().loadAsync(`w3d/world${id}_town.png`); tt.colorSpace=THREE.SRGBColorSpace;   // 街の層(文化圏と街の点)=街の形成シミュレーター townsim.py の結果(12-17)
   const tg=new THREE.BufferGeometry(); tg.setAttribute('position',new THREE.BufferAttribute(pos.slice(),3)); tg.setAttribute('uv',new THREE.BufferAttribute(uv,2)); tg.setIndex(d.f);
@@ -85,15 +86,16 @@ document.getElementById('nt').onclick=()=>{natOn=!natOn; if(nat)nat.visible=natO
 document.getElementById('mg').onclick=()=>{magOn=!magOn; if(mag)mag.visible=magOn; document.getElementById('mg').textContent=magOn?'魔力 隠す':'魔力 表示';};
 document.getElementById('tw').onclick=()=>{twnOn=!twnOn; if(twn)twn.visible=twnOn; document.getElementById('tw').textContent=twnOn?'街 隠す':'街 表示';};
 // 街の近景(街の形成シミュレーター 第1版 12-17): 見せる文化圏の都市を1つ選び、歴史を重ねた平面から3Dで組む
-const tsel=document.getElementById('tsel'), tin=document.getElementById('tin'); let near=null, city=null, S2=null, save=null;
+const tsel=document.getElementById('tsel'), tin=document.getElementById('tin'), hsel=document.getElementById('hsel'); let near=null, city=null, S2=null, save=null;
 function leaveCity(){ if(!city)return; S2=null; city=null; tin.textContent='街に入る'; if(save){[az,el,dist]=save;} }
-tin.onclick=()=>{ if(city){leaveCity(); st.textContent=info; return;}
+tin.onclick=async()=>{ if(city){leaveCity(); st.textContent=info; return;}
  const t=near['街'][+tsel.value], t0=performance.now();
- const G=buildTown(THREE,{seed:t['種'],stage:t['段階'],pop:Math.min(t['人口'],60000),story:t['筋書き'],castle:t['城'],look:near['手本']});
+ st.textContent='街を組んでいます…(家を部品から撮っています)'; const lk=hsel.value||near['手本'];
+ const G=await buildTown(THREE,{seed:t['種'],stage:t['段階'],pop:Math.min(t['人口'],60000),story:t['筋書き'],castle:t['城'],look:lk,renderer:R});
  S2=new THREE.Scene(); S2.background=new THREE.Color(0xb9cdd6); S2.fog=new THREE.Fog(0xb9cdd6,G.userData.ext*1.5,G.userData.ext*4);
  const l2=new THREE.DirectionalLight(0xffffff,1.2); l2.position.set(-0.5,0.8,-0.3).multiplyScalar(1000); S2.add(l2,new THREE.AmbientLight(0xffffff,0.6),G);
  save=[az,el,dist]; city=G; az=0.6; el=0.5; dist=G.userData.ext*1.1; tin.textContent='世界に戻る';
- const P=G.userData.plan; st.textContent=`街: 区画 ${P.lots.length}(必要 ${P.need})・層 ${P.layers.join('→')}・組み立て ${(performance.now()-t0).toFixed(0)}ms`+(t['人口']>60000?`\n人口が多いので、第1版では6万人分だけ組んでいます。`:'');
+ const P=G.userData.plan, U=G.userData.stat; st.textContent=`街: 区画 ${P.lots.length}(必要 ${P.need})・層 ${P.layers.join('→')}・組み立て ${(performance.now()-t0).toFixed(0)}ms\n家(${lk}): 部品で実体化 ${U.real}軒・絵の板 ${U.boards}軒・区画に入らない ${U.noFit}・家の型 ${U.types}(${U.ids.join(',')})`+(t['人口']>60000?`\n人口が多いので、第1版では6万人分だけ組んでいます。`:'');
  window.__city=P;};
 const ws=document.getElementById('w'); ws.onchange=()=>load(ws.value);
 window.__set=(a,e,d)=>{az=a;el=e;dist=d;};

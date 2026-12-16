@@ -1,8 +1,16 @@
 // 街を3Dで組む(街の形成シミュレーター 詳細設計 5章・5-1・5-2)。第1版(12-17)。
 // town_plan.js の平面(道・城壁・区画・ランドマーク)を受け取り、THREE の Group にする。
-// 家は「箱と屋根の簡略形」を InstancedMesh で置く(5-2 の中景の代わり)。家クラスの絵・部品の実体化は次の版。
+// 家は見せ方の段(5-2・12-16 07:45 決定)どおり: 近くの家=作業台と同じ部品で実体化(house_build.js)、
+// 離れた家=家クラスを部品から8つの向きで撮った絵(見る向きに合った絵を出す板)。箱と屋根の仮の形は使わない(12-17 ユーザー指摘)。
 // 単位は m。y が上。
 import {planTown} from './town_plan.js';
+import {loadHouses, recipeFor, makeKeyMat, collect, meshes, bounds, fromRecipe} from './house_build.js';
+let HB = null; const HC = {};
+async function houses() { return HB || (HB = await loadHouses()); }
+function house(id, s) { const k = id + '#' + s; if (HC[k]) return HC[k]; const L = fromRecipe(recipeFor(HB, id, s).rec, s); return (HC[k] = [L, bounds(L)]); }
+// 文化の手本に属し、街に出してよい(town_pool の ok)家クラス
+export async function cultureHouses(key) { const H = await houses(); return H.HOUSES.filter(h => h.cult.includes(key) && H.POOL[h.id] && H.POOL[h.id].st === 'ok').map(h => h.id); }
+const VIEWS = 8, CELL = 160;
 
 function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 
@@ -22,7 +30,7 @@ function stripGeo(THREE, pts, w, y) { // 線を幅 w の平たい帯にする
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
-export function buildTown(THREE, o) {
+export async function buildTown(THREE, o) {
   const P = o.plan || planTown(o), R = rng((o.seed ^ 0x5bd1e995) >>> 0), look = LOOK[o.look] || LOOK.default;
   const G = new THREE.Group(); G.userData.plan = P;
   // 地面: 街の広さより一回り大きい畑と草地
@@ -40,32 +48,32 @@ export function buildTown(THREE, o) {
   const roadM = new THREE.MeshLambertMaterial({color: 0xcdbb8e, side: THREE.DoubleSide}), ringM = new THREE.MeshLambertMaterial({color: 0xb8a070, side: THREE.DoubleSide});
   for (const r of P.roads) G.add(new THREE.Mesh(stripGeo(THREE, r.pts, r.w, 0.25), r.kind === 'ring' ? ringM : roadM));
   if (P.plaza) { const sh = new THREE.Shape(P.plaza.map(p => new THREE.Vector2(p[0], -p[1]))); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({color: 0xd9cba0})); m.rotation.x = -Math.PI / 2; m.position.y = 0.3; G.add(m); }
-  // 家: 箱+切妻の屋根(区画の表を道に向け、奥行きは区画の6〜9割)
-  const n = P.lots.length;
-  const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0);
-  const roof = new THREE.BufferGeometry(); // 底 1x1・高さ1 の三角柱(棟は x 方向)
-  roof.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, -.5, .5, 0, -.5, .5, 1, 0, -.5, 1, 0, -.5, 0, .5, .5, 0, .5, .5, 1, 0, -.5, 1, 0, -.5, 0, -.5, -.5, 1, 0, -.5, 0, .5, .5, 0, -.5, .5, 0, .5, .5, 1, 0], 3));
-  roof.setIndex([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 8, 10, 9, 11, 13, 12]); roof.computeVertexNormals();
-  const wallMat = new THREE.MeshLambertMaterial({color: 0xffffff}), roofMat = new THREE.MeshLambertMaterial({color: 0xffffff, side: THREE.DoubleSide});
-  const IB = new THREE.InstancedMesh(box, wallMat, n), IR = new THREE.InstancedMesh(roof, roofMat, n);
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), C = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
-  let far = 1; for (const l of P.lots) far = Math.max(far, Math.hypot(l.c[0], l.c[1]));
-  P.lots.forEach((l, i) => {
-    const ang = Math.atan2(l.front[1], l.front[0]);           // 表の向き(棟は道に平行)
-    const w = l.w * 0.94, d = Math.min(l.d * (0.55 + R() * 0.35), l.kind === 'scatter' ? 12 : 99);
-    const cen = Math.hypot(l.c[0], l.c[1]) / far;              // 中心に近いほど高い
-    const fl = l.kind === 'ware' ? 1 : Math.max(1, Math.round((o.stage >= 4 ? 3.4 : 2.4) * (1 - cen) + R() * 1.2));
-    const h = fl * look.floor;
-    // 家は区画の表(道側)に寄せる
+  // ---- 家 ----
+  const ids = (o.houses && o.houses.length) ? o.houses : await cultureHouses(o.look);
+  const keyMat = makeKeyMat(THREE, {tex: () => true, loaded: () => o.redraw && o.redraw()});
+  // 家の型(家クラス×種)を用意し、それぞれを8つの向きから撮って1枚の絵(アトラス)にする
+  const TYPES = [];
+  // 型は24まで(絵の大きさの上限)。家クラスが多い文化は、街の種で選んだ一部だけを使う
+  const maxT = 24, per = Math.max(1, Math.min(o.variants || 3, Math.floor(maxT / Math.max(1, ids.length))));
+  const useIds = ids.length * per <= maxT ? ids : ids.map((id, i) => [((i + 1) * 2654435761 + o.seed) >>> 0, id]).sort((a, b) => a[0] - b[0]).slice(0, maxT).map(x => x[1]);
+  for (const id of useIds) for (let k = 0; k < per; k++) { const sd = 1 + k * 7 + (o.seed % 97); try { const [L, b] = house(id, sd); TYPES.push({id, sd, L, b, w: b[1] - b[0], d: b[3] - b[2], h: b[4]}); } catch (e) { console.warn('家が組めない', id, e); } }
+  const atlas = shootAtlas(THREE, o.renderer, TYPES, makeKeyMat(THREE, {tex: () => false, loaded: () => {}}));   // 絵は色だけの材料で撮る(絵の読み込みを待たない)
+  // 区画に入る型を選ぶ(区画の種で決まる。入らなければ別の型を試す)
+  const fitType = (l, i) => { const n = TYPES.length; for (let k = 0; k < n; k++) { const t = TYPES[(i * 7 + k * 3 + o.seed) % n]; if (t.w <= l.w + 1 && t.d <= l.d + 1) return t; } return null; };
+  const near = o.near ?? 80; const order = P.lots.map((l, i) => [Math.hypot(l.c[0], l.c[1]), i]).sort((a, b) => a[0] - b[0]);
+  const realG = {}, bb = []; let nReal = 0, noFit = 0;
+  order.forEach(([, i], rank) => {
+    const l = P.lots[i], t = fitType(l, i); if (!t) { noFit++; return; }
+    const f = l.face, ry = Math.atan2(f[0], f[1]);           // 家の正面(+z)を道へ向ける
     const fx = l.poly[0][0] + (l.poly[1][0] - l.poly[0][0]) / 2, fz = l.poly[0][1] + (l.poly[1][1] - l.poly[0][1]) / 2;
-    const cx = fx - l.face[0] * d / 2, cz = fz - l.face[1] * d / 2;
-    Q.setFromAxisAngle(up, -ang);
-    M.compose(V.set(cx, 0, cz), Q, Sc.set(w, h, d)); IB.setMatrixAt(i, M);
-    M.compose(V.set(cx, h, cz), Q, Sc.set(w * 1.02, Math.min(w, d) * 0.5 * look.pitch, d * 1.08)); IR.setMatrixAt(i, M);
-    IB.setColorAt(i, C.setHex(look.wall[Math.floor(R() * look.wall.length)]));
-    IR.setColorAt(i, C.setHex(l.kind === 'ware' ? 0x5a5048 : look.roof[Math.floor(R() * look.roof.length)]));
+    const ax = [Math.cos(ry), -Math.sin(ry)], cxh = (t.b[0] + t.b[1]) / 2;
+    const x = fx - f[0] * (t.b[3] + 0.5) - ax[0] * cxh, z = fz - f[1] * (t.b[3] + 0.5) - ax[1] * cxh;
+    if (rank < near) { collect(t.L, realG, null, {x, y: 0, z, ry, shade: 0.94 + ((i * 31) % 13) / 100}); nReal++; }
+    else { const cx = x + (ax[0] * cxh + f[0] * (t.b[2] + t.b[3]) / 2), cz = z + (ax[1] * cxh + f[1] * (t.b[2] + t.b[3]) / 2); bb.push([cx, cz, ry, TYPES.indexOf(t)]); }
   });
-  G.add(IB, IR);
+  const real = new THREE.Group(); const tri = meshes(THREE, realG, keyMat, real); G.add(real);
+  if (bb.length) G.add(boards(THREE, atlas, TYPES, bb));
+  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri};
   // 城壁と塔
   const stone = new THREE.MeshLambertMaterial({color: 0x9a9284}), ruin = new THREE.MeshLambertMaterial({color: 0x8a8274});
   for (const w of P.walls) {
@@ -89,4 +97,58 @@ export function buildTown(THREE, o) {
   }
   G.userData.ext = ext;
   return G;
+}
+
+// 家の型を8つの向きから撮る(正面=+z から右回りに45度ずつ。見下ろし20度)。1枚の絵に並べる
+function shootAtlas(THREE, Rr, TYPES, keyMat) {
+  const cv = document.createElement('canvas'); cv.width = VIEWS * CELL; cv.height = Math.max(1, TYPES.length) * CELL;
+  const g = cv.getContext('2d'), rt = new THREE.WebGLRenderTarget(CELL, CELL), px = new Uint8Array(CELL * CELL * 4), img = g.createImageData(CELL, CELL);
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfffaf0, 0x6d7458, 1.0)); const sun = new THREE.DirectionalLight(0xfff4e0, 1.2); sun.position.set(-0.6, 1, 0.5); sc.add(sun);
+  const EL = 20 * Math.PI / 180, prevT = Rr.getRenderTarget(), prevC = Rr.getClearAlpha(), prevCol = Rr.getClearColor(new THREE.Color());
+  Rr.setClearColor(0x000000, 0);
+  TYPES.forEach((t, k) => {
+    const grp = new THREE.Group(); meshes(THREE, collect(t.L, {}), keyMat, grp); sc.add(grp);
+    const cx = (t.b[0] + t.b[1]) / 2, cz = (t.b[2] + t.b[3]) / 2, r = Math.hypot(t.w, t.d) / 2 + 0.3, H = t.h + 0.3;
+    // 板の大きさ: 幅=2r、高さ=見下ろしで見える高さ
+    t.bw = 2 * r; t.bh = H * Math.cos(EL) + 2 * r * Math.sin(EL);
+    const cam = new THREE.OrthographicCamera(-r, r, t.bh / 2, -t.bh / 2, 0.1, 500);
+    for (let v = 0; v < VIEWS; v++) {
+      const a = v / VIEWS * Math.PI * 2, d = 100;
+      // 地面の中心(足もと)が板の下の辺に来るように、見る点を決める
+      const base = new THREE.Vector3(cx, 0, cz), dir = new THREE.Vector3(Math.sin(a) * Math.cos(EL), Math.sin(EL), Math.cos(a) * Math.cos(EL));
+      const up = new THREE.Vector3(-Math.sin(a) * Math.sin(EL), Math.cos(EL), -Math.cos(a) * Math.sin(EL));
+      const ctr = base.clone().add(up.clone().multiplyScalar(t.bh / 2 - r * Math.sin(EL)));
+      cam.position.copy(ctr).add(dir.multiplyScalar(d)); cam.up.copy(up); cam.lookAt(ctr); cam.updateProjectionMatrix();
+      Rr.setRenderTarget(rt); Rr.clear(); Rr.render(sc, cam); Rr.readRenderTargetPixels(rt, 0, 0, CELL, CELL, px);
+      for (let y = 0; y < CELL; y++) img.data.set(px.subarray((CELL - 1 - y) * CELL * 4, (CELL - y) * CELL * 4), y * CELL * 4);
+      g.putImageData(img, v * CELL, k * CELL);
+    }
+    sc.remove(grp); grp.traverse(m => m.geometry && m.geometry.dispose());
+  });
+  Rr.setRenderTarget(prevT); Rr.setClearColor(prevCol, prevC); rt.dispose();
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.LinearSRGBColorSpace;   // 撮った色は直線の値のまま(二重に暗くしない) tex.flipY = true; tex.generateMipmaps = true;
+  tex.userData = {canvas: cv}; return tex;
+}
+// 離れた家の板: 縦の軸のまわりだけカメラへ向き、カメラの向きに合った絵(8つの向きのどれか)を出す
+function boards(THREE, atlas, TYPES, bb) {
+  const n = bb.length, geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
+  const pos = new Float32Array(n * 3), face = new Float32Array(n), row = new Float32Array(n), size = new Float32Array(n * 2);
+  bb.forEach(([x, z, ry, k], i) => { pos.set([x, 0, z], i * 3); face[i] = ry; row[i] = k; size[i * 2] = TYPES[k].bw; size[i * 2 + 1] = TYPES[k].bh; });
+  geo.setAttribute('aPos', new THREE.InstancedBufferAttribute(pos, 3)); geo.setAttribute('aFace', new THREE.InstancedBufferAttribute(face, 1));
+  geo.setAttribute('aRow', new THREE.InstancedBufferAttribute(row, 1)); geo.setAttribute('aSize', new THREE.InstancedBufferAttribute(size, 2));
+  geo.instanceCount = n;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {map: {value: atlas}, rows: {value: TYPES.length}, views: {value: VIEWS}, fogColor: {value: new THREE.Color(0xb9cdd6)}, fogNear: {value: 1e6}, fogFar: {value: 2e6}},
+    vertexShader: `attribute vec3 aPos; attribute float aFace; attribute float aRow; attribute vec2 aSize; uniform float rows; uniform float views; varying vec2 vUv; varying float vFog;
+      void main(){ vec3 tc = cameraPosition - aPos; float a = atan(tc.x, tc.z); float rel = a - aFace; float s = mod(floor(rel / 6.2831853 * views + 0.5), views);
+        vec3 right = normalize(vec3(tc.z, 0.0, -tc.x)); vec3 p = aPos + right * position.x * aSize.x + vec3(0.0, 1.0, 0.0) * position.y * aSize.y;
+        vUv = vec2((s + uv.x) / views, 1.0 - (aRow + 1.0 - uv.y) / rows);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); vFog = -mv.z; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying vec2 vUv; varying float vFog;
+      void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.5) discard; gl_FragColor = vec4(mix(c.rgb, fogColor, smoothstep(fogNear, fogFar, vFog)), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.name = 'boards'; return m;
 }
