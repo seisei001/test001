@@ -75,5 +75,11 @@
  "cn_court_d",
  "me_house_d",
  "mea_house_d",
- "ne_house_c"
+ "ne_house_c",
+ "tongkonan_e",
+ "in_haveli_e",
+ "me_house_e",
+ "cn_court_e",
+ "chalet_e",
+ "kr_hanok_e"
 ]
