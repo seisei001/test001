@@ -1,6 +1,6 @@
 // 街の形成シミュレーター: 必要な時に作るクラスの木(詳細設計 第2版 0章・12-17 承認)。
 // どのクラスも同じ形: メンバー(必要な物だけ)・コンストラクタ(必要になった時に子を作る)・必要とする者・デストラクタ(誰も必要としなくなったら壊す)・合計の約束。
-// 作る順: 街 → 守り・水・道・地区 → 区画 → 囲い・庭・家。動く物と通れる所の地図は街が持つ。
+// 作る順: 範囲 → 街・村・集落(村は近い街の衛星) → 守り・水・道・地区 → 区画 → 囲い・庭・家(詳細設計 0-5・12-17 08:06 決定「作る単位は範囲」)。動く物と通れる所の地図は街が持つ。
 // ここは形のデータだけを作る(3Dの網は town_view.js が作る)。同じメンバー・種なら同じ物になる。
 import {planTown} from './town_plan.js';
 
@@ -31,7 +31,7 @@ export class Node {
 export class Town extends Node {
   construct() {
     const m = this.m;
-    const P = planTown({seed: this.seed, stage: m.stage, pop: m.pop, story: m.story, castle: m.castle});
+    const P = this.makePlan();
     this.plan = P;
     const kids = [new Defense(this, {level: m.defense, garrison: m.garrison, walls: P.walls, castle: P.marks.find(k => k.kind === 'castle'), danger: m.danger}, this.seed ^ 0x1111),
       new Water(this, {river: P.river, bridges: P.marks.filter(k => k.kind === 'bridge')}, this.seed ^ 0x2222),
@@ -41,6 +41,8 @@ export class Town extends Node {
     for (const [layer, idx] of byLayer) kids.push(new District(this, {layer: P.layers[layer], idx, wealth: m.wealth}, this.seed ^ (layer * 7919)));
     return kids;
   }
+  makePlan() { const m = this.m; return planTown({seed: this.seed, stage: m.stage, pop: m.pop, story: m.story, castle: m.castle}); }
+  get pos() { return this.m.pos || [0, 0]; }        // 範囲の中の位置(m)。真ん中の街が [0,0]
   destruct() { super.destruct(); this.plan = null; this._walk = null; }
   // 合計の約束(0-1 ⑤): 子を足すと親のメンバーに合うか
   check(perHouse = 5) {
@@ -145,3 +147,65 @@ export class Lot extends Node {
 }
 export class Enclosure extends Node {}
 export class House extends Node {}
+
+// ---- 範囲(詳細設計 0-5・12-17 08:06 ユーザー決定): 1マス四方の中の街・村・集落を一緒に作る ----
+// メンバー(townsim.py の near_towns.json の「範囲」): 辺m・街[{dx,dz,段階,人口,…}]・村と集落の数と人口・柵・危険。
+// 置き方(案): 街は世界のデータの位置。街どうしを街道で結び、真ん中の街から外へも街道を出す。
+// 村は街道沿い(街の外側 0.8〜6km)に置き、いちばん近い街に結ぶ(衛星村落・街の子 sats)。集落は街道から離れた所にばらばらに置く。
+// 地形(高さ・川・畑の向き)は、まだ範囲の中の細かい形を持っていないので使っていない(限界)。
+export class Range extends Node {
+  construct() {
+    const m = this.m, R = rng(this.seed), half = m.side / 2, kids = [], towns = [];
+    for (const t of m.towns) { const k = new Town(this, {...t, pos: [t.dx, t.dz]}, t.seed); k.sats = []; towns.push(k); kids.push(k); }
+    // 街道: 真ん中の街から外へ(4〜6本)と、街どうし
+    const roads = [], wander = (a, b, w, kind) => { const pts = [a], n = Math.max(2, Math.round(len(sub(b, a)) / 600)), u = nrm(sub(b, a)), nn = [-u[1], u[0]];
+      for (let i = 1; i < n; i++) pts.push(add(add(a, mul(sub(b, a), i / n)), mul(nn, (R() - 0.5) * 160))); pts.push(b); roads.push({pts, w, kind}); };
+    const nOut = 4 + Math.floor(R() * 3), a0 = R() * Math.PI * 2;
+    for (let i = 0; i < nOut; i++) { const a = a0 + i / nOut * Math.PI * 2 + (R() - 0.5) * 0.5; wander([0, 0], [Math.cos(a) * half * 1.2, Math.sin(a) * half * 1.2], 6, 'highway'); }
+    for (let i = 1; i < towns.length; i++) wander([0, 0], towns[i].pos, 5, 'highway');
+    this.roads = roads;
+    const reach = t => 80 + 60 * Math.sqrt(t.m.pop / 100);          // 街の広さの目安(m)。村を街の外に置くため
+    const far = p => towns.every(t => len(sub(p, t.pos)) > reach(t) + 300) && Math.abs(p[0]) < half && Math.abs(p[1]) < half;
+    const placed = [], spaced = (p, d) => placed.every(q => len(sub(p, q)) > d);
+    const onRoad = () => { const r = roads[Math.floor(R() * roads.length)], k = 1 + Math.floor(R() * (r.pts.length - 1)), a = r.pts[k - 1], b = r.pts[k], t = R(); const p = add(a, mul(sub(b, a), t)), u = nrm(sub(b, a)); return add(p, mul([-u[1], u[0]], (R() < 0.5 ? -1 : 1) * (40 + R() * 80))); };
+    const nearest = p => towns.reduce((b, t) => len(sub(p, t.pos)) < len(sub(p, b.pos)) ? t : b, towns[0]);
+    const vp = m.villages ? m.villagePop / m.villages : 0, hp = m.hamlets ? m.hamletPop / m.hamlets : 0;
+    for (let i = 0; i < m.villages; i++) {
+      let p = null; for (let k = 0; k < 60 && !p; k++) { const q = onRoad(); if (far(q) && spaced(q, 900)) p = q; }
+      if (!p) continue; placed.push(p);
+      const t = nearest(p), v = new Village(this, {stage: 1, pop: Math.round(vp * (0.6 + R() * 0.8)), story: 'cross', castle: false, defense: m.fence ? 1 : 0, garrison: 0, wealth: 0.3 + R() * 0.2, industry: 'farming', danger: m.danger, pos: p, town: t.m.id}, R() * 1e9);
+      t.sats.push(v); kids.push(v);
+    }
+    for (let i = 0; i < m.hamlets; i++) {
+      let p = null; for (let k = 0; k < 60 && !p; k++) { const q = [(R() - 0.5) * 2 * half * 0.95, (R() - 0.5) * 2 * half * 0.95]; if (far(q) && spaced(q, 500)) p = q; }
+      if (!p) continue; placed.push(p);
+      kids.push(new Hamlet(this, {stage: 0, pop: Math.max(5, Math.round(hp * (0.6 + R() * 0.8))), defense: 0, garrison: 0, wealth: 0.25, industry: 'farming', danger: m.danger, pos: p, town: nearest(p).m.id}, R() * 1e9));
+    }
+    // 合計の約束: 置けた村・集落で、世界のデータの人口をちょうど分ける(置けなかった分も残りの村へ)
+    for (const [K, total] of [[Village, m.villagePop], [Hamlet, m.hamletPop]]) {
+      const vs = kids.filter(x => x instanceof K), w = vs.reduce((a, x) => a + x.m.pop, 0); let left = total;
+      vs.forEach((x, i) => { x.m.pop = i === vs.length - 1 ? Math.max(1, left) : Math.max(1, Math.round(x.m.pop / w * total)); left -= x.m.pop; });
+    }
+    return kids;
+  }
+  // 合計の約束: 範囲の街・村・集落の人口の和が、世界のデータの和に合うか
+  check() { const k = this.kids || [], sum = K => k.filter(x => x.constructor === K).reduce((s, x) => s + x.m.pop, 0);
+    return {towns: k.filter(x => x.constructor === Town).length, villages: k.filter(x => x instanceof Village).length, hamlets: k.filter(x => x instanceof Hamlet).length,
+      villagePop: sum(Village), villagePopData: this.m.villagePop, hamletPop: sum(Hamlet), hamletPopData: this.m.hamletPop,
+      sats: Object.fromEntries(k.filter(x => x.constructor === Town).map(t => [t.m.id, t.sats.length]))}; }
+}
+// 村: 街と同じ作り方(歴史の筋書き)を小さく。結ばれた街(衛星)の寿命で残る・消える
+export class Village extends Town {}
+// 集落: 道を作らず、家を数軒ばらばらに置く(地形に影響される小さな集まり 12-15 決定)
+export class Hamlet extends Town {
+  makePlan() {
+    const R = rng(this.seed), n = Math.max(1, Math.ceil(this.m.pop / 5)), lots = [];
+    for (let i = 0; i < n * 4 && lots.length < n; i++) {
+      const c = [(R() - 0.5) * 70, (R() - 0.5) * 70], a = R() * Math.PI * 2, f = [Math.cos(a), Math.sin(a)], u = [-f[1], f[0]], w = 9 + R() * 4, d = 12 + R() * 6;
+      if (lots.some(l => len(sub(l.c, c)) < 16)) continue;
+      const fc = add(c, mul(f, d / 2)), poly = [add(fc, mul(u, -w / 2)), add(fc, mul(u, w / 2)), add(add(fc, mul(u, w / 2)), mul(f, -d)), add(add(fc, mul(u, -w / 2)), mul(f, -d))];
+      lots.push({poly, c, front: u, face: f, w, d, wide: false, gen: 0, kind: 'scatter', layer: 0});
+    }
+    return {roads: [], walls: [], lots, marks: [], river: null, layers: ['scatter'], need: n, plaza: null};
+  }
+}

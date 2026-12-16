@@ -14,7 +14,7 @@
 <div id="st">読み込み中…</div></div>
 <script type="module">
 import * as THREE from '../sekai-hex/design/vendor/three.module.min.js';
-import {buildTown, dropTown} from './town_view.js';
+import {buildTown, buildRange, dropTown} from './town_view.js';
 const cv=document.getElementById('c'), st=document.getElementById('st');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true}); R.setPixelRatio(Math.min(devicePixelRatio,2));
 const S=new THREE.Scene(); S.background=new THREE.Color(0xaabdbe);
@@ -80,23 +80,25 @@ async function load(id){
 let dr=null; cv.addEventListener('pointerdown',e=>{dr=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);});
 cv.addEventListener('pointermove',e=>{if(!dr)return; az-=(e.clientX-dr[0])*0.006; el=Math.min(1.45,Math.max(0.15,el+(e.clientY-dr[1])*0.006)); dr=[e.clientX,e.clientY];});
 cv.addEventListener('pointerup',()=>dr=null);
-document.getElementById('zi').onclick=()=>dist=Math.max(city?30:300,dist*0.8); document.getElementById('zo').onclick=()=>dist=Math.min(city?3000:5000,dist*1.25);
+document.getElementById('zi').onclick=()=>dist=Math.max(city?30:300,dist*0.8); document.getElementById('zo').onclick=()=>dist=Math.min(city?Math.max(3000,(city.userData.half||0)*2):5000,dist*1.25);
 document.getElementById('v').onclick=()=>{az=0;el=0.9;dist=city?city.userData.ext*1.2:D0();};
 document.getElementById('nt').onclick=()=>{natOn=!natOn; if(nat)nat.visible=natOn; document.getElementById('nt').textContent=natOn?'国 隠す':'国 表示';};
 document.getElementById('mg').onclick=()=>{magOn=!magOn; if(mag)mag.visible=magOn; document.getElementById('mg').textContent=magOn?'魔力 隠す':'魔力 表示';};
 document.getElementById('tw').onclick=()=>{twnOn=!twnOn; if(twn)twn.visible=twnOn; document.getElementById('tw').textContent=twnOn?'街 隠す':'街 表示';};
 // 街の近景(街の形成シミュレーター 第1版 12-17): 見せる文化圏の都市を1つ選び、歴史を重ねた平面から3Dで組む
 const tsel=document.getElementById('tsel'), tin=document.getElementById('tin'), hsel=document.getElementById('hsel'); let near=null, city=null, S2=null, save=null; const TOWN_CACHE={};
-function leaveCity(){ if(!city)return; dropTown(city); S2=null; city=null;   // 見終わったらデストラクト(12-17 05:36)
+function leaveCity(){ if(!city)return; dropTown(city); S2=null; city=null; cam.far=6000; cam.updateProjectionMatrix();   // 見終わったらデストラクト(12-17 05:36)
  tin.textContent='街に入る'; if(save){[az,el,dist]=save;} }
 tin.onclick=async()=>{ if(city){leaveCity(); st.textContent=info; return;}
  const t=near['街'][+tsel.value], t0=performance.now();
  st.textContent='街を組んでいます…(家を部品から撮っています)'; const lk=hsel.value||near['手本'];
- const G=await buildTown(THREE,{seed:t['種'],stage:t['段階'],pop:Math.min(t['人口'],60000),story:t['筋書き'],castle:t['城'],defense:t['守りの段'],garrison:t['守備兵'],wealth:t['富'],industry:t['産業'],danger:t['危険'],look:lk,renderer:R});   // 必要になった時に作る(詳細設計 0章)
- S2=new THREE.Scene(); S2.background=new THREE.Color(0xb9cdd6); S2.fog=new THREE.Fog(0xb9cdd6,G.userData.ext*1.5,G.userData.ext*4);
+ const rr=t['範囲'], tv=u=>({id:u.id,dx:u.dx,dz:u.dz,stage:u['段階'],pop:Math.min(u['人口'],60000),story:u['筋書き'],castle:u['城'],defense:u['守りの段'],garrison:u['守備兵'],wealth:u['富'],industry:u['産業'],danger:u['危険'],seed:u['種']});
+ const G=rr? await buildRange(THREE,{seed:t['種'],range:{side:rr['辺m'],towns:rr['街'].map(tv),villages:rr['村'],hamlets:rr['集落'],villagePop:rr['村の人口'],hamletPop:rr['集落の人口'],fence:rr['柵'],danger:rr['危険']},look:lk,renderer:R})   // 作る単位は範囲(12-17 08:06 決定)
+  : await buildTown(THREE,{seed:t['種'],stage:t['段階'],pop:Math.min(t['人口'],60000),story:t['筋書き'],castle:t['城'],defense:t['守りの段'],garrison:t['守備兵'],wealth:t['富'],industry:t['産業'],danger:t['危険'],look:lk,renderer:R});   // 必要になった時に作る(詳細設計 0章)
+ S2=new THREE.Scene(); S2.background=new THREE.Color(0xb9cdd6); S2.fog=new THREE.Fog(0xb9cdd6,G.userData.ext*3,(G.userData.half||G.userData.ext)*4); cam.far=Math.max(6000,(G.userData.half||0)*4); cam.updateProjectionMatrix();
  const l2=new THREE.DirectionalLight(0xffffff,1.2); l2.position.set(-0.5,0.8,-0.3).multiplyScalar(1000); S2.add(l2,new THREE.AmbientLight(0xffffff,0.6),G);
  save=[az,el,dist]; city=G; az=0.6; el=0.5; dist=G.userData.ext*1.1; tin.textContent='世界に戻る';
- const P=G.userData.plan, U=G.userData.stat; st.textContent=`街: 区画 ${P.lots.length}(必要 ${P.need})・層 ${P.layers.join('→')}・組み立て ${(performance.now()-t0).toFixed(0)}ms\n家(${lk}): 部品で実体化 ${U.real}軒・絵の板 ${U.boards}軒・区画に入らない ${U.noFit}・家の型 ${U.types}(${U.baked?'作り置きの絵':'その場で撮った絵'})\n守りの段 ${t['守りの段']}・守備兵 ${t['守備兵']}・富 ${t['富']}・産業 ${t['産業']}|道と庭の物 ${U.props}・木の節 ${U.nodes}|合計の約束: 家 ${U.check.houses}軒×5人=人口の${Math.round(U.check.popRatio*100)}%|通れる所 ${U.walkKm2}km²|木を作る ${U.ms.tree}ms・通れる所の地図 ${U.ms.walk}ms`+(t['人口']>60000?`\n人口が多いので、第1版では6万人分だけ組んでいます。`:'');
+ const P=G.userData.plan, U=G.userData.stat; st.textContent=`街: 区画 ${P.lots.length}(必要 ${P.need})・層 ${P.layers.join('→')}・組み立て ${(performance.now()-t0).toFixed(0)}ms\n家(${lk}): 部品で実体化 ${U.real}軒・絵の板 ${U.boards}軒・区画に入らない ${U.noFit}・家の型 ${U.types}(${U.baked?'作り置きの絵':'その場で撮った絵'})\n守りの段 ${t['守りの段']}・守備兵 ${t['守備兵']}・富 ${t['富']}・産業 ${t['産業']}|道と庭の物 ${U.props}・木の節 ${U.nodes}|合計の約束: 家 ${U.check.houses}軒×5人=人口の${Math.round(U.check.popRatio*100)}%|通れる所 ${U.walkKm2}km²|木を作る ${U.ms.tree}ms・通れる所の地図 ${U.ms.walk}ms`+(U.range?`\n範囲 ${(G.userData.half*2/1000).toFixed(1)}km四方: 街 ${U.all.towns}・村 ${U.all.villages}(人口 ${U.range.villagePop}/世界のデータ ${U.range.villagePopData})・集落 ${U.all.hamlets}(人口 ${U.range.hamletPop}/${U.range.hamletPopData})・衛星村落 ${Object.values(U.range.sats).join('・')}|範囲の家 ${U.all.real+U.all.boards}軒|範囲を作る ${U.ms.total}ms`:'')+(t['人口']>60000?`\n人口が多いので、第1版では6万人分だけ組んでいます。`:'');
  window.__city=P;};
 const ws=document.getElementById('w'); ws.onchange=()=>load(ws.value);
 window.__set=(a,e,d)=>{az=a;el=e;dist=d;};

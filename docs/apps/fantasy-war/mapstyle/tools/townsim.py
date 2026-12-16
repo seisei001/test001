@@ -194,6 +194,18 @@ def main(d, show=None, seed=36):
     json.dump(summ, open(os.path.join(od, 'summary.json'), 'w'), ensure_ascii=False, indent=1)
     near = [dict(id=t['id'], 段階=t['段階'], 人口=t['人口'], x=t['x'], y=t['y'], 城=t['城'], 筋書き=t['筋書き'], 種=t['種'], 富=t['富'], 産業=t['産業'], 守備兵=t['守備兵'], 守りの段=t['守りの段'], 危険=t['危険'], 創建の年=t['創建の年']) for t in towns if t['文化圏'] == show and t['段階'] >= 3]
     near.sort(key=lambda t: -t['人口'])
+    # ---- 範囲(詳細設計 0-5・12-17 08:06 ユーザー決定「作る単位を範囲に」): 見せる街を真ん中にした1マス四方の中の街・村・集落 ----
+    # 街の位置は真ん中の街からの m。村・集落の数と人口・柵・危険は真ん中の街のマス(settle)。範囲の中の置き方は見る側(town_classes.js の Range)が決める。
+    def rng_of(t):
+        x0, y0 = t['x'], t['y']; lat = np.deg2rad(90 - y0 * 180 / H); kx = kmpx * max(np.cos(lat), 0.05); half = kmpx / 2
+        r, c = int(y0), int(x0); ts = []
+        for u in towns:
+            dx, dz = (u['x'] - x0) * kx, (u['y'] - y0) * kmpx
+            if abs(dx) < half and abs(dz) < half:
+                ts.append(dict(id=u['id'], dx=round(dx * 1000), dz=round(dz * 1000), 段階=u['段階'], 人口=u['人口'], 城=u['城'], 筋書き=u['筋書き'], 種=u['種'], 富=u['富'], 産業=u['産業'], 守備兵=u['守備兵'], 守りの段=u['守りの段'], 危険=u['危険']))
+        nv, nh = int(villages[r, c]), int(hamlets[r, c]); rp = float(rural[r, c]); hs = float(hamlet_share[r, c])
+        return dict(辺m=round(kmpx * 1000), 街=ts, 村=nv, 集落=nh, 村の人口=round(rp * (1 - hs)), 集落の人口=round(rp * hs), 柵=bool(fence[r, c]), 危険=round(float(danger[r, c]), 2))
+    for t in near[:40]: t['範囲'] = rng_of(t)
     json.dump(dict(文化圏=show, 手本=cults[show]['手本'], 気候=cults[show]['気候'], 街=near[:40]), open(os.path.join(od, 'near_towns.json'), 'w'), ensure_ascii=False)
     return summ, O, towns, cults, farm, townf, show
 

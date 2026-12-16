@@ -4,7 +4,7 @@
 // 離れた家=家クラスを部品から8つの向きで撮った絵(見る向きに合った絵を出す板)。箱と屋根の仮の形は使わない(12-17 ユーザー指摘)。
 // 単位は m。y が上。
 import {planTown} from './town_plan.js';
-import {Town, House, River, Moat, CityWall, Gate, StoneBase, WallTrace, Bridge, Castle, Enclosure, Prop} from './town_classes.js';
+import {Town, Range, Village, Hamlet, House, River, Moat, CityWall, Gate, StoneBase, WallTrace, Bridge, Castle, Enclosure, Prop} from './town_classes.js';
 import {loadHouses, recipeFor, makeKeyMat, collect, meshes, bounds, fromRecipe} from './house_build.js';
 import * as CL from './castle_lib.js';
 import * as CB from './castle_build.js';
@@ -38,20 +38,29 @@ function stripGeo(THREE, pts, w, y) { // 線を幅 w の平たい帯にする
 export async function buildTown(THREE, o) {
   const town = new Town(null, {stage: o.stage, pop: o.pop, story: o.story, castle: o.castle, defense: o.defense ?? (o.stage >= 4 ? 3 : o.stage >= 3 ? 2 : 0), garrison: o.garrison ?? 0, wealth: o.wealth ?? 0.5, industry: o.industry || 'craft', danger: o.danger ?? 0}, o.seed);
   const T0 = performance.now(); town.need('view'); const tTree = performance.now() - T0;
-  const P = town.plan, R = rng((o.seed ^ 0x5bd1e995) >>> 0);
-  const G = new THREE.Group(); G.userData.plan = P; G.userData.town = town;
-  const keyMat = makeKeyMat(THREE, {tex: () => true, loaded: () => o.redraw && o.redraw()});
-  await houses();
-  // 地面: 街の広さより一回り大きい草地と畑の帯(5-2 の地面の色)
-  let ext = 200; for (const l of P.lots) ext = Math.max(ext, Math.abs(l.c[0]), Math.abs(l.c[1]));
-  ext += 250;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(ext * 2, ext * 2), new THREE.MeshLambertMaterial({color: 0x8fa463}));
-  ground.rotation.x = -Math.PI / 2; G.add(ground);
+  const G = await drawTown(THREE, town, o, {ground: true});
+  G.userData.stat.ms.tree = +tTree.toFixed(0);
+  return G;
+}
+// 地面: 街の広さより一回り大きい草地と畑の帯(5-2 の地面の色)。fields だけなら草地を敷かない(範囲の地面に重ねる)
+function groundAndFields(THREE, G, ext, R, o) {
+  if (o.ground) { const ground = new THREE.Mesh(new THREE.PlaneGeometry(ext * 2, ext * 2), new THREE.MeshLambertMaterial({color: 0x8fa463})); ground.rotation.x = -Math.PI / 2; G.add(ground); }
   const fieldM = [0xb7a55a, 0x9fae5c, 0xc4b46e, 0x7f9a4e].map(c => new THREE.MeshLambertMaterial({color: c}));
-  for (let i = 0; i < 70; i++) {
-    const a = R() * Math.PI * 2, r = ext * (0.45 + R() * 0.5), w = 40 + R() * 80, d = 120 + R() * 160;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fieldM[i % 4]); m.rotation.x = -Math.PI / 2; m.rotation.z = a; m.position.set(Math.cos(a) * r, 0.05, Math.sin(a) * r); G.add(m);
+  const n = o.fields ?? 70, s = o.fieldScale ?? 1;
+  for (let i = 0; i < n; i++) {
+    const a = R() * Math.PI * 2, r = ext * (0.45 + R() * 0.5), w = (40 + R() * 80) * s, d = (120 + R() * 160) * s;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fieldM[i % 4]); m.rotation.x = -Math.PI / 2; m.rotation.z = a; m.position.set(Math.cos(a) * r, 0.05 + (o.lift || 0), Math.sin(a) * r); G.add(m);
   }
+}
+// 1つの街・村・集落を3Dにする(木はもう必要とされている)。範囲の中では、位置 town.pos に置く
+async function drawTown(THREE, town, o, g = {}) {
+  const P = town.plan, R = rng((town.seed ^ 0x5bd1e995) >>> 0);
+  const G = new THREE.Group(); G.userData.plan = P; G.userData.town = town;
+  const keyMat = o.keyMat || makeKeyMat(THREE, {tex: () => true, loaded: () => o.redraw && o.redraw()});
+  await houses();
+  let ext = town instanceof Hamlet ? 40 : 200; for (const l of P.lots) ext = Math.max(ext, Math.abs(l.c[0]), Math.abs(l.c[1]));
+  ext += town instanceof Hamlet ? 30 : town instanceof Village ? 60 : 250;
+  groundAndFields(THREE, G, ext, R, {ground: g.ground, fields: town instanceof Hamlet ? 4 : town instanceof Village ? 16 : 70, fieldScale: town instanceof Town && !(town instanceof Village) && !(town instanceof Hamlet) ? 1 : 0.6, lift: g.ground ? 0 : 0.02});
   const waterM = new THREE.MeshLambertMaterial({color: 0x5f8fb4, side: THREE.DoubleSide});
   for (const n of town.all(River)) G.add(new THREE.Mesh(stripGeo(THREE, n.m.pts, n.m.w, 0.15), waterM));
   for (const n of town.all(Moat)) { const pts = n.m.pts.map(p => mul2(p, 1 + n.m.off / Math.hypot(p[0], p[1]))); G.add(new THREE.Mesh(stripGeo(THREE, pts.concat([pts[0]]), n.m.width, 0.12), waterM)); }
@@ -61,8 +70,8 @@ export async function buildTown(THREE, o) {
 
   // ---- 家(区画のメンバーを受け取る House)。家クラスの入口に区画を渡す口が無いので、今は型の中から区画に入る物を選ぶ(liaison.md で依頼中) ----
   const HT = await houseTypes(THREE, o.renderer, o.look), TYPES = HT.types, atlas = HT.atlas, useIds = [...new Set(TYPES.map(t => t.id))];
-  const fitType = (l, i) => { const n = TYPES.length; for (let k = 0; k < n; k++) { const t = TYPES[(i * 7 + k * 3 + o.seed) % n]; if (t.w <= l.w + 1 && t.d <= l.d + 1) return t; } return null; };
-  const near = o.near ?? 80; const HS = town.all(House).map(h => [Math.hypot((h.m.poly[0][0] + h.m.poly[2][0]) / 2, (h.m.poly[0][1] + h.m.poly[2][1]) / 2), h]).sort((a, b) => a[0] - b[0]);
+  const fitType = (l, i) => { const n = TYPES.length; for (let k = 0; k < n; k++) { const t = TYPES[(i * 7 + k * 3 + town.seed) % n]; if (t.w <= l.w + 1 && t.d <= l.d + 1) return t; } return null; };
+  const near = g.near ?? o.near ?? 80; const HS = town.all(House).map(h => [Math.hypot((h.m.poly[0][0] + h.m.poly[2][0]) / 2, (h.m.poly[0][1] + h.m.poly[2][1]) / 2), h]).sort((a, b) => a[0] - b[0]);
   const realG = {}, bb = []; let nReal = 0, noFit = 0;
   HS.forEach(([, h], rank) => {
     const l = h.m, t = fitType(l, l.i); if (!t) { noFit++; return; }
@@ -113,11 +122,38 @@ export async function buildTown(THREE, o) {
   const lm = new THREE.Group(); meshes(THREE, lmG, keyMat, lm); G.add(lm);
   const T1 = performance.now(); const C = town.check(), W = town.walkGrid(); const tWalk = performance.now() - T1;
   let walk = 0; for (const v of W.g) if (v === 1) walk++;
-  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri, baked: HT.baked, props: nProp, castleTri: ctri, check: C, walkCells: walk, walkKm2: +(walk * W.cell * W.cell / 1e6).toFixed(3), nodes: [...town.walk()].length, ms: {tree: Math.round(tTree), walk: Math.round(tWalk)}};
+  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri, baked: HT.baked, props: nProp, castleTri: ctri, check: C, walkCells: walk, walkKm2: +(walk * W.cell * W.cell / 1e6).toFixed(3), nodes: [...town.walk()].length, ms: {tree: 0, walk: Math.round(tWalk)}};
   G.userData.ext = ext;
   return G;
 }
 const mul2 = (p, k) => [p[0] * k, p[1] * k];
+// 範囲を見る(詳細設計 0-5・12-17 08:06 決定「作る単位は範囲」): 範囲の木を作り、真ん中の街だけ近くの家を実体にし、
+// ほかの街・村・集落は家の絵の板にする(5-2)。街道は地面の帯。範囲の地面は1枚の草地。
+export async function buildRange(THREE, o) {
+  const T0 = performance.now();
+  const rg = new Range(null, o.range, o.seed); rg.need('view', 1);           // 範囲 → 街・村・集落まで
+  for (const k of rg.kids) k.need('view');                                    // 今は範囲の中を全部作る(遠くは絵の板なので軽い)
+  const tTree = performance.now() - T0;
+  const G = new THREE.Group(); G.userData.range = rg; G.userData.town = rg;
+  const half = rg.m.side / 2;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(rg.m.side * 1.1, rg.m.side * 1.1), new THREE.MeshLambertMaterial({color: 0x8fa463})); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; G.add(ground);
+  const hwM = new THREE.MeshLambertMaterial({color: 0xc2ad7c, side: THREE.DoubleSide});
+  for (const r of rg.roads) G.add(new THREE.Mesh(stripGeo(THREE, r.pts, r.w, 0.1), hwM));
+  const keyMat = makeKeyMat(THREE, {tex: () => true, loaded: () => o.redraw && o.redraw()});
+  let center = null; const st = {towns: 0, villages: 0, hamlets: 0, real: 0, boards: 0, noFit: 0};
+  for (const k of rg.kids) {
+    const isC = k.pos[0] === 0 && k.pos[1] === 0 && !(k instanceof Village) && !(k instanceof Hamlet);
+    const g = await drawTown(THREE, k, {...o, keyMat}, {ground: false, near: isC ? (o.near ?? 80) : 0});
+    g.position.set(k.pos[0], 0, k.pos[1]); G.add(g);
+    if (isC) center = g;
+    const u = g.userData.stat; st.real += u.real; st.boards += u.boards; st.noFit += u.noFit;
+    st[k instanceof Hamlet ? 'hamlets' : k instanceof Village ? 'villages' : 'towns']++;
+  }
+  G.userData.plan = center ? center.userData.plan : null;
+  G.userData.stat = {...(center ? center.userData.stat : {}), range: rg.check(), all: st, ms: {...(center ? center.userData.stat.ms : {}), tree: Math.round(tTree), total: Math.round(performance.now() - T0)}};
+  G.userData.ext = center ? center.userData.ext : 600; G.userData.half = half;
+  return G;
+}
 // 見終わった街を壊す(デストラクタ)。3Dの網を捨て、街の木も壊す
 export function dropTown(G) { if (!G) return; G.traverse(m => { if (m.geometry) m.geometry.dispose(); }); if (G.userData.town) G.userData.town.release('view'); G.userData.town = null; }
 
