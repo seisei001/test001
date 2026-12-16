@@ -42,18 +42,22 @@ for(const [k,n] of [['cloth_a','布の地色'],['cloth_b','布の第二色'],['c
  if(!MATERIALS[k])MATERIALS[k]={n,tex:null,col:0xcccccc,tile:1};
 
 // ---- 布の形 ----
-// 波打つ布。横8×縦4の格子で、竿から離れるほど波が大きくなる。分け方は格子の中心で決める。
-const FW=2.4,FH=1.6,FTOP=3.9;
+// 波打つ布。横12×縦6の格子で、竿から離れるほど波が大きくなる。分け方は格子の中心で決める。
+// 横三角の模様を出さない作り(12-17 ユーザー指摘): 布の各区画(四角形)が平面になるよう、
+// 奥行き z の縦方向の傾きを布の高さに比例させる。区画を斜めに割った2つの三角形が同じ面に
+// なるので、面ごとの陰影で小さい横向き三角形の模様が布全面に出ることがない。
+const FW=2.4,FH=1.6,FTOP=3.9,TILT=.1; // TILT=布の面の縦の傾き(zの変化÷高さ)
 function cloth(B,shape,div){
  const NX=12,NY=6; // 格子は粗くして軽く(分け方の境界は保てる粗さ)
  const P=(i,j)=>{const u=i/NX,v=j/NY; // u=竿から先へ, v=上から下へ
   let x=u*FW;
-  // 先へ行くほど布の高さを細くし(旗らしく)、波を大きくする(12-17 改善)
-  let y=FTOP-FH/2+(v-.5)*FH*(1-.17*u);
-  if(shape==='pennant')y=FTOP-FH/2+(v-.5)*FH*(1-u*.92);
-  if(shape==='swallow'&&u>.72){const t=(u-.72)/.28;y=FTOP-FH/2+(v-.5)*FH*(1-.17*u)*(1-t*.55)}
-  const z=Math.sin(u*5.6)*.15*u+Math.sin(v*3.4+u*2.6)*.03*u;
-  return[x,y-.1*u*u,z]};
+  // 先へ行くほど布の高さを細くする(旗らしく)
+  let h=FH*(1-.17*u);
+  if(shape==='pennant')h=FH*(1-u*.92);
+  if(shape==='swallow'&&u>.72){const t=(u-.72)/.28;h=FH*(1-.17*u)*(1-t*.55)}
+  const y=FTOP-FH/2+(v-.5)*h-.1*u*u;
+  const z=Math.sin(u*5.6)*.15*u+(v-.5)*h*TILT;
+  return[x,y,z]};
  for(let i=0;i<NX;i++)for(let j=0;j<NY;j++){
   const u=(i+.5)/NX,v=(j+.5)/NY,k=divKey(div,u,v);
   B.push(k,P(i,j),P(i,j+1),P(i+1,j+1));B.push(k,P(i,j),P(i+1,j+1),P(i+1,j))}}
@@ -75,10 +79,9 @@ function divKey(div,u,v){
   case 'quarter':return (u<.5)===(v<.5)?'cloth_a':'cloth_b';
   case 'h5':return ['cloth_a','cloth_b','cloth_c','cloth_b','cloth_a'][Math.min(4,Math.floor(v*5))];
   case 'v5':return ['cloth_a','cloth_b','cloth_c','cloth_b','cloth_a'][Math.min(4,Math.floor(u*5))];
-  case 'chevron':return u<.3&&Math.abs(v-.5)<.5-u*1.2?'cloth_b':(u<.42&&Math.abs(v-.5)<.5-(u-.12)*1.2?'cloth_c':'cloth_a');
   default:return 'cloth_a'}}
 const DIVS={solid:'単色',h2:'横二色',h3:'横三色',v2:'縦二色',v3:'縦三色',cross:'十字',nordic:'北欧十字',
- saltire:'斜め十字',canton:'隅の区画',diag:'斜め分け',triangle:'竿側の三角',border:'縁取り',quarter:'四分割',chevron:'山形',h5:'横五縞',v5:'縦五縞'};
+ saltire:'斜め十字',canton:'隅の区画',diag:'斜め分け',triangle:'竿側の三角',border:'縁取り',quarter:'四分割',h5:'横五縞',v5:'縦五縞'};
 for(const d in DIVS)part('fg_cloth_'+d,'旗の布・'+DIVS[d],'波打つ布(2.4×1.6m)。色は mat で差し替える','旗の分け方',B=>cloth(B,'rect',d));
 // 形の違いは、よく使う分け方だけ用意する(部品を増やしすぎない)
 for(const d of ['solid','h2','h3','h5','triangle','border'])
@@ -87,7 +90,7 @@ for(const d of ['solid','h2','triangle'])
  part('fg_pennant_'+d,'三角の小旗・'+DIVS[d],'先へ細る三角の布','三角旗',B=>cloth(B,'pennant',d));
 // 縦の旗(のぼり・垂れ幕): 横棒から垂らす。原点は竿の根元、布は竿の右に垂れる
 function vertical(B,div){const NX=3,NY=8,W=.95,H=2.7,TOP=3.75;
- const P=(i,j)=>{const u=i/NX,v=j/NY;return[.12+u*W,TOP-v*H,Math.sin(v*4.2)*.07*v+Math.sin(u*3)*.02]};
+ const P=(i,j)=>{const u=i/NX,v=j/NY;return[.12+u*W,TOP-v*H,Math.sin(v*4.2)*.07*v+(u-.5)*W*TILT]}; // 区画が平面=横三角の陰影が出ない
  for(let i=0;i<NX;i++)for(let j=0;j<NY;j++){const k=divKey(div,(i+.5)/NX,(j+.5)/NY);
   B.push(k,P(i,j),P(i,j+1),P(i+1,j+1));B.push(k,P(i,j),P(i+1,j+1),P(i+1,j))}}
 for(const d of ['solid','border','h3','h5'])
@@ -95,9 +98,10 @@ for(const d of ['solid','border','h3','h5'])
 // 吹き流し: 長く細く、先が二つに割れて鋭い(絵の検証で格好良さの要素だった形)
 function streamer(B,div){const NX=14,NY=4,W=3.4,H=1.05;
  const P=(i,j)=>{const u=i/NX,v=j/NY;
-  let y=FTOP-.35+(v-.5)*H*(1-u*.72);
-  if(u>.78)y+=(v<.5?1:-1)*(u-.78)*.55; // 先の割れ
-  return[u*W,y-.22*u*u,Math.sin(u*7)*.17*u+Math.sin(v*3+u*3)*.03*u]};
+  let h=H*(1-u*.72);
+  if(u>.78)h+=(u-.78)*1.1; // 先の割れ(上下へ広がる)
+  const y=FTOP-.35+(v-.5)*h-.22*u*u;
+  return[u*W,y,Math.sin(u*7)*.17*u+(v-.5)*h*TILT]}; // 区画が平面=横三角の陰影が出ない
  for(let i=0;i<NX;i++)for(let j=0;j<NY;j++){const k=divKey(div,(i+.5)/NX,(j+.5)/NY);
   B.push(k,P(i,j),P(i,j+1),P(i+1,j+1));B.push(k,P(i,j),P(i+1,j+1),P(i+1,j))}}
 for(const d of ['solid','diag','h2'])
@@ -200,8 +204,8 @@ for(const c in CHARGES){
   part('fg_charge_'+c+'_s_rim','小さい紋章・'+CHARGES[c][0]+'(縁取り)','縁取りつきの小さい紋章','旗の紋章',chargeScaled(CHARGES[c][1],.6,.72))}}
 // 副要素の部品(12-17 改善: 細部で国を分ける)
 part('fg_canton','隅の区画の板','竿側上の区画。色は cloth_b で差し替える','旗の副要素',B=>{
- const NX=7,NY=4;const P=(i,j)=>{const u=i/NX*.42,v=j/NY*.5;
-  return[u*FW,FTOP-FH/2+(v-.5)*FH*(1-.17*u)-.1*u*u,Math.sin(u*5.6)*.15*u+.05]};
+ const NX=7,NY=4;const P=(i,j)=>{const u=i/NX*.42,v=j/NY*.5,h=FH*(1-.17*u);
+  return[u*FW,FTOP-FH/2+(v-.5)*h-.1*u*u,Math.sin(u*5.6)*.15*u+(v-.5)*h*TILT+.05]}; // 布と同じ面+少し前
  for(let i=0;i<NX;i++)for(let j=0;j<NY;j++){B.push('cloth_b',P(i,j),P(i,j+1),P(i+1,j+1));B.push('cloth_b',P(i,j),P(i+1,j+1),P(i+1,j))}});
 part('fg_stars3','小さい星3つ','副要素の星の列。色は cloth_charge','旗の副要素',B=>{
  for(const dx of[-.42,0,.42])plate(B,'cloth_charge',starPts(.15,5),[dx,0,0],X,Y)});
@@ -347,7 +351,7 @@ export class Flag{
   let[a,b,c,ch]=pick(g.palettes);
   // 対比の規則: 隣り合う分け方の色、紋章と地の色は、金属色と色の組み合わせにする
   if(this.division!=='solid')b=contrastColour(pool,a,r,b);
-  if(['h3','v3','h5','v5','chevron'].includes(this.division))c=contrastColour(pool,b,r,c);
+  if(['h3','v3','h5','v5'].includes(this.division))c=contrastColour(pool,b,r,c);
   this.charge=pick(g.charges);           // 紋章は必ず付ける
   this.chargePos=this.division==='canton'?'canton':(r()<.15?'hoist':'center');
   // 構図の型(絵の検証から: 大きく・斜めに・端で切れる紋章が格好良さの源)
