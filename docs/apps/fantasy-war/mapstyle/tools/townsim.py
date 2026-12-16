@@ -14,7 +14,7 @@
 #  5 地図への書き込み: マスごとの畑の割合と街の割合(土地の種類だけ。高さは見える所だけ・ここでは書かない)。
 # 人口: 人口動態がまだ無いので、経済の素の「養える人の数」を仮の人口にする(窓口 pop_now() を1か所だけにして、あとで差し替える)。
 # 使い方: python3 -I townsim.py <世界フォルダ> [--culture <文化圏の番号>](--culture は3D表示に出す1つの文化圏。既定=人口の一番多い文化圏)
-import sys, os, json, time, numpy as np
+import sys, os, json, time, heapq, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from scipy import ndimage as ndi
 from PIL import Image
@@ -53,12 +53,11 @@ def main(d, show=None, seed=36):
     # ---- 1 文化圏 ----
     sm = ndi.gaussian_filter(ppl, 300 / kmpx / 2, mode=['nearest', 'wrap'])
     XYZ = np.stack([np.cos(LA) * np.cos(np.deg2rad((np.arange(W) + .5) * 360 / W))[None], np.cos(LA) * np.sin(np.deg2rad((np.arange(W) + .5) * 360 / W))[None], np.sin(LA)], -1)
-    def dkm(r, c): return np.arccos(np.clip(XYZ @ XYZ[r, c], -1, 1)) * 6371
     seeds = []
     for f in np.argsort(sm.ravel())[::-1]:
         r, c = divmod(int(f), W)
         if not habit[r, c]: continue
-        if all(dkm(*s)[r, c] > CULT_SEP_KM for s in seeds): seeds.append((r, c))
+        if all(np.arccos(np.clip(XYZ[s] @ XYZ[r, c], -1, 1)) * 6371 > CULT_SEP_KM for s in seeds): seeds.append((r, c))   # 2点の間だけ測る
         if len(seeds) >= N_CULT: break
     slope = np.maximum(np.abs(np.roll(el, 1, 0) - el), np.abs(np.roll(el, 1, 1) - el) / np.maximum(np.cos(LA), 0.05)) / kmpx
     bio = np.array(Image.open(os.path.join(d, 'climate', 'world-data.png')))[..., 1]
@@ -115,22 +114,27 @@ def main(d, show=None, seed=36):
             lo_, hi_ = (q, hi_) if tot > U else (lo_, q)
         sizes = s1 * np.arange(1, n + 1) ** -q
         sizes = sizes * np.exp(rng.normal(0, 0.12, n)); sizes = np.sort(sizes[sizes >= 500])[::-1]
-        A = np.where(m, attract, 0).copy(); ok_hub = m & ((wa >= 0.3) | hubn)
+        A = np.where(m, attract, 0); ok_hub = m & ((wa >= 0.3) | hubn)
         idx = np.flatnonzero(ok_hub.ravel()); Av = A.ravel()
+        # 一番よい場所から順に置く。置いた場所の魅力は下げて列に戻す(全部を毎回比べない・軽い)
+        noise = 1 + 0.15 * rng.gumbel(size=len(idx))
+        heap = [(-float(Av[f] * nz), int(f), float(nz)) for f, nz in zip(idx, noise) if Av[f] > 0]; heapq.heapify(heap)
         for s in sizes:
-            big = s >= 5000
-            w = Av[idx] * (1 + 0.15 * rng.gumbel(size=len(idx)))
-            if big: w = np.where(city_cells.ravel()[idx], -1, w)
-            w = np.where(n_in.ravel()[idx] >= cap_mt.ravel()[idx], -1, w)
-            j = int(np.argmax(w))
-            if w[j] <= 0: break
-            f = idx[j]; r, c = divmod(int(f), W)
+            big = s >= 5000; skipped = []; got = None
+            while heap:
+                it = heapq.heappop(heap); f = it[1]; r, c = divmod(f, W)
+                if n_in[r, c] >= cap_mt[r, c]: continue                      # 満杯のマスは二度と使わない
+                if big and city_cells[r, c]: skipped.append(it); continue     # 都市以上は50km空ける(小さな街には使える)
+                got = it; break
+            for it in skipped: heapq.heappush(heap, it)
+            if got is None: break
+            _, f, nz = got; r, c = divmod(f, W)
             st = max(i for i, (_, lim) in enumerate(STAGES) if s >= lim)
-            danger = float(near(nest, 300)[r, c]) if False else 0
             castle = (st >= 4) or (hill[r, c] and rng.random() < 0.5) or (st == 3 and rng.random() < 0.4)
             towns.append(dict(id=len(towns), 文化圏=k, 段階=st, 人口=int(s), row=r, col=c,
                               x=round(c + rng.random(), 3), y=round(r + rng.random(), 3), 城=bool(castle), 城壁=bool(st >= 3), 種=int(rng.integers(1, 2 ** 31))))
             town_pop[r, c] += s; n_in[r, c] += 1; Av[f] *= 0.45 if not big else 0.25
+            heapq.heappush(heap, (-float(Av[f] * nz), f, nz))
             if big:
                 rr = int(np.ceil(50 / kmpx)); city_cells[max(r - rr, 0):r + rr + 1, max(c - rr, 0):c + rr + 1] = True
     # ---- 4 村と集落 ----
