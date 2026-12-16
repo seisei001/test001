@@ -50,6 +50,7 @@
 | 2 | 橋 | 川港の街の主な道が川を渡る所(town_plan.js の river 層・marks の bridge) | 石のアーチ橋・木の桁橋・屋根つき橋 | 幅6〜10m、長さ=川幅+10m(川幅は20〜50m)。長さを種か引数で変えられること |
 | 3 | 街を囲む城壁の区切り部品 | 城壁の輪の層(wall)。輪を線分に分けて並べる | 壁1区間(長さを伸縮)・角の塔・中間の塔・門(今ある whole:gatehouse は1種) 。文化で石・煉瓦・土・木の柵 | 壁の高さ6〜12m・厚さ2〜4m・塔の間隔30〜60m |
 | 4 | 市場の建物 | 広場(core 層の market)。都市以上 | 屋根つき市場(柱と屋根)・市庁舎・計量所 | 15×25m前後 |
+| 6 | 壊れた家・焼け跡 | 戦・火事・災害のあとの区画(寿命で消え、次の代で建て直す 12-17 05:37 決定) | 家クラスごとの「壊れた」姿(屋根が落ちた・焼けて柱だけ・瓦礫の山)。家の部品を外す・黒くする形でもよい | 元の家と同じ大きさ |
 | 5 | 川岸の荷揚げ場 | 川岸と港の層(river の quay と ware 区画) | 岸壁(石積みの縁)・荷揚げのクレーン・倉の列(今ある whole:storehouse は1種) | 岸壁は長さを伸縮 |
 
 **今あってすぐ使える物(街の側で置き換える):** whole:church・whole:temple・whole:clocktower・whole:gatehouse・whole:guild・whole:tavern・whole:smithy・whole:storehouse・whole:watermill・whole:windmill・whole:magicshop・whole:lighthouse、小物 whole:stall・whole:well2・whole:fountain・whole:statue など。どれも欧州風の1種ずつ。
