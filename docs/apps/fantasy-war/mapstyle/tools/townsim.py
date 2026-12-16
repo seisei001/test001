@@ -131,8 +131,10 @@ def main(d, show=None, seed=36):
             _, f, nz = got; r, c = divmod(f, W)
             st = max(i for i, (_, lim) in enumerate(STAGES) if s >= lim)
             castle = (st >= 4) or (hill[r, c] and rng.random() < 0.5) or (st == 3 and rng.random() < 0.4)
+            # 歴史の筋書き(詳細設計 5-1・案): 立地の型から選ぶ
+            story = 'river' if (hubn[r, c] or wa[r, c] >= 0.6) else 'hill' if hill[r, c] else 'castle' if castle and st >= 3 else ('planned' if rng.random() < 0.08 else 'cross')
             towns.append(dict(id=len(towns), 文化圏=k, 段階=st, 人口=int(s), row=r, col=c,
-                              x=round(c + rng.random(), 3), y=round(r + rng.random(), 3), 城=bool(castle), 城壁=bool(st >= 3), 種=int(rng.integers(1, 2 ** 31))))
+                              x=round(c + rng.random(), 3), y=round(r + rng.random(), 3), 城=bool(castle), 城壁=bool(st >= 3), 筋書き=story, 種=int(rng.integers(1, 2 ** 31))))
             town_pop[r, c] += s; n_in[r, c] += 1; Av[f] *= 0.45 if not big else 0.25
             heapq.heappush(heap, (-float(Av[f] * nz), f, nz))
             if big:
@@ -180,6 +182,9 @@ def main(d, show=None, seed=36):
     if show is None: show = int(np.argmax([c['人口'] for c in cults]))
     summ['見せる文化圏'] = dict(番号=show, 手本=cults[show]['手本'], 気候=cults[show]['気候'], 人口=cults[show]['人口'], 街=sum(1 for t in towns if t['文化圏'] == show))
     json.dump(summ, open(os.path.join(od, 'summary.json'), 'w'), ensure_ascii=False, indent=1)
+    near = [dict(id=t['id'], 段階=t['段階'], 人口=t['人口'], x=t['x'], y=t['y'], 城=t['城'], 筋書き=t['筋書き'], 種=t['種']) for t in towns if t['文化圏'] == show and t['段階'] >= 3]
+    near.sort(key=lambda t: -t['人口'])
+    json.dump(dict(文化圏=show, 手本=cults[show]['手本'], 気候=cults[show]['気候'], 街=near[:40]), open(os.path.join(od, 'near_towns.json'), 'w'), ensure_ascii=False)
     return summ, O, towns, cults, farm, townf, show
 
 if __name__ == '__main__':
