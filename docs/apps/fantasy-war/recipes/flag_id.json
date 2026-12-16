@@ -13,7 +13,7 @@
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_flame",
+   "p": "fg_pole_spear",
    "at": [
     0,
     0,
@@ -21,7 +21,7 @@
    ]
   },
   {
-   "p": "fg_cloth_solid",
+   "p": "fg_pennant_solid",
    "at": [
     0,
     0,
@@ -34,7 +34,7 @@
    }
   },
   {
-   "p": "fg_charge_bird_rim",
+   "p": "fg_charge_bird_s_rim",
    "at": [
     1.25,
     3.08,
@@ -44,17 +44,6 @@
     "cloth_charge": "flag_gold",
     "cloth_b": "flag_gold",
     "cloth_c": "flag_black"
-   }
-  },
-  {
-   "p": "fg_stars3",
-   "at": [
-    1.25,
-    3.66,
-    0.06742454796949594
-   ],
-   "mat": {
-    "cloth_charge": "flag_gold"
    }
   }
  ]

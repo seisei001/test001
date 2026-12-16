@@ -34,27 +34,16 @@
    }
   },
   {
-   "p": "fg_canton",
+   "p": "fg_charge_moon_hero",
    "at": [
-    0,
-    0,
-    0
+    1.25,
+    3.08,
+    0.06742454796949594
    ],
    "mat": {
-    "cloth_b": "flag_white"
-   }
-  },
-  {
-   "p": "fg_charge_moon_s_rim",
-   "at": [
-    0.5,
-    3.48,
-    0.07873265560167986
-   ],
-   "mat": {
-    "cloth_charge": "flag_red",
+    "cloth_charge": "flag_gold",
     "cloth_b": "flag_white",
-    "cloth_c": "flag_gold"
+    "cloth_c": "flag_red"
    }
   }
  ]

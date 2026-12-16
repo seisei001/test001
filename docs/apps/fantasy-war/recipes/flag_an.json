@@ -45,6 +45,17 @@
     "cloth_b": "flag_yellow",
     "cloth_c": "flag_orange"
    }
+  },
+  {
+   "p": "fg_stars3",
+   "at": [
+    1.25,
+    3.66,
+    0.06742454796949594
+   ],
+   "mat": {
+    "cloth_charge": "flag_white"
+   }
   }
  ]
 }

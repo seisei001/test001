@@ -13,7 +13,7 @@
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_ball",
+   "p": "fg_pole_spear",
    "at": [
     0,
     0,
@@ -34,7 +34,7 @@
    }
   },
   {
-   "p": "fg_charge_bird_rim",
+   "p": "fg_charge_bird_hero",
    "at": [
     1.25,
     3.08,
@@ -44,17 +44,6 @@
     "cloth_charge": "flag_green",
     "cloth_b": "flag_green",
     "cloth_c": "flag_white"
-   }
-  },
-  {
-   "p": "fg_frame",
-   "at": [
-    0,
-    0,
-    0.04
-   ],
-   "mat": {
-    "cloth_b": "flag_green"
    }
   }
  ]

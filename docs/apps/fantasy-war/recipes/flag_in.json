@@ -43,7 +43,7 @@
    "mat": {
     "cloth_charge": "flag_gold",
     "cloth_b": "flag_gold",
-    "cloth_c": "flag_orange"
+    "cloth_c": "flag_red"
    }
   }
  ]

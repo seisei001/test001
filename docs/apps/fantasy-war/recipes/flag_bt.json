@@ -41,9 +41,9 @@
     0.06742454796949594
    ],
    "mat": {
-    "cloth_charge": "flag_orange",
+    "cloth_charge": "flag_maroon",
     "cloth_b": "flag_orange",
-    "cloth_c": "flag_gold"
+    "cloth_c": "flag_white"
    }
   }
  ]

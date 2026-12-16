@@ -13,7 +13,7 @@
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_spear",
+   "p": "fg_pole_flame",
    "at": [
     0,
     0,
@@ -21,7 +21,7 @@
    ]
   },
   {
-   "p": "fg_swallow_border",
+   "p": "fg_streamer_diag",
    "at": [
     0,
     0,
@@ -34,27 +34,16 @@
    }
   },
   {
-   "p": "fg_charge_moon_rim",
+   "p": "fg_charge_moon_s_rim",
    "at": [
-    1.25,
-    3.08,
-    0.06742454796949594
+    0.62,
+    3.55,
+    0.08845184978163842
    ],
    "mat": {
     "cloth_charge": "flag_silver",
     "cloth_b": "flag_silver",
-    "cloth_c": "flag_purple"
-   }
-  },
-  {
-   "p": "fg_stars3",
-   "at": [
-    1.25,
-    3.66,
-    0.06742454796949594
-   ],
-   "mat": {
-    "cloth_charge": "flag_silver"
+    "cloth_c": "flag_red"
    }
   }
  ]

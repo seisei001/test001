@@ -51,8 +51,16 @@
    "mat": {
     "cloth_charge": "flag_gold",
     "cloth_b": "flag_gold",
-    "cloth_c": "flag_red"
+    "cloth_c": "flag_blue"
    }
+  },
+  {
+   "p": "fg_fringe",
+   "at": [
+    0,
+    0,
+    0.03
+   ]
   }
  ]
 }

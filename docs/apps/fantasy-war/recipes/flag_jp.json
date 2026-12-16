@@ -34,11 +34,11 @@
    }
   },
   {
-   "p": "fg_charge_mountain_rim",
+   "p": "fg_charge_mountain_hero",
    "at": [
-    1.25,
-    3.08,
-    0.06742454796949594
+    1.88,
+    3.12,
+    -0.06132183097749001
    ],
    "mat": {
     "cloth_charge": "flag_gold",

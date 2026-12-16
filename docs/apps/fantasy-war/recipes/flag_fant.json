@@ -13,7 +13,7 @@
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_ball",
+   "p": "fg_pole_ring",
    "at": [
     0,
     0,
@@ -51,7 +51,7 @@
    "mat": {
     "cloth_charge": "flag_sky",
     "cloth_b": "flag_sky",
-    "cloth_c": "flag_silver"
+    "cloth_c": "flag_gold"
    }
   }
  ]

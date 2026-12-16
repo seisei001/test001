@@ -13,7 +13,7 @@
  "mats": {},
  "parts": [
   {
-   "p": "fg_pole_tuft",
+   "p": "fg_pole_spear",
    "at": [
     0,
     0,
@@ -43,7 +43,7 @@
    "mat": {
     "cloth_charge": "flag_white",
     "cloth_b": "flag_white",
-    "cloth_c": "flag_red"
+    "cloth_c": "flag_black"
    }
   }
  ]
