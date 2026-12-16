@@ -89,3 +89,20 @@ glass(窓のガラス)は絵を作っていない(透ける物は色と透明度
 | castle_paint_blue.jpg | 512 | 青く塗った板 paint_blue(丸ごとの建物の青い板・戸) |
 | castle_paint_purple.jpg | 512 | 紫に塗った板 paint_purple(魔法の店など) |
 - castle_tuff.jpg(凝灰岩・12-14): Claude が claude_tex.py で描いた(CC0)。
+
+## 写真集の写真から作った8枚(2026-12-16・項目 m-collect)
+
+出典: ヨーロッパの村の写真集のページを、ユーザーが撮った写真(Googleドライブ「写真」IMG_9264・9269・9271)。写真集の出版社の許可があると、ユーザーが 2026-12-13 に申告(「出版社の許可があるので使っていいんだよ」)。元の写真はリポジトリに入れない。
+人や指が写る範囲は使っていない。印刷の網点をならし、明るさのむらを弱め、上下左右がつながるように整えた。
+作り方: assets/castle/tools/castle_tex_book.py。ユーザー指示「8枚すべて」(12-16)。今の既定の絵は変えず、新しい材料キーとして足した。
+
+| 素材 | 元の写真 | 大きさ | 使う所(材料キー) |
+|---|---|---|---|
+| castle_thatch_bk_brown.jpg | IMG_9271 | 512 | 茅(茶) thatch_bk_brown |
+| castle_thatch_bk_grey.jpg | IMG_9271 | 512 | 茅(灰茶) thatch_bk_grey |
+| castle_slate_bk_nail.jpg | IMG_9271 | 512 | スレート(釘の頭あり) slate_bk_nail |
+| castle_slate_bk_flat.jpg | IMG_9271 | 512 | スレート(平ら) slate_bk_flat |
+| castle_tile_bk_lichen.jpg | IMG_9264 | 512 | 平瓦(苔と地衣) tile_bk_lichen |
+| castle_tile_bk_red.jpg | IMG_9269 | 512 | 平瓦(赤茶・ぼやけ気味) tile_bk_red |
+| castle_timber_bk_brick.jpg | IMG_9264 | 512 | 木骨と斜めの煉瓦 timber_bk_brick |
+| castle_timber_bk_studs.jpg | IMG_9264 | 512 | 細い柱と煉瓦の木骨 timber_bk_studs |

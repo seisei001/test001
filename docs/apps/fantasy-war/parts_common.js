@@ -58,6 +58,15 @@ export const MATERIALS={
  paint_purple:{n:'紫に塗った板',tex:'paint_purple',col:0x6a4a86,tile:2.0,note:'12-14 Claude が描いた絵'},
  tuff:{n:'凝灰岩',tex:'tuff',col:0xe3d2bb,tile:3,note:'12-14 Claude が描いた絵(カッパドキアの岩。砂岩の絵は切石の積みで、煉瓦に見えた)'},
  brass:{n:'真鍮・金色の金属',tex:'brass',col:0xc9a23a,tile:.5},
+ // 12-16 ユーザー「8枚すべて」: 写真集の写真から作った絵(項目 m-collect。出版社の許可ありとユーザー申告 12-13)。今の既定の絵は変えず、別の案として足す
+ thatch_bk_brown:{n:'茅(茶・写真集)',tex:'thatch_bk_brown',col:0x685b4e,tile:2.0,note:'12-16 写真集の写真。thatch の別の案'},
+ thatch_bk_grey:{n:'茅(灰茶・写真集)',tex:'thatch_bk_grey',col:0x746858,tile:2.0,note:'12-16 写真集の写真。thatch の別の案'},
+ slate_bk_nail:{n:'スレート(釘の頭あり・写真集)',tex:'slate_bk_nail',col:0x565257,tile:2.6,note:'12-16 写真集の写真。slate の別の案'},
+ slate_bk_flat:{n:'スレート(平ら・写真集)',tex:'slate_bk_flat',col:0x59575b,tile:2.6,note:'12-16 写真集の写真。slate の別の案'},
+ tile_bk_lichen:{n:'平瓦(苔と地衣・写真集)',tex:'tile_bk_lichen',col:0x7a6656,tile:2.6,note:'12-16 写真集の写真。tile_red の別の案'},
+ tile_bk_red:{n:'平瓦(赤茶・写真集)',tex:'tile_bk_red',col:0x857169,tile:2.6,note:'12-16 写真集の写真(元の屋根が小さくぼやけ気味)。tile_red の別の案'},
+ timber_bk_brick:{n:'木骨と斜めの煉瓦(写真集)',tex:'timber_bk_brick',col:0x907e6f,tile:1.6,note:'12-16 写真集の写真。柱と煉瓦の詰め物が一枚の壁の絵'},
+ timber_bk_studs:{n:'細い柱と煉瓦の木骨(写真集)',tex:'timber_bk_studs',col:0xa48a73,tile:1.0,note:'12-16 写真集の写真。柱の傾きを縦にそろえた。柱と煉瓦が一枚の壁の絵'},
  glass:{n:'窓のガラス',tex:null,col:0x9ad0e8,tile:1.0,note:'絵は貼らない(透ける物は色で表す)'},
  dark:{n:'開口の暗がり(窓・戸の奥)',tex:null,col:0x23211f,tile:1.0,note:'絵は貼らない'}
 };
