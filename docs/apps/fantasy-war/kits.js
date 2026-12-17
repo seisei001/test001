@@ -30,3 +30,4 @@ import './townpart_kit2.js';
 import './part_kinds.js';
 import './town_kit14.js';
 import './town_kit15.js';
+import './town_kit16.js';
