@@ -22,6 +22,14 @@ from rise_proto import terrain, init, new_ruler, draw, dist, N_EMP, N_POW
 K_NB = 0.35          # ②隣に引かれる強さ
 L_CAP = 12.0         # ①王の力が都から届く距離(区画の数・約1400km で約4割)
 WAR_P = 0.10         # 隣どうしで1年に攻めを考える割合
+WAVE_P, WAVE_LEN = 1 / 90, 25   # 時代の波(12-18 06:59 ユーザー): 1年に始まる割合・続く年
+
+def ruler(x, rng, y, W, founder=False):
+    # 時代の波の間は、王のカリスマと賢さの広がりが大きくなる=極端なカリスマと極端な馬鹿が生まれる
+    sp = 1 + 1.5 * W
+    x['ch'] = float(np.clip(rng.normal(0.8 if founder else 0.6, (0.15 if founder else 0.2) * sp), 0.05, 2.0))
+    x['wis'] = float(np.clip(rng.normal(0.5, 0.2 * sp), -0.5, 1.5)); x['age'] = int(rng.integers(18, 50)); x['since'] = y
+    return '英雄王' if x['ch'] > 1.3 else '大暗君' if x['wis'] < 0 else ''
 
 def run(D, seed, Y, rug, coast, snaps=()):
     rng = np.random.default_rng(seed); own, folk, nat = init(D, rng, rug, coast)
@@ -38,8 +46,11 @@ def run(D, seed, Y, rug, coast, snaps=()):
         m = len(nat); w = pop
         cs = np.bincount(own, w * np.cos(th), m); sn = np.bincount(own, w * np.sin(th), m); P = np.bincount(own, w, m)
         return np.hypot(cs, sn) / np.maximum(P, 1), P
+    W, wave_end = 0.0, -1
     for y in range(1, Y + 1):
         pop *= 1.004
+        if y > wave_end and rng.random() < WAVE_P: wave_end = y + WAVE_LEN; ev.append([y, '時代の波', '始まり'])
+        W = 1.0 if y <= wave_end else 0.0
         m = len(nat); ch = np.array([x['ch'] for x in nat]); wis = np.array([x['wis'] for x in nat])
         dyn = np.array([x['dyn'] for x in nat], float); won = np.array([x['won'] for x in nat], float)
         # ①王に引かれる
@@ -52,17 +63,17 @@ def run(D, seed, Y, rug, coast, snaps=()):
         s = np.bincount(a, np.sin(th[b] - th[a]), n) + np.bincount(b, np.sin(th[a] - th[b]), n)
         c = np.bincount(a, minlength=n) + np.bincount(b, minlength=n)
         # ③野心の揺れ(王朝が古いほど大きい・征服の後10年は配る物があって小さい)
-        sig = 0.15 + 1.1 * np.minimum(dyn / 120, 1) ** 2 - 0.3 * ((y - won) < 10)                 # 揺れが約1(隣と王の引く力とつり合う所)を越えると一気に崩れる
+        a_ = np.minimum(dyn / 120, 1)                                              # 王朝の古さ(0〜1)
+        sig = 0.08 + 0.15 * a_ + 0.9 * W * (0.5 + 0.5 * a_) - 0.05 * ((y - won) < 10)   # 揺れは平時は小さく、時代の波の時に大きい(古い王朝ほど)
         th = th - kk * np.sin(th) + K_NB * s / np.maximum(c, 1) + rng.normal(0, 1, n) * sig[own]
         th = (th + np.pi) % (2 * np.pi) - np.pi
         for k, x in enumerate(nat):                                                # 代替わり
             if not x['alive']: continue
             x['age'] += 1; x['dyn'] += 1
             if rng.random() < 0.01 + max(0, x['age'] - 40) * 0.004:
-                new_ruler(x, rng, y); idx = own == k
-                th[idx] += rng.normal(0, 0.6 * (1 - x['ch']), idx.sum())
-                tag = '賢王' if x['wis'] > 0.75 else '暗君' if x['wis'] < 0.25 else ''
-                if tag: ev.append([y, '代替わり', x['name'], tag])
+                tag = ruler(x, rng, y, W); idx = own == k
+                th[idx] += rng.normal(0, 0.6 * max(0, 1 - x['ch']), idx.sum())
+                if tag: ev.append([y, tag, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
         C, P = cohesion(); strength = P * C
         bmask = own[E[:, 0]] != own[E[:, 1]]; pairs = {}
         for u, v in E[bmask]:
@@ -72,7 +83,7 @@ def run(D, seed, Y, rug, coast, snaps=()):
             for att, dfn in ((a_, d_), (d_, a_)):
                 if att in fought or dfn in fought or not nat[att]['alive'] or not nat[dfn]['alive'] or rng.random() > WAR_P: continue
                 true = strength[att] / max(strength[dfn], 1)
-                if true * math.exp(rng.normal(0, 1.2 * (1 - nat[att]['wis']))) < 1.5: continue
+                if true * math.exp(rng.normal(0, 1.2 * max(0.05, 1 - nat[att]['wis']))) < 1.5: continue
                 fought.update((att, dfn))
                 win = rng.random() < strength[att] ** 2 / (strength[att] ** 2 + strength[dfn] ** 2)
                 if win:
@@ -97,14 +108,16 @@ def run(D, seed, Y, rug, coast, snaps=()):
                 nk = len(nat); own[r] = nk; th[r] = rng.normal(0, 0.2, len(r))
                 nx = dict(kind='小国', reason='独立', cap=0, alive=True, name='独立国%d' % (nk + 1), born=y, parent=nat[old]['name'], dyn=0, won=-99,
                           cap_r=int(r[np.argmax(pop[r])]))
-                new_ruler(nx, rng, y); nx['ch'] = float(np.clip(rng.normal(0.8, 0.15), 0.3, 1.0)); nat.append(nx)
+                tg = ruler(nx, rng, y, W, True); nat.append(nx)
+                if tg: ev.append([y, tg, nx['name'], round(nx['ch'], 2), round(nx['wis'], 2)])
                 ev.append([y, '独立', nx['name'], nat[old]['name'], int(len(r))])
         for k, x in enumerate(nat):                                                # 全体が背いた国=王朝が倒れ、新しい王朝
             if not x['alive']: continue
             idx = own == k
             if not idx.any(): x['alive'] = False; continue
             if reb[idx].mean() > 0.6:
-                ev.append([y, '王朝交代', x['name'], int(x['dyn'])]); new_ruler(x, rng, y); x['ch'] = float(np.clip(rng.normal(0.8, 0.15), 0.3, 1.0))
+                ev.append([y, '王朝交代', x['name'], int(x['dyn'])]); tg = ruler(x, rng, y, W, True)
+                if tg: ev.append([y, tg, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
                 x['dyn'] = 0; th[idx] = rng.normal(0, 0.3, idx.sum())
             if x['cap_r'] < 0 or own[x['cap_r']] != k:
                 ii = np.nonzero(idx)[0]; x['cap_r'] = int(ii[np.argmax(pop[ii])])
@@ -136,7 +149,9 @@ def main():
                  王朝交代=cnt('王朝交代'), 帝国と大国の大事件=[e for e in ev if e[1] != '代替わり' and e[2] in big and (e[1] != '独立' or True)][:5] +
                  [e for e in ev if e[1] == '独立' and e[3] in big and e[4] >= 30][:40],
                  国の数の推移=[c for c in S['count'] if c[0] % 25 == 0], 帝国の結束=[c for i, c in enumerate(S['coh']) if i % 10 == 9])
-        print(json.dumps({k: m[k] for k in ('回', '秒', '始めの国', '終わりの国', '独立', '滅亡', '王朝交代')}, ensure_ascii=False), flush=True)
+        m.update(時代の波=[e[0] for e in ev if e[1] == '時代の波'], 英雄王=cnt('英雄王'), 大暗君=cnt('大暗君'),
+                 英雄王と大暗君=[e for e in ev if e[1] in ('英雄王', '大暗君')][:60])
+        print(json.dumps({k: m[k] for k in ('回', '秒', '始めの国', '終わりの国', '独立', '滅亡', '王朝交代', '時代の波', '英雄王', '大暗君')}, ensure_ascii=False), flush=True)
         out.append(m)
         if s < 3:
             ims = []
