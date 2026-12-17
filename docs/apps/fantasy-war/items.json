@@ -721,7 +721,9 @@
    "links": [
     {
      "t": "国の興亡の試作(12-18)",
-     "u": "story/rise/rise_sp36_0.png"
+     "u": "story/rise/rise_sp36_0.png",
+     "h": "story/rise/rise_sp36_0.png",
+     "l": "試作の絵"
     }
    ],
    "goal": "国は簡易計算で興亡し、見える所(主人公・見ている部隊や国)だけ詳しく見せる。国はシミュレーターが作る。",
