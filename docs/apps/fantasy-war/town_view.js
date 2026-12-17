@@ -27,7 +27,7 @@ function stripGeo(THREE, pts, w, y) { // 線を幅 w の平たい帯にする
   const pos = [], idx = [];
   for (let i = 0; i < pts.length; i++) {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2;
-    pos.push(pts[i][0] + nx, y, pts[i][1] + nz, pts[i][0] - nx, y, pts[i][1] - nz);
+    const yy = typeof y === 'function' ? y(pts[i][0], pts[i][1]) : y; pos.push(pts[i][0] + nx, yy, pts[i][1] + nz, pts[i][0] - nx, yy, pts[i][1] - nz);
     if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
@@ -56,16 +56,17 @@ function groundAndFields(THREE, G, ext, R, o) {
 async function drawTown(THREE, town, o, g = {}) {
   const P = town.plan, R = rng((town.seed ^ 0x5bd1e995) >>> 0);
   const G = new THREE.Group(); G.userData.plan = P; G.userData.town = town;
+  const Y = g.yfn || (() => 0);                        // 地面の高さ(範囲では地面のマスの関数。街の中から見た高さ)
   const keyMat = o.keyMat || makeKeyMat(THREE, {tex: () => true, loaded: () => o.redraw && o.redraw()});
   await houses();
   let ext = town instanceof Hamlet ? 40 : 200; for (const l of P.lots) ext = Math.max(ext, Math.abs(l.c[0]), Math.abs(l.c[1]));
   ext += town instanceof Hamlet ? 30 : town instanceof Village ? 60 : 250;
-  groundAndFields(THREE, G, ext, R, {ground: g.ground, fields: town instanceof Hamlet ? 4 : town instanceof Village ? 16 : 70, fieldScale: town instanceof Town && !(town instanceof Village) && !(town instanceof Hamlet) ? 1 : 0.6, lift: g.ground ? 0 : 0.02});
+  if (!g.noFields) groundAndFields(THREE, G, ext, R, {ground: g.ground, fields: town instanceof Hamlet ? 4 : town instanceof Village ? 16 : 70, fieldScale: town instanceof Town && !(town instanceof Village) && !(town instanceof Hamlet) ? 1 : 0.6, lift: g.ground ? 0 : 0.02});
   const waterM = new THREE.MeshLambertMaterial({color: 0x5f8fb4, side: THREE.DoubleSide});
   for (const n of town.all(River)) G.add(new THREE.Mesh(stripGeo(THREE, n.m.pts, n.m.w, 0.15), waterM));
   for (const n of town.all(Moat)) { const pts = n.m.pts.map(p => mul2(p, 1 + n.m.off / Math.hypot(p[0], p[1]))); G.add(new THREE.Mesh(stripGeo(THREE, pts.concat([pts[0]]), n.m.width, 0.12), waterM)); }
   const roadM = new THREE.MeshLambertMaterial({color: 0xcdbb8e, side: THREE.DoubleSide}), ringM = new THREE.MeshLambertMaterial({color: 0xb8a070, side: THREE.DoubleSide});
-  for (const r of P.roads) G.add(new THREE.Mesh(stripGeo(THREE, r.pts, r.w, 0.25), r.kind === 'ring' ? ringM : roadM));
+  for (const r of P.roads) G.add(new THREE.Mesh(stripGeo(THREE, dens(r.pts, 20), r.w, (x, z) => Y(x, z) + 0.25), r.kind === 'ring' ? ringM : roadM));
   if (P.plaza) { const sh = new THREE.Shape(P.plaza.map(p => new THREE.Vector2(p[0], -p[1]))); const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({color: 0xd9cba0})); m.rotation.x = -Math.PI / 2; m.position.y = 0.3; G.add(m); }
 
   // ---- 家(区画のメンバーを受け取る House)。家クラスの入口に区画を渡す口が無いので、今は型の中から区画に入る物を選ぶ(liaison.md で依頼中) ----
@@ -80,8 +81,8 @@ async function drawTown(THREE, town, o, g = {}) {
     const ax = [Math.cos(ry), -Math.sin(ry)], cxh = (t.b[0] + t.b[1]) / 2;
     const x = fx - f[0] * (t.b[3] + 0.5) - ax[0] * cxh, z = fz - f[1] * (t.b[3] + 0.5) - ax[1] * cxh;
     h.placed = {id: t.id, sd: t.sd, x, z, ry};
-    if (rank < near) { collect(house(t.id, t.sd)[0], realG, null, {x, y: 0, z, ry, shade: 0.94 + ((l.i * 31) % 13) / 100}); nReal++; }
-    else { const cx = x + (ax[0] * cxh + f[0] * (t.b[2] + t.b[3]) / 2), cz = z + (ax[1] * cxh + f[1] * (t.b[2] + t.b[3]) / 2); bb.push([cx, cz, ry, TYPES.indexOf(t)]); }
+    if (rank < near) { collect(house(t.id, t.sd)[0], realG, null, {x, y: Y(x, z), z, ry, shade: 0.94 + ((l.i * 31) % 13) / 100}); nReal++; }
+    else { const cx = x + (ax[0] * cxh + f[0] * (t.b[2] + t.b[3]) / 2), cz = z + (ax[1] * cxh + f[1] * (t.b[2] + t.b[3]) / 2); bb.push([cx, cz, ry, TYPES.indexOf(t), Y(cx, cz)]); }
   });
   const real = new THREE.Group(); const tri = meshes(THREE, realG, keyMat, real); G.add(real);
   if (bb.length) G.add(boards(THREE, atlas, TYPES, bb));
@@ -113,7 +114,7 @@ async function drawTown(THREE, town, o, g = {}) {
 
   // ---- 広場の建物・道に置く物・区画の庭と柵(作業台の部品 house_build.js) ----
   const lmG = {};
-  const putB = (id, x, z, ry, sd = 1) => { try { const [L, b] = house(id, sd); const cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2, c = Math.cos(ry), s2 = Math.sin(ry); collect(L, lmG, null, {x: x - (cx * c + cz * s2), y: 0, z: z - (-cx * s2 + cz * c), ry}); return true; } catch (e) { console.warn('建物が組めない', id, e); return false; } };
+  const putB = (id, x, z, ry, sd = 1) => { try { const [L, b] = house(id, sd); const cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2, c = Math.cos(ry), s2 = Math.sin(ry); collect(L, lmG, null, {x: x - (cx * c + cz * s2), y: Y(x, z), z: z - (-cx * s2 + cz * c), ry}); return true; } catch (e) { console.warn('建物が組めない', id, e); return false; } };
   for (const k of P.marks) if (k.kind === 'church') putB('whole:church', k.pos[0], k.pos[1], Math.atan2(-k.pos[0], -k.pos[1]));
   // 小物は近くだけ形にする(遠くは見えない大きさ。木には残る)。近く=実体化した家の範囲の1.5倍
   const nearR = (HS[Math.min(near, HS.length) - 1] || [60])[0] * 1.5 + 20, isNear = p => Math.hypot(p[0], p[1]) < nearR;
@@ -127,6 +128,7 @@ async function drawTown(THREE, town, o, g = {}) {
   return G;
 }
 const mul2 = (p, k) => [p[0] * k, p[1] * k];
+const dens = (pts, step) => { const o = [pts[0]]; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = 1; k <= n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return o; };   // 線を細かく(地面に沿わせるため)
 // 範囲を見る(詳細設計 0-5・12-17 08:06 決定「作る単位は範囲」): 範囲の木を作り、真ん中の街だけ近くの家を実体にし、
 // ほかの街・村・集落は家の絵の板にする(5-2)。街道は地面の帯。範囲の地面は1枚の草地。
 export async function buildRange(THREE, o) {
@@ -135,15 +137,23 @@ export async function buildRange(THREE, o) {
   for (const k of rg.kids) k.need('view');                                    // 今は範囲の中を全部作る(遠くは絵の板なので軽い)
   const tTree = performance.now() - T0;
   const G = new THREE.Group(); G.userData.range = rg; G.userData.town = o.owner || rg;   // 見終わったら壊す相手(地面のマスか範囲)
-  const half = rg.m.side / 2;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(rg.m.side * 1.1, rg.m.side * 1.1), new THREE.MeshLambertMaterial({color: 0x8fa463})); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; G.add(ground);
+  const half = rg.m.side / 2, W = o.world;
   const hwM = new THREE.MeshLambertMaterial({color: 0xc2ad7c, side: THREE.DoubleSide});
-  for (const r of rg.roads) G.add(new THREE.Mesh(stripGeo(THREE, r.pts, r.w, 0.1), hwM));
+  let H = () => 0, H0 = 0;
+  if (W) {
+    // 大きな街(市場町より上)は整地する(12-15 ④)。村・集落は地形に合わせる
+    for (const k of rg.kids) if (!(k instanceof Village) && !(k instanceof Hamlet)) W.addFlat(k.pos[0], k.pos[1], 80 + 60 * Math.sqrt(k.m.pop / 100));
+    H0 = W.sample(0, 0).h; H = (x, z) => W.sample(x, z).h - H0;
+    const t1 = performance.now(); G.add(terrainFar(THREE, W, half * 1.1, 110, H0, o.nearR ?? 320)); G.add(terrainNear(THREE, W, o.nearR ?? 320, H0)); G.userData.tTerrain = Math.round(performance.now() - t1);
+    const rvM = new THREE.MeshLambertMaterial({color: 0x5f8fb4, side: THREE.DoubleSide});
+    for (const ln of W.riverLines().lines) G.add(new THREE.Mesh(stripGeo(THREE, dens(ln.pts, 40), ln.w, (x, z) => H(x, z) + 0.4), rvM));
+  } else { const ground = new THREE.Mesh(new THREE.PlaneGeometry(rg.m.side * 1.1, rg.m.side * 1.1), new THREE.MeshLambertMaterial({color: 0x8fa463})); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; G.add(ground); }
+  for (const r of rg.roads) G.add(new THREE.Mesh(stripGeo(THREE, dens(r.pts, 60), r.w, (x, z) => H(x, z) + 0.5), hwM));
   const keyMat = makeKeyMat(THREE, {tex: () => true, loaded: () => o.redraw && o.redraw()});
   let center = null; const st = {towns: 0, villages: 0, hamlets: 0, real: 0, boards: 0, noFit: 0};
   for (const k of rg.kids) {
     const isC = k.pos[0] === 0 && k.pos[1] === 0 && !(k instanceof Village) && !(k instanceof Hamlet);
-    const g = await drawTown(THREE, k, {...o, keyMat}, {ground: false, near: isC ? (o.near ?? 80) : 0});
+    const g = await drawTown(THREE, k, {...o, keyMat}, {ground: false, noFields: !!W, near: isC ? (o.near ?? 80) : 0, yfn: W ? (x, z) => H(k.pos[0] + x, k.pos[1] + z) : null});
     g.position.set(k.pos[0], 0, k.pos[1]); G.add(g);
     if (isC) center = g;
     const u = g.userData.stat; st.real += u.real; st.boards += u.boards; st.noFit += u.noFit;
@@ -151,7 +161,7 @@ export async function buildRange(THREE, o) {
   }
   G.userData.plan = center ? center.userData.plan : null;
   G.userData.stat = {...(center ? center.userData.stat : {}), range: rg.check(), all: st, ms: {...(center ? center.userData.stat.ms : {}), tree: Math.round(tTree), total: Math.round(performance.now() - T0)}};
-  G.userData.ext = center ? center.userData.ext : 600; G.userData.half = half;
+  G.userData.ext = center ? center.userData.ext : 600; G.userData.half = half; G.userData.world = W;
   return G;
 }
 // 見終わった街を壊す(デストラクタ)。3Dの網を捨て、街の木も壊す
@@ -218,7 +228,7 @@ function boards(THREE, atlas, TYPES, bb) {
   const n = bb.length, geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
   const pos = new Float32Array(n * 3), face = new Float32Array(n), row = new Float32Array(n), size = new Float32Array(n * 2);
-  bb.forEach(([x, z, ry, k], i) => { pos.set([x, 0, z], i * 3); face[i] = ry; row[i] = k; size[i * 2] = TYPES[k].bw; size[i * 2 + 1] = TYPES[k].bh; });
+  bb.forEach(([x, z, ry, k, y], i) => { pos.set([x, y || 0, z], i * 3); face[i] = ry; row[i] = k; size[i * 2] = TYPES[k].bw; size[i * 2 + 1] = TYPES[k].bh; });
   geo.setAttribute('aPos', new THREE.InstancedBufferAttribute(pos, 3)); geo.setAttribute('aFace', new THREE.InstancedBufferAttribute(face, 1));
   geo.setAttribute('aRow', new THREE.InstancedBufferAttribute(row, 1)); geo.setAttribute('aSize', new THREE.InstancedBufferAttribute(size, 2));
   geo.instanceCount = n;
@@ -235,4 +245,35 @@ function boards(THREE, atlas, TYPES, bb) {
       }`,
   });
   const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.name = 'boards'; return m;
+}
+
+// ---- 範囲の地面(地面のマス ground.js): 遠く=場所の関数を粗く(110m)引いた網、近く=2mの地面のマス(区画)の網 ----
+function tint(h, slope, water, x, z) {   // 地面の色(案): 草地・畑(平らで低い所)・岩(急)・雪(高い所)・水
+  if (water) return [0.37, 0.56, 0.71];
+  const n = Math.sin(x * 0.013) * Math.cos(z * 0.011), farm = slope < 0.08 && n > 0.2;
+  let c = farm ? [0.72, 0.65, 0.36] : [0.52, 0.62, 0.36];
+  if (slope > 0.35) c = [0.5, 0.48, 0.44]; else if (slope > 0.2) c = c.map((v, i) => v * 0.6 + [0.5, 0.48, 0.44][i] * 0.4);
+  return c;
+}
+function terrainFar(THREE, W, half, step, H0, hole) {
+  const n = Math.ceil(half * 2 / step) + 1, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), hs = new Float32Array(n * n);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = -half + j * step, z = -half + i * step, s = W.sample(x, z); hs[i * n + j] = s.h; pos.set([x, s.h - H0 - 0.6, z], (i * n + j) * 3); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = i * n + j, a = hs[Math.min(n - 1, i + 1) * n + j] - hs[Math.max(0, i - 1) * n + j], b = hs[i * n + Math.min(n - 1, j + 1)] - hs[i * n + Math.max(0, j - 1)];
+    col.set(tint(hs[k], Math.hypot(a, b) / (2 * step), false, pos[k * 3], pos[k * 3 + 2]), k * 3); }
+  const idx = []; for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const x = -half + (j + 0.5) * step, z = -half + (i + 0.5) * step; if (Math.abs(x) < hole - step && Math.abs(z) < hole - step) continue; const k = i * n + j; idx.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true})); m.name = 'terrainFar'; return m;
+}
+function terrainNear(THREE, W, R, H0) {
+  const grp = new THREE.Group(); grp.name = 'terrainNear';
+  const T = 128; for (let tz = Math.floor(-R / T); tz * T < R; tz++) for (let tx = Math.floor(-R / T); tx * T < R; tx++) {
+    const t = W.tile(tx * T + 1, tz * T + 1), Gd = t.grid, N = Gd.N, pos = new Float32Array(N * N * 3), col = new Float32Array(N * N * 3);
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const k = i * N + j, x = t.x0 + j * 2, z = t.z0 + i * 2; pos.set([x, Gd.h[k] - H0, z], k * 3);
+      const a = Gd.h[Math.min(N - 1, i + 1) * N + j] - Gd.h[Math.max(0, i - 1) * N + j], b = Gd.h[i * N + Math.min(N - 1, j + 1)] - Gd.h[i * N + Math.max(0, j - 1)];
+      col.set(tint(Gd.h[k], Math.hypot(a, b) / 4, Gd.water[Math.min(63, i) * 64 + Math.min(63, j)], x, z), k * 3); }
+    const idx = []; for (let i = 0; i < N - 1; i++) for (let j = 0; j < N - 1; j++) { const k = i * N + j; idx.push(k, k + N, k + 1, k + 1, k + N, k + N + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    grp.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true})));
+  }
+  return grp;
 }
