@@ -28,3 +28,4 @@ import './townpart_kit1.js';
 import './townpart_kit2.js';
 // 12-17 動的メンバー部品コンテナ(注文部品)の作り手。設計は part_container.md、項目 m-partcontainer
 import './part_kinds.js';
+import './town_kit14.js';
