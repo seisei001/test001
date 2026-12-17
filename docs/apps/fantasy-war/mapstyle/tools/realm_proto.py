@@ -66,7 +66,7 @@ def duchies(D, rug, coast, rng):
     return dict(lab=lab, pop=pop, reason=reason, A=A, hop=hop, nb=nbl, seed=np.array(seeds), m=m)
 
 def ruler(x, rng, y, W, founder=False):
-    sp = 1 + 1.5 * W
+    sp = 1 + 1.5 * W; x['hero'] = False
     x['ch'] = float(np.clip(rng.normal(0.8 if founder else 0.6, (0.15 if founder else 0.2) * sp), 0.05, 2.0))
     x['wis'] = float(np.clip(rng.normal(0.5, 0.2 * sp), -0.5, 1.5)); x['age'] = int(rng.integers(18, 50))
     return '英雄王' if x['ch'] > 1.3 else '大暗君' if x['wis'] < 0 else ''
@@ -106,7 +106,7 @@ def init(R, rng):
         x['name'] = '%s%d' % (x['kind'], k + 1) if x['kind'] != '小国' else '%sの国%d' % (x['reason'], k + 1)
     return own, nat
 
-def run(R, seed, Y, snaps=()):
+def run(R, seed, Y, snaps=(), hero=None):
     rng = np.random.default_rng(seed); own, nat = init(R, rng); m = R['m']; A = R['A']; hop = R['hop']
     pop = R['pop'].astype(float).copy(); th = rng.normal(0, 0.25, m)
     ev, cnt, pics, coh = [], [], {}, []
@@ -123,6 +123,11 @@ def run(R, seed, Y, snaps=()):
         if not nb_: continue
         tgt = 1 if 1 in nb_ else min(nb_, key=lambda j: R['pop'][own == j].sum())   # 崩れた帝国が隣なら、そこを攻める
         wars[(k, tgt)] = int(rng.integers(8, 20)); ev.append([0, '戦争中', nat[k]['name'], nat[tgt]['name']])
+    hk = -1
+    if hero:                                                                          # 試し: カリスマのとても強い王を1人置く
+        cand = [k for k, x in enumerate(nat) if (x['kind'] == '小国') == (hero == '小国') and x['kind'] != '帝国' and (own == k).any()]
+        hk = int(rng.choice(cand)); nat[hk].update(ch=2.0, wis=1.0, age=20, hero=True); ev.append([0, '英雄を置く', nat[hk]['name']])
+    hsz, hruled = [], True
     if 0 in snaps: pics[0] = own.copy()
     def cohesion():
         k_ = len(nat); C = np.hypot(np.bincount(own, pop * np.cos(th), k_), np.bincount(own, pop * np.sin(th), k_))
@@ -222,7 +227,10 @@ def run(R, seed, Y, snaps=()):
         coh.append([round(float(C[k]), 3) if nat[k]['alive'] else 0 for k in range(N_EMP)])
         cnt.append([y, int((sz > 0).sum()), int(sz.max()), W])
         if y in snaps: pics[y] = own.copy()
-    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh)
+        if hk >= 0:
+            if hruled and not nat[hk].get('hero'): hruled = False; ev.append([y, '英雄が死ぬ', nat[hk]['name'], int(sz[hk])])
+            hsz.append([int(sz[hk]) if nat[hk]['alive'] else 0, hruled])
+    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh, hsz=hsz, hk=hk)
 
 def draw(D, R, own, nat, path):
     q = 3; im = Image.new('RGB', (D['w'] * q, D['h'] * q), (30, 60, 110)); dr = ImageDraw.Draw(im)
