@@ -80,4 +80,14 @@ export const PropClass={kind:'prop',make(seed,s={}){if(!PROPS2.includes(s.id))th
 // 物の種類 → クラス(街の側は種類の名前で選ぶ)
 export const TOWNPART_CLASSES={road:RoadClass,fill:FillClass,bridge:BridgeClass,temple:TempleClass,market:StoaClass,fountain:FountainClass,well:WellClass,
  fence:FenceClass,quay:QuayClass,water:WaterClass,jetty:JettyClass,storehouse:StorehouseClass,shed:ShedClass,prop:PropClass};
-export function makeTownPart(type,seed,shape,opts){const C=TOWNPART_CLASSES[type];if(!C)throw new Error('街の物のクラスが無い: '+type);return C.make(seed,shape,opts)}
+// 地面の高さに乗せる(12-17 地面のマス ground.js・決 18:11 2m/25cm に合わせて): opts.yfn(x,z) は街の平面の場所の地面の高さ(m)。town_view.js の yfn と同じ口。
+// 線と面の物(道・敷き物・囲い・岸壁・桟橋)は1つずつその場所の高さに、1つの建物と小物(神殿・柱廊・泉・井戸・倉・小屋・小物)は置き場所の高さ1つに、
+// 橋は両端の高さの平均に、水面は多角形の真ん中の高さに乗せる。yfn が無ければ今まで通り y=地面0。
+const ONE={temple:1,market:1,fountain:1,well:1,storehouse:1,shed:1,prop:1};
+function onGround(type,shape,r,Y){if(!Y||!r||!r.parts)return r;
+ let base=null;
+ if(ONE[type])base=Y(...(shape.pos||[0,0]));
+ else if(type==='bridge')base=(Y(...shape.a)+Y(...shape.b))/2;
+ else if(type==='water'){const P=shape.poly;base=Y(P.reduce((a,p)=>a+p[0],0)/P.length,P.reduce((a,p)=>a+p[1],0)/P.length)}
+ return{...r,parts:r.parts.map(q=>({...q,at:[q.at[0],q.at[1]+(base??Y(q.at[0],q.at[2])),q.at[2]]}))}}
+export function makeTownPart(type,seed,shape,opts={}){const C=TOWNPART_CLASSES[type];if(!C)throw new Error('街の物のクラスが無い: '+type);return onGround(type,shape,C.make(seed,shape,opts),opts.yfn)}
