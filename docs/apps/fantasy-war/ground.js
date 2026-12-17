@@ -20,6 +20,7 @@ export class World {
     const o = slice.origin || {x: this.c0 + this.n / 2, y: this.r0 + this.n / 2}; this.ox = o.x; this.oy = o.y;
     const lat = (90 - this.oy * 180 / this.H) * Math.PI / 180; this.mx = this.km * 1000 * Math.max(Math.cos(lat), 0.05); this.mz = this.km * 1000;
     this.seed = (slice.seed >>> 0) || 1; this.rivers = null; this._relief = null; this.flats = [];
+    this.saved = new Map();                        // 一度見せた地面の区画(データ化した物)。ほかのシミュレーターの変更もここに書く
   }
   // ---- 場所の関数(主人公視点のマスはこれで高さ・水を出す。どのマスも単独で同じ値になる) ----
   toPx(x, z) { return [this.ox + x / this.mx, this.oy + z / this.mz]; }          // m → 世界の画素
@@ -39,14 +40,19 @@ export class World {
     const g = (i, j) => this._relief[Math.max(0, Math.min(n - 1, i)) * n + Math.max(0, Math.min(n - 1, j))];
     return (g(i0, j0) * (1 - tj) + g(i0, j0 + 1) * tj) * (1 - ti) + (g(i0 + 1, j0) * (1 - tj) + g(i0 + 1, j0 + 1) * tj) * ti;
   }
-  // 種の起伏(値のノイズを6つの大きさで重ねる。6kmの丘から170mのでこぼこまで)
-  noise(x, z) {
+  // ガウス揺らぎ(12-17 21:10 ユーザー決定「高さは…標準偏差みたいなもの。ガウス揺らぎで土地のアンジュレーション」)。
+  // 平均0・標準偏差1の揺らぎ。値のノイズを 14km(世界のマスの半分)から 7m まで11の大きさで重ね、大きい波ほど強く(地球の地形に近い傾き H=0.8 私の案)。
+  // いちばん大きい波をマスの半分にするので、マスの中の平均はほぼ0になり、世界のマスの高さ(平均)を崩さない。
+  gauss(x, z) {
     const h = (a, b, k) => { let t = (Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(k + this.seed, 2147483647)) | 0; t = Math.imul(t ^ (t >>> 13), 1274126177); return ((t ^ (t >>> 16)) >>> 0) / 4294967296 * 2 - 1; };
-    let v = 0, amp = 1, sum = 0;
-    for (let k = 0, L = 6000; k < 6; k++, L /= 2) { const u = x / L, w = z / L, a = Math.floor(u), b = Math.floor(w), fu = u - a, fw = w - b, su = fu * fu * (3 - 2 * fu), sw = fw * fw * (3 - 2 * fw);
-      v += amp * ((h(a, b, k) * (1 - su) + h(a + 1, b, k) * su) * (1 - sw) + (h(a, b + 1, k) * (1 - su) + h(a + 1, b + 1, k) * su) * sw); sum += amp; amp *= 0.5; }
-    return v / sum;
+    let v = 0;
+    for (let k = 0, L = 14000; k < 11; k++, L /= 2) { const u = x / L + k * 0.37, w = z / L + k * 0.71, a = Math.floor(u), b = Math.floor(w), fu = u - a, fw = w - b, su = fu * fu * (3 - 2 * fu), sw = fw * fw * (3 - 2 * fw);
+      v += Math.pow(0.5, 0.8 * k) * ((h(a, b, k) * (1 - su) + h(a + 1, b, k) * su) * (1 - sw) + (h(a, b + 1, k) * (1 - su) + h(a + 1, b + 1, k) * su) * sw); }
+    if (!this._gsd) { let s2 = 0, n = 0; this._gsd = 1; for (let q = 0; q < 4000; q++) { const g = this.gauss((q * 7919) % 200000 - 100000, (q * 104729) % 200000 - 100000); s2 += g * g; n++; } this._gsd = Math.sqrt(s2 / n); }
+    return v / this._gsd;
   }
+  // マスの起伏の大きさ(標準偏差 m)。世界のデータに標準偏差は無いので、まわり3×3マスの高さの差の半分とする(私の案)。平野でも最低8m
+  sd(x, z) { return Math.max(8, 0.5 * this.relief(x, z)); }
   // 川の線: 世界の「このマスから下流のマスへ」を守り、マスの中の通る点をマスごとの種で決める(隣のマスと必ずつながる)。曲がりは線ごとの種
   riverLines() {
     if (this.rivers) return this.rivers;
@@ -74,14 +80,28 @@ export class World {
       const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)), d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (d < best) { best = d; w = ln.w; } }
     return [best, w];
   }
-  // その場所の地面: 高さ(m)・水か・川までの距離。高さ=なめらかな世界の高さ+種の起伏、川のそばは谷に掘る
+  // その場所の地面: 高さ=世界の高さ(平均)+標準偏差×ガウス揺らぎ。川のそばは揺らぎを谷底(平均より2標準偏差下)へ下げ、川は低い所を通す。
+  // 揺らぎ(川の谷を入れた後)。平均を崩さないための補正の前
+  rawG(x, z) {
+    const sd = this.sd(x, z); let g = this.gauss(x, z);
+    const [d, w] = this.riverAt(x, z);
+    if (w > 0) { const floor = Math.max(w * 2, 30), V = floor + 600 + 4 * sd;          // 谷底の平らな幅と、谷の斜面が尾根の高さに戻る距離(私の案)
+      const t = Math.min(1, Math.max(0, (d - floor) / (V - floor))); g = Math.min(g, -2 + 4 * t * t * (3 - 2 * t)); }
+    return [g, d, w, sd];
+  }
+  // 世界のマスごとの補正: マスの中の揺らぎの平均(20×20点で測る・マスごとに1回)。マスの真ん中どうしをなめらかにつないで引く
+  gOff(x, z) {
+    if (!this._off) this._off = new Map();
+    const [px, py] = this.toPx(x, z), fi = py - 0.5, fj = px - 0.5, i0 = Math.floor(fi), j0 = Math.floor(fj), ti = fi - i0, tj = fj - j0;
+    const m = (i, j) => { const k = i + ',' + j; let v = this._off.get(k); if (v === undefined) { let s = 0; for (let a = 0; a < 20; a++) for (let c = 0; c < 20; c++) { const [mx, mz] = this.toM(j + (c + 0.5) / 20, i + (a + 0.5) / 20); s += this.rawG(mx, mz)[0]; } v = s / 400; this._off.set(k, v); } return v; };
+    return (m(i0, j0) * (1 - tj) + m(i0, j0 + 1) * tj) * (1 - ti) + (m(i0 + 1, j0) * (1 - tj) + m(i0 + 1, j0 + 1) * tj) * ti;
+  }
   sample(x, z) {
-    const b = this.base(x, z), rel = this.relief(x, z), A = 6 + 0.12 * rel;       // 起伏の大きさ(案): 平野で約6m・山で数十m
-    let h = b + A * this.noise(x, z);
-    // 大きな街は地形を変える(12-15 ④の決定): 街の広さの中は街の高さに整地し、外へなだらかにつなぐ。村・集落は整地しない(地形に合わせる)
-    for (const f of this.flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r * 1.6) { const k = Math.min(1, Math.max(0, (d - f.r) / (f.r * 0.6))), s = k * k * (3 - 2 * k); h = f.h * (1 - s) + h * s; } }
-    const [d, w] = this.riverAt(x, z), water = d < w / 2;
-    if (d < w * 8 + 200) { const depth = 3 + Math.sqrt(w) * 1.5, k = Math.min(1, Math.max(0, (d - w / 2) / (w * 8 + 200 - w / 2))), s = k * k * (3 - 2 * k); h = (b - depth) * (1 - s) + h * s; }
+    const b = this.base(x, z), [g0, d, w, sd] = this.rawG(x, z), water = d < w / 2, g = g0 - this.gOff(x, z);
+    let h = b + sd * g;
+    if (water) h -= 1 + Math.sqrt(w) * 0.5;                                              // 川の水面の下の深さ
+    // 大きな街は地形を変える(12-15 ④の決定): 街の広さの中は街の高さに整地し、外へなだらかにつなぐ
+    for (const f of this.flats) { const dd = Math.hypot(x - f.x, z - f.z); if (dd < f.r * 1.6) { const k = Math.min(1, Math.max(0, (dd - f.r) / (f.r * 0.6))), s = k * k * (3 - 2 * k); h = f.h * (1 - s) + h * s; } }
     return {h, water, riverD: d, riverW: w};
   }
   // 整地の輪を足す(範囲が街を置く時に呼ぶ)。輪の中の高さ=街の真ん中の、整地する前の高さ
@@ -157,12 +177,15 @@ export class GroundTile extends Node {
   get x0() { return this.m.tj * TILE * CELL; }
   get z0() { return this.m.ti * TILE * CELL; }
   get 親() { const [px, py] = this.w.toPx(this.x0 + TILE, this.z0 + TILE); return this.w.cell(Math.floor(py), Math.floor(px)); }   // 区画の真ん中がある世界のマス
+  // 一度見せた区画はデータとして保存し、次からはそれを読む(12-17 21:12 ユーザー決定「一度見せればデータ化しときゃいいんだよ」)
+  get key() { return this.m.ti + ',' + this.m.tj; }
   get grid() {
-    const v = this.w.ver[0]; if (this._g && this._gv === v) return this._g;
+    if (this._g) return this._g;
+    const sv = this.w.saved.get(this.key); if (sv) return (this._g = sv);
     const N = TILE + 1, h = new Float32Array(N * N), wa = new Uint8Array(TILE * TILE);
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) h[i * N + j] = this.w.sample(this.x0 + j * CELL, this.z0 + i * CELL).h;
     for (let i = 0; i < TILE; i++) for (let j = 0; j < TILE; j++) wa[i * TILE + j] = this.w.sample(this.x0 + (j + 0.5) * CELL, this.z0 + (i + 0.5) * CELL).water ? 1 : 0;
-    this._gv = v; return (this._g = {N, h, water: wa});
+    this._g = {N, h, water: wa}; this.w.saved.set(this.key, this._g); return this._g;
   }
   at(i, j) { const G = this.grid, N = G.N, a = G.h[i * N + j], b = G.h[i * N + j + 1], c = G.h[(i + 1) * N + j], d = G.h[(i + 1) * N + j + 1];
     const sl = Math.hypot((b + d - a - c) / 2, (c + d - a - b) / 2) / CELL;
@@ -179,3 +202,7 @@ World.prototype.tile = function (x, z) {
 };
 // 要らなくなった区画を捨てる(デストラクタ)。keep(t) が偽の区画を壊す
 World.prototype.dropTiles = function (keep) { if (!this.tiles) return; for (const [k, t] of this.tiles) if (!keep(t)) { t.destruct(); t._g = null; this.tiles.delete(k); } };
+
+// 保存した区画を書き出す・読み込む(端末やファイルに置く口)。高さは cm の整数
+World.prototype.exportSaved = function () { const o = {}; for (const [k, g] of this.saved) o[k] = {h: Array.from(g.h, v => Math.round(v * 100)), w: Array.from(g.water)}; return o; };
+World.prototype.importSaved = function (o) { for (const k in o) this.saved.set(k, {N: TILE + 1, h: Float32Array.from(o[k].h, v => v / 100), water: Uint8Array.from(o[k].w)}); };
