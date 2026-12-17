@@ -206,6 +206,26 @@ def main(d, show=None, seed=36):
         nv, nh = int(villages[r, c]), int(hamlets[r, c]); rp = float(rural[r, c]); hs = float(hamlet_share[r, c])
         return dict(辺m=round(kmpx * 1000), 街=ts, 村=nv, 集落=nh, 村の人口=round(rp * (1 - hs)), 集落の人口=round(rp * hs), 柵=bool(fence[r, c]), 危険=round(float(danger[r, c]), 2))
     for t in near[:40]: t['範囲'] = rng_of(t)
+    # ---- 地面のマス(項目 n-ground・12-17 17:52 ユーザー「まず親の動的メンバクラスを作ろう」): 見せる街のマスと、そのまわり(5×5マス)の世界のデータ ----
+    # 3D表示の ground.js の World が読む。行の順=北から、列の順=西から。経度は東西でつながる。
+    wt = np.load(os.path.join(d, 'climate', 'water.npz')); ft = wt['flow_to']; qy = np.zeros(H * W, np.float32); qy[wt['river_idx']] = wt['river_q_year']
+    def ground_of(t, n=5):
+        r0, c0 = int(t['y']) - n // 2, int(t['x']) - n // 2
+        rr = np.clip(np.arange(r0, r0 + n), 0, H - 1)[:, None]; cc = (np.arange(c0, c0 + n) % W)[None, :]
+        down = []
+        for r, c in zip(np.broadcast_to(rr, (n, n)).ravel(), np.broadcast_to(cc, (n, n)).ravel()):
+            f = int(ft[r, c])
+            if f < 0: down.append(-1); continue
+            dr, dc = f // W - r, (f % W - c + W // 2) % W - W // 2
+            down.append(int((dr + 1) * 3 + (dc + 1)) if abs(dr) <= 1 and abs(dc) <= 1 else -1)   # 0..8(4=自分)。下流の隣のマス
+        g = lambda a, k=1: [round(float(v) * k, 3) for v in a[rr, cc].ravel()]
+        return dict(行=int(r0), 列=int(c0), n=n, 辺km=round(kmpx, 3),
+                    高さ=[int(v) for v in el[rr, cc].ravel()], 種類=[int(v) for v in kind[rr, cc].ravel()], 下流=down,
+                    流量=[round(float(qy[r * W + c]), 2) for r, c in zip(np.broadcast_to(rr, (n, n)).ravel(), np.broadcast_to(cc, (n, n)).ravel())],
+                    気候=[int(v) for v in kop[rr, cc].ravel()], 畑=g(farm), 街=g(townf), 文化圏=[int(v) for v in O[rr, cc].ravel()],
+                    村=[int(v) for v in villages[rr, cc].ravel()], 集落=[int(v) for v in hamlets[rr, cc].ravel()], 農村人口=g(rural),
+                    柵=[int(v) for v in fence[rr, cc].ravel()], 危険=g(danger), 魔力=g(ec['mana'].astype(np.float32)))
+    for t in near[:40]: t['地面'] = ground_of(t)
     json.dump(dict(文化圏=show, 手本=cults[show]['手本'], 気候=cults[show]['気候'], 街=near[:40]), open(os.path.join(od, 'near_towns.json'), 'w'), ensure_ascii=False)
     return summ, O, towns, cults, farm, townf, show
 

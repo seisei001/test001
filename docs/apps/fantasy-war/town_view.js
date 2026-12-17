@@ -131,10 +131,10 @@ const mul2 = (p, k) => [p[0] * k, p[1] * k];
 // ほかの街・村・集落は家の絵の板にする(5-2)。街道は地面の帯。範囲の地面は1枚の草地。
 export async function buildRange(THREE, o) {
   const T0 = performance.now();
-  const rg = new Range(null, o.range, o.seed); rg.need('view', 1);           // 範囲 → 街・村・集落まで
+  const rg = o.rangeNode || new Range(null, o.range, o.seed); rg.need('view', 1);   // 範囲 → 街・村・集落まで。地面のマス(ground.js)の子として渡されることもある
   for (const k of rg.kids) k.need('view');                                    // 今は範囲の中を全部作る(遠くは絵の板なので軽い)
   const tTree = performance.now() - T0;
-  const G = new THREE.Group(); G.userData.range = rg; G.userData.town = rg;
+  const G = new THREE.Group(); G.userData.range = rg; G.userData.town = o.owner || rg;   // 見終わったら壊す相手(地面のマスか範囲)
   const half = rg.m.side / 2;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(rg.m.side * 1.1, rg.m.side * 1.1), new THREE.MeshLambertMaterial({color: 0x8fa463})); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; G.add(ground);
   const hwM = new THREE.MeshLambertMaterial({color: 0xc2ad7c, side: THREE.DoubleSide});

@@ -1,0 +1,60 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地面のマスの詳細設計(第1版・12-17)</title>
+<style>:root{color-scheme:light dark}body{margin:0;font:15px/1.7 -apple-system,"Hiragino Sans",sans-serif;background:#f7f7f8;color:#1c1c1f}
+@media(prefers-color-scheme:dark){body{background:#17181c;color:#eaeaec}.c,.w,.q{background:#1f2024!important}}
+main{max-width:720px;margin:0 auto;padding:12px 16px 56px}a{color:#2563eb}h1{font-size:1.2rem}h2{font-size:1.05rem;margin:1.6em 0 .3em;border-left:4px solid #2563eb;padding-left:8px}h3{font-size:.98rem;margin:1.2em 0 .2em}
+.c{background:#fff;border-radius:10px;padding:10px 14px;margin:10px 0}
+.w{background:#fff7e0;border:2px solid #e0a800;border-radius:10px;padding:10px 14px;margin:10px 0}
+.q{background:#fdecec;border:2px solid #d9534f;border-radius:10px;padding:10px 14px;margin:10px 0}
+.k{display:inline-block;font-size:12px;border-radius:4px;padding:0 5px;margin-right:4px;color:#fff;background:#2563eb}.k.a{background:#e0a800}.k.u{background:#d9534f}
+code{font-size:12.5px;background:#8882;border-radius:4px;padding:0 3px}
+small{color:#888}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #8884;padding:5px 7px;vertical-align:top;text-align:left}
+ol li,ul li{margin:.3em 0}</style></head><body><main>
+<h1>地面のマスと地面の部品(主人公視点まで)の詳細設計 第1版</h1>
+<p><small>項目 n-ground(親 n-lowlayers「地方〜兵の層の見せ方」)。2026-12-17。</small></p>
+<div class="w"><b>決まったこと(items.json の decided)</b><br>
+<span class="k">決</span>16:56 至近距離用のクラスが要る。街の形成シミュレーターだけでは足りない。<br>
+<span class="k">決</span>17:47 最下層=主人公視点(第6層・目の高さ1.7m・近景半径150m・遠景30km)。<br>
+<span class="k">決</span>17:50 親は地面のマス。街・村・集落・畑・森・川・道は、地面のマスに乗る「地面の部品」。<br>
+<span class="k">決</span>17:52 まず親(地面のマス)の動的メンバーのクラスを作る。</div>
+
+<h2>1. 形(0章と同じ: メンバー・コンストラクタ・必要とする者・デストラクタ・合計の約束)</h2>
+<table>
+<tr><th>クラス</th><th>持つ物</th><th>子</th></tr>
+<tr><td>世界(大元) World</td><td>世界のデータ(格子 700×1400・1マス約28.6km)。ほかのシミュレーターも読み書きする。書き換えのたびに、そのマスの「版」が上がる</td><td>地面のマス(同じマスは1つだけ)</td></tr>
+<tr><td>地面のマス GroundCell</td><td>行と列・段(0=世界のマス)。<b>地形・水・気候・土地・人・魔力のメンバーは写しを持たず、毎回世界から読む(=動的メンバー)</b></td><td>地面の部品(第1版=範囲)。細かい子のマス(段1・段2)は次の版</td></tr>
+</table>
+<p><span class="k a">案</span> 動的の決まり: マスは、子を作った時の版を覚える。次に必要とされた時に世界の版が違っていれば、古い子を壊してから作り直す。保存はしない(種で同じ姿になる)。</p>
+
+<h2>2. 地面のマスのメンバー(第1版・世界から読む)</h2>
+<table>
+<tr><th>群</th><th>メンバー</th><th>元のデータ</th><th>書く者</th></tr>
+<tr><td>地形</td><td>高さ(m)・種類(陸・海・湖・池・川・氷河)</td><td>terrain.npz・climate/map.npz</td><td>地形の生成</td></tr>
+<tr><td>水</td><td>下流(隣のマス)・上流(隣のマス)・流量(年 m³/秒)・川か。幅と深さは流量から出す(持たない 12-05)</td><td>climate/water.npz</td><td>水の層</td></tr>
+<tr><td>気候</td><td>ケッペンの区分</td><td>climate/koppen.npz</td><td>気候</td></tr>
+<tr><td>土地</td><td>畑の割合・街の割合</td><td>town/landuse.npz</td><td>街の形成</td></tr>
+<tr><td>人</td><td>文化圏・村の数・集落の数・農村人口・柵・危険</td><td>town/cultures.npz・settle.npz</td><td>街の形成</td></tr>
+<tr><td>魔力</td><td>魔力</td><td>econ.npz</td><td>魔力</td></tr>
+<tr><td>つながり</td><td>隣(8マス)</td><td>—</td><td>—</td></tr>
+</table>
+<p>第1版の世界は、見る街のマスのまわり5×5マスの切り出しだけ(townsim.py が near_towns.json の「地面」に書く)。</p>
+
+<h2>3. 段(細かく割る) <span class="k a">案</span></h2>
+<table>
+<tr><th>段</th><th>1マス</th><th>層</th><th>使う所</th></tr>
+<tr><td>0</td><td>約28.6km</td><td>世界</td><td>主人公視点の遠景(30km)・範囲</td></tr>
+<tr><td>1</td><td>約1.4km(20に割る)</td><td>戦域</td><td>街・村を置く場所(平ら・川に近い・畑に向く)</td></tr>
+<tr><td>2</td><td>約130m(11に割る)</td><td>戦場</td><td>主人公視点の近景(150m)</td></tr>
+</table>
+<p>子の高さは親と隣をなめらかにつなぎ、種で起伏を足す(子の平均=親 合計の約束)。川は「下流のマス」を守り、境目を通る点を境目ごとの種で決める(隣のマスと必ずつながる)。次の版で作る。</p>
+
+<h2>4. 地面の部品(乗る物)</h2>
+<p>第1版は「範囲」(街・衛星村落・集落 town_classes.js)。村と集落の数・柵・危険は、地面のマスのメンバーから渡す(世界が書き換われば作り直される)。畑・森・川・道の部品は、段1・段2の子のマスができてから。</p>
+
+<h2>5. 実装(第1版)</h2>
+<ul><li>ground.js(World・GroundCell)。3D表示 world3d.html の「街に入る」は、地面のマスを作って範囲を必要とする。状態の行に地面のマスのメンバーを出す。</li>
+<li>確かめ(実測 12-17): メンバーが世界のデータと同じ値で読めた。村の数を世界に書き換えると、次に必要とした時に村が作り直された(11→3)。見終わると子が壊れた。</li></ul>
+<h2>6. 限界と未決</h2>
+<ul><li>世界の切り出しは5×5マスだけ。範囲の街の一覧は、まだ世界のデータでなく townsim の「範囲」から渡している。</li>
+<li>細かい子のマス(段1・段2)が無いので、地面はまだ平ら。村は街道沿いでしか置けない。</li></ul>
+</main></body></html>
