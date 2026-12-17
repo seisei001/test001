@@ -112,6 +112,17 @@ def run(R, seed, Y, snaps=()):
     ev, cnt, pics, coh = [], [], {}, []
     W, wave_end = 1.0, WAVE_LEN                                                     # 始まりには時代の波がすでに起きている(12-18 08:22 ユーザー)
     ev.append([0, '時代の波', '始まり'])
+    # 始まりの姿(12-18 08:24 ユーザー): 2番目の帝国は実質崩壊している・戦争がすでに起きている
+    i2 = own == 1; th[i2] = rng.uniform(-np.pi, np.pi, i2.sum()); nat[1]['ch'], nat[1]['wis'] = 0.3, -0.2
+    ev.append([0, '実質崩壊', nat[1]['name']])
+    bm0 = own[A[:, 0]] != own[A[:, 1]]; nbn = {}
+    for u, v in A[bm0]: nbn.setdefault(int(own[u]), set()).add(int(own[v])); nbn.setdefault(int(own[v]), set()).add(int(own[u]))
+    wars = {}                                                                         # 続いている戦: (攻め, 守り) → 終わる年
+    for k in [0, 2] + list(range(N_EMP, N_EMP + N_POW)):
+        nb_ = nbn.get(k, set())
+        if not nb_: continue
+        tgt = 1 if 1 in nb_ else min(nb_, key=lambda j: R['pop'][own == j].sum())   # 崩れた帝国が隣なら、そこを攻める
+        wars[(k, tgt)] = int(rng.integers(8, 20)); ev.append([0, '戦争中', nat[k]['name'], nat[tgt]['name']])
     if 0 in snaps: pics[0] = own.copy()
     def cohesion():
         k_ = len(nat); C = np.hypot(np.bincount(own, pop * np.cos(th), k_), np.bincount(own, pop * np.sin(th), k_))
@@ -149,11 +160,15 @@ def run(R, seed, Y, snaps=()):
         bm = own[A[:, 0]] != own[A[:, 1]]; pairs = {}
         for u, v in A[bm]: pairs.setdefault((min(own[u], own[v]), max(own[u], own[v])), []).append((u, v))
         order = list(pairs); rng.shuffle(order); fought = set()
+        ongoing = {pq for pq, until in wars.items() if y <= until and nat[pq[0]]['alive'] and nat[pq[1]]['alive']}
+        order = [pq for pq in order if (pq[0], pq[1]) in ongoing or (pq[1], pq[0]) in ongoing] + order
         for (p_, q_) in order:                                                       # 戦: 領邦ごと取る
             for att, dfn in ((p_, q_), (q_, p_)):
-                if att in fought or dfn in fought or rng.random() > WAR_P: continue
+                if att in fought or dfn in fought: continue
+                on = (att, dfn) in ongoing
+                if not on and rng.random() > WAR_P: continue
                 true = strength[att] / max(strength[dfn], 1)
-                if true * math.exp(rng.normal(0, 1.2 * max(0.05, 1 - nat[att]['wis']))) < 1.5: continue
+                if not on and true * math.exp(rng.normal(0, 1.2 * max(0.05, 1 - nat[att]['wis']))) < 1.5: continue
                 fought.update((att, dfn))
                 if rng.random() < strength[att] ** 2 / (strength[att] ** 2 + strength[dfn] ** 2):
                     bord = list(dict.fromkeys([r for uv in pairs[(p_, q_)] for r in uv if own[r] == dfn]))
