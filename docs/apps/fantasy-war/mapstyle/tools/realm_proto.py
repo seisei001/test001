@@ -110,7 +110,8 @@ def run(R, seed, Y, snaps=()):
     rng = np.random.default_rng(seed); own, nat = init(R, rng); m = R['m']; A = R['A']; hop = R['hop']
     pop = R['pop'].astype(float).copy(); th = rng.normal(0, 0.25, m)
     ev, cnt, pics, coh = [], [], {}, []
-    W, wave_end = 0.0, -1
+    W, wave_end = 1.0, WAVE_LEN                                                     # 始まりには時代の波がすでに起きている(12-18 08:22 ユーザー)
+    ev.append([0, '時代の波', '始まり'])
     if 0 in snaps: pics[0] = own.copy()
     def cohesion():
         k_ = len(nat); C = np.hypot(np.bincount(own, pop * np.cos(th), k_), np.bincount(own, pop * np.sin(th), k_))
