@@ -1,0 +1,259 @@
+# 国の興亡の試作 第3版=根本から組み直し(項目 n-nation・12-18)。
+# ユーザー(12-18 07:55):「少しずつの変更をしようとしているよ。もっとドラスチックに根本から最適になるように変えよう」。
+#  前の版の誤り=単位が区画(約1万)で、背いた4区画がすぐ国になり世界が細切れになった。
+# 組み直し(私の案・数字はすべて仮):
+#  ・単位=領邦(公国・伯領)。地図から一度だけ約360作り、形は変えない。山(起伏の大きい所)が境になりやすい。
+#  ・国=領邦の束。領邦は「主君から見た向き」を1つ持つ(0=忠実・裏返し=背く)。結束=国の領邦の向きの足し算の長さ(人口で重み)。
+#  ・毎年の向き: ①王に引かれる(カリスマ×賢さ・都から領邦いくつ離れているかで弱まる・ついて来る領邦が多いほど王も強い)
+#    ②同じ国の隣の領邦に引かれる ③揺れ(平時は小さく、時代の波の時に大きい・古い王朝ほど大きい)。
+#  ・背いた領邦は、隣の国の王に強く引かれていればそちらへ寝返る(戦わずに国が育つ=英雄王の雪だるま)。
+#    そうでなければ、つながった背いた領邦がまとまって独立する。国の大半が背けば王朝が倒れる。
+#  ・戦は領邦ごと取る。強さ=人口×結束。馬鹿ほど見込み違い。
+#  ・時代の波(12-18 06:59 ユーザー): 波の間は、王のカリスマと賢さの広がりが大きい=極端なカリスマと極端な馬鹿が生まれる。
+#  ・初期(12-18 06:32〜06:42 ユーザー): 巨大帝国3+大国8+地図から出す結束の強い小国(1〜3領邦)。巨大な国ほど結束がゆるい(古い王朝)。
+# 使い方: python3 -I realm_proto.py <世界フォルダ> [回数=5] [年=300]
+# 出力: <世界>/realm/realm.json・realm_<回>.png(上から0・100・200・最後の年)・realm_coh_<回>.png・realm_cnt_<回>.png
+import sys, os, json, time, math, heapq, numpy as np
+from PIL import Image, ImageDraw
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import shortest_path, connected_components
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from story_proto import load
+from rise_proto import terrain, dist
+
+N_DUCHY = 360
+N_EMP, N_POW = 3, 8
+EMP_D, POW_D = 30, 10            # 帝国・大国の始めの領邦の数
+K_NB = 0.35                       # ②隣に引かれる強さ
+H_CAP = 5.0                       # ①王の力が届く広さ(領邦いくつ分で約4割)
+WAR_P = 0.15
+WAVE_P, WAVE_LEN = 1 / 90, 25
+REASON = {'山': 0.95, '亜人': 0.95, '港': 0.8, '平野': 0.85}
+
+def duchies(D, rug, coast, rng):
+    n = len(D['r'])
+    w = D['pop'] / D['pop'].sum(); seeds = []
+    cand = rng.choice(n, 4000, replace=False, p=w)                                   # 人の多い所ほど領邦の中心になりやすい
+    for c in cand:
+        if len(seeds) >= N_DUCHY: break
+        if not seeds or dist(D, np.array(seeds), c).min() > 3.0: seeds.append(int(c))
+    lab = -np.ones(n, np.int32); best = np.full(n, np.inf); hq = []
+    for k, s in enumerate(seeds): best[s] = 0; heapq.heappush(hq, (0.0, s, k))
+    while True:
+      if not hq:
+        free = np.nonzero(lab < 0)[0]                                                # 島など届かない所は、その中に領邦を足す
+        if not len(free): break
+        s = int(free[np.argmax(D['pop'][free])]); seeds.append(s); best[s] = 0; heapq.heappush(hq, (0.0, s, len(seeds) - 1))
+      while hq:                                                                        # 山を越えるほど遠い=山が境
+          d0, u, k = heapq.heappop(hq)
+          if lab[u] >= 0: continue
+          lab[u] = k
+          for v in D['nb'][u]:
+              nd = d0 + 1 + rug[v] / 700
+              if lab[v] < 0 and nd < best[v]: best[v] = nd; heapq.heappush(hq, (nd, v, k))
+    m = len(seeds); pop = np.bincount(lab, D['pop'], m); aj = np.bincount(lab, D['pop'] * D['ajin'], m) / np.maximum(pop, 1)
+    rg = np.bincount(lab, rug, m) / np.maximum(np.bincount(lab, minlength=m), 1); co = np.bincount(lab, coast, m) > 0
+    reason = ['亜人' if aj[k] > 0.5 else '山' if rg[k] > 1200 else '港' if co[k] else '平野' for k in range(m)]
+    A = set()
+    for u in range(n):
+        for v in D['nb'][u]:
+            if lab[u] != lab[v]: A.add((min(lab[u], lab[v]), max(lab[u], lab[v])))
+    A = np.array(sorted(A), np.int64)
+    G = coo_matrix((np.ones(len(A)), (A[:, 0], A[:, 1])), shape=(m, m))
+    hop = shortest_path(G, directed=False, unweighted=True); hop[np.isinf(hop)] = 99
+    nbl = [[] for _ in range(m)]
+    for a, b in A: nbl[a].append(int(b)); nbl[b].append(int(a))
+    return dict(lab=lab, pop=pop, reason=reason, A=A, hop=hop, nb=nbl, seed=np.array(seeds), m=m)
+
+def ruler(x, rng, y, W, founder=False):
+    sp = 1 + 1.5 * W
+    x['ch'] = float(np.clip(rng.normal(0.8 if founder else 0.6, (0.15 if founder else 0.2) * sp), 0.05, 2.0))
+    x['wis'] = float(np.clip(rng.normal(0.5, 0.2 * sp), -0.5, 1.5)); x['age'] = int(rng.integers(18, 50))
+    return '英雄王' if x['ch'] > 1.3 else '大暗君' if x['wis'] < 0 else ''
+
+def init(R, rng):
+    m = R['m']; own = -np.ones(m, np.int32); nat = []
+    order = np.argsort(-R['pop'])
+    def far(n, taken):
+        out = []
+        for _ in range(n):
+            c = order[:m // 2]; c = c[~np.isin(c, taken + out)]
+            if not taken and not out: out.append(int(c[0])); continue
+            d = R['hop'][np.ix_(c, taken + out)].min(1); out.append(int(c[np.argmax(d + rng.random(len(c)))]))
+        return out
+    emp = far(N_EMP, []); pw = far(N_POW, emp)
+    def nation(kind, cap, dyn, reason):
+        x = dict(kind=kind, cap=cap, dyn=dyn, reason=reason, alive=True, born=0, won=-99, peak=0, peak_y=0)
+        ruler(x, rng, 0, 0); nat.append(x); return len(nat) - 1
+    tg = []
+    for s in emp: tg.append((nation('帝国', s, int(rng.integers(80, 120)), '征服'), s, EMP_D))
+    for s in pw: tg.append((nation('大国', s, int(rng.integers(30, 70)), '王国'), s, POW_D))
+    for k, s, _ in tg: own[s] = k
+    fr = {k: [s] for k, s, _ in tg}; cap = {k: c for k, _, c in tg}; cnt = {k: 1 for k, _, _ in tg}
+    while any(fr.values()):
+        for k in fr:
+            nf = []
+            for u in fr[k]:
+                for v in R['nb'][u]:
+                    if own[v] < 0 and cnt[k] < cap[k]: own[v] = k; cnt[k] += 1; nf.append(v)
+            fr[k] = nf
+    for u in rng.permutation(m):                                                     # 残りは地図から出す小国(1〜3領邦・結束が強い)
+        if own[u] >= 0: continue
+        k = nation('小国', int(u), int(rng.integers(0, 30)), R['reason'][u]); own[u] = k
+        for v in R['nb'][u][:int(rng.integers(0, 3))]:
+            if own[v] < 0: own[v] = k
+    for k, x in enumerate(nat):
+        x['name'] = '%s%d' % (x['kind'], k + 1) if x['kind'] != '小国' else '%sの国%d' % (x['reason'], k + 1)
+    return own, nat
+
+def run(R, seed, Y, snaps=()):
+    rng = np.random.default_rng(seed); own, nat = init(R, rng); m = R['m']; A = R['A']; hop = R['hop']
+    pop = R['pop'].astype(float).copy(); th = rng.normal(0, 0.25, m)
+    ev, cnt, pics, coh = [], [], {}, []
+    W, wave_end = 0.0, -1
+    if 0 in snaps: pics[0] = own.copy()
+    def cohesion():
+        k_ = len(nat); C = np.hypot(np.bincount(own, pop * np.cos(th), k_), np.bincount(own, pop * np.sin(th), k_))
+        P = np.bincount(own, pop, k_); return C / np.maximum(P, 1), P
+    def new_nation(members, y, kind, parent):
+        k = len(nat); capd = int(members[np.argmax(pop[members])])
+        x = dict(kind=kind, cap=capd, dyn=0, reason=R['reason'][capd], alive=True, born=y, won=-99, parent=parent, peak=0, peak_y=y,
+                 name='%s%d' % ('新王国' if kind == '独立' else kind, k + 1))
+        tg = ruler(x, rng, y, W, True); nat.append(x); own[members] = k; th[members] = rng.normal(0, 0.2, len(members))
+        if tg: ev.append([y, tg, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
+        return k
+    for y in range(1, Y + 1):
+        pop *= 1.004
+        if y > wave_end and rng.random() < WAVE_P: wave_end = y + WAVE_LEN; ev.append([y, '時代の波', '始まり'])
+        W = 1.0 if y <= wave_end else 0.0
+        K = len(nat); ch = np.array([x['ch'] for x in nat]); wis = np.array([x['wis'] for x in nat])
+        dyn = np.array([x['dyn'] for x in nat], float); won = np.array([x['won'] for x in nat], float)
+        capv = np.array([x['cap'] for x in nat]); C, P = cohesion()
+        pullK = 0.6 * np.maximum(ch, 0) * np.maximum(0.5 + wis, 0.05) * (0.2 + 0.8 * C ** 2)   # 王の引く力(ついて来る領邦が多いほど強い)
+        kk = pullK[own] * np.exp(-hop[np.arange(m), capv[own]] / H_CAP)
+        same = own[A[:, 0]] == own[A[:, 1]]; a, b = A[same, 0], A[same, 1]
+        s = np.bincount(a, np.sin(th[b] - th[a]), m) + np.bincount(b, np.sin(th[a] - th[b]), m)
+        c = np.bincount(a, minlength=m) + np.bincount(b, minlength=m)
+        ag = np.minimum(dyn / 120, 1)
+        sig = 0.06 + 0.10 * ag + 0.9 * W * (0.5 + 0.5 * ag) - 0.05 * ((y - won) < 10)
+        th = th - kk * np.sin(th) + K_NB * s / np.maximum(c, 1) + rng.normal(0, 1, m) * sig[own]
+        th = (th + np.pi) % (2 * np.pi) - np.pi
+        for k, x in enumerate(nat):                                                  # 代替わり
+            if not x['alive']: continue
+            x['age'] += 1; x['dyn'] += 1
+            if rng.random() < 0.01 + max(0, x['age'] - 40) * 0.004:
+                tg = ruler(x, rng, y, W); idx = own == k; th[idx] += rng.normal(0, 0.6 * max(0, 1 - x['ch']), idx.sum())
+                if tg: ev.append([y, tg, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
+        C, P = cohesion(); strength = P * C
+        bm = own[A[:, 0]] != own[A[:, 1]]; pairs = {}
+        for u, v in A[bm]: pairs.setdefault((min(own[u], own[v]), max(own[u], own[v])), []).append((u, v))
+        order = list(pairs); rng.shuffle(order); fought = set()
+        for (p_, q_) in order:                                                       # 戦: 領邦ごと取る
+            for att, dfn in ((p_, q_), (q_, p_)):
+                if att in fought or dfn in fought or rng.random() > WAR_P: continue
+                true = strength[att] / max(strength[dfn], 1)
+                if true * math.exp(rng.normal(0, 1.2 * max(0.05, 1 - nat[att]['wis']))) < 1.5: continue
+                fought.update((att, dfn))
+                if rng.random() < strength[att] ** 2 / (strength[att] ** 2 + strength[dfn] ** 2):
+                    bord = list(dict.fromkeys([r for uv in pairs[(p_, q_)] for r in uv if own[r] == dfn]))
+                    take = bord[:1 + int(min(true, 3))]; own[take] = att; th[take] = rng.normal(0, 0.5, len(take)); pop[take] *= 0.95
+                    nat[att]['won'] = y
+                    ev.append([y, '戦', nat[att]['name'], nat[dfn]['name'], '勝ち', len(take), '見込み違い' if true < 1 else ''])
+                    if not (own == dfn).any(): nat[dfn]['alive'] = False; ev.append([y, '滅亡', nat[dfn]['name'], nat[att]['name']])
+                    elif nat[dfn]['cap'] in take:
+                        ii = np.nonzero(own == dfn)[0]; nat[dfn]['cap'] = int(ii[np.argmax(pop[ii])])
+                else:
+                    nat[att]['ch'] *= 0.9; idx = own == att; th[idx] += rng.normal(0, 0.3, idx.sum())
+                    ev.append([y, '戦', nat[att]['name'], nat[dfn]['name'], '負け', 0, '見込み違い' if true < 1 else ''])
+        C, P = cohesion(); K = len(nat)
+        ch = np.array([x['ch'] for x in nat]); wis = np.array([x['wis'] for x in nat]); capv = np.array([x['cap'] for x in nat])
+        pullK = 0.6 * np.maximum(ch, 0) * np.maximum(0.5 + wis, 0.05) * (0.2 + 0.8 * C ** 2)
+        reb = np.cos(th) < 0
+        for u in np.nonzero(reb)[0]:                                                 # 寝返り: 隣の国の王に強く引かれていれば
+            if u == nat[own[u]]['cap']: continue
+            best, bk = 0.25, -1
+            for v in R['nb'][u]:
+                k2 = own[v]
+                if k2 == own[u] or not nat[k2]['alive']: continue
+                f = pullK[k2] * math.exp(-hop[u, capv[k2]] / H_CAP)
+                if f > best: best, bk = f, k2
+            if bk >= 0:
+                old = own[u]; own[u] = bk; th[u] = rng.normal(0, 0.3); reb[u] = False
+                ev.append([y, '寝返り', nat[old]['name'], nat[bk]['name']])
+                if not (own == old).any(): nat[old]['alive'] = False; ev.append([y, '滅亡', nat[old]['name'], nat[bk]['name']])
+        e2 = A[reb[A[:, 0]] & reb[A[:, 1]] & (own[A[:, 0]] == own[A[:, 1]])]           # 独立: つながった背いた領邦がまとまる
+        G = coo_matrix((np.ones(len(e2)), (e2[:, 0], e2[:, 1])), shape=(m, m)) if len(e2) else coo_matrix((m, m))
+        _, lab = connected_components(G, directed=False)
+        for g in np.unique(lab[reb]):
+            r = np.nonzero((lab == g) & reb)[0]; old = own[r[0]]
+            if not nat[old]['alive'] or nat[old]['cap'] in r: continue
+            if (own == old).sum() <= len(r) + 0: continue
+            k = new_nation(r, y, '独立', nat[old]['name']); ev.append([y, '独立', nat[k]['name'], nat[old]['name'], int(len(r))])
+        for k, x in enumerate(nat):                                                  # 王朝が倒れる
+            if not x['alive']: continue
+            idx = own == k
+            if not idx.any(): x['alive'] = False; continue
+            if reb[idx].mean() > 0.6 and idx.sum() > 1:
+                ev.append([y, '王朝交代', x['name'], int(x['dyn'])]); x['dyn'] = 0
+                tg = ruler(x, rng, y, W, True); th[idx] = rng.normal(0, 0.3, idx.sum())
+                if tg: ev.append([y, tg, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
+            if own[x['cap']] != k:
+                ii = np.nonzero(idx)[0]; x['cap'] = int(ii[np.argmax(pop[ii])])
+        sz = np.bincount(own, minlength=len(nat))
+        for k, x in enumerate(nat):
+            if sz[k] > x['peak']: x['peak'], x['peak_y'] = int(sz[k]), y
+        C, P = cohesion()
+        coh.append([round(float(C[k]), 3) if nat[k]['alive'] else 0 for k in range(N_EMP)])
+        cnt.append([y, int((sz > 0).sum()), int(sz.max()), W])
+        if y in snaps: pics[y] = own.copy()
+    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh)
+
+def draw(D, R, own, nat, path):
+    q = 3; im = Image.new('RGB', (D['w'] * q, D['h'] * q), (30, 60, 110)); dr = ImageDraw.Draw(im)
+    rng = np.random.default_rng(7); col = rng.integers(70, 230, (len(nat) + 1, 3))
+    for k in range(N_EMP): col[k] = [(230, 70, 60), (60, 160, 230), (240, 200, 50)][k]
+    o = own[R['lab']]
+    for k in range(len(D['r'])):
+        y, x = D['r'][k] * q, D['c'][k] * q; cc = tuple(int(v) for v in col[o[k]])
+        edge = any(R['lab'][v] != R['lab'][k] and o[v] != o[k] for v in D['nb'][k])
+        dr.rectangle([x, y, x + q - 1, y + q - 1], fill=tuple(int(v * 0.55) for v in cc) if edge else cc)
+    im.save(path)
+
+def line_chart(series, cols, path, Y, top=1.0, band=None):
+    Wd, Hd = 600, 200; im = Image.new('RGB', (Wd, Hd), (250, 248, 240)); dr = ImageDraw.Draw(im)
+    if band:
+        for i, w in enumerate(band):
+            if w: dr.line([(int(i * Wd / Y), 0), (int(i * Wd / Y), Hd)], fill=(225, 225, 245))
+    for s, col in zip(series, cols):
+        dr.line([(int(i * Wd / Y), int(Hd - 10 - v / top * (Hd - 20))) for i, v in enumerate(s)], fill=col, width=2)
+    im.save(path)
+
+def main():
+    world = sys.argv[1]; NR = int(sys.argv[2]) if len(sys.argv) > 2 else 5; Y = int(sys.argv[3]) if len(sys.argv) > 3 else 300
+    t0 = time.time(); D = load(world); rug, coast = terrain(world, D); R = duchies(D, rug, coast, np.random.default_rng(1))
+    tprep = round(time.time() - t0, 1); od = os.path.join(world, 'realm'); os.makedirs(od, exist_ok=True); out = []
+    for s in range(NR):
+        t = time.time(); S = run(R, 900 + s, Y, (0, 100, 200, Y)); sec = round(time.time() - t, 2); nat = S['nat']; ev = S['ev']
+        def n_(t_): return sum(1 for e in ev if e[1] == t_)
+        heroes = sorted([x for x in nat if x['peak'] >= 15], key=lambda x: -x['peak'])[:10]
+        m = dict(回=s, 秒=sec, 領邦=R['m'], 始めの国=sum(1 for x in nat if x['born'] == 0), 終わりの国=S['cnt'][-1][1],
+                 戦=n_('戦'), 寝返り=n_('寝返り'), 独立=n_('独立'), 滅亡=n_('滅亡'), 王朝交代=n_('王朝交代'), 英雄王=n_('英雄王'), 大暗君=n_('大暗君'),
+                 時代の波=[e[0] for e in ev if e[1] == '時代の波'], 国の数の推移=[c[:3] for c in S['cnt'] if c[0] % 25 == 0],
+                 大きくなった国=[dict(名前=x['name'], 生まれ=x['born'], 頂点の領邦=x['peak'], 頂点の年=x['peak_y'], 残る=x['alive']) for x in heroes],
+                 年表=[e for e in ev if e[1] in ('滅亡', '王朝交代', '英雄王', '大暗君', '時代の波') or (e[1] == '独立' and e[4] >= 5)][:120])
+        print(json.dumps({k: m[k] for k in ('回', '秒', '領邦', '始めの国', '終わりの国', '戦', '寝返り', '独立', '滅亡', '王朝交代', '英雄王', '大暗君', '時代の波')}, ensure_ascii=False), flush=True)
+        out.append(m)
+        if s < 3:
+            ims = []
+            for yy in sorted(S['pics']):
+                draw(D, R, S['pics'][yy], nat, '/tmp/_r.png'); ims.append(Image.open('/tmp/_r.png').copy())
+            w, h = ims[0].size; o = Image.new('RGB', (w, h * len(ims)))
+            for i, im in enumerate(ims): o.paste(im, (0, h * i))
+            o.save(os.path.join(od, 'realm_%d.png' % s))
+            band = [c[3] for c in S['cnt']]
+            line_chart([[v[k] for v in S['coh']] for k in range(N_EMP)], [(230, 70, 60), (60, 140, 230), (220, 170, 30)], os.path.join(od, 'realm_coh_%d.png' % s), Y, 1.0, band)
+            line_chart([[c[1] for c in S['cnt']]], [(40, 40, 40)], os.path.join(od, 'realm_cnt_%d.png' % s), Y, max(c[1] for c in S['cnt']), band)
+    json.dump(dict(注='試作 第3版(12-18)。数字はすべて仮。', 年=Y, 準備の秒=tprep, 回=out), open(os.path.join(od, 'realm.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+
+if __name__ == '__main__':
+    main()
