@@ -109,6 +109,9 @@ def init(R, rng):
 def run(R, seed, Y, snaps=(), hero=None):
     rng = np.random.default_rng(seed); own, nat = init(R, rng); m = R['m']; A = R['A']; hop = R['hop']
     pop = R['pop'].astype(float).copy(); th = rng.normal(0, 0.25, m)
+    tau = rng.lognormal(0, 0.6, m)                                                   # 領邦の長の才(人材)。ほとんどは1前後、まれに大きい
+    for x in nat: x['pool'] = 0.0                                                    # 王のもとに集まった人材(将軍・参謀)の才の合計
+    moved = 0
     ev, cnt, pics, coh = [], [], {}, []
     W, wave_end = 1.0, WAVE_LEN                                                     # 始まりには時代の波がすでに起きている(12-18 08:22 ユーザー)
     ev.append([0, '時代の波', '始まり'])
@@ -136,18 +139,42 @@ def run(R, seed, Y, snaps=(), hero=None):
         k = len(nat); capd = int(members[np.argmax(pop[members])])
         x = dict(kind=kind, cap=capd, dyn=0, reason=R['reason'][capd], alive=True, born=y, won=-99, parent=parent, peak=0, peak_y=y,
                  name='%s%d' % ('新王国' if kind == '独立' else kind, k + 1))
-        tg = ruler(x, rng, y, W, True); nat.append(x); own[members] = k; th[members] = rng.normal(0, 0.2, len(members))
+        x['pool'] = 0.0; tg = ruler(x, rng, y, W, True); nat.append(x); own[members] = k; th[members] = rng.normal(0, 0.2, len(members))
         if tg: ev.append([y, tg, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
         return k
     for y in range(1, Y + 1):
         pop *= 1.004
+        rr_ = rng.random(m) < 1 / 30; tau[rr_] = rng.lognormal(0, 0.6, rr_.sum())          # 長の代替わりで才が変わる
+        # 人材の登用とカリスマの集合(12-18 08:31 ユーザー): 才のある長は、仕える王より強く引く隣の王のもとへ移る。賢い王は自国の人材を登用する
+        att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat])
+        alive_k = np.array([k for k, x in enumerate(nat) if x['alive']]); caps_ = np.array([nat[k]['cap'] for k in alive_k])
+        for u in np.nonzero(tau > 2.0)[0]:                                            # 名声は国境を越えて届く(都から8領邦まで)
+            k0 = own[u]; near = alive_k[hop[u, caps_] <= 8]
+            if not len(near): continue
+            bk = near[np.argmax(att_k[near])]
+            if bk != k0 and att_k[bk] > att_k[k0] + 0.5 - 0.3 * (np.cos(th[u]) < 0.5): nat[bk]['pool'] += tau[u]; tau[u] = 1.0; moved += 1
+        for k, x in enumerate(nat):
+            if x['alive']: x['pool'] = x['pool'] * 0.97 + 0.03 * max(x['wis'], 0) * tau[(own == k) & (tau > 1.5)].sum()
         if y > wave_end and rng.random() < WAVE_P: wave_end = y + WAVE_LEN; ev.append([y, '時代の波', '始まり'])
         W = 1.0 if y <= wave_end else 0.0
         K = len(nat); ch = np.array([x['ch'] for x in nat]); wis = np.array([x['wis'] for x in nat])
         dyn = np.array([x['dyn'] for x in nat], float); won = np.array([x['won'] for x in nat], float)
         capv = np.array([x['cap'] for x in nat]); C, P = cohesion()
         pullK = 0.6 * np.maximum(ch, 0) * np.maximum(0.5 + wis, 0.05) * (0.2 + 0.8 * C ** 2)   # 王の引く力(ついて来る領邦が多いほど強い)
-        kk = pullK[own] * np.exp(-hop[np.arange(m), capv[own]] / H_CAP)
+        # 人材を地方の長官(将軍)に置く: 才の合計4ごとに1人。王の力は、都か最も近い長官から届く
+        dmin = np.full(m, 99.0)
+        for k, x in enumerate(nat):
+            if not x['alive']: continue
+            idx = np.nonzero(own == k)[0]
+            if not len(idx): continue
+            g = [v for v in x.get('gov', []) if own[v] == k][:int(x['pool'] / 4)]
+            seats = [x['cap']] + g
+            while len(g) < int(x['pool'] / 4) and len(idx) > len(seats):
+                dd = hop[np.ix_(idx, seats)].min(1); v = int(idx[np.argmax(dd)])
+                if dd.max() < 3: break
+                g.append(v); seats.append(v)
+            x['gov'] = g; dmin[idx] = hop[np.ix_(idx, seats)].min(1)
+        kk = pullK[own] * np.exp(-dmin / H_CAP)
         same = own[A[:, 0]] == own[A[:, 1]]; a, b = A[same, 0], A[same, 1]
         s = np.bincount(a, np.sin(th[b] - th[a]), m) + np.bincount(b, np.sin(th[a] - th[b]), m)
         c = np.bincount(a, minlength=m) + np.bincount(b, minlength=m)
@@ -159,9 +186,20 @@ def run(R, seed, Y, snaps=(), hero=None):
             if not x['alive']: continue
             x['age'] += 1; x['dyn'] += 1
             if rng.random() < 0.01 + max(0, x['age'] - 40) * 0.004:
-                tg = ruler(x, rng, y, W); idx = own == k; th[idx] += rng.normal(0, 0.6 * max(0, 1 - x['ch']), idx.sum())
+                x['pool'] *= 0.6 if x['ch'] < 0.8 else 0.9; tg = ruler(x, rng, y, W)
+                if x['ch'] < 0.8 and x.get('gov'):                                   # 弱い後継ぎ: 長官(将軍)が自分の持ち場ごと独立する
+                    idx = np.nonzero(own == k)[0]; seats = [x['cap']] + x['gov']; near = np.array(seats)[hop[np.ix_(idx, seats)].argmin(1)]
+                    for g_ in x['gov']:
+                        if rng.random() < 0.5:
+                            r = idx[near == g_]
+                            if len(r): k2 = new_nation(r, y, '独立', x['name']); ev.append([y, '将軍の独立', nat[k2]['name'], x['name'], int(len(r))])
+                    x['gov'] = []
+                idx = own == k; th[idx] += rng.normal(0, 0.6 * max(0, 1 - x['ch']), idx.sum())
                 if tg: ev.append([y, tg, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
-        C, P = cohesion(); strength = P * C
+        C, P = cohesion()
+        T = np.array([x['pool'] for x in nat]) + np.bincount(own, tau * np.maximum(np.cos(th), 0), len(nat)) * np.array([0.3 + 0.7 * max(x['wis'], 0) for x in nat])
+        strength = P * C * (1 + T / 20)                                                # 強さ=人口×結束×(1+人材)
+        gen = {k: 1 + int(x['pool'] / 5) for k, x in enumerate(nat)}                    # 人材が多いほど、同じ年に多くの戦を起こせる(将軍)
         bm = own[A[:, 0]] != own[A[:, 1]]; pairs = {}
         for u, v in A[bm]: pairs.setdefault((min(own[u], own[v]), max(own[u], own[v])), []).append((u, v))
         order = list(pairs); rng.shuffle(order); fought = set()
@@ -169,15 +207,15 @@ def run(R, seed, Y, snaps=(), hero=None):
         order = [pq for pq in order if (pq[0], pq[1]) in ongoing or (pq[1], pq[0]) in ongoing] + order
         for (p_, q_) in order:                                                       # 戦: 領邦ごと取る
             for att, dfn in ((p_, q_), (q_, p_)):
-                if att in fought or dfn in fought: continue
+                if gen.get(att, 1) <= 0 or dfn in fought: continue
                 on = (att, dfn) in ongoing
                 if not on and rng.random() > WAR_P: continue
                 true = strength[att] / max(strength[dfn], 1)
                 if not on and true * math.exp(rng.normal(0, 1.2 * max(0.05, 1 - nat[att]['wis']))) < 1.5: continue
-                fought.update((att, dfn))
+                gen[att] = gen.get(att, 1) - 1; fought.add(dfn)
                 if rng.random() < strength[att] ** 2 / (strength[att] ** 2 + strength[dfn] ** 2):
                     bord = list(dict.fromkeys([r for uv in pairs[(p_, q_)] for r in uv if own[r] == dfn]))
-                    take = bord[:1 + int(min(true, 3))]; own[take] = att; th[take] = rng.normal(0, 0.5, len(take)); pop[take] *= 0.95
+                    take = bord[:1 + int(min(true, 3)) + int(max(nat[att]['ch'], 0))]; own[take] = att; th[take] = rng.normal(0, 0.5, len(take)); pop[take] *= 0.95
                     nat[att]['won'] = y
                     ev.append([y, '戦', nat[att]['name'], nat[dfn]['name'], '勝ち', len(take), '見込み違い' if true < 1 else ''])
                     if not (own == dfn).any(): nat[dfn]['alive'] = False; ev.append([y, '滅亡', nat[dfn]['name'], nat[att]['name']])
@@ -196,7 +234,7 @@ def run(R, seed, Y, snaps=(), hero=None):
             for v in R['nb'][u]:
                 k2 = own[v]
                 if k2 == own[u] or not nat[k2]['alive']: continue
-                f = pullK[k2] * math.exp(-hop[u, capv[k2]] / H_CAP)
+                f = pullK[k2] * math.exp(-min(hop[u, [nat[k2]['cap']] + nat[k2].get('gov', [])]) / H_CAP)
                 if f > best: best, bk = f, k2
             if bk >= 0:
                 old = own[u]; own[u] = bk; th[u] = rng.normal(0, 0.3); reb[u] = False
@@ -230,7 +268,7 @@ def run(R, seed, Y, snaps=(), hero=None):
         if hk >= 0:
             if hruled and not nat[hk].get('hero'): hruled = False; ev.append([y, '英雄が死ぬ', nat[hk]['name'], int(sz[hk])])
             hsz.append([int(sz[hk]) if nat[hk]['alive'] else 0, hruled])
-    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh, hsz=hsz, hk=hk)
+    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh, hsz=hsz, hk=hk, moved=moved)
 
 def draw(D, R, own, nat, path):
     q = 3; im = Image.new('RGB', (D['w'] * q, D['h'] * q), (30, 60, 110)); dr = ImageDraw.Draw(im)
