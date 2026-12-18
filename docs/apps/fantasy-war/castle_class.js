@@ -1,12 +1,13 @@
 // castle_class.js — 城の建物のクラス(12-16・仕様 parts_spec.html 0-11 建物のクラス)。
 // 家のクラス(house_build.js)と同じ口(id・name・cult・varies・make)を持つ。作業台は城を選んだ時(か部品タブを開いた時)にだけ、このファイルを読む。
-// 中身(組み方)は前のまま: 城の部品で組む建物=castle_parts1.js・castle_parts2.js・castle_parts3.js の組む決まり/城の生成の型=castle_gen2.js。
+// 中身(組み方)は前のまま: 城の部品で組む建物=castle_parts1.js・castle_parts2.js・castle_parts3.js・castle_parts4.js の組む決まり/城の生成の型=castle_gen2.js。
 import {BuildingClass} from './house_build.js';
 import {HOUSE_NAMES} from './fantasy_kit1.js';
 import {toRecipe} from './recipe.js';
 import {assembleCastle,CASTLE_BUILDINGS,castleCulture} from './castle_parts1.js';
 import './castle_parts2.js';
 import './castle_parts3.js';
+import './castle_parts4.js';
 import {CULTURES as CCUL,CULTURE_KEYS as CKEYS} from './castle_style.js';
 import {generate as cGen,TYPES as CTYPES,makeTerrain} from './castle_gen2.js';
 import {compare2,fantasyChecks} from './castle_test2.js';
@@ -15,7 +16,7 @@ const MODEL={arch:'中世の石の城(欧州の13世紀ごろの囲みの城を�
 // ⑥ 城の部品で組む建物: 文化で胸壁の形・屋根・石の色が、種で段の数・矢狭間・頂の形などが変わる
 class CastlePartClass extends BuildingClass{
  make(seed,o={}){const c=o.culture||'eu',A=assembleCastle(this.id,seed,c),cc=castleCulture(c);
-  const rec=toRecipe(this.id,A.L,{name:this.name,culture:c,from:'城の部品(castle_parts1.js〜castle_parts3.js)を組む決まりで組んだ1つ(文化 '+CCUL[c].name+'・種'+seed+')',model:MODEL});
+  const rec=toRecipe(this.id,A.L,{name:this.name,culture:c,from:'城の部品(castle_parts1.js〜castle_parts4.js)を組む決まりで組んだ1つ(文化 '+CCUL[c].name+'・種'+seed+')',model:MODEL});
   rec.mats={...cc.mats};A.L.forEach((it,i)=>{const d={};for(const k in it.mat||{})if(it.mat[k]!==cc.mats[k])d[k]=it.mat[k];if(Object.keys(d).length)rec.parts[i].mat=d});// 12-17 部品ごとの材料の差し替え(水城の屋根の絵)も表に残す
   return{rec,src:'部品で組む城の建物(12-14)。部品はすべて段1(作業台の「部品」タブの「城の部品: …」)。文化で材料の色と胸壁・屋根の形、種で組み方が変わる'}}}
 // ⑦ 城の生成の型(実在に学んだ型・異世界の型): 地形と城の設計を作り、城の画面(castle_view3d2.js)で見る。組み合わせ表ではなく、設計(D)と地形(T)を返す
