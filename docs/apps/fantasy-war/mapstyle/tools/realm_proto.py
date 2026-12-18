@@ -129,6 +129,12 @@ BACKS = {'亡国の王子': ('再興', ['義', '武']), '辺境の亜人の傑�
 def name_(rng):
     a = ['ア', 'ル', 'カ', 'セ', 'リ', 'オ', 'ヴァ', 'ディ', 'ミ', 'ラ', 'ゼ', 'ノ', 'エル', 'ガ', 'シ', 'ト', 'フェ', 'ユ']
     return ''.join(a[int(i)] for i in rng.integers(0, len(a), int(rng.integers(2, 4)))) + rng.choice(['ン', 'ス', 'ア', 'ド', 'ル', ''])
+TERR = {'港': '港', '平野': '平原', '山': '峠', '亜人': 'の森'}
+TACTICS = [('火計', '知', ('平野', '亜人')), ('水計', '知', ('港',)), ('伏兵', '武', ('山', '亜人')), ('夜襲', '武', None),
+           ('騎馬の突撃', '武', ('平野',)), ('大魔法', '魔', None), ('離間の計', '知', None), ('籠城', '義', 'def')]
+DISASTER = [('飢饉', 2, 0.85), ('疫病', 3, 0.8), ('大地震', 1, 0.85), ('大洪水', 1, 0.88), ('蝗害', 2, 0.9), ('火山の噴火', 1, 0.7)]
+LOVE = ['主君の娘', '敵国の姫', '流浪の歌姫', '女剣士', '森の魔女']
+TIES = ['同じ村で育った幼なじみ', '同じ百人隊で競い合った同僚', '同じ師に学んだ兄弟弟子', '主人公に父を討たれた男']
 GOALS = ['再興', '生き残り', '真理', '富', '覇権', '信仰', '復讐', '天下泰平']                 # 人の向き(12-19 04:48 ユーザー「ベクトルが同じ人は集まる」)
 GANG = {g: 2 * np.pi * i / len(GOALS) for i, g in enumerate(GOALS)}
 TRAIT = ['冷静', '豪胆', '皮肉屋', '情に厚い', '野心家', '寡黙', '陽気', '頑固', '奇人', '慎重', '短気', '高潔']
@@ -169,13 +175,19 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
         nn2 = (hop[small_big] <= 2).sum(1)                                            # 主人公は良い所に生まれる: まわり2領邦の数が上位2割
         good = small_big[nn2 >= np.percentile(nn2, 80)]
         CHARS.append(dict(name='主人公', bg='百人隊長', goal='天下泰平', trait='?', fav=None, rate=0.12, loc=int(rng.choice(good))))
-        for bg in rng.permutation(list(BACKS))[:6]:
+        hl_ = CHARS[0]['loc']; cr = small_big[(hop[hl_, small_big] >= 3) & (hop[hl_, small_big] <= 6)]   # 宿命のライバル(12-19 05:25 ユーザー「ライバルがいない」)
+        CHARS.append(dict(name=name_(rng), bg='宿命のライバル', goal='覇権', trait=TRAIT[int(rng.integers(len(TRAIT)))], fav=['武', '知'], rate=0.10,
+                          loc=int(rng.choice(cr if len(cr) else small_big)), tie=TIES[int(rng.integers(len(TIES)))]))
+        CHARS[0]['love'] = dict(kind=LOVE[int(rng.integers(len(LOVE)))], name=name_(rng), met=None, bond=0.0, wed=None, lost=None, home=None)   # 恋(12-19 05:25「恋愛要素がない」)
+        for bg in rng.permutation(list(BACKS))[:5]:
             goal, fav = BACKS[bg]
             CHARS.append(dict(name=name_(rng), bg=str(bg), goal=goal, trait=TRAIT[int(rng.integers(len(TRAIT)))], fav=fav, rate=0.05, loc=place(bg)))
-        for c in CHARS: c.update(band=[], king=-1, ch=0.9, born_y=None, peak=0, peak_y=0, joined=0, left=0, ang=GANG[c['goal']], eye=(0.9 if c['bg'] == '百人隊長' else float(rng.uniform(0.3, 0.9))), how=dict(趙雲型=0, 孔明型=0), visits={})
+        for c in CHARS: c.update(band=[], king=-1, ch=0.9, born_y=None, peak=0, peak_y=0, joined=0, left=0, ang=GANG[c['goal']], eye=(0.9 if c['bg'] == '百人隊長' else 0.8 if c['bg'] == '宿命のライバル' else float(rng.uniform(0.3, 0.9))), how=dict(趙雲型=0, 孔明型=0), visits={})
     FREE = []; cnt_out = [0]                                                                         # 在野の人材(まだ主のいない人)
     PC = CHARS[0] if CHARS else None
     rel = {}                                                                          # 名前持ちどうしの関係: 宿敵か盟友
+    peace, coal, coal_cd = {}, {}, [-99]                                              # 婚姻の和議・包囲網
+    placenm = [name_(rng) + TERR[R['reason'][u]] for u in range(m)]                    # 戦場の地名
     if hero:                                                                          # 試し: カリスマのとても強い王を1人置く
         cand = [k for k, x in enumerate(nat) if (x['kind'] == '小国') == (hero == '小国') and x['kind'] != '帝国' and (own == k).any()]
         hk = int(rng.choice(cand)); nat[hk].update(ch=2.0, wis=1.0, age=20, hero=True); ev.append([0, '英雄を置く', nat[hk]['name']])
@@ -184,6 +196,12 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
     def cohesion():
         k_ = len(nat); C = np.hypot(np.bincount(own, pop * np.cos(th), k_), np.bincount(own, pop * np.sin(th), k_))
         P = np.bincount(own, pop, k_); return C / np.maximum(P, 1), P
+    def love_risk(bt, y):                                                             # 窮地で敗れると、恋人を失うことがある
+        lv = PC.get('love') if PC else None
+        if lv and lv['met'] is not None and not lv['lost'] and bt['窮地'] and not bt['勝ち'] and rng.random() < 0.25:
+            lv['lost'] = y; ev.append([y, '恋', '悲恋', lv['name'], '窮地で主人公をかばって倒れる'])
+    def nbn_now(k_):
+        b_ = (own[A[:, 0]] == k_) & (own[A[:, 1]] != k_); return set(int(v) for v in own[A[b_, 1]]) - {k_}
     def new_nation(members, y, kind, parent):
         k = len(nat); capd = int(members[np.argmax(pop[members])])
         x = dict(kind=kind, cap=capd, dyn=0, reason=R['reason'][capd], alive=True, born=y, won=-99, parent=parent, peak=0, peak_y=y,
@@ -193,6 +211,10 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
         return k
     for y in range(1, Y + 1):
         pop *= 1.004
+        for _ in range(rng.poisson(0.6)):                                             # 天災のサイコロ(12-19 05:25 ユーザー「天災などのサイコロ要素がない」)
+            kd, rad, f = DISASTER[int(rng.integers(len(DISASTER)))]; u0 = int(rng.choice(m, p=pop / pop.sum()))
+            hit = np.nonzero(hop[u0] <= rad)[0]; pop[hit] *= f; th[hit] += rng.normal(0, 0.6, len(hit))
+            ks_ = sorted(set(int(k) for k in own[hit])); ev.append([y, '天災', kd, placenm[u0], [nat[k]['name'] for k in ks_], len(hit)])
         rr_ = rng.random(m) < 1 / 30; tau[rr_] = rng.lognormal(0, 0.6 * (1 + 0.8 * (y <= wave_end)), rr_.sum())   # 長の代替わりで才が変わる。波の時は孔明のような桁外れの才も出る; loyal[rr_] = rng.random(rr_.sum()) < 0.5
         # 人材の登用とカリスマの集合(12-18 08:31 ユーザー): 才のある長は、仕える王より強く引く隣の王のもとへ移る。賢い王は自国の人材を登用する
         att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat])
@@ -260,15 +282,23 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                     join = best['visits'][key] >= 3
                 if join:
                     al = np.cos(t_['ang'] - best['ang'])
-                    best['band'].append(dict(才=t_['才'], 得意=t_['得意'], 性格=t_['性格'], 忠義='孔明型' if (t_['型'] == '孔明型' or rng.random() < 0.5) else '呂布型',
+                    best['band'].append(dict(名=name_(rng), 才=t_['才'], 得意=t_['得意'], 性格=t_['性格'], 忠義='孔明型' if (t_['型'] == '孔明型' or rng.random() < 0.5) else '呂布型',
                                              年=y, 来方=t_['型'], 向き=round(float(al), 2)))
                     best['joined'] += 1; best['how'][t_['型']] += 1
                     if t_['才'] >= 5:                                                  # 名のある人材の加入(年代記のため)
-                        ev.append([y, '仲間になる', best['name'], name_(rng), t_['得意'], t_['性格'], t_['型'], t_['才'], bool(t_.get('疎まれ')), best['visits'].get(id(t_), 0)])
+                        ev.append([y, '仲間になる', best['name'], best['band'][-1]['名'], t_['得意'], t_['性格'], t_['型'], t_['才'], bool(t_.get('疎まれ')), best['visits'].get(id(t_), 0)])
                 else: keepF.append(t_)
             FREE[:] = keepF
         for ci, c in enumerate(CHARS):
-            if c.get('dead') or (c['king'] >= 0 and not nat[c['king']]['alive']): continue
+            if c.get('dead'): continue
+            if c['king'] >= 0 and not nat[c['king']]['alive']:
+                if ci > 1: continue
+                # 国を失っても主人公とライバルは死なない: 仲間と落ちのびて、再起を図る(窮地からの再起)
+                nb = np.nonzero(hop[c['loc']] <= 3)[0]; c['loc'] = int(rng.choice(nb)); c['king'] = -1
+                n0 = len(c['band']); c['band'] = [t_ for t_ in c['band'] if t_['忠義'] == '孔明型' or rng.random() < 0.3]
+                ev.append([y, '敗走', c['name'], nat[int(own[c['loc']])]['name'], n0, len(c['band'])]); c['fallen'] = c.get('fallen', 0) + 1
+            if c['king'] < 0 and ci <= 1 and 15 + y >= 65 and rng.random() < 0.1:       # 在野のまま老いて世を去る
+                c['dead'] = y; ev.append([y, '名前持ちが死ぬ', c['name'], '在野', 0, 15 + y]); continue
             if c['king'] >= 0: c.setdefault('size', []).append([y, int((own == c['king']).sum())])
             keep = []
             for t_ in c['band']:                                                      # 呂布型は、主が弱いと去る
@@ -277,15 +307,37 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                 keep.append(t_)
             c['band'] = keep; c['ch'] = min(1.8, 0.9 + 0.02 * len(c['band']))
             bs = sum(t_['才'] for t_ in c['band'])
+            lv = c.get('love')
+            if lv and not lv['wed'] and not lv['lost']:
+                if lv['met'] is None and len(c['band']) >= 2:
+                    lv['met'] = y; k_ = int(own[c['loc']]) if c['king'] < 0 else c['king']
+                    if lv['kind'] == '主君の娘': lv['home'] = k_
+                    elif lv['kind'] == '敵国の姫':
+                        nbk = sorted(nbn_now(k_)); lv['home'] = int(rng.choice(nbk)) if nbk else None
+                    ev.append([y, '恋', '出会う', lv['name'], lv['kind'], nat[lv['home']]['name'] if lv['home'] is not None else ''])
+                elif lv['met'] is not None:
+                    lv['bond'] += rng.uniform(0, 0.12)
+                    h_ = lv['home']
+                    if h_ is not None and lv['kind'] in ('主君の娘', '敵国の姫') and not nat[h_]['alive']:
+                        lv['lost'] = y; ev.append([y, '恋', '悲恋', lv['name'], '国が滅び、行方知れずになる'])
+                    elif lv['bond'] >= 1 and c['king'] >= 0 and (lv.get('sep') is None or (h_ is not None and own[nat[h_]['cap']] == c['king'])):
+                        lv['wed'] = y; ev.append([y, '恋', '結ばれる', lv['name']])
+                        if lv['kind'] == '敵国の姫' and h_ is not None and nat[h_]['alive']:
+                            peace[(c['king'], h_)] = y + 20; ev.append([y, '婚姻の和議', nat[c['king']]['name'], nat[h_]['name']])
             if c['king'] < 0:                                                         # 旗揚げ
                 k0 = int(own[c['loc']]); C0, _ = cohesion()
-                if ci == 0:
+                if ci <= 1:
                     # 主人公の立場の結束力はバグっている(12-19 04:33 ユーザー)。仲間はそのまま仕える国の力になる。
                     # 固定の筋(12-19 04:35 ユーザー): 主人公の結束力(カリスマ×仲間)が国の結束力(主君の引く力×結束)と拮抗したら、
                     # 主君が汚名を着せて消しに来る→跳ね除ける→旗揚げ。条件はこれだけ
                     nat[k0]['pool'] = max(nat[k0]['pool'], bs)
                     ready = len(c['band']) >= 5 and c['ch'] * (0.5 + 0.02 * len(c['band'])) >= att_k[k0] * C0[k0]
-                    if ready: ev.append([y, '汚名を着せられる', nat[k0]['name']]); ev.append([y, '跳ね除ける', nat[k0]['name']])
+                    if ready:
+                        ev.append([y, '汚名を着せられる', nat[k0]['name'], c['name']]); ev.append([y, '跳ね除ける', nat[k0]['name'], c['name']])
+                        lv = c.get('love')
+                        if lv and lv['met'] and lv['kind'] == '主君の娘' and not lv['wed'] and not lv['lost']:
+                            if rng.random() < 0.5: lv['bond'] += 0.6; ev.append([y, '恋', '父を捨ててついて来る', lv['name']])
+                            else: lv['sep'] = k0; ev.append([y, '恋', '引き裂かれる', lv['name'], nat[k0]['name']])
                 else:
                     ready = bs > 15 and (W or C0[k0] < 0.6)
                 c.setdefault('why', {}); w_ = 'まだ' if not ready else '旗揚げ'
@@ -301,8 +353,10 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                     else: k = -1
                     if k >= 0:
                         x.update(ch=c['ch'], wis=min(1.2, 0.6 + 0.05 * sum(1 for t_ in c['band'] if t_['得意'] == '知')), age=25, pc=True, char=ci)
-                        c['king'] = k; c['born_y'] = y; ev.append([y, '旗揚げ', x['name'], old, int((own == k).sum()), len(c['band']), c['bg'], how])
-                        if ci == 0:                                                   # チート級の味方(12-18 21:49 ユーザー): 旗揚げ直後に付き、主人公が強くなったら去る
+                        c['king'] = k; again = c['born_y'] is not None; c['born_y'] = c['born_y'] if again else y
+                        x['age'] = 15 + y                                               # 主人公とライバルは0年に15歳
+                        ev.append([y, '再起' if again else '旗揚げ', x['name'], old, int((own == k).sum()), len(c['band']), c['bg'], how])
+                        if ci == 0 and not again:                                                   # チート級の味方(12-18 21:49 ユーザー): 旗揚げ直後に付き、主人公が強くなったら去る
                             c['mentor'] = dict(name=name_(rng), kind=str(rng.choice(['流浪の剣聖', '隠者の賢者', '竜騎士', '亡国の将軍', '謎の魔女'])), y=y)
                             ev.append([y, '味方が付く', x['name'], c['mentor']['kind'] + c['mentor']['name']])
             else:
@@ -313,9 +367,11 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                 for b_i in range(a_i + 1, len(ks)):
                     (ci, ka), (cj, kb) = ks[a_i], ks[b_i]
                     if (ci, cj) in rel: continue
+                    if (ci, cj) == (0, 1):                                              # 宿命のライバルとは、隣り合わなくても宿敵
+                        rel[(0, 1)] = '宿敵'; ev.append([y, '宿敵', nat[ka]['name'], nat[kb]['name']]); continue
                     adj = ((own[A[:, 0]] == ka) & (own[A[:, 1]] == kb)) | ((own[A[:, 0]] == kb) & (own[A[:, 1]] == ka))
                     if adj.any():
-                        rel[(ci, cj)] = '盟友' if CHARS[ci]['goal'] == CHARS[cj]['goal'] or rng.random() < 0.35 else '宿敵'
+                        rel[(ci, cj)] = '宿敵' if (ci, cj) == (0, 1) else '盟友' if CHARS[ci]['goal'] == CHARS[cj]['goal'] or rng.random() < 0.35 else '宿敵'
                         ev.append([y, rel[(ci, cj)], nat[ka]['name'], nat[kb]['name']])
                         if rel[(ci, cj)] == '宿敵': wars[(ka, kb)] = y + 30; wars[(kb, ka)] = y + 30
             att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat])
@@ -374,9 +430,12 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             x['age'] += 1; x['dyn'] += 1
             if x.get('pc') and x['age'] < 65: continue                              # 主人公は65歳までは死なない(試作の仮)
             if rng.random() < 0.01 + max(0, x['age'] - 40) * 0.004:
+                heir = False
                 if x.get('pc'):                                                      # 名前持ちの王が死ぬ(年代記のため記録)
                     CHARS[x['char']]['dead'] = y; ev.append([y, '名前持ちが死ぬ', CHARS[x['char']]['name'], x['name'], int((own == k).sum()), x['age']]); x.pop('pc')
+                    lv = CHARS[x['char']].get('love'); heir = bool(lv and lv['wed'])
                 x['pool'] *= 0.6 if x['ch'] < 0.8 else 0.9; tg = ruler(x, rng, y, W)
+                if heir: x['ch'] = max(x['ch'], 1.0); ev.append([y, '世継ぎが立つ', x['name'], round(x['ch'], 2)])
                 if x['ch'] < 0.8 and x.get('gov'):                                   # 弱い後継ぎ: 長官(将軍)が自分の持ち場ごと独立する
                     idx = np.nonzero(own == k)[0]; seats = [x['cap']] + x['gov']; near = np.array(seats)[hop[np.ix_(idx, seats)].argmin(1)]
                     for g_ in x['gov']:
@@ -442,6 +501,14 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                 PC['mentor']['gone'] = y; ev.append([y, '味方が去る', nat[PC['king']]['name'], PC['mentor']['kind'] + PC['mentor']['name'], sk_])
             else:
                 mult[PC['king']] *= 4.0; th[own == PC['king']] *= 0.7                  # 戦では一騎当千・諸侯も心服する
+        if PC is not None and PC['king'] >= 0 and nat[PC['king']]['alive'] and not PC.get('dead'):   # 包囲網: 急に伸びた主人公の国に、隣国が手を結ぶ(窮地)
+            sz_ = dict((a_, b_) for a_, b_ in PC.get('size', [])); s0, s10 = sz_.get(y - 1, 0), sz_.get(y - 11, 0)
+            if s0 >= 12 and s10 and s0 >= 1.5 * s10 and y - coal_cd[0] >= 30:
+                hk_ = PC['king']; nb_ = sorted(nbn_now(hk_), key=lambda k: -P[k] * C[k])[:3]
+                if len(nb_) >= 2:
+                    coal_cd[0] = y
+                    for k in nb_: coal[k] = y + 10; wars[(k, hk_)] = y + 10
+                    ev.append([y, '包囲網', nat[hk_]['name'], [nat[k]['name'] for k in nb_]])
         strength = P * C * (1 + T / 20) * mult                                          # 強さ=人口×結束×(1+人材)×(魔導士・龍・兵器)                                                # 強さ=人口×結束×(1+人材)
         gen = {k: 1 + int(x['pool'] / 5) for k, x in enumerate(nat)}                    # 人材が多いほど、同じ年に多くの戦を起こせる(将軍)
         bm = own[A[:, 0]] != own[A[:, 1]]; pairs = {}
@@ -454,26 +521,63 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                 if gen.get(att, 1) <= 0 or dfn in fought: continue
                 ca, cb = nat[att].get('char'), nat[dfn].get('char')
                 if ca is not None and cb is not None and rel.get((min(ca, cb), max(ca, cb))) == '盟友': continue
+                if peace.get((att, dfn), peace.get((dfn, att), -1)) >= y: continue          # 婚姻の和議
                 on = (att, dfn) in ongoing
                 if not on and rng.random() > WAR_P: continue
                 sa, sd = strength[att], strength[dfn]                                # 主人公のスキル(12-18 21:45 ユーザー): 相手の魔導士を無力化する
                 if PC is not None and PC['king'] == att: sd = sd / mmag[dfn]
                 if PC is not None and PC['king'] == dfn: sa = sa / mmag[att]
+                hk_ = PC['king'] if PC is not None and not PC.get('dead') else -2
+                if hk_ in (att, dfn):
+                    if coal.get(att, -1) >= y and dfn == hk_: sa *= 1.6
+                    if coal.get(dfn, -1) >= y and att == hk_: sd *= 1.6
                 true = sa / max(sd, 1)
                 if not on and true * math.exp(rng.normal(0, 1.2 * max(0.05, 1 - nat[att]['wis']))) < 1.5: continue
                 gen[att] = gen.get(att, 1) - 1; fought.add(dfn)
                 isl = any(e['kind'] == '浮遊島' and e['owner'] == dfn and not e.get('gone') for e in ents)
+                bt = None
+                if hk_ in (att, dfn):                                                 # 主人公の合戦: 地形と仲間で作戦を選ぶ(12-19 05:25「様々な作戦で相手をやっつける」)
+                    me_att = att == hk_; foe = dfn if me_att else att
+                    fld = pairs[(p_, q_)][0]; fld = fld[1] if own[fld[0]] == att else fld[0]; terr = R['reason'][fld]
+                    s_me, s_fo = (sa, sd) if me_att else (sd, sa); odds = s_me ** 2 / (s_me ** 2 + s_fo ** 2)
+                    def pick(c_, defend):                                             # 地形に合う作戦の中から、得意な仲間の才に比例して選ぶ
+                        opts = []
+                        for nm_, sk, need in TACTICS:
+                            if need == 'def' and not defend: continue
+                            if isinstance(need, tuple) and terr not in need: continue
+                            for t_ in c_['band']:
+                                if t_['得意'] == sk: opts.append((nm_, t_))
+                        if not opts: return None
+                        w_ = np.array([o_[1]['才'] for o_ in opts]); return opts[int(rng.choice(len(opts), p=w_ / w_.sum()))]
+                    tc = pick(PC, not me_att); bt = dict(地=placenm[fld], 地形=terr, 相手=nat[foe]['name'], 攻め=bool(me_att), 兵力比=round(float(P[hk_] / max(P[foe], 1)), 2), 勢い比=round(float(s_me / max(s_fo, 1)), 2),
+                                                          窮地=bool(odds < 0.25), 包囲網=bool(coal.get(foe, -1) >= y), 宿敵=bool(nat[foe].get('char') == 1))
+                    if tc:
+                        ok_ = rng.random() < min(0.85, 0.25 + 0.04 * tc[1]['才'])
+                        bt.update(作戦=tc[0], 将=tc[1]['名'], 将の才=tc[1]['才'], 成否=bool(ok_))
+                        if ok_:
+                            fct = 3.0 if bt['窮地'] else 2.2
+                            if me_att: sa *= fct
+                            else: sd *= fct
+                            if tc[0] == '離間の計': ii_ = own == foe; th[ii_] += rng.normal(0, 0.5, ii_.sum())
+                    if bt['宿敵'] and len(CHARS) > 1:                                    # ライバルも作戦を使う
+                        tr = pick(CHARS[1], me_att)
+                        if tr and rng.random() < min(0.85, 0.25 + 0.04 * tr[1]['才']):
+                            bt.update(敵の作戦=tr[0], 敵の将=tr[1]['名'])
+                            if me_att: sd *= 2.2
+                            else: sa *= 2.2
                 if rng.random() < sa ** 2 / (sa ** 2 + sd ** 2) * (0.5 if isl else 1):
                     bord = list(dict.fromkeys([r for uv in pairs[(p_, q_)] for r in uv if own[r] == dfn]))
                     take = bord[:1 + int(min(true, 3)) + int(max(nat[att]['ch'], 0))]; own[take] = att; th[take] = rng.normal(0, 0.5, len(take)); pop[take] *= 0.95
                     nat[att]['won'] = y
                     ev.append([y, '戦', nat[att]['name'], nat[dfn]['name'], '勝ち', len(take), '見込み違い' if true < 1 else ''])
+                    if bt is not None: bt.update(勝ち=bool(bt['攻め']), 取った=len(take) if bt['攻め'] else -len(take), 都=bool(nat[dfn]['cap'] in take)); ev.append([y, '合戦', bt]); love_risk(bt, y)
                     if not (own == dfn).any(): nat[dfn]['alive'] = False; ev.append([y, '滅亡', nat[dfn]['name'], nat[att]['name']])
                     elif nat[dfn]['cap'] in take:
                         ii = np.nonzero(own == dfn)[0]; nat[dfn]['cap'] = int(ii[np.argmax(pop[ii])])
                 else:
                     nat[att]['ch'] *= 0.9; idx = own == att; th[idx] += rng.normal(0, 0.3, idx.sum())
                     ev.append([y, '戦', nat[att]['name'], nat[dfn]['name'], '負け', 0, '見込み違い' if true < 1 else ''])
+                    if bt is not None: bt.update(勝ち=bool(not bt['攻め']), 取った=0, 都=False); ev.append([y, '合戦', bt]); love_risk(bt, y)
         for e in ents:                                                               # 浮遊島から、地脈に沿って離れた国も攻める
             o = e['owner']
             if e['kind'] != '浮遊島' or e.get('gone') or o is None or not nat[o]['alive'] or rng.random() > 0.3: continue
