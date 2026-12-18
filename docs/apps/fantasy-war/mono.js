@@ -63,6 +63,17 @@ export class Registry {
 }
 export const REG = new Registry();
 
+// 部品の台帳(mono_registry.json)と合わない組の表(mono_tags.json)を、台帳 reg に候補として足す
+// 合わない組 [a, b] は、印 a を持つ部品に「b を持ってはいけない」を、b を持つ部品に「a を持ってはいけない」を付ける(族の中だけ)
+export function addParts(reg, registry, tags = {}) {
+  for (const id in registry.parts) {
+    const e = registry.parts[id], not = new Set(e.not || []), T = (tags[e.family] || {}).not || [];
+    for (const [a, b] of T) { if ((e.has || []).includes(a)) not.add(b); if ((e.has || []).includes(b)) not.add(a); }
+    reg.add({kind: 'part', id, ...e, not: [...not]});
+  }
+  return reg;
+}
+
 // ---- 候補の絞り(台帳だけを見る。形は組まない) ----
 // level: 緩め方の段。0=緩めない 1=隣の文化まで 2=同じ族のどれか 3=族をその種類の既定へ
 export function fits(c, cons, level = 0) {

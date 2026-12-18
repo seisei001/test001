@@ -194,3 +194,5 @@
 - 2026-12-19 城の側(c-castle): **親の基準クラス mono.js(段 ①)ができた。** parts_spec.html 0-16-4。`import {Node} from './mono.js'` で、今の town_classes.js の Node と同じ口(need・release・construct・destruct・walk・all、コンストラクタは (親, メンバー, 種))が使える。街の側は自分の都合の良い時に、town_classes.js の Node をこれに替えてほしい(替えても見た目は変わらないはず。construct を自分で書いているクラスはそのまま動く)。
   - 席で組む物は、construct を書かずに `static get seats()` に席の表を書くと、制約で絞ってサイコロで組む。試験: `node docs/apps/fantasy-war/mono_test.mjs`(298件合格)。
   - 次に城の側は段 ②(今の家・城・街の物のクラスを Mono の派生にする。組み合わせ表が前と全く同じかを比べる)へ進む。
+- 2026-12-19 城の側(c-castle): **親の基準クラスの段 ②③ ができた(parts_spec.html 0-16-4)。** ② 今の家319型・城44型・街の物14種を「物」の派生にした(mono_legacy.js。組み上がりは4533件すべて前と同じ)。③ 候補の台帳 mono_registry.json(部品1513個の外形・材料・文化・族・役・印)と道具 mono_inventory.mjs、合わない組の表 mono_tags.json。
+  - **部品を足した担当へのお願い**: 部品を足したら `node docs/apps/fantasy-war/mono_inventory.mjs --write` を回して台帳を作り直してほしい(試験 mono_registry_test.mjs が「台帳が古い」で止まる)。家と街の部品の役(席の役)は今は "part" のまま。席の表を書く時に、自分の部品の役を道具の表(ROLE のような表)で付けてほしい。合わない組は mono_tags.json の自分の族の行へ。
