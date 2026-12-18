@@ -42,6 +42,11 @@ export const MATERIALS={
  earth:{n:'土',tex:'earth',col:0x7a5a3a,tile:4.0},
  rock:{n:'岩',tex:'rock',col:0x8a847b,tile:4.0},
  water:{n:'水(堀・池)',col:0x4a86b0,tile:6.0,note:'12-17 城の水の堀(castle_parts3.js)のために足した。絵は無く色だけ(城の画面の水と同じ色)'},
+ // 12-19 城の側(c-castle)が足した。ユーザー「絵が足りなくない？」を受けて第5・6便の城の材料を点検し、合わない所を直す新しいキー(今のキーは変えない)
+ brick_small:{n:'小さい赤煉瓦(城壁の煉瓦の大きさ)',tex:'brick_kremlin',col:0x8f3e2c,tile:.85,note:'12-19 brick_red の絵の煉瓦を深い赤に・目地を暗く塗り直して小さく貼る(1段約10cm・castle_tex_c7.py)。brick_red は1段が約70cmに見え、目地が白くクレムリンには合わなかった'},
+ brick_grey_wall:{n:'灰色の城壁の煉瓦',tex:'brick_grey',col:0x9a9a96,tile:1.2,note:'12-19 brick_grey と同じ絵を小さく貼る(1段約13cm)。中国の城壁の煉瓦の大きさ'},
+ tapial_layers:{n:'版築(型枠の段と横木の穴)',tex:'tapial_layers',col:0xb08a5c,tile:3.0,note:'12-19 tapial の絵を地に、型枠の継ぎ目の筋と横木の穴を Claude が描き足した(assets/castle/tools/castle_tex_c7.py)'},
+ gold_leaf:{n:'金箔の丸屋根',tex:'gold_leaf',col:0xd6a83e,tile:2.0,note:'12-19 Claude が手続きで描いた絵(写真なし・castle_tex_c7.py)。brass は傷と緑青のある真鍮で、金の丸屋根には暗すぎた'},
  lava:{n:'溶岩',tex:'lava',col:0xc0461c,tile:4.0},
  // 12-13 ユーザー「部品作りに活かそう」: m-collect が集めた CC0 の絵(CREDITS.md)で、足りなかったキーを足した(家の部品 fantasy_kit1.js が使う)
  snow:{n:'雪の塊',tex:'snow',col:0xf2f6f8,tile:2.0},

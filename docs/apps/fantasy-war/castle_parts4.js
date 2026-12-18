@@ -129,31 +129,31 @@ part('ck_jp_ymon_frame','櫓門の枠','石垣の切れ目(幅8m・高さ6m)の�
 // ==================== R 中国と朝鮮の城壁と門楼 ====================
 // 中国の城壁: 高さ12m・上の幅12m・表と裏に1.5mの裾広がり。上に石畳の通り、外の縁に垛口(凸凹の胸壁と狭間)、内の縁に低い女墙
 const CH=12,CW=12,CB=1.5;
-function cnWall(B,par=true){quad(B,'brick_grey',[-2,0,CB],[2,0,CB],[2,CH,0],[-2,CH,0],[0,CH/2,-5]);quad(B,'brick_grey|0.92',[2,0,-CW-CB],[-2,0,-CW-CB],[-2,CH,-CW],[2,CH,-CW],[0,CH/2,-6]);
+function cnWall(B,par=true){quad(B,'brick_grey_wall',[-2,0,CB],[2,0,CB],[2,CH,0],[-2,CH,0],[0,CH/2,-5]);quad(B,'brick_grey_wall|0.92',[2,0,-CW-CB],[-2,0,-CW-CB],[-2,CH,-CW],[2,CH,-CW],[0,CH/2,-6]);
  quad(B,'flag_grey',[-2,CH,0],[2,CH,0],[2,CH,-CW],[-2,CH,-CW],[0,CH-3,-6]);
- box(B,'brick_grey|0.95',4,.7,.4,0,CH,-CW+.2,0,'b');
- if(par){box(B,'brick_grey',4,1.0,.6,0,CH,-.3,0,'b');for(const x of[-1,1]){box(B,'brick_grey',1.5,1.1,.6,x,CH+1,-.3,0,'b');plate(B,'dark',[[-.12,.35],[.12,.35],[.12,.6],[-.12,.6]],[x,CH+1,.01],X,Y)}}}
+ box(B,'brick_grey_wall|0.95',4,.7,.4,0,CH,-CW+.2,0,'b');
+ if(par){box(B,'brick_grey_wall',4,1.0,.6,0,CH,-.3,0,'b');for(const x of[-1,1]){box(B,'brick_grey_wall',1.5,1.1,.6,x,CH+1,-.3,0,'b');plate(B,'dark',[[-.12,.35],[.12,.35],[.12,.6],[-.12,.6]],[x,CH+1,.01],X,Y)}}}
 part('ck_cn_wall','中国の城壁(一間)','煉瓦の城壁(長さ4m・高さ12m・上の幅12m・両側に1.5mの裾広がり)。上は石畳、外の縁に垛口(凸凹の胸壁・狭間)、内の縁に女墙',MR,B=>cnWall(B,true));
 part('ck_cn_wall_np','中国の城壁(一間・胸壁なし)','馬面や城台に接する所の城壁の一間(外の胸壁を作らない)',MR,B=>cnWall(B,false));
-part('ck_cn_wall_end','中国の城壁の端','城壁の端の断面の面(台形・裏も張る)と外の胸壁の端',MR,B=>{plate(B,'brick_grey|0.9',[[CB,0],[0,CH],[-CW,CH],[-CW-CB,0]],[0,0,0],[0,0,1],Y)});
+part('ck_cn_wall_end','中国の城壁の端','城壁の端の断面の面(台形・裏も張る)と外の胸壁の端',MR,B=>{plate(B,'brick_grey_wall|0.9',[[CB,0],[0,CH],[-CW,CH],[-CW-CB,0]],[0,0,0],[0,0,1],Y)});
 // 馬面: 城壁の外へ8m出る四角い台(幅12m)。3つの面に裾広がり、上に石畳と垛口
 part('ck_cn_mamian','馬面(城壁の張り出し)','城壁から外へ8m出る煉瓦の四角い台(幅12m・高さ12m)。表と両脇に裾広がり、上に石畳と3辺の垛口',MR,B=>{const w=6,d=8;
- quad(B,'brick_grey',[-w-CB,0,d+CB],[w+CB,0,d+CB],[w,CH,d],[-w,CH,d],[0,CH/2,0]);
- for(const s of[1,-1])quad(B,'brick_grey|0.95',[s*(w+CB),0,0],[s*(w+CB),0,d+CB],[s*w,CH,d],[s*w,CH,0],[0,CH/2,d/2]);
+ quad(B,'brick_grey_wall',[-w-CB,0,d+CB],[w+CB,0,d+CB],[w,CH,d],[-w,CH,d],[0,CH/2,0]);
+ for(const s of[1,-1])quad(B,'brick_grey_wall|0.95',[s*(w+CB),0,0],[s*(w+CB),0,d+CB],[s*w,CH,d],[s*w,CH,0],[0,CH/2,d/2]);
  quad(B,'flag_grey',[-w,CH,0],[w,CH,0],[w,CH,d],[-w,CH,d],[0,CH-3,d/2]);
- box(B,'brick_grey',2*w,1,.6,0,CH,d-.3,0,'b');for(const s of[1,-1])box(B,'brick_grey',.6,1,d-.6,s*(w-.3),CH,(d-.6)/2,0,'b');
- for(let i=0;i<6;i++){const x=-w+1+2*i;box(B,'brick_grey',1.5,1.1,.6,x,CH+1,d-.3,0,'b');plate(B,'dark',[[-.12,.35],[.12,.35],[.12,.6],[-.12,.6]],[x,CH+1,d+.01],X,Y)}
- for(const s of[1,-1])for(let i=0;i<3;i++){const z=1.5+2*i;box(B,'brick_grey',.6,1.1,1.5,s*(w-.3),CH+1,z,0,'b')}});
+ box(B,'brick_grey_wall',2*w,1,.6,0,CH,d-.3,0,'b');for(const s of[1,-1])box(B,'brick_grey_wall',.6,1,d-.6,s*(w-.3),CH,(d-.6)/2,0,'b');
+ for(let i=0;i<6;i++){const x=-w+1+2*i;box(B,'brick_grey_wall',1.5,1.1,.6,x,CH+1,d-.3,0,'b');plate(B,'dark',[[-.12,.35],[.12,.35],[.12,.6],[-.12,.6]],[x,CH+1,d+.01],X,Y)}
+ for(const s of[1,-1])for(let i=0;i<3;i++){const z=1.5+2*i;box(B,'brick_grey_wall',.6,1.1,1.5,s*(w-.3),CH+1,z,0,'b')}});
 // 城台: 門のトンネルを通す煉瓦の台(幅24m・高さ12m・奥行きは城壁の下の幅と同じ15.9m)。半円のアーチ(幅6m)・扉・上の石畳と垛口
 const CGA={u0:-3,u1:3,v0:0,vs:5.5,a:'r'};
 part('ck_cn_gate_base','城台(門のトンネル)','城門の煉瓦の台(幅24m・高さ12m・奥行き15.9m)。半円のアーチのトンネル(幅6m・高さ8.5m)、中ほどに板の扉、上は石畳と外の垛口・内の女墙',MR,B=>{const w=12,zf=2.4,zb=-CW-CB;
- const f=F([0,0,zf],X,Y,[0,0,1]),g=F([0,0,zb],[-1,0,0],Y,[0,0,-1]);wallFace(B,'brick_grey',f,-w,w,0,CH,[CGA]);wallFace(B,'brick_grey|0.95',g,-w,w,0,CH,[CGA]);
- for(const s of[1,-1])quad(B,'brick_grey|0.92',[s*w,0,zb],[s*w,0,zf],[s*w,CH,zf],[s*w,CH,zb],[0,CH/2,(zf+zb)/2]);
- reveal(B,'brick_grey|0.8',f,CGA,zf-zb,0,false);quad(B,'flag_grey',[-3,.01,zf],[3,.01,zf],[3,.01,zb],[-3,.01,zb],[0,-3,0]);
+ const f=F([0,0,zf],X,Y,[0,0,1]),g=F([0,0,zb],[-1,0,0],Y,[0,0,-1]);wallFace(B,'brick_grey_wall',f,-w,w,0,CH,[CGA]);wallFace(B,'brick_grey_wall|0.95',g,-w,w,0,CH,[CGA]);
+ for(const s of[1,-1])quad(B,'brick_grey_wall|0.92',[s*w,0,zb],[s*w,0,zf],[s*w,CH,zf],[s*w,CH,zb],[0,CH/2,(zf+zb)/2]);
+ reveal(B,'brick_grey_wall|0.8',f,CGA,zf-zb,0,false);quad(B,'flag_grey',[-3,.01,zf],[3,.01,zf],[3,.01,zb],[-3,.01,zb],[0,-3,0]);
  fill(B,'gate_plank|0.5',F([0,0,-4],X,Y,[0,0,1]),CGA,0);fill(B,'gate_plank|0.5',F([0,0,-4.05],[-1,0,0],Y,[0,0,-1]),CGA,0);
  quad(B,'flag_grey',[-w,CH,zf],[w,CH,zf],[w,CH,zb],[-w,CH,zb],[0,CH-3,0]);
- box(B,'brick_grey',2*w,1,.6,0,CH,zf-.3,0,'b');box(B,'brick_grey|0.95',2*w,.7,.4,0,CH,zb+.2,0,'b');
- for(let i=0;i<12;i++){const x=-w+1+2*i;box(B,'brick_grey',1.5,1.1,.6,x,CH+1,zf-.3,0,'b');plate(B,'dark',[[-.12,.35],[.12,.35],[.12,.6],[-.12,.6]],[x,CH+1,zf+.01],X,Y)}});
+ box(B,'brick_grey_wall',2*w,1,.6,0,CH,zf-.3,0,'b');box(B,'brick_grey_wall|0.95',2*w,.7,.4,0,CH,zb+.2,0,'b');
+ for(let i=0;i<12;i++){const x=-w+1+2*i;box(B,'brick_grey_wall',1.5,1.1,.6,x,CH+1,zf-.3,0,'b');plate(B,'dark',[[-.12,.35],[.12,.35],[.12,.6],[-.12,.6]],[x,CH+1,zf+.01],X,Y)}});
 // 門楼の下の重(城楼・中国): 赤い柱の列(3m おき)、柱の上の青緑の彩色の梁と斗栱の帯、内の壁(赤い格子の戸)。原点は床の真ん中
 function pavCols(B,xs,zs,h,k='paint_red',d=.5){for(const x of xs)for(const z of zs)box(B,k,d,h,d,x,0,z,0,'b')}
 part('ck_cn_pav_lower','城楼の下の重','城台の上の楼閣の1階(柱の列 18×9m・高さ4.5m)。赤い柱、青緑の彩色の梁と斗栱の帯、内の壁は赤い格子戸、石の基壇',MR,B=>{
@@ -176,7 +176,7 @@ part('ck_cn_pav_roof','城楼の屋根(歇山)','城楼の最上の歇山(入母
 const KH2=6,KW=5;
 function krWall(B){quad(B,'granite',[-2,0,.3],[2,0,.3],[2,KH2,0],[-2,KH2,0],[0,3,-5]);quad(B,'flag_rough',[-2,KH2,0],[2,KH2,0],[2,KH2,-KW],[-2,KH2,-KW],[0,3,-2.5]);
  quad(B,'grass',[-2,KH2,-KW],[2,KH2,-KW],[2,0,-KW-9],[-2,0,-KW-9],[0,0,0]);
- box(B,'brick_grey',4,.6,.6,0,KH2,-.3,0,'b');for(const x of[-1,1]){box(B,'brick_grey',1.6,.9,.6,x,KH2+.6,-.3,0,'b');box(B,'kawara|0.8',1.75,.18,.8,x,KH2+1.5,-.3,0,'b');
+ box(B,'brick_grey_wall',4,.6,.6,0,KH2,-.3,0,'b');for(const x of[-1,1]){box(B,'brick_grey_wall',1.6,.9,.6,x,KH2+.6,-.3,0,'b');box(B,'kawara|0.8',1.75,.18,.8,x,KH2+1.5,-.3,0,'b');
   plate(B,'dark',[[-.12,.25],[.12,.25],[.12,.5],[-.12,.5]],[x,KH2+.6,.01],X,Y)}}
 part('ck_kr_wall','朝鮮の城壁(一間)','花崗岩の城壁(長さ4m・高さ6m・表に0.3mの裾広がり)。上は平石の通り(幅5m)、内は土の坂。外の縁に女墻(煉瓦の凸に瓦の笠・銃眼)',MR,B=>krWall(B));
 part('ck_kr_wall_end','朝鮮の城壁の端','城壁の端の断面の面(石積みと土の坂の形・裏も張る)',MR,B=>{plate(B,'granite|0.9',[[.3,0],[0,KH2],[-KW,KH2],[-KW-9,0]],[0,0,0],[0,0,1],Y)});
@@ -188,7 +188,7 @@ part('ck_kr_gate_base','虹霓門の台','朝鮮の城門の花崗岩の台(幅1
  reveal(B,'granite|0.8',f,KGA,zf-zb,0,false);quad(B,'flag_rough',[-2.2,.01,zf],[2.2,.01,zf],[2.2,.01,zb],[-2.2,.01,zb],[0,-3,0]);
  fill(B,'gate_plank|0.5',F([0,0,-2],X,Y,[0,0,1]),KGA,0);fill(B,'gate_plank|0.5',F([0,0,-2.05],[-1,0,0],Y,[0,0,-1]),KGA,0);
  quad(B,'flag_rough',[-w,KH2,zf],[w,KH2,zf],[w,KH2,zb],[-w,KH2,zb],[0,3,0]);
- box(B,'brick_grey',2*w,.6,.6,0,KH2,zf-.3,0,'b');for(let i=0;i<8;i++){const x=-w+1+2*i;box(B,'brick_grey',1.6,.9,.6,x,KH2+.6,zf-.3,0,'b');box(B,'kawara|0.8',1.75,.18,.8,x,KH2+1.5,zf-.3,0,'b')}});
+ box(B,'brick_grey_wall',2*w,.6,.6,0,KH2,zf-.3,0,'b');for(let i=0;i<8;i++){const x=-w+1+2*i;box(B,'brick_grey_wall',1.6,.9,.6,x,KH2+.6,zf-.3,0,'b');box(B,'kawara|0.8',1.75,.18,.8,x,KH2+1.5,zf-.3,0,'b')}});
 part('ck_kr_pav','門楼(朝鮮・一重)','門の台の上の開いた楼閣(柱の列 12×6m・高さ3.4m)。板の床、赤い柱、柱の上の青緑の丹青の梁と斗栱の帯、低い赤い欄干',MR,B=>{
  box(B,'plank|0.8',13,.3,7,0,0,0,0,'b');pavCols(B,[-6,-2,2,6],[-3,3],3.7,'paint_red',.45);
  for(const s of[1,-1]){box(B,'paint_blue',12.6,.45,.4,0,3.7,s*3,0,'');box(B,'paint_blue|0.8',13,.5,.7,0,4.15,s*3,0,'');box(B,'paint_blue',.4,.45,6.4,s*6,3.7,0,0,'');box(B,'paint_blue|0.8',.7,.5,6.8,s*6,4.15,0,0,'');

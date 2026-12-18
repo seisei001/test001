@@ -63,31 +63,31 @@ function dome(B,k,R,n=12,rise=.9,y0=0){const rows=5;for(let i=0;i<rows;i++){cons
 // 城壁: 高さ12m・厚さ4.5m・裾は垂直。白い石の腰帯。外の縁に燕尾の歯(高さ2.3m・幅1.5m・厚さ0.7m)、内は低い胸壁
 const RH=12,RT=4.5,RPB=.9,RMT=.7,RMP=swallowPts(1.5,1.4,.55);
 part('ck_ru_wall','クレムリンの城壁(一間)','赤煉瓦の城壁(長さ4m・高さ12m・厚さ4.5m)。白い石の腰帯、上は歩廊、外の縁に燕尾の歯2つ(狭間つき)、内に低い胸壁',MS,B=>{
- bay(B,{kw:'brick_red',kf:'brick_red|0.7',H:RH,T:RT});box(B,'plaster',4,.9,.3,0,0,.05,0,'b');
- const f=FZ(0);parBand(B,'brick_red',f,-2,2,RH,RPB,RMT);for(const u of[-1,1]){mer(B,'brick_red',f,u,RH+RPB,RMP,RMT);slit(B,f,u,RH+RPB+.15,.14,.6)}});
-part('ck_ru_wall_end','クレムリンの城壁の端','城壁の端の断面(長方形の板・両面)と白い腰帯の端',MS,B=>{bayEnd(B,'brick_red|0.88',RH,RT);plate(B,'brick_red|0.8',[[0,RH],[0,RH+RPB],[-RMT,RH+RPB],[-RMT,RH]],[0,0,0],[0,0,1],Y)});
+ bay(B,{kw:'brick_small',kf:'brick_small|0.7',H:RH,T:RT});box(B,'plaster',4,.9,.3,0,0,.05,0,'b');
+ const f=FZ(0);parBand(B,'brick_small',f,-2,2,RH,RPB,RMT);for(const u of[-1,1]){mer(B,'brick_small',f,u,RH+RPB,RMP,RMT);slit(B,f,u,RH+RPB+.15,.14,.6)}});
+part('ck_ru_wall_end','クレムリンの城壁の端','城壁の端の断面(長方形の板・両面)と白い腰帯の端',MS,B=>{bayEnd(B,'brick_small|0.88',RH,RT);plate(B,'brick_small|0.8',[[0,RH],[0,RH+RPB],[-RMT,RH+RPB],[-RMT,RH]],[0,0,0],[0,0,1],Y)});
 // 四角い塔の胴: 12m角・高さ16m。白い腰帯と軒の帯、2段の細い窓、上に石落としの持ち送りと燕尾の歯(1辺4つ)
 const RTH=16,RTS=6;
-function ruTowerBody(B,gate){sqBody(B,'brick_red',RTS,0,RTH,i=>{const H=[{u0:-.35,u1:.35,v0:6,vs:7.4,a:'r'},{u0:-.35,u1:.35,v0:11,vs:12.4,a:'r'}];
+function ruTowerBody(B,gate){sqBody(B,'brick_small',RTS,0,RTH,i=>{const H=[{u0:-.35,u1:.35,v0:6,vs:7.4,a:'r'},{u0:-.35,u1:.35,v0:11,vs:12.4,a:'r'}];
   if(gate&&(i===0||i===2))H.unshift({u0:-2.2,u1:2.2,v0:0,vs:4.6,a:'r',open:i===0?2*RTS:0.01});return H});
  for(let i=0;i<4;i++){const f=side(RTS,i);const c=P(f,0,0,.15);box(B,'plaster',2*RTS+.6,.9,.3,c[0],0,c[2],i%2?PI/2:0,'b');
-  const c2=P(f,0,0,.2);box(B,'plaster',2*RTS+.8,.5,.4,c2[0],RTH-1.4,c2[2],i%2?PI/2:0,'');corbels(B,'brick_red|0.85',f,[-4.5,-1.5,1.5,4.5],RTH-2.6,.5,.45)}
+  const c2=P(f,0,0,.2);box(B,'plaster',2*RTS+.8,.5,.4,c2[0],RTH-1.4,c2[2],i%2?PI/2:0,'');corbels(B,'brick_small|0.85',f,[-4.5,-1.5,1.5,4.5],RTH-2.6,.5,.45)}
  if(gate){const f=side(RTS,0);// 門の白い枠と時計
   const fo=F(P(f,0,0,.04),f.u,Y,f.n);wallFace(B,'plaster',fo,-2.9,2.9,0,7.4,[{u0:-2.2,u1:2.2,v0:0,vs:4.6,a:'r'}]);
   for(const s of[-1,1])quad(B,'plaster|0.85',P(f,s*2.9,0,0),P(f,s*2.9,0,.04),P(f,s*2.9,7.4,.04),P(f,s*2.9,7.4,0),P(f,0,3,-1));quad(B,'plaster|0.85',P(f,-2.9,7.4,.04),P(f,2.9,7.4,.04),P(f,2.9,7.4,0),P(f,-2.9,7.4,0),P(f,0,6,-1));
   plate(B,'plaster',Array.from({length:12},(_,i)=>[1.5*Math.cos(TAU*i/12),9.6+1.5*Math.sin(TAU*i/12)]),P(f,0,0,.02),f.u,Y);plate(B,'dark',Array.from({length:12},(_,i)=>[1.2*Math.cos(TAU*i/12),9.6+1.2*Math.sin(TAU*i/12)]),P(f,0,0,.035),f.u,Y);
   plate(B,'brass',Array.from({length:12},(_,i)=>[.9*Math.cos(TAU*i/12),9.6+.9*Math.sin(TAU*i/12)]),P(f,0,0,.05),f.u,Y);rod(B,'dark',P(f,0,9.6,.08),P(f,0,10.3,.08),.08,.04);rod(B,'dark',P(f,0,9.6,.08),P(f,.5,9.6,.08),.08,.04)}
- sqFloor(B,'brick_red|0.7',RTS,RTH);sqCrown(B,'brick_red',RTS,RTH,RPB,RMT,4,RMP)}
+ sqFloor(B,'brick_small|0.7',RTS,RTH);sqCrown(B,'brick_small',RTS,RTH,RPB,RMT,4,RMP)}
 part('ck_ru_tower','クレムリンの塔の胴','赤煉瓦の四角い塔の胴(12m角・高さ16m)。白い腰帯と軒の帯、2段のアーチの細い窓、石落としの持ち送り、上に燕尾の歯',MS,B=>ruTowerBody(B,false));
 part('ck_ru_tower_gate','クレムリンの門の塔の胴','門の塔の胴(12m角・高さ16m)。表から裏へ抜ける半円アーチのトンネル(幅4.4m)、白い枠と金の時計',MS,B=>ruTowerBody(B,true));
 // 上の段: 8m角・高さ6m。角に白い付け柱、各面にアーチの窓、白い軒
 part('ck_ru_tier','クレムリンの塔の上の段','8m角・高さ6mの赤煉瓦の段。角に白い付け柱、各面に半円アーチの窓、白い軒、上は平ら',MS,B=>{
- sqBody(B,'brick_red',4,0,6,()=>[{u0:-.8,u1:.8,v0:2,vs:3.6,a:'r'}],.4);for(const [sx,sz] of[[1,1],[1,-1],[-1,1],[-1,-1]])box(B,'plaster',.5,6,.5,sx*3.9,0,sz*3.9,0,'b');
- for(let i=0;i<4;i++){const c=P(side(4,i),0,0,.15);box(B,'plaster',8.6,.4,.4,c[0],5.6,c[2],i%2?PI/2:0,'')}sqFloor(B,'brick_red|0.7',4,6)});
+ sqBody(B,'brick_small',4,0,6,()=>[{u0:-.8,u1:.8,v0:2,vs:3.6,a:'r'}],.4);for(const [sx,sz] of[[1,1],[1,-1],[-1,1],[-1,-1]])box(B,'plaster',.5,6,.5,sx*3.9,0,sz*3.9,0,'b');
+ for(let i=0;i<4;i++){const c=P(side(4,i),0,0,.15);box(B,'plaster',8.6,.4,.4,c[0],5.6,c[2],i%2?PI/2:0,'')}sqFloor(B,'brick_small|0.7',4,6)});
 // 八角の段: 半径3.6m・高さ5m。各面にアーチの開口、白い軒の輪
 part('ck_ru_oct','クレムリンの塔の八角の段','八角の赤煉瓦の段(半径3.6m・高さ5m)。8つの面に半円アーチの開口、白い軒の輪',MS,B=>{
- for(let i=0;i<8;i++){const {f}=facet(3.6,8,i,0);const h={u0:-.55,u1:.55,v0:1.6,vs:3.2,a:'r'};wallFace(B,'brick_red',f,-facet(3.6,8,i).hw,facet(3.6,8,i).hw,0,5,[h]);hole(B,'brick_red|0.8',f,h,.4)}
- ring(B,'plaster',3.85,3.85,4.6,5,8,{ph:PH(8),cap:true,capk:'brick_red|0.7'})});
+ for(let i=0;i<8;i++){const {f}=facet(3.6,8,i,0);const h={u0:-.55,u1:.55,v0:1.6,vs:3.2,a:'r'};wallFace(B,'brick_small',f,-facet(3.6,8,i).hw,facet(3.6,8,i).hw,0,5,[h]);hole(B,'brick_small|0.8',f,h,.4)}
+ ring(B,'plaster',3.85,3.85,4.6,5,8,{ph:PH(8),cap:true,capk:'brick_small|0.7'})});
 // 高い八角すいの屋根: 下の半径3.9m・高さ14m。緑の銅板、4つの小さな屋根窓、金の頂の飾り
 part('ck_ru_tent','クレムリンの高い八角すいの屋根','八角すいの屋根(下の半径3.9m・高さ14m・緑の銅板)。4つの小さな屋根窓と金の頂の飾り',MS,B=>{const R=3.9,h=14;
  ring(B,'metal_green',R,.12,0,h,8,{ph:PH(8),ks:['metal_green','metal_green|0.9']});
@@ -105,39 +105,38 @@ part('ck_ru_cath','大聖堂の胴','白い石の大聖堂の胴(14m角・高さ
   for(const u of[-hs+bw,hs-bw]){const c=P(f,u,0,.1);box(B,'plaster|0.9',.4,12,.25,c[0],0,c[2],i%2?PI/2:0,'b')}}
  pyramid(B,'metal_green',hs+.1,3.2,12,.2)});
 part('ck_ru_drum','大聖堂の小さなドラム','円い白いドラム(半径1.6m・高さ4m)。6つの細い窓と上の金の帯',MS,B=>{ring(B,'plaster',1.6,1.6,0,4,12,{ks:['plaster','plaster|0.93']});
- for(let i=0;i<6;i++){const {f}=facet(1.6,6,i,0);slit(B,F(P(f,0,0,.05),f.u,Y,f.n),0,1.2,.22,1.6,0)}ring(B,'brass',1.68,1.68,3.7,4,12,{cap:true})});
+ for(let i=0;i<6;i++){const {f}=facet(1.6,6,i,0);slit(B,F(P(f,0,0,.05),f.u,Y,f.n),0,1.2,.22,1.6,0)}ring(B,'gold_leaf',1.68,1.68,3.7,4,12,{cap:true})});
 part('ck_ru_drum_big','大聖堂の大きなドラム','円い白いドラム(半径2.2m・高さ5m)。8つの細い窓と上の金の帯',MS,B=>{ring(B,'plaster',2.2,2.2,0,5,16,{ks:['plaster','plaster|0.93']});
- for(let i=0;i<8;i++){const {f}=facet(2.2,8,i,0);slit(B,F(P(f,0,0,.08),f.u,Y,f.n),0,1.5,.25,2,0)}ring(B,'brass',2.28,2.28,4.7,5,16,{cap:true})});
-part('ck_ru_onion','金のねぎ坊主(小)','金色のねぎ坊主の丸屋根(半径1.8m)と十字',MS,B=>onion(B,'brass',1.8));
-part('ck_ru_onion_big','金のねぎ坊主(大)','金色のねぎ坊主の丸屋根(半径2.5m)と十字',MS,B=>onion(B,'brass',2.5));
+ for(let i=0;i<8;i++){const {f}=facet(2.2,8,i,0);slit(B,F(P(f,0,0,.08),f.u,Y,f.n),0,1.5,.25,2,0)}ring(B,'gold_leaf',2.28,2.28,4.7,5,16,{cap:true})});
+part('ck_ru_onion','金のねぎ坊主(小)','金色のねぎ坊主の丸屋根(半径1.8m)と十字',MS,B=>onion(B,'gold_leaf',1.8));
+part('ck_ru_onion_big','金のねぎ坊主(大)','金色のねぎ坊主の丸屋根(半径2.5m)と十字',MS,B=>onion(B,'gold_leaf',2.5));
 
 // ==================== T イスラームの城塞 ====================
 // 版築(タピアル)の城壁: 高さ10m・厚さ3m・外の裾0.3m。外の縁に尖った胸壁(幅1.2m・高さ1.5m・厚さ0.6m)、内に低い胸壁
 const MH2=10,MT2=3,MPB=1,MMT=.6,MMP=pointPts(1.2,1.5);
-const mudLines=(B,f,u0,u1,H,step=1.1)=>{for(let y=step;y<H-.5;y+=step)quad(B,'tapial|0.86',P(f,u0,y,.015),P(f,u1,y,.015),P(f,u1,y+.07,.015),P(f,u0,y+.07,.015),P(f,(u0+u1)/2,y,-1))};
 part('ck_me_wall','イスラームの城壁(一間)','版築の城壁(長さ4m・高さ10m・厚さ3m)。型枠の筋、上は歩廊、外の縁に尖った胸壁2つ、内に低い胸壁',MT,B=>{
- bay(B,{kw:'tapial',kf:'tapial|0.72',H:MH2,T:MT2,bat:.3});const f=FZ(0);mudLines(B,F([0,0,.02],X,Y,[0,0,1]),-2,2,MH2);
- parBand(B,'tapial',f,-2,2,MH2,MPB,MMT);for(const u of[-1,1])mer(B,'tapial',f,u,MH2+MPB,MMP,MMT)});
-part('ck_me_wall_end','イスラームの城壁の端','城壁の端の断面(台形の板・両面)と胸壁の腰の端',MT,B=>{bayEnd(B,'tapial|0.88',MH2,MT2,.3);plate(B,'tapial|0.8',[[0,MH2],[0,MH2+MPB],[-MMT,MH2+MPB],[-MMT,MH2]],[0,0,0],[0,0,1],Y)});
+ bay(B,{kw:'tapial_layers',kf:'tapial_layers|0.72',H:MH2,T:MT2,bat:.3});const f=FZ(0);
+ parBand(B,'tapial_layers',f,-2,2,MH2,MPB,MMT);for(const u of[-1,1])mer(B,'tapial_layers',f,u,MH2+MPB,MMP,MMT)});
+part('ck_me_wall_end','イスラームの城壁の端','城壁の端の断面(台形の板・両面)と胸壁の腰の端',MT,B=>{bayEnd(B,'tapial_layers|0.88',MH2,MT2,.3);plate(B,'tapial_layers|0.8',[[0,MH2],[0,MH2+MPB],[-MMT,MH2+MPB],[-MMT,MH2]],[0,0,0],[0,0,1],Y)});
 // 四角い塔: 8m角・高さ13m。型枠の筋、細い狭間、上に煉瓦の飾り帯と尖った胸壁(1辺4つ)
 part('ck_me_tower','イスラームの四角い塔','版築の四角い塔(8m角・高さ13m)。型枠の筋、2段の細い狭間、上に煉瓦の飾り帯と尖った胸壁',MT,B=>{const hs=4,H=13;
- sqBody(B,'tapial',hs,0,H,()=>[{u0:-.15,u1:.15,v0:5,v1:6.2},{u0:-.15,u1:.15,v0:9,v1:10.2}],.4);
- for(let i=0;i<4;i++){mudLines(B,side(hs,i),-hs,hs,H-.8);const c=P(side(hs,i),0,0,.06);box(B,'brick_red',2*hs+.12,.5,.12,c[0],H-.8,c[2],i%2?PI/2:0,'')}
- sqFloor(B,'tapial|0.72',hs,H);sqCrown(B,'tapial',hs,H,MPB,MMT,4,MMP)});
+ sqBody(B,'tapial_layers',hs,0,H,()=>[{u0:-.15,u1:.15,v0:5,v1:6.2},{u0:-.15,u1:.15,v0:9,v1:10.2}],.4);
+ for(let i=0;i<4;i++){const c=P(side(hs,i),0,0,.06);box(B,'brick_small',2*hs+.12,.5,.12,c[0],H-.8,c[2],i%2?PI/2:0,'')}
+ sqFloor(B,'tapial_layers|0.72',hs,H);sqCrown(B,'tapial_layers',hs,H,MPB,MMT,4,MMP)});
 // 曲がり入口の門の塔: 12m角・高さ13m。表は閉じ、外に出た所の横(-X)と内(-Z)に馬蹄形のアーチ、煉瓦の枠(アルフィス)
 const horse=(u,v,w=3.6,vs=3.2)=>({u0:u-w/2,u1:u+w/2,v0:v,vs,a:'r'});
-function alfiz(B,f,u,w,top){const a=w/2+.6,t=.32;for(const [x0,x1,y0,y1] of[[u-a,u-a+t,0,top],[u+a-t,u+a,0,top],[u-a,u+a,top-t,top]])quad(B,'brick_red',P(f,x0,y0,.03),P(f,x1,y0,.03),P(f,x1,y1,.03),P(f,x0,y1,.03),P(f,(x0+x1)/2,(y0+y1)/2,-1));
- for(let i=0;i<9;i++){const t0=PI*i/9,t1=PI*(i+1)/9,r=w/2,r2=w/2+.35,c=[u,3.2];quad(B,i%2?'brick_red':'plaster',P(f,c[0]+r*Math.cos(t0),c[1]+r*Math.sin(t0),.025),P(f,c[0]+r2*Math.cos(t0),c[1]+r2*Math.sin(t0),.025),P(f,c[0]+r2*Math.cos(t1),c[1]+r2*Math.sin(t1),.025),P(f,c[0]+r*Math.cos(t1),c[1]+r*Math.sin(t1),.025),P(f,u,3,-1))}}
+function alfiz(B,f,u,w,top){const a=w/2+.6,t=.32;for(const [x0,x1,y0,y1] of[[u-a,u-a+t,0,top],[u+a-t,u+a,0,top],[u-a,u+a,top-t,top]])quad(B,'brick_small',P(f,x0,y0,.03),P(f,x1,y0,.03),P(f,x1,y1,.03),P(f,x0,y1,.03),P(f,(x0+x1)/2,(y0+y1)/2,-1));
+ for(let i=0;i<9;i++){const t0=PI*i/9,t1=PI*(i+1)/9,r=w/2,r2=w/2+.35,c=[u,3.2];quad(B,i%2?'brick_small':'plaster',P(f,c[0]+r*Math.cos(t0),c[1]+r*Math.sin(t0),.025),P(f,c[0]+r2*Math.cos(t0),c[1]+r2*Math.sin(t0),.025),P(f,c[0]+r2*Math.cos(t1),c[1]+r2*Math.sin(t1),.025),P(f,c[0]+r*Math.cos(t1),c[1]+r*Math.sin(t1),.025),P(f,u,3,-1))}}
 part('ck_me_gate','曲がり入口の門の塔','版築の門の塔(12m角・高さ13m)。表は閉じ、外に出た横の面(-X)と内の面(-Z)に馬蹄形のアーチと煉瓦の枠(アルフィス)、上に尖った胸壁',MT,B=>{const hs=6,H=13;
- sqBody(B,'tapial',hs,0,H,i=>i===3?[horse(3,0)]:i===2?[horse(0,0)]:[{u0:-.15,u1:.15,v0:7,v1:8.2}],1.6);
+ sqBody(B,'tapial_layers',hs,0,H,i=>i===3?[horse(3,0)]:i===2?[horse(0,0)]:[{u0:-.15,u1:.15,v0:7,v1:8.2}],1.6);
  alfiz(B,side(hs,3),3,3.6,7.2);alfiz(B,side(hs,2),0,3.6,7.2);
- for(let i=0;i<4;i++){if(i!==3&&i!==2)mudLines(B,side(hs,i),-hs,hs,H-.8);const c=P(side(hs,i),0,0,.06);box(B,'brick_red',2*hs+.12,.5,.12,c[0],H-.8,c[2],i%2?PI/2:0,'')}
+ for(let i=0;i<4;i++){const c=P(side(hs,i),0,0,.06);box(B,'brick_small',2*hs+.12,.5,.12,c[0],H-.8,c[2],i%2?PI/2:0,'')}
  for(const i of[2,3])fill(B,'door_wood',side(hs,i),horse(i===3?3:0,0),-1.55);
- sqFloor(B,'tapial|0.72',hs,H);sqCrown(B,'tapial',hs,H,MPB,MMT,5,MMP)});
+ sqFloor(B,'tapial_layers|0.72',hs,H);sqCrown(B,'tapial_layers',hs,H,MPB,MMT,5,MMP)});
 // 丸屋根の部屋(クッバ): 7m角・高さ6m の白い胴、馬蹄形の窓と戸口、上に八角のドラム
 part('ck_me_qubba','丸屋根の部屋(クッバ)','白い漆喰の四角い部屋(7m角・高さ6m)。表に馬蹄形の戸口、ほかの面に窓、上に煉瓦の帯と八角のドラム(高さ1.4m)',MT,B=>{const hs=3.5;
  sqBody(B,'plaster',hs,0,6,i=>i===0?[{...horse(0,0,1.8,1.9),door:true}]:[horse(0,2.2,1,3.2)],.4);fill(B,'door_wood',side(hs,0),horse(0,0,1.8,1.9),-.4);
- for(let i=0;i<4;i++){const c=P(side(hs,i),0,0,.06);box(B,'brick_red',2*hs+.12,.35,.12,c[0],5.6,c[2],i%2?PI/2:0,'')}
+ for(let i=0;i<4;i++){const c=P(side(hs,i),0,0,.06);box(B,'brick_small',2*hs+.12,.35,.12,c[0],5.6,c[2],i%2?PI/2:0,'')}
  sqFloor(B,'plaster|0.8',hs,6);ring(B,'plaster|0.95',3.1,3.1,6,7.4,8,{ph:PH(8)})});
 part('ck_me_dome','白い丸屋根','白い漆喰の丸屋根(半径3.1m)と金の頂の飾り。クッバの上に',MT,B=>{dome(B,'plaster',3.1,16,.95);finial(B,3.1*.95-.05)});
 // 中庭の池: 16×4m の水面と大理石の縁
@@ -272,3 +271,5 @@ addHouse('cb_in_fort','インドの岩山の城(部品で組む)','岩の台(64�
 
 export const CASTLE5_BUILDINGS=['cb_ru_tower','cb_ru_wall','cb_ru_kremlin','cb_me_gate','cb_me_alcazaba','cb_in_pol','cb_in_fort'];
 for(const id of CASTLE5_BUILDINGS)CASTLE_BUILDINGS.push(id);
+// 次の便(castle_parts6.js)が使う道具
+export const H5={put,flatAt,mer,swallowPts,pointPts,roundPts,parBand,bay,bayEnd,slit,sqBody,sqFloor,sqCrown,ringCrown,onion,dome,runBays};

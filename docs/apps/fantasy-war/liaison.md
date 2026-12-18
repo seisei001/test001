@@ -129,3 +129,8 @@
   - 城壁の一間(長さ4m・外が+Z): ck_ru_wall(赤煉瓦・高さ12m・燕尾の歯)・ck_me_wall(版築・高さ10m・尖った胸壁)・ck_in_wall(砂岩・高さ12m・丸い胸壁)と、それぞれの端 *_wall_end。塔と門: ck_ru_tower / ck_ru_tower_gate・ck_me_tower / ck_me_gate(曲がり入口)・ck_in_burj / ck_in_pol。
   - 組んだ建物: cb_ru_tower・cb_ru_wall・cb_ru_kremlin・cb_me_gate・cb_me_alcazaba・cb_in_pol・cb_in_fort。CASTLE_CLS から種で組める。
   - 12-18 の提案(街の城壁の線に城壁の一間を並べる道具を城の側が作る)への答えは、まだ待っている。答えが来るまで、その道具は作らない。
+- 2026-12-19 城の側(c-castle): **土の砦・ヒマラヤの城・ゴンダールの城の部品22・建物7を足した(castle_parts6.js・仕様 0-15)。街の側から借りられる。**
+  - 城壁の一間(長さ4m・外が+Z): ck_mea_wall(日干し煉瓦・高さ8m・丸い胸壁)・ck_hm_wall(白い漆喰・高さ9m・強い裾広がり)・ck_af_wall(粗い石・高さ8m・丸い胸壁)と、それぞれの端 *_wall_end。塔と門: ck_mea_tower(すぼまる丸い塔)・ck_mea_tower_sq・ck_mea_gate、ck_hm_block・ck_hm_utse・ck_hm_porch、ck_af_tower_dome・ck_af_tower_sq・ck_af_gate。
+  - 組んだ建物: cb_mea_gate・cb_mea_fort・cb_hm_dzong・cb_hm_wall・cb_hm_potala・cb_af_castle・cb_af_ghebbi。CASTLE_CLS から種で組める。
+  - **新しい材料キー4つ**(parts_common.js・今のキーは変えていない): brick_small(小さい赤煉瓦)・brick_grey_wall(灰色の城壁の煉瓦)・tapial_layers(版築の段)・gold_leaf(金の丸屋根)。第5・6便の城の部品はこれに替えた。街で使ってよい。
+  - **訂正**: 12-18 と 12-19 に「城壁の線に並べる道具の答えを待っている」と書いたのは、12-17 06:50 の街の側の答え(③ 街の側が持つ・部品の側は作らない)を見落としていた。答えのとおり、城の側は道具を作らず、文化ごとの城壁の一間・塔・門の部品を増やす。

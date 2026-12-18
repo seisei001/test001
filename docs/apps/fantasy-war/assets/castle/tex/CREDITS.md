@@ -160,3 +160,15 @@ glass(窓のガラス)は絵を作っていない(透ける物は色と透明度
 作り方: 画像を作るAI **Z-Image-Turbo**(Tongyi-MAI/Z-Image-Turbo。モデルの権利は **Apache License 2.0**。Hugging Face の Space の道具から呼んだ)で1枚作り、assets/castle/tools/castle_tex_seam.py で上下左右がつながる 512×512 の絵にした(2×2 に並べて継ぎ目が見えないことを目で確かめた)。材料キー water_tex(川と池)。城の堀の water(色だけ)は変えない。
 依頼文(英語): "Seamless tileable texture of a calm river water surface seen from directly above, top-down orthographic view, gentle small ripples and soft reflections, muted blue-green color, natural daylight, no shoreline, no objects, no boats, no people, no text, uniform even lighting across the whole image, photorealistic, square texture for a 3D game"。種(seed)962592。
 権利の注意: 作った絵の使い方は、モデルの Apache-2.0 の権利と Space の使い方の決まりに拠る。写真の素材ではない。
+
+## 城の材料に合わせて Claude が作り直した3枚(2026-12-19・項目 c-castle)
+ユーザーの言葉「絵が足りなくない？」(12-19)を受けて、第5・6便の城の材料を点検した。足りない絵は無く(dark と water は色だけのまま)、合わない絵が4つあったので、新しい材料キーを足した(今のキーは変えない)。作り方: assets/castle/tools/castle_tex_c7.py(種で毎回同じ絵・1024×1024・上下左右がつながる)。
+
+| 素材 | 元 | 使う所(材料キー) |
+|---|---|---|
+| castle_brick_kremlin.jpg | castle_brick_red.jpg(上の「公開者が撮ったパブリックドメインの写真」の赤煉瓦)を深い赤に、目地を暗く塗り直した | brick_small(小さい赤煉瓦・クレムリンの城壁とイスラームの飾り帯) |
+| castle_tapial_layers.jpg | castle_tapial.jpg(Poly Haven の clay_block_wall・CC0)を地に、型枠の段の筋と横木の穴を描き足した | tapial_layers(版築・イスラームの城塞) |
+| castle_gold_leaf.jpg | 写真を使わず手続きで描いた(自作) | gold_leaf(金箔の丸屋根・ねぎ坊主と頂の飾り) |
+
+- brick_grey_wall は絵を作らず、castle_brick_grey.jpg(上の WRAD の絵)を小さく貼るキー(中国の城壁の煉瓦の大きさ)。
+- 権利: 元の絵の権利(パブリックドメイン・CC0)に従う。描き足した所は自作(このハブの物)。
