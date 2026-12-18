@@ -297,7 +297,7 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                 if tg: ev.append([y, tg, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
         C, P = cohesion()
         T = np.array([x['pool'] for x in nat]) + np.bincount(own, tau * MAGIC * np.maximum(np.cos(th), 0), len(nat)) * np.array([0.3 + 0.7 * max(x['wis'], 0) for x in nat])
-        att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat]); mult = np.ones(len(nat))
+        att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat]); mult = np.ones(len(nat)); mmag = np.ones(len(nat))   # mmag=魔導士の分
         alive_k = np.array([k for k, x in enumerate(nat) if x['alive']]); caps_ = np.array([nat[k]['cap'] for k in alive_k])
         for e in ents:
             if y > e['end'] or e.get('gone'):
@@ -338,10 +338,12 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             if o is not None and nat[o]['alive']:
                 pw = e['power'] * (MAGIC[nat[o]['cap']] if e['kind'] == '大魔導士' else 1)
                 mult[o] *= pw
+                if e['kind'] == '大魔導士': mmag[o] *= pw
         for c in CHARS:                                                              # 名前持ちの国: 武の人材は戦に、魔の人材は魔法に、義の人材は結束に効く
             if c['king'] < 0 or not nat[c['king']]['alive']: continue
             b_ = c['band']; kq = c['king']
-            mult[kq] *= (1 + 0.05 * sum(t_['才'] for t_ in b_ if t_['得意'] == '武')) * (1 + 0.05 * sum(t_['才'] for t_ in b_ if t_['得意'] == '魔') * MAGIC[nat[kq]['cap']])
+            mg_ = 1 + 0.05 * sum(t_['才'] for t_ in b_ if t_['得意'] == '魔') * MAGIC[nat[kq]['cap']]
+            mult[kq] *= (1 + 0.05 * sum(t_['才'] for t_ in b_ if t_['得意'] == '武')) * mg_; mmag[kq] *= mg_
             ii = own == kq; th[ii] *= max(0.5, 1 - 0.03 * sum(1 for t_ in b_ if t_['得意'] == '義'))
         strength = P * C * (1 + T / 20) * mult                                          # 強さ=人口×結束×(1+人材)×(魔導士・龍・兵器)                                                # 強さ=人口×結束×(1+人材)
         gen = {k: 1 + int(x['pool'] / 5) for k, x in enumerate(nat)}                    # 人材が多いほど、同じ年に多くの戦を起こせる(将軍)
@@ -357,11 +359,14 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                 if ca is not None and cb is not None and rel.get((min(ca, cb), max(ca, cb))) == '盟友': continue
                 on = (att, dfn) in ongoing
                 if not on and rng.random() > WAR_P: continue
-                true = strength[att] / max(strength[dfn], 1)
+                sa, sd = strength[att], strength[dfn]                                # 主人公のスキル(12-18 21:45 ユーザー): 相手の魔導士を無力化する
+                if PC is not None and PC['king'] == att: sd = sd / mmag[dfn]
+                if PC is not None and PC['king'] == dfn: sa = sa / mmag[att]
+                true = sa / max(sd, 1)
                 if not on and true * math.exp(rng.normal(0, 1.2 * max(0.05, 1 - nat[att]['wis']))) < 1.5: continue
                 gen[att] = gen.get(att, 1) - 1; fought.add(dfn)
                 isl = any(e['kind'] == '浮遊島' and e['owner'] == dfn and not e.get('gone') for e in ents)
-                if rng.random() < strength[att] ** 2 / (strength[att] ** 2 + strength[dfn] ** 2) * (0.5 if isl else 1):
+                if rng.random() < sa ** 2 / (sa ** 2 + sd ** 2) * (0.5 if isl else 1):
                     bord = list(dict.fromkeys([r for uv in pairs[(p_, q_)] for r in uv if own[r] == dfn]))
                     take = bord[:1 + int(min(true, 3)) + int(max(nat[att]['ch'], 0))]; own[take] = att; th[take] = rng.normal(0, 0.5, len(take)); pop[take] *= 0.95
                     nat[att]['won'] = y
