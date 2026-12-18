@@ -137,5 +137,21 @@
  "tp_storehouse_fant",
  "tp_workyard_fant",
  "tp_fields_fant",
- "tp_square2_fant"
+ "tp_square2_fant",
+ "shop_kr_tteok",
+ "shop_cn_noodle",
+ "shop_me_spice",
+ "shop_mea_dates",
+ "shop_in_marigold",
+ "shop_jp_tea",
+ "shop_jp_wagasa",
+ "shop_af_drum",
+ "shop_an_maize",
+ "shop_oc_hook",
+ "shop_ne_ship",
+ "shop_ru_samovar",
+ "shop_tb_wheel",
+ "shop_id_coffee",
+ "shop_alp_cheese",
+ "shop_gr_olive"
 ]
