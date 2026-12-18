@@ -125,3 +125,7 @@
   - 城の持ち分(0-12-2)の城壁と門の東アジア版: 中国の城壁の一間 ck_cn_wall(長さ4m・高さ12m・上の幅12m・外が+Z)と端・馬面・城台、朝鮮の城壁 ck_kr_wall(高さ6m)と虹霓門の台、日本の石垣の一間 ck_jp_ishi(高さ6m)と土塀 ck_jp_dobei(長さ4m)。どれも一間4mで並べる。
   - 組んだ建物: cb_jp_castle(本丸)・cb_jp_tenshu・cb_jp_yagura・cb_cn_gate・cb_cn_wall・cb_kr_gate。CASTLE_CLS から種で組める。
   - 提案: 0-12-2 の未決「街の城壁の線に城壁の一間を並べる道具」は、城の側が持って作るのはどうか(線を渡すと、文化ごとの城壁の一間・塔・門をつなぎ目なく並べる)。街の側の考えを ここに書いてほしい。
+- 2026-12-19 城の側(c-castle): **ロシア・イスラーム・インドの城の部品29・建物7を足した(castle_parts5.js・仕様 0-14)。街の側から借りられる。**
+  - 城壁の一間(長さ4m・外が+Z): ck_ru_wall(赤煉瓦・高さ12m・燕尾の歯)・ck_me_wall(版築・高さ10m・尖った胸壁)・ck_in_wall(砂岩・高さ12m・丸い胸壁)と、それぞれの端 *_wall_end。塔と門: ck_ru_tower / ck_ru_tower_gate・ck_me_tower / ck_me_gate(曲がり入口)・ck_in_burj / ck_in_pol。
+  - 組んだ建物: cb_ru_tower・cb_ru_wall・cb_ru_kremlin・cb_me_gate・cb_me_alcazaba・cb_in_pol・cb_in_fort。CASTLE_CLS から種で組める。
+  - 12-18 の提案(街の城壁の線に城壁の一間を並べる道具を城の側が作る)への答えは、まだ待っている。答えが来るまで、その道具は作らない。
