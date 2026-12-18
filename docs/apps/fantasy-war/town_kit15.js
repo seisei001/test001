@@ -41,11 +41,12 @@ for(const k of ['tapestry_koru','tapestry_rune','wallpanel_serpentine','wallpane
 // カーテン・幕: 窓や戸口に掛ける布(上端に棒)
 for(const k of ['curtain_ger','curtain_batik']) part('dc_'+k,byKey(k)[1],'窓や戸口に掛ける布','窓のカーテン',B=>{
  rod(B,'timber',[-.08,1.52,0],[1.58,1.52,0],.05,.05);panel(B,k,1.5,1.5,0)});
-// 日よけ: 店先の上に斜めに出す布と腕木
+// 日よけ: 店先の上に斜めに出す布と腕木。幅2.2m=タイル1.1mの2回分・奥行き1.1m=1回分で、
+// 絵が横にちょうど2回・縦に1回貼れる(12-18 繰り返しの修正。以前は幅2mで約1.8回・右端で切れた)
 for(const k of ['awning_bamboo','awning_ikat']) part('dc_'+k,byKey(k)[1],'店先の日よけ(斜めの布)','市場の日よけ',B=>{
  const q=(p1,p2,p3,p4)=>{B.two(k,p1,p2,p3);B.two(k,p1,p3,p4)};
- q([0,1,0],[2,1,0],[2,.35,1.1],[0,.35,1.1]);
- [-.05,2.05].forEach(x=>rod(B,'timber',[x,.1,0],[x,.38,1.08],.06,.06))});
+ q([0,1,0],[2.2,1,0],[2.2,.35,1.1],[0,.35,1.1]);
+ [-.05,2.25].forEach(x=>rod(B,'timber',[x,.1,0],[x,.38,1.08],.06,.06))});
 // 掲示板: 壁に付ける板
 for(const k of ['notice_festival','notice_ship']) part('dc_'+k,byKey(k)[1],'お触れや知らせを貼る板','掲示板',B=>{
  panel(B,k,1.2,1.2,0);box(B,'timber',1.32,.09,.09,.6,1.2,-.03,0,'');box(B,'timber',1.32,.09,.09,.6,-.09,-.03,0,'')});
