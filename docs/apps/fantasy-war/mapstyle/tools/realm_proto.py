@@ -123,7 +123,10 @@ def init(R, rng):
         x['name'] = '%s%d' % (x['kind'], k + 1) if x['kind'] != '小国' else '%sの国%d' % (x['reason'], k + 1)
     return own, nat
 
-def run(R, seed, Y, snaps=(), hero=None):
+FLAVOR = ['武', '知', '魔', '商', '義']                                                # 人材の得意(12-18 21:32 ユーザー「人材のフレバー」)
+TRAIT = ['冷静', '豪胆', '皮肉屋', '情に厚い', '野心家', '寡黙', '陽気', '頑固', '奇人', '慎重', '短気', '高潔']
+
+def run(R, seed, Y, snaps=(), hero=None, pc=False):
     rng = np.random.default_rng(seed); own, nat = init(R, rng); m = R['m']; A = R['A']; hop = R['hop']
     pop = R['pop'].astype(float).copy(); th = rng.normal(0, 0.25, m)
     loyal = rng.random(m) < 0.5                                                      # 忠義は両極端(12-18 21:30 ユーザー): 孔明型(離れない)か呂布型(強い方へ移る)
@@ -146,6 +149,10 @@ def run(R, seed, Y, snaps=(), hero=None):
         tgt = 1 if 1 in nb_ else min(nb_, key=lambda j: R['pop'][own == j].sum())   # 崩れた帝国が隣なら、そこを攻める
         wars[(k, tgt)] = int(rng.integers(8, 20)); ev.append([0, '戦争中', nat[k]['name'], nat[tgt]['name']])
     hk = -1
+    PC = None
+    if pc:                                                                            # 主人公(百人隊長)を、小国か大国の領邦に置く
+        cand = np.nonzero(np.isin(own, [k for k, x in enumerate(nat) if x['kind'] in ('小国', '大国')]))[0]
+        PC = dict(loc=int(rng.choice(cand)), band=[], king=-1, ch=0.9, born_y=None, peak=0, peak_y=0, joined=0, left=0)
     if hero:                                                                          # 試し: カリスマのとても強い王を1人置く
         cand = [k for k, x in enumerate(nat) if (x['kind'] == '小国') == (hero == '小国') and x['kind'] != '帝国' and (own == k).any()]
         hk = int(rng.choice(cand)); nat[hk].update(ch=2.0, wis=1.0, age=20, hero=True); ev.append([0, '英雄を置く', nat[hk]['name']])
@@ -167,6 +174,33 @@ def run(R, seed, Y, snaps=(), hero=None):
         # 人材の登用とカリスマの集合(12-18 08:31 ユーザー): 才のある長は、仕える王より強く引く隣の王のもとへ移る。賢い王は自国の人材を登用する
         att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat])
         alive_k = np.array([k for k, x in enumerate(nat) if x['alive']]); caps_ = np.array([nat[k]['cap'] for k in alive_k])
+        if PC is not None and PC['king'] < 0 or (PC is not None and nat[PC['king']]['alive']):
+            # 主人公まわりのチート(12-18 21:32 ユーザー): 世界の中では偶然だが、まわり2領邦の人材のくじが桁外れに寄り、孔明型も出やすい
+            near = hop[PC['loc']] <= 2; mk = near & (rng.random(m) < 0.1)
+            tau[mk] = rng.lognormal(0.5, 0.9, mk.sum()); loyal[mk] = rng.random(mk.sum()) < 0.8
+            for u in np.nonzero(near & (tau > 2.0))[0]:
+                if loyal[u] or rng.random() < 0.3:
+                    PC['band'].append(dict(才=round(float(tau[u]), 1), 得意=FLAVOR[int(rng.integers(5))], 性格=TRAIT[int(rng.integers(len(TRAIT)))],
+                                           忠義='孔明型' if loyal[u] else '呂布型', 年=y))
+                    tau[u] = 1.0; PC['joined'] += 1
+            keep = []
+            for t_ in PC['band']:                                                     # 呂布型は、主人公が弱いと去る
+                if t_['忠義'] == '呂布型' and rng.random() < (0.02 if PC['king'] >= 0 else 0.06): PC['left'] += 1; continue
+                keep.append(t_)
+            PC['band'] = keep; PC['ch'] = min(1.8, 0.9 + 0.02 * len(PC['band']))
+            bs = sum(t_['才'] for t_ in PC['band'])
+            if PC['king'] < 0:                                                        # 旗揚げ: 人材がそろい、仕える国が揺れている時
+                k0 = int(own[PC['loc']]); C0, _ = cohesion()
+                if bs > 15 and (W or C0[k0] < 0.6):
+                    r = np.array([u for u in np.nonzero(hop[PC['loc']] <= 1)[0] if own[u] == k0 and u != nat[k0]['cap']])
+                    if len(r) and (own == k0).sum() > len(r):
+                        k = new_nation(r, y, '独立', nat[k0]['name']); x = nat[k]; x['name'] = '主人公の国%d' % k
+                        x.update(ch=PC['ch'], wis=min(1.2, 0.6 + 0.05 * sum(1 for t_ in PC['band'] if t_['得意'] == '知')), age=25, pc=True)
+                        PC['king'] = k; PC['born_y'] = y; ev.append([y, '主人公の旗揚げ', x['name'], nat[k0]['name'], int(len(r)), len(PC['band'])])
+            else:
+                x = nat[PC['king']]; x['ch'] = max(x['ch'], PC['ch']); x['pool'] = max(x['pool'], bs); PC['loc'] = x['cap']
+            att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat])
+            alive_k = np.array([k for k, x in enumerate(nat) if x['alive']]); caps_ = np.array([nat[k]['cap'] for k in alive_k])
         for u in np.nonzero((tau > 2.0) & ~loyal)[0]:                                   # 移るのは呂布型だけ                                            # 名声は国境を越えて届く(都から8領邦まで)
             k0 = own[u]; near = alive_k[hop[u, caps_] <= 8]
             if not len(near): continue
@@ -219,6 +253,7 @@ def run(R, seed, Y, snaps=(), hero=None):
         for k, x in enumerate(nat):                                                  # 代替わり
             if not x['alive']: continue
             x['age'] += 1; x['dyn'] += 1
+            if x.get('pc') and x['age'] < 65: continue                              # 主人公は65歳までは死なない(試作の仮)
             if rng.random() < 0.01 + max(0, x['age'] - 40) * 0.004:
                 x['pool'] *= 0.6 if x['ch'] < 0.8 else 0.9; tg = ruler(x, rng, y, W)
                 if x['ch'] < 0.8 and x.get('gov'):                                   # 弱い後継ぎ: 長官(将軍)が自分の持ち場ごと独立する
@@ -273,6 +308,10 @@ def run(R, seed, Y, snaps=(), hero=None):
             if o is not None and nat[o]['alive']:
                 pw = e['power'] * (MAGIC[nat[o]['cap']] if e['kind'] == '大魔導士' else 1)
                 mult[o] *= pw
+        if PC is not None and PC['king'] >= 0 and nat[PC['king']]['alive']:           # 主人公の国: 武の人材は戦に、魔の人材は魔法に、義の人材は結束に効く
+            b_ = PC['band']; kq = PC['king']
+            mult[kq] *= (1 + 0.05 * sum(t_['才'] for t_ in b_ if t_['得意'] == '武')) * (1 + 0.05 * sum(t_['才'] for t_ in b_ if t_['得意'] == '魔') * MAGIC[nat[kq]['cap']])
+            ii = own == kq; th[ii] *= max(0.5, 1 - 0.03 * sum(1 for t_ in b_ if t_['得意'] == '義'))
         strength = P * C * (1 + T / 20) * mult                                          # 強さ=人口×結束×(1+人材)×(魔導士・龍・兵器)                                                # 強さ=人口×結束×(1+人材)
         gen = {k: 1 + int(x['pool'] / 5) for k, x in enumerate(nat)}                    # 人材が多いほど、同じ年に多くの戦を起こせる(将軍)
         bm = own[A[:, 0]] != own[A[:, 1]]; pairs = {}
@@ -353,10 +392,13 @@ def run(R, seed, Y, snaps=(), hero=None):
         coh.append([round(float(C[k]), 3) if nat[k]['alive'] else 0 for k in range(N_EMP)])
         cnt.append([y, int((sz > 0).sum()), int(sz.max()), W])
         if y in snaps: pics[y] = own.copy()
+        if PC is not None and PC['king'] >= 0:
+            sk = int((own == PC['king']).sum())
+            if sk > PC['peak']: PC['peak'], PC['peak_y'] = sk, y
         if hk >= 0:
             if hruled and not nat[hk].get('hero'): hruled = False; ev.append([y, '英雄が死ぬ', nat[hk]['name'], int(sz[hk])])
             hsz.append([int(sz[hk]) if nat[hk]['alive'] else 0, hruled])
-    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh, hsz=hsz, hk=hk, moved=moved, ents=ents)
+    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh, hsz=hsz, hk=hk, moved=moved, ents=ents, PC=PC)
 
 def draw(D, R, own, nat, path):
     q = 3; im = Image.new('RGB', (D['w'] * q, D['h'] * q), (30, 60, 110)); dr = ImageDraw.Draw(im)
