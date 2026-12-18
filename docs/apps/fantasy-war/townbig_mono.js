@@ -65,9 +65,9 @@ export class BigBuilding extends Mono{
   else{st=order.find(s=>C.stages[s]&&fitsN(s)>=C.stages[s].n[0]);if(!st)return{fail:true,why:'区画に入らない(いちばん小さい段も入らない)'}}
   const S=C.stages[st],hi=fitsN(st),roll=dice(mixSeed(this.seed,'n'));
   const n=this.m.n||S.n[0]+Math.floor(roll()*(hi-S.n[0]+1));
-  return{st,n}}
+  return{st,n,lay:this.pickLayout?this.pickLayout(st):null}}
  fill(){const p=this.plan();if(p.fail){this.fail={fail:true,seat:'段',why:p.why};this.members={};return{fail:this.fail,kids:[]}}
-  this.st=p.st;this.n=p.n;this.pal={...(PAL[this.culture]||{}),...(this.cons.land||{})};return super.fill()}
+  this.st=p.st;this.n=p.n;this.lay=p.lay;this.pal={...((this.constructor.PAL||PAL)[this.culture]||{}),...(this.cons.land||{})};return super.fill()}
  get culture(){return this.m.culture||this.cons.culture||'eu'}
  registry(){return this.m.reg||BIG_REG}
 }
@@ -76,10 +76,12 @@ export class BigBuilding extends Mono{
 export class FaithWest extends BigBuilding{
  static type='big:faith:west';static role='big:faith';static family='west';static cultures=['eu','eub','fant','ne','alp'];
  static name_='信仰の系統・西(礼拝堂・教区の教会・大聖堂)';
+ static arch='街の大きな建物・信仰の系統(西)。手本は英仏独の村と町の教会と大聖堂(ゴシックとロマネスク)。大きさは街の中規模に縮めた見立て(parts_spec 0-17)';
  // 外形: 幅は控え壁と飛び梁の外まで。fixed=正面(塔の奥行きの最大)+後陣(+大は翼廊12m と内陣の一間6m)
- static stages={S:{w:10,bay:4,n:[3,5],fixed:FW.S.tw+FW.S.ap,h:25},
-  M:{w:20,bay:5,n:[4,6],fixed:FW.M.tw+FW.M.ap,h:40},
-  L:{w:30,bay:6,n:[4,6],fixed:FW.L.tdep+FW.L.trd+FW.L.bay+FW.L.ap,h:55}};
+ // 軒の出・後陣の屋根・飛び梁の小尖塔まで含めた外形(組んで測った値を切り上げ。townbig_test で確かめる)
+ static stages={S:{w:10,bay:4,n:[3,5],fixed:10,h:25},
+  M:{w:20,bay:5,n:[4,6],fixed:12.5,h:40},
+  L:{w:32,bay:6,n:[4,6],fixed:33.5,h:55}};
  get seatList(){const st=this.st||'S',r=k=>'faith:'+st+':'+k;
   const L=[{name:'正面',role:r('front')},{name:'身廊',role:r('bay'),count:o=>o.n,group:'bay'}];
   if(st==='L')L.push({name:'翼廊',role:r('transept')},{name:'内陣',role:r('bay'),group:'bay'});
@@ -98,16 +100,73 @@ export class FaithWest extends BigBuilding{
   return{at:[0,0,0],mat}}
 }
 
+// ---- 信仰の系統・東アジアの族(お堂 → 本堂と鐘楼 → 塔のある伽藍。部品は townbig_kit2.js) ----
+// 日本・中国・朝鮮で、屋根の形・塔の造り・伽藍の並べ方の重みが変わる(似合う文化)。材料は PAL_E で差し替える
+export const PAL_E={jp:{},kr:{paint_red:'timber_red',timber:'door_green'},cn:{plaster:'paint_red',timber:'door_green'},
+ tb:{paint_red:'timber_red',timber:'paint_red'},bt:{paint_red:'timber_red',plaster:'paint_white'}};
+const ec=(id,role,cultures,o={})=>BIG_REG.add({kind:'part',id,role,family:'east',paint:true,cultures,...o});
+ec('fe_hall_S_iri','faithE:S:hall',['jp','kr']);ec('fe_hall_S_yose','faithE:S:hall',['cn','kr']);ec('fe_hall_S_hogyo','faithE:S:hall',['jp'],{weight:.6});
+ec('fe_gate_S_shi','faithE:S:gate',['jp','cn','kr']);ec('fe_gate_S_mune','faithE:S:gate',['jp'],{weight:.7});
+ec('fe_lantern','faithE:lantern',['jp','cn','kr']);ec('fe_path8','faithE:path',['jp','cn','kr']);
+ec('fe_hall_M_iri','faithE:M:hall',['jp','kr']);ec('fe_hall_M_moko','faithE:M:hall',['jp','cn']);
+ec('fe_gate_M_ro','faithE:M:gate',['jp','cn']);ec('fe_gate_M_hak','faithE:M:gate',['jp','kr']);
+ec('fe_bell_M_hak','faithE:bell',['jp']);ec('fe_bell_M_open','faithE:bell',['cn','kr','jp'],{weight:.8});
+// 塔は塗り替えない(paint:false)。朝鮮の石塔を日本の寺に、中国の塼塔を朝鮮の寺に建てない(似合う文化に無い時だけ、緩め方で同じ族の塔を使う)
+ec('fe_pag3','faithE:M:pagoda',['jp','cn'],{has:['wood_pagoda'],paint:false});ec('fe_pag_stone3','faithE:M:pagoda',['kr'],{has:['stone_pagoda'],paint:false});
+ec('fe_pag5','faithE:L:pagoda',['jp','kr'],{has:['wood_pagoda'],paint:false});ec('fe_pag_brick','faithE:L:pagoda',['cn'],{has:['brick_pagoda'],paint:false});
+ec('fe_hall_L_moko','faithE:L:hall',['jp']);ec('fe_hall_L_jyu','faithE:L:hall',['cn','kr']);ec('fe_hall_L_kodo','faithE:L:lecture',['jp','cn','kr']);
+ec('fe_gate_L_nan','faithE:L:gate',['jp','cn']);ec('fe_gate_L_tri','faithE:L:gate',['cn']);
+ec('fe_cor4','faithE:cloister',['jp','cn','kr']);ec('fe_cor_corner','faithE:corner',['jp','cn','kr']);ec('fe_court','faithE:court',['jp','cn','kr']);
+// 伽藍の並べ方(大): side=金堂と塔が横に並ぶ(法隆寺)・axis=門・塔・金堂・講堂が一直線(四天王寺)・twin=金堂の前に塔が2つ(薬師寺・仏国寺)。文化ごとの重み
+const LAYW={jp:{side:4,axis:4,twin:2},cn:{side:1,axis:8,twin:2},kr:{side:1,axis:5,twin:5}};
+export class FaithEast extends BigBuilding{
+ static type='big:faith:east';static role='big:faith';static family='east';static cultures=['jp','cn','kr'];static PAL=PAL_E;
+ static name_='信仰の系統・東アジア(お堂・本堂と鐘楼・伽藍)';static stageNames={S:'お堂(小)',M:'本堂と鐘楼(中)',L:'伽藍(大)'};
+ static arch='街の大きな建物・信仰の系統(東アジア)。手本は法隆寺・四天王寺・薬師寺の伽藍、中国の大雄宝殿と塼塔、朝鮮の石塔。大きさは街の中規模に縮めた見立て(parts_spec 0-17-2)';
+ // 外形(軒の出まで・真ん中が原点・表=+Z): 小 14×26m・中 30×43m・大 48×62m(一間の数で伸ばさない。区画の奥行きは種で変えない)
+ static stages={S:{w:14,bay:1,n:[1,1],fixed:25,h:13},M:{w:30,bay:1,n:[1,1],fixed:42,h:28},L:{w:48,bay:1,n:[1,1],fixed:61,h:42}};
+ pickLayout(st){if(st!=='L')return null;const W=LAYW[this.culture]||LAYW.jp,r=dice(mixSeed(this.seed,'layout'))(),t=W.side+W.axis+W.twin;return r*t<W.side?'side':r*t<W.side+W.axis?'axis':'twin'}
+ get seatList(){const st=this.st||'S',r=k=>'faithE:'+st+':'+k;
+  if(st==='S')return[{name:'堂',role:r('hall')},{name:'門',role:r('gate')},{name:'参道',role:'faithE:path'},{name:'灯籠',role:'faithE:lantern',count:2,group:'lantern'}];
+  if(st==='M')return[{name:'本堂',role:r('hall')},{name:'門',role:r('gate')},{name:'鐘楼',role:'faithE:bell'},{name:'塔',role:r('pagoda'),optional:true,count:o=>dice(mixSeed(o.seed,'pagoda'))()<.45?1:0},
+   {name:'参道',role:'faithE:path',count:2,group:'path'},{name:'灯籠',role:'faithE:lantern',count:2,group:'lantern'}];
+  const twin=this.lay==='twin';
+  return[{name:'塔',role:twin?'faithE:M:pagoda':r('pagoda'),count:twin?2:1,group:'pagoda'},{name:'金堂',role:r('hall')},{name:'南大門',role:r('gate')},{name:'講堂',role:r('lecture')},
+   {name:'中庭',role:'faithE:court'},{name:'回廊',role:'faithE:cloister',count:COR.length,group:'cor'},{name:'回廊の角',role:'faithE:corner',count:4,group:'corner'},
+   {name:'鐘楼',role:'faithE:bell'},{name:'灯籠',role:'faithE:lantern',count:2,group:'lantern'}]}
+ layout(seat,c,i,n){const st=this.st,mat=this.pal,o=(x,z,ry=0,y=0)=>({at:[x,y,z],ry,mat});
+  if(st==='S'){const d=-.35;if(seat.name==='堂')return o(0,-5.8+d);if(seat.name==='門')return o(0,10.5+d);if(seat.name==='参道')return o(0,4.6+d);return o(i?2.3:-2.3,6.2+d)}
+  if(st==='M'){const d=-.25;if(seat.name==='本堂')return o(0,-11+d);if(seat.name==='門')return o(0,16.8+d);if(seat.name==='鐘楼')return o(9.5,3.5+d);if(seat.name==='塔')return o(-9.5,3.5+d);
+   if(seat.name==='参道')return o(0,(i?8.9:.9)+d);return o(i?2.6:-2.6,6+d)}
+  // 大: 回廊は x -20〜20・z -12.5〜23.5(講堂の奥 -28.5 から南大門の表 29.7 までの真ん中が原点になるよう z に -0.6 ずらす)
+  const dz=-.6,L=this.lay;
+  if(seat.name==='塔'){if(L==='side')return o(-10.5,4+dz);if(L==='axis')return o(0,12.5+dz);return o(i?10:-10,13+dz)}
+  if(seat.name==='金堂'){if(L==='side')return o(6.8,4+dz);return o(0,-1.5+dz)}
+  if(seat.name==='南大門')return o(0,25.5+dz);if(seat.name==='講堂')return o(0,-20.5+dz);if(seat.name==='中庭')return o(0,5.5+dz);
+  if(seat.name==='回廊'){const q=COR[i];return o(q[0],q[1]+dz,q[2])}
+  if(seat.name==='回廊の角'){const q=[[-20,-12.5],[20,-12.5],[-20,23.5],[20,23.5]][i];return o(q[0],q[1]+dz)}
+  if(seat.name==='鐘楼')return o(-17,-21+dz);return o(i?3:-3,L==='axis'?19+dz:19+dz)}
+}
+// 回廊の一間の場所(x, z, 向き)。左右の辺は z の向きのまま、前と奥の辺は90度回す。外側(格子窓)が外を向くように
+const COR=[];for(let k=0;k<8;k++){const z=-8.5+4*k;COR.push([-20,z,0],[20,z,180])}
+for(let k=0;k<9;k++){const x=-16+4*k;COR.push([x,-12.5,90])}
+for(const x of[-14.5,-10.5,10.5,14.5])COR.push([x,23.5,270]);
+
 // ---- 作業台と街から使う口 ----
 // 作業台(parts_bench.html)は「段ごとの型」を1つずつ並べ、種で見比べる。make(種,{culture}) → {rec, src}(家と城のクラスと同じ口)
 const STN={S:'礼拝堂(小)',M:'教区の教会(中)',L:'大聖堂(大)'};
-export function bigRecipe(Cls,seed,{culture='eu',stage,lot,built}={}){
+export function bigRecipe(Cls,seed,{culture=Cls.cultures[0],stage,lot,built}={}){
  const o=new Cls(null,{stage,culture,built,cons:{culture,family:Cls.family,lot,year:built}},seed);o.fill();
- const rec=o.recipe({id:Cls.type+(stage?':'+stage:''),name:Cls.name_+(stage?' '+STN[stage]:''),
-  model:{arch:'街の大きな建物・信仰の系統(西)。手本は英仏独の村と町の教会と大聖堂(ゴシックとロマネスク)。大きさは街の中規模に縮めた見立て(parts_spec 0-17)',photos:[],checked:''}});
+ const rec=o.recipe({id:Cls.type+(stage?':'+stage:''),name:Cls.name_+(stage?' '+(Cls.stageNames||STN)[stage]:''),
+  model:{arch:Cls.arch,photos:[],checked:''}});
  rec.culture=culture;
- return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+'・身廊の一間 '+(o.n||'?')+'・'+(o.members&&o.members['正面']&&o.members['正面'][0]?o.members['正面'][0].id:'?')+(o.fail?'・組めない: '+o.fail.why:'')}}
-export const BIG_CLASSES=[FaithWest];
-export const BIG_BENCH=['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:STN[st]+'・信仰の系統・西',cult:FaithWest.cultures,stage:st,varies:true,
+ const top=o.members?Object.entries(o.members).filter(([k,v])=>v.length).slice(0,3).map(([k,v])=>k+'='+v[0].id).join('・'):'';
+ return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
+export const BIG_CLASSES=[FaithWest,FaithEast];
+const STE={S:'お堂(小)',M:'本堂と鐘楼(中)',L:'伽藍(大)'};
+export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:STN[st]+'・信仰の系統・西',cult:FaithWest.cultures,stage:st,varies:true,
  why:()=>'種で正面の形・様式(ゴシックかロマネスク)・身廊の一間の数・交差部の塔が変わる',
- make(seed,o={}){return bigRecipe(FaithWest,seed,{culture:o.culture||'eu',stage:st})}}));
+ make(seed,o={}){return bigRecipe(FaithWest,seed,{culture:o.culture||'eu',stage:st})}})),
+ ...['S','M','L'].map(st=>({id:'big:faith:east:'+st,name:STE[st]+'・信仰の系統・東アジア',cult:FaithEast.cultures,stage:st,varies:true,
+ why:()=>'種で堂の屋根の形・門・鐘楼・塔(中は有る無し)・伽藍の並べ方(大)が変わる',
+ make(seed,o={}){return bigRecipe(FaithEast,seed,{culture:o.culture||'jp',stage:st})}}))];

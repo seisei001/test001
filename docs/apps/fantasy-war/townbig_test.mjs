@@ -7,7 +7,7 @@ const D=new URL('./',import.meta.url).href;
 import {register} from 'node:module';
 register('data:text/javascript,'+encodeURIComponent('let V;export function initialize(d){V=d.three}export async function resolve(s,c,n){return s==="three"?{url:V,shortCircuit:true}:n(s,c)}'),
  {data:{three:new URL('../sekai-hex/design/vendor/three.module.min.js',import.meta.url).href}});
-await import(D+'townbig_kit1.js');
+await import(D+'townbig_kit1.js');await import(D+'townbig_kit2.js');
 const K1=await import(D+'fantasy_kit1.js');const {checkHouse}=await import(D+'parts_check.js');const {MATERIALS}=await import(D+'parts_common.js');
 const T=await import(D+'townbig_mono.js');
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('NG',m)}};
@@ -34,7 +34,29 @@ for(const st of ['S','M','L'])ok(cnt[st].size>=4,'種でばらつく '+st+' '+cn
 const lot=(w,d,sd=1)=>T.bigRecipe(C,sd,{culture:'eu',lot:{w,d}});
 ok(!!lot(8,30).rec.fail,'幅8mの区画には入らない');
 ok(lot(12,30).obj.st==='S','幅12mは礼拝堂');ok(lot(22,45).obj.st==='M','幅22m・奥行き45mは教区の教会');ok(lot(32,70).obj.st==='L','幅32m・奥行き70mは大聖堂');
+for(const st of ['S','M','L']){const S=C.stages[st];for(const sd of [1,2,3,4,5,6]){const o=T.bigRecipe(C,sd,{culture:'eu',stage:st}),p=o.rec.parts;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+ for(const q of p){const B=geo(q.p);for(const k in B.g){const g=B.g[k];for(let i=0;i<g.length;i+=3){x0=Math.min(x0,g[i]+q.at[0]);x1=Math.max(x1,g[i]+q.at[0]);z0=Math.min(z0,g[i+2]+q.at[2]);z1=Math.max(z1,g[i+2]+q.at[2])}}}
+ ok(x1-x0<=S.w+.01&&z1-z0<=S.fixed+S.bay*o.obj.n+.01,'申告の外形に入る '+st+sd+' '+(x1-x0).toFixed(1)+'×'+(z1-z0).toFixed(1))}}
 for(let sd=1;sd<=20;sd++){const o=lot(32,60,sd).obj;ok(o.st==='L'&&o.n<=4,'奥行き60mの大聖堂は一間4つまで '+sd);
  const p=lot(32,60,sd).rec.parts;let z0=1e9,z1=-1e9;for(const q of p){const B=geo(q.p);for(const k in B.g){const g=B.g[k];for(let i=2;i<g.length;i+=3){z0=Math.min(z0,g[i]+q.at[2]);z1=Math.max(z1,g[i]+q.at[2])}}}ok(z1-z0<=60.5,'奥行き60mに入る '+sd+' '+(z1-z0).toFixed(1))}
 ok(!!T.bigRecipe(C,1,{culture:'eu',stage:'L',lot:{w:30,d:40}}).rec.fail,'段を指定して入らない時は組まない');
+// ---- 東アジアの族(寺) ----
+const E=T.FaithEast,ce={};
+for(const st of ['S','M','L'])for(const cu of E.cultures)for(let sd=1;sd<=9;sd++){
+ const a=T.bigRecipe(E,sd,{culture:cu,stage:st}),b=T.bigRecipe(E,sd,{culture:cu,stage:st});
+ ok(JSON.stringify(a.rec.parts)===JSON.stringify(b.rec.parts),'寺 同じ入力で同じ答え '+st+cu+sd);ok(!a.rec.fail&&a.rec.parts.length>0,'寺 組める '+st+cu+sd);
+ const M=a.obj.members,L=a.rec.parts.map(q=>({key:q.p,x:q.at[0],y:q.at[1],z:q.at[2],ry:(q.ry||0)*Math.PI/180,rx:0}));
+ const r=checkHouse(L,geo,MATERIALS,{model:{photos:['試験'],checked:'試験'}},{}),nb=r.res.filter(x=>x.lvl==='ng'||x.lvl==='warn');ok(!nb.length,'寺 検査 '+st+cu+sd+' '+nb.map(x=>x.k+' '+x.msg).join('/'));
+ for(const e of (M['塔']||[])){const c=T.BIG_REG.get(e.id);ok(c.cultures.includes(cu),'寺 塔は似合う文化だけ(塗り替えない) '+st+cu+sd+' '+e.id)}
+ if(M['回廊'])ok(new Set(M['回廊'].map(e=>e.id)).size===1&&new Set((M['塔']||[]).map(e=>e.id)).size<=1,'寺 回廊と2つの塔はそろう '+st+cu+sd);
+ if(st==='L'){ce[cu]=ce[cu]||{};ce[cu][a.obj.lay]=(ce[cu][a.obj.lay]||0)+1}
+}
+for(let sd=10;sd<70;sd++){const lay=T.bigRecipe(E,sd,{culture:'cn',stage:'L'}).obj.lay;ce.cn2=ce.cn2||{};ce.cn2[lay]=(ce.cn2[lay]||0)+1}
+ok((ce.cn2.axis||0)>(ce.cn2.side||0),'中国の伽藍は一直線が多い '+JSON.stringify(ce.cn2));
+ok(Object.keys(ce.jp).length>=2,'日本の伽藍は並べ方が種で変わる '+JSON.stringify(ce.jp));
+ok(!!T.bigRecipe(E,1,{culture:'jp',lot:{w:10,d:30}}).rec.fail,'寺 幅10mの区画には入らない');
+ok(T.bigRecipe(E,1,{culture:'jp',lot:{w:30,d:45}}).obj.st==='M','寺 30×45mは本堂と鐘楼');ok(T.bigRecipe(E,1,{culture:'jp',lot:{w:50,d:65}}).obj.st==='L','寺 50×65mは伽藍');
+for(const st of ['S','M','L']){const S=E.stages[st];for(let sd=1;sd<=6;sd++){const p=T.bigRecipe(E,sd,{culture:'jp',stage:st}).rec.parts;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+ for(const q of p){const B=geo(q.p),c=Math.cos((q.ry||0)*Math.PI/180),s=Math.sin((q.ry||0)*Math.PI/180);for(const k in B.g){const g=B.g[k];for(let i=0;i<g.length;i+=3){const x=g[i]*c+g[i+2]*s+q.at[0],z=-g[i]*s+g[i+2]*c+q.at[2];x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}}}
+ ok(x1-x0<=S.w+.01&&z1-z0<=S.fixed+S.bay+.01,'寺 申告の外形に入る '+st+sd+' '+(x1-x0).toFixed(1)+'×'+(z1-z0).toFixed(1))}}
 console.log('townbig_test: '+n+' 件中 '+(bad?bad+' 件 不合格':'すべて合格'));

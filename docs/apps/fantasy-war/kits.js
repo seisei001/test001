@@ -28,6 +28,8 @@ import './townpart_kit1.js';
 import './townpart_kit2.js';
 // 12-19 街の大きな建物 第1回: 信仰の系統・西の族(礼拝堂・教区の教会・大聖堂。組み方は townbig_mono.js・仕様 parts_spec.html 0-17)
 import './townbig_kit1.js';
+// 12-19 第2回: 信仰の系統・東アジアの族(お堂・本堂と鐘楼・伽藍。仕様 0-17-2)
+import './townbig_kit2.js';
 // 12-17 動的メンバー部品コンテナ(注文部品)の作り手。設計は part_container.md、項目 m-partcontainer
 import './part_kinds.js';
 import './town_kit14.js';

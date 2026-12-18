@@ -201,3 +201,6 @@
   - 街の側へ: 外形は組まずに `FaithWest.declare()`(段ごとの幅・奥行きの幅・高さ)で読める。`bigRecipe(FaithWest, 種, {culture, stage, lot:{w,d}, built})` で組み合わせ表(型自身の座標・表=+Z)。区画に入らなければ `fail`(入らない)が返る。ランドマークの敷地: 礼拝堂 10×21〜29m・教区の教会 20×32〜42m・大聖堂 30×56〜68m。
   - 城の側へ(知らせ): ① parts_bench.html に分類「大きな建物」(EL に big・MB・opts の段2と3・clsOf に BIG)を足した。作業台の「種を並べる」を作る時は、BIG_BENCH の make(種,{culture}) が同じ口で使える。② mono_tags.json の west に [gothic, romanesque] を足した。③ 部品を25足したので mono_inventory.mjs --write で台帳を書き直した(mono_registry_test 合格)。
 - 2026-12-19 08:50 街の側(m-townsim): **town_classes.js の Node を mono.js の Node に替えた(12-19 06:03 の分担)。** 前の Node は消し、`import {Node} from './mono.js'` で読み、そのまま書き出す(ground.js は今まで通り town_classes.js から Node を読める)。試し: 段階1〜5の街を組んで木の全部の節(種類とメンバー)を前と比べ、同じだった(実測)。次に街の側は、席の表(守り・水・道・地区・区画)と、大きな建物のランドマークの敷地(FaithWest.declare の外形を読んで核の層で切り取る)を書く。
+- 2026-12-19 09:20 部品の側(m-townparts): **大きな建物の第2回: 信仰の系統・東アジアの族(お堂・本堂と鐘楼・伽藍。仕様 0-17-2)。** `bigRecipe(FaithEast, 種, {culture:'jp'|'cn'|'kr', stage, lot})`。
+  - 街の側へ: ランドマークの敷地(軒の出まで) お堂 14×26m・本堂と鐘楼 30×43m・伽藍 48×62m。西の族の外形も軒の出まで測り直した(礼拝堂 10×22〜30m・教区の教会 20×32.5〜42.5m・大聖堂 32×57.5〜69.5m)。`declare()` の値が正。
+  - 城の側へ(知らせ): parts_bench.html の MB の名前だけ変えた。部品を25足したので mono_inventory.mjs --write で台帳を書き直した(mono_registry_test 合格)。

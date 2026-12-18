@@ -115,7 +115,7 @@ function transept(B,g){const P=FW.L,hx=P.trw/2,hd=P.trd/2;
   portalX(B,s*hx,s,0,4,8,2.6,g);
   if(g){plate(B,'stone_rough',circ(3.5,20),[s*(hx+.02),14,0],Z,Y);plate(B,'glass_rose',circ(3,20),[s*(hx+.04),14,0],Z,Y)}
   else{[-2.4,2.4].forEach(o=>winX(B,GL,s*hx,s,o,9,roundA(1.6,4)));plate(B,'glass_rose',circ(1.6,16),[s*(hx+.04),17,0],Z,Y)}
-  [-1,1].forEach(b=>box(B,'stone_rough',g?1:1.2,P.nh*(g?.8:1),g?1:.5,s*(hx+(g?.5:.25)),0,b*(hd-.5)))})}
+  [-1,1].forEach(b=>box(B,'stone_rough',g?.9:1.2,P.nh*(g?.8:1),g?1:.5,s*(hx+(g?.45:.25)),0,b*(hd-.5)))})}
 // ==================== 交差部の塔(大だけ。棟の上) ====================
 function fleche(B){ring(B,'slate',1.5,1.5,0,4,8,{ph:PI/8});[0,1,2,3,4,5,6,7].forEach(i=>{const a=PI/8+PI/4*i;plate(B,DK,pointed(.6,2.4),[1.42*Math.cos(a),.8,1.42*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y)});
  ring(B,'slate',1.75,0,4,14,8,{ph:PI/8})}
