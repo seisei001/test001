@@ -8,24 +8,9 @@ function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, k) => [a[0] * k, a[1] * k];
 const len = a => Math.hypot(a[0], a[1]), nrm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; };
 
-export class Node {
-  constructor(parent, m, seed) { this.parent = parent; this.m = m; this.seed = seed >>> 0; this.kids = null; this.needers = new Set(); }
-  get kind() { return this.constructor.name; }
-  construct() { return []; }                      // 子を作る(各クラスで書く)
-  need(who, depth = 99) {                          // who が depth 段下まで必要とする
-    this.needers.add(who);
-    if (depth > 0) { if (!this.kids) this.kids = this.construct(); for (const k of this.kids) k.need(who, depth - 1); }
-    return this;
-  }
-  release(who) {                                    // who がもう必要としない。誰もいなくなったら壊す
-    this.needers.delete(who);
-    if (this.kids) for (const k of this.kids) k.release(who);
-    if (!this.needers.size) this.destruct();
-  }
-  destruct() { if (this.kids) for (const k of this.kids) k.destruct(); this.kids = null; }
-  *walk() { yield this; if (this.kids) for (const k of this.kids) yield* k.walk(); }
-  all(K) { const o = []; for (const n of this.walk()) if (n instanceof K) o.push(n); return o; }
-}
+// 必要な時に作る・壊すの口は、親の基準クラス「物」(mono.js・城の側が持つ)から読む(12-19 06:03 ユーザー決定の分担。口の形は前の Node と同じ)
+import {Node} from './mono.js';
+export {Node};
 
 // ---- 街: メンバーは townsim.py の必須メンバー(場所・段階・人口・文化・経済・軍・創建の年・種) ----
 export class Town extends Node {
