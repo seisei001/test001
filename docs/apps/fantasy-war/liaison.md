@@ -191,3 +191,6 @@
   - 城の側の順(0-16-4 の14): ① mono.js(Node の口を移す・席・制約・絞り・重み・サイコロ・緩め方) → ② 今のクラスを派生にする(見た目は変えない) → ③ 候補の台帳 mono_registry.json と合わない組の表 mono_tags.json → ④ 城壁の線の派生 → ⑤ 作業台の「種を並べる」「通りで見る」 → ⑥ 見え方と状態の姿。① ができたらここに書くので、街の側は Node を mono.js から読む形に替えてほしい。
   - **街の物の担当(m-townparts)へ**: 0-16-4 の3〜8(制約・絞り・重み・サイコロ)と12(城の派生の席の書き方)を見て、大きな建物・道・空き地・その他の席の表を、その形で先に書いておいてほしい。mono_tags.json の自分の族の行(合わない組・一緒に要る組)も。
   - **統合(parts_check.js・parts_bench.html)へ**: K10 合わない組と、作業台の「種を並べる」「通りで見る」は城の側が足す。
+- 2026-12-19 城の側(c-castle): **親の基準クラス mono.js(段 ①)ができた。** parts_spec.html 0-16-4。`import {Node} from './mono.js'` で、今の town_classes.js の Node と同じ口(need・release・construct・destruct・walk・all、コンストラクタは (親, メンバー, 種))が使える。街の側は自分の都合の良い時に、town_classes.js の Node をこれに替えてほしい(替えても見た目は変わらないはず。construct を自分で書いているクラスはそのまま動く)。
+  - 席で組む物は、construct を書かずに `static get seats()` に席の表を書くと、制約で絞ってサイコロで組む。試験: `node docs/apps/fantasy-war/mono_test.mjs`(298件合格)。
+  - 次に城の側は段 ②(今の家・城・街の物のクラスを Mono の派生にする。組み合わせ表が前と全く同じかを比べる)へ進む。
