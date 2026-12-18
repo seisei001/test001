@@ -126,6 +126,7 @@ def init(R, rng):
 def run(R, seed, Y, snaps=(), hero=None):
     rng = np.random.default_rng(seed); own, nat = init(R, rng); m = R['m']; A = R['A']; hop = R['hop']
     pop = R['pop'].astype(float).copy(); th = rng.normal(0, 0.25, m)
+    loyal = rng.random(m) < 0.5                                                      # 忠義は両極端(12-18 21:30 ユーザー): 孔明型(離れない)か呂布型(強い方へ移る)
     tau = rng.lognormal(0, 0.6, m)                                                   # 領邦の長の才(人材)。ほとんどは1前後、まれに大きい
     for x in nat: x['pool'] = 0.0                                                    # 王のもとに集まった人材(将軍・参謀)の才の合計
     moved = 0; ents = []
@@ -162,15 +163,15 @@ def run(R, seed, Y, snaps=(), hero=None):
         return k
     for y in range(1, Y + 1):
         pop *= 1.004
-        rr_ = rng.random(m) < 1 / 30; tau[rr_] = rng.lognormal(0, 0.6 * (1 + 0.8 * (y <= wave_end)), rr_.sum())   # 長の代替わりで才が変わる。波の時は孔明のような桁外れの才も出る
+        rr_ = rng.random(m) < 1 / 30; tau[rr_] = rng.lognormal(0, 0.6 * (1 + 0.8 * (y <= wave_end)), rr_.sum())   # 長の代替わりで才が変わる。波の時は孔明のような桁外れの才も出る; loyal[rr_] = rng.random(rr_.sum()) < 0.5
         # 人材の登用とカリスマの集合(12-18 08:31 ユーザー): 才のある長は、仕える王より強く引く隣の王のもとへ移る。賢い王は自国の人材を登用する
         att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat])
         alive_k = np.array([k for k, x in enumerate(nat) if x['alive']]); caps_ = np.array([nat[k]['cap'] for k in alive_k])
-        for u in np.nonzero(tau > 2.0)[0]:                                            # 名声は国境を越えて届く(都から8領邦まで)
+        for u in np.nonzero((tau > 2.0) & ~loyal)[0]:                                   # 移るのは呂布型だけ                                            # 名声は国境を越えて届く(都から8領邦まで)
             k0 = own[u]; near = alive_k[hop[u, caps_] <= 8]
             if not len(near): continue
             bk = near[np.argmax(att_k[near])]
-            if bk != k0 and att_k[bk] > att_k[k0] + 0.5 - 0.3 * (np.cos(th[u]) < 0.5): nat[bk]['pool'] += tau[u]; tau[u] = 1.0; moved += 1
+            if bk != k0 and att_k[bk] > att_k[k0] + 0.2: nat[bk]['pool'] += tau[u]; tau[u] = 1.0; moved += 1
         for k, x in enumerate(nat):
             if x['alive']: x['pool'] = x['pool'] * 0.97 + 0.03 * max(x['wis'], 0) * tau[(own == k) & (tau > 1.5)].sum()
         if y > wave_end and rng.random() < WAVE_P: wave_end = y + WAVE_LEN; ev.append([y, '時代の波', '始まり'])
@@ -184,7 +185,7 @@ def run(R, seed, Y, snaps=(), hero=None):
                         mw = mw * (R.get('pool', np.ones(m)) & (R.get('vein', np.ones(m)) > 0))
                         if mw.sum() == 0: continue
                     loc = int(rng.choice(m, p=mw / mw.sum())); o = int(own[loc])
-                    e = dict(kind=kd, loc=loc, born=y, owner=(None if kd == '巨大龍' else o), log=[],
+                    e = dict(kind=kd, loc=loc, born=y, loyal=bool(rng.random() < 0.5), owner=(None if kd == '巨大龍' else o), log=[],
                              power=float(rng.uniform(1.5, 3.0)) if kd == '大魔導士' else 2.5 if kd == '巨大龍' else 1.8 if kd == '魔導兵器' else 1.5,
                              end=y + int(rng.integers(60, 120) if kd == '大魔導士' else rng.integers(150, 300) if kd == '巨大龍' else 10 ** 6),
                              name='%s%d' % (kd, len(ents) + 1))
@@ -243,7 +244,14 @@ def run(R, seed, Y, snaps=(), hero=None):
                 near = alive_k[hop[here, caps_] <= 8]
                 if len(near):
                     bk = int(near[np.argmax(att_k[near])])
-                    if o is None or not nat[o]['alive'] or (bk != o and att_k[bk] > att_k[o] + 0.3):
+                    if e['loyal'] and e.get('served') and (o is None or not nat[o]['alive']):   # 孔明型: 主の国が滅べば殉じる
+                        e['gone'] = True; ev.append([y, '大魔導士が殉じる', e['name']]); e['log'].append([y, '殉じる']); continue
+                    if e['loyal'] and e.get('served'): bk = o                                # 孔明型: 一度仕えたら離れない
+                    if e['loyal'] and o is not None and nat[o]['alive']: e['served'] = True
+                    if o is None or not nat[o]['alive'] or (bk != o and att_k[bk] > att_k[o] + 0.1):
+                        if o is not None and nat[o]['alive'] and e.get('served'):           # 呂布型の離反: 残された国の諸侯が動揺する
+                            ii = own == o; th[ii] += rng.normal(0, 0.4, ii.sum()); ev.append([y, '大魔導士が去る(離反)', e['name'], nat[o]['name']])
+                        e['served'] = True
                         e['owner'] = o = bk; ev.append([y, '大魔導士が仕える', e['name'], nat[bk]['name']]); e['log'].append([y, '仕える', nat[bk]['name'], int((own == bk).sum())])
             elif e['kind'] == '巨大龍':
                 if o is not None and (not nat[o]['alive'] or nat[o]['ch'] < 1.0):
