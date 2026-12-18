@@ -129,6 +129,8 @@ BACKS = {'亡国の王子': ('再興', ['義', '武']), '辺境の亜人の傑�
 def name_(rng):
     a = ['ア', 'ル', 'カ', 'セ', 'リ', 'オ', 'ヴァ', 'ディ', 'ミ', 'ラ', 'ゼ', 'ノ', 'エル', 'ガ', 'シ', 'ト', 'フェ', 'ユ']
     return ''.join(a[int(i)] for i in rng.integers(0, len(a), int(rng.integers(2, 4)))) + rng.choice(['ン', 'ス', 'ア', 'ド', 'ル', ''])
+GOALS = ['再興', '生き残り', '真理', '富', '覇権', '信仰', '復讐', '天下泰平']                 # 人の向き(12-19 04:48 ユーザー「ベクトルが同じ人は集まる」)
+GANG = {g: 2 * np.pi * i / len(GOALS) for i, g in enumerate(GOALS)}
 TRAIT = ['冷静', '豪胆', '皮肉屋', '情に厚い', '野心家', '寡黙', '陽気', '頑固', '奇人', '慎重', '短気', '高潔']
 
 def run(R, seed, Y, snaps=(), hero=None, pc=False):
@@ -166,11 +168,12 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             return int(rng.choice(c_ if len(c_) else np.arange(m)))
         nn2 = (hop[small_big] <= 2).sum(1)                                            # 主人公は良い所に生まれる: まわり2領邦の数が上位2割
         good = small_big[nn2 >= np.percentile(nn2, 80)]
-        CHARS.append(dict(name='主人公', bg='百人隊長', goal='?', trait='?', fav=None, rate=0.12, loc=int(rng.choice(good))))
+        CHARS.append(dict(name='主人公', bg='百人隊長', goal='天下泰平', trait='?', fav=None, rate=0.12, loc=int(rng.choice(good))))
         for bg in rng.permutation(list(BACKS))[:6]:
             goal, fav = BACKS[bg]
             CHARS.append(dict(name=name_(rng), bg=str(bg), goal=goal, trait=TRAIT[int(rng.integers(len(TRAIT)))], fav=fav, rate=0.05, loc=place(bg)))
-        for c in CHARS: c.update(band=[], king=-1, ch=0.9, born_y=None, peak=0, peak_y=0, joined=0, left=0)
+        for c in CHARS: c.update(band=[], king=-1, ch=0.9, born_y=None, peak=0, peak_y=0, joined=0, left=0, ang=GANG[c['goal']], eye=(0.9 if c['bg'] == '百人隊長' else float(rng.uniform(0.3, 0.9))), how=dict(趙雲型=0, 孔明型=0), visits={})
+    FREE = []                                                                         # 在野の人材(まだ主のいない人)
     PC = CHARS[0] if CHARS else None
     rel = {}                                                                          # 名前持ちどうしの関係: 宿敵か盟友
     if hero:                                                                          # 試し: カリスマのとても強い王を1人置く
@@ -194,19 +197,67 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
         # 人材の登用とカリスマの集合(12-18 08:31 ユーザー): 才のある長は、仕える王より強く引く隣の王のもとへ移る。賢い王は自国の人材を登用する
         att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat])
         alive_k = np.array([k for k, x in enumerate(nat) if x['alive']]); caps_ = np.array([nat[k]['cap'] for k in alive_k])
+        if CHARS:
+            # 人材は求め合う(12-19 04:48・04:49 ユーザー): 向きの同じ人は集まる。
+            # 趙雲型=うろうろして主君を探す。孔明型=動かず噂になり、主君の側が求めに行く(3度訪ねられたら仕える=三顧の礼)
+            pw = pop / pop.sum()
+            def born(n_, ang0=None, sd=0.4):
+                for _ in range(n_):
+                    g = GOALS[int(rng.integers(len(GOALS)))] if ang0 is None else None
+                    a_ = GANG[g] + rng.normal(0, 0.4) if ang0 is None else ang0 + rng.normal(0, sd)
+                    FREE.append(dict(才=round(float(np.clip(rng.lognormal(0.5, 0.9), 0.5, 40)), 1), ang=float(a_), loc=int(rng.choice(m, p=pw)),
+                                     型='孔明型' if rng.random() < 0.5 else '趙雲型', 得意=FLAVOR[int(rng.integers(5))],
+                                     性格=TRAIT[int(rng.integers(len(TRAIT)))], 年=y, 忠義=None))
+            born(rng.poisson(1.5 * (1 + (y <= wave_end))))                               # 世界のあちこちに人材が生まれる(波の時は倍)
+            for c in CHARS:                                                           # 名前持ちのチート: 向きの合う人材が生まれやすい(場所はどこでも)
+                if c['king'] < 0 or nat[c['king']]['alive']: born(rng.poisson(c['rate'] * 4), c['ang'], 0.3)
+            live = [c for c in CHARS if c['king'] < 0 or nat[c['king']]['alive']]
+            for c in live:                                                            # 名声: 有名な主君には人材の方から飛び込む(12-19 04:50 ユーザー)
+                c['iq'] = float(np.mean([t_['才'] for t_ in c['band']])) if c['band'] else 4 * c['eye']   # 仲間の才の平均(群れの知性)
+                c['fame'] = 1 + 0.03 * len(c['band']) + (0.02 * int((own == c['king']).sum()) if c['king'] >= 0 else 0)
+            keepF = []
+            for t_ in FREE:
+                if y - t_['年'] > 40: continue                                        # 主に出会えず世を去る
+                best, bs_, bh = None, 0.0, 99
+                for c in live:
+                    al = np.cos(t_['ang'] - c['ang'])
+                    if al <= 0.3: continue
+                    h_ = hop[t_['loc'], c['loc']]
+                    al *= np.exp(-0.7 * abs(np.log(t_['才'] / c['iq'])))                  # 人材の側も人を見る: 才の近い群れに惹かれる(12-19 04:53 ユーザー)
+                    if t_['型'] == '趙雲型':
+                        sc = al * c['ch'] * c['fame'] / (1 + 0.15 * h_ / c['fame'])
+                    else:                                                             # 孔明型: 噂の届く所(才が高いほど遠く)の主君が訪ねて来る
+                        if h_ > (2 + t_['才'] * c['fame']) * c['eye']: continue                 # 人を見る目のある主君ほど、遠くの噂も聞き分ける(12-19 04:52)
+                        sc = al * c['ch']
+                    if sc > bs_: best, bs_, bh = c, sc, h_
+                if best is None:
+                    if t_['型'] == '趙雲型':
+                        nb = np.nonzero(hop[t_['loc']] == 1)[0]
+                        if len(nb): t_['loc'] = int(rng.choice(nb))                       # うろうろする
+                    keepF.append(t_); continue
+                if t_['型'] == '趙雲型':
+                    if bh <= 1:
+                        join = rng.random() < best['eye']                                # 人を見る目が無いと、来た人材を見抜けず帰してしまう
+                    else:                                                             # 求める主君の方へ1歩進む
+                        nb = np.nonzero(hop[t_['loc']] == 1)[0]; nb = nb[hop[nb, best['loc']] < bh]
+                        if len(nb): t_['loc'] = int(rng.choice(nb))
+                        join = False
+                else:
+                    key = id(t_); best['visits'][key] = best['visits'].get(key, 0) + (rng.random() < best['eye'] * (0.5 + 0.3 * bs_))
+                    join = best['visits'][key] >= 3
+                if join:
+                    al = np.cos(t_['ang'] - best['ang'])
+                    best['band'].append(dict(才=t_['才'], 得意=t_['得意'], 性格=t_['性格'], 忠義='孔明型' if (t_['型'] == '孔明型' or rng.random() < 0.5) else '呂布型',
+                                             年=y, 来方=t_['型'], 向き=round(float(al), 2)))
+                    best['joined'] += 1; best['how'][t_['型']] += 1
+                else: keepF.append(t_)
+            FREE[:] = keepF
         for ci, c in enumerate(CHARS):
             if c['king'] >= 0 and not nat[c['king']]['alive']: continue
-            # 名前持ちまわりのチート(12-18 21:32・21:36 ユーザー): 世界の中では偶然だが、まわり2領邦の人材のくじが桁外れに寄り、孔明型も出やすい
-            near = hop[c['loc']] <= 2; mk = near & (rng.random(m) < c['rate'])
-            tau[mk] = rng.lognormal(0.5, 0.9, mk.sum()); loyal[mk] = rng.random(mk.sum()) < 0.8
-            for u in np.nonzero(near & (tau > 2.0))[0]:
-                if loyal[u] or rng.random() < 0.3:
-                    fv = c['fav'][int(rng.integers(len(c['fav'])))] if c['fav'] and rng.random() < 0.5 else FLAVOR[int(rng.integers(5))]
-                    c['band'].append(dict(才=round(float(tau[u]), 1), 得意=fv, 性格=TRAIT[int(rng.integers(len(TRAIT)))], 忠義='孔明型' if loyal[u] else '呂布型', 年=y))
-                    tau[u] = 1.0; c['joined'] += 1
             keep = []
             for t_ in c['band']:                                                      # 呂布型は、主が弱いと去る
                 if t_['忠義'] == '呂布型' and rng.random() < (0.02 if c['king'] >= 0 else 0.06): c['left'] += 1; continue
+                if t_.get('向き', 1) < 0.5 and rng.random() < 0.05: c['left'] += 1; continue   # 向きのずれた仲間は離れる
                 keep.append(t_)
             c['band'] = keep; c['ch'] = min(1.8, 0.9 + 0.02 * len(c['band']))
             bs = sum(t_['才'] for t_ in c['band'])

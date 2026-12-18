@@ -13,7 +13,7 @@ for s in range(N):
         b = by[c['bg']]; b['人数'] += 1
         if c['born_y'] is not None:
             b['旗揚げ'] += 1; b['頂点'].append(c['peak']); b['世界最大'] += c['peak'] >= wm; b['統一'] += c['peak'] >= 0.9 * big
-    pcy.append([S['CHARS'][0]['born_y'], len(S['CHARS'][0]['band'])])
+    pcy.append([S['CHARS'][0]['born_y'], len(S['CHARS'][0]['band']), S['CHARS'][0]['how']])
     rels.update(S['rel'].values())
     if s < 3:
         exs.append(dict(回=s, 世界最大の国=max(nat, key=lambda x: x['peak'])['name'],
