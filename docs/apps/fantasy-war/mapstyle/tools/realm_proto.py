@@ -215,7 +215,7 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                     # 固定の筋(12-19 04:35 ユーザー): 主人公の結束力(カリスマ×仲間)が国の結束力(主君の引く力×結束)と拮抗したら、
                     # 主君が汚名を着せて消しに来る→跳ね除ける→旗揚げ。条件はこれだけ
                     nat[k0]['pool'] = max(nat[k0]['pool'], bs)
-                    ready = c['ch'] * (0.5 + 0.02 * len(c['band'])) >= att_k[k0] * C0[k0]
+                    ready = len(c['band']) >= 5 and c['ch'] * (0.5 + 0.02 * len(c['band'])) >= att_k[k0] * C0[k0]
                     if ready: ev.append([y, '汚名を着せられる', nat[k0]['name']]); ev.append([y, '跳ね除ける', nat[k0]['name']])
                 else:
                     ready = bs > 15 and (W or C0[k0] < 0.6)
