@@ -4,7 +4,7 @@ import realm_proto as P
 from story_proto import load
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-w = sys.argv[1] if len(sys.argv) > 1 else '/tmp/mkworld/sp36'; D = load(w); rug, coast = P.terrain(w, D); R = P.duchies(D, rug, coast, np.random.default_rng(1))
+w = sys.argv[1] if len(sys.argv) > 1 else '/tmp/mkworld/sp36'; D, R = P.prep(w)
 A = R['A']; _, lab = connected_components(coo_matrix((np.ones(len(A)), (A[:, 0], A[:, 1])), shape=(R['m'], R['m'])), directed=False)
 big = np.bincount(lab).max(); print('領邦', R['m'], 'いちばん大きな陸続き', big)
 out = {}

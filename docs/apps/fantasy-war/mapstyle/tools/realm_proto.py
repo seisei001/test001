@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import shortest_path, connected_components
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from story_proto import load
+from story_proto import load, B
 from rise_proto import terrain, dist
 
 N_DUCHY = 360
@@ -63,7 +63,18 @@ def duchies(D, rug, coast, rng):
     hop = shortest_path(G, directed=False, unweighted=True); hop[np.isinf(hop)] = 99
     nbl = [[] for _ in range(m)]
     for a, b in A: nbl[a].append(int(b)); nbl[b].append(int(a))
-    return dict(lab=lab, pop=pop, reason=reason, A=A, hop=hop, nb=nbl, seed=np.array(seeds), m=m)
+    R = dict(lab=lab, pop=pop, reason=reason, A=A, hop=hop, nb=nbl, seed=np.array(seeds), m=m)
+    if 'mana' in D:                                                                  # 領邦の魔力(地図の魔力の層の平均・0〜1)
+        mn = np.bincount(lab, D['mana'], m) / np.maximum(np.bincount(lab, minlength=m), 1); R['mana'] = mn / max(mn.max(), 1e-6)
+    return R
+
+def prep(world):
+    D = load(world); rug, coast = terrain(world, D)
+    mp = os.path.join(world, 'magic.npz')
+    if os.path.exists(mp):
+        mg = np.load(mp)['mana'].astype(np.float32); H, Wd = mg.shape; h, w = H // B, Wd // B
+        D['mana'] = mg[:h * B, :w * B].reshape(h, B, w, B).mean((1, 3))[D['r'], D['c']]
+    return D, duchies(D, rug, coast, np.random.default_rng(1))
 
 def ruler(x, rng, y, W, founder=False):
     sp = 1 + 1.5 * W; x['hero'] = False
@@ -111,7 +122,7 @@ def run(R, seed, Y, snaps=(), hero=None):
     pop = R['pop'].astype(float).copy(); th = rng.normal(0, 0.25, m)
     tau = rng.lognormal(0, 0.6, m)                                                   # 領邦の長の才(人材)。ほとんどは1前後、まれに大きい
     for x in nat: x['pool'] = 0.0                                                    # 王のもとに集まった人材(将軍・参謀)の才の合計
-    moved = 0
+    moved = 0; ents = []
     ev, cnt, pics, coh = [], [], {}, []
     W, wave_end = 1.0, WAVE_LEN                                                     # 始まりには時代の波がすでに起きている(12-18 08:22 ユーザー)
     ev.append([0, '時代の波', '始まり'])
@@ -144,7 +155,7 @@ def run(R, seed, Y, snaps=(), hero=None):
         return k
     for y in range(1, Y + 1):
         pop *= 1.004
-        rr_ = rng.random(m) < 1 / 30; tau[rr_] = rng.lognormal(0, 0.6, rr_.sum())          # 長の代替わりで才が変わる
+        rr_ = rng.random(m) < 1 / 30; tau[rr_] = rng.lognormal(0, 0.6 * (1 + 0.8 * (y <= wave_end)), rr_.sum())   # 長の代替わりで才が変わる。波の時は孔明のような桁外れの才も出る
         # 人材の登用とカリスマの集合(12-18 08:31 ユーザー): 才のある長は、仕える王より強く引く隣の王のもとへ移る。賢い王は自国の人材を登用する
         att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat])
         alive_k = np.array([k for k, x in enumerate(nat) if x['alive']]); caps_ = np.array([nat[k]['cap'] for k in alive_k])
@@ -157,6 +168,17 @@ def run(R, seed, Y, snaps=(), hero=None):
             if x['alive']: x['pool'] = x['pool'] * 0.97 + 0.03 * max(x['wis'], 0) * tau[(own == k) & (tau > 1.5)].sum()
         if y > wave_end and rng.random() < WAVE_P: wave_end = y + WAVE_LEN; ev.append([y, '時代の波', '始まり'])
         W = 1.0 if y <= wave_end else 0.0
+        # 大魔導士・巨大龍・魔導兵器(12-18 21:13 ユーザー): 時代の波(魔力の満ちる時)に、魔力の濃い領邦から生まれる
+        if W:
+            for kd, pr in (('大魔導士', 0.06), ('巨大龍', 0.03), ('魔導兵器', 0.03)):
+                if rng.random() < pr:
+                    mw = R.get('mana', np.ones(m)) ** 2 + 1e-6; loc = int(rng.choice(m, p=mw / mw.sum())); o = int(own[loc])
+                    e = dict(kind=kd, loc=loc, born=y, owner=(None if kd == '巨大龍' else o), log=[],
+                             power=float(rng.uniform(1.5, 3.0)) if kd == '大魔導士' else 2.5 if kd == '巨大龍' else 1.8,
+                             end=y + int(rng.integers(60, 120) if kd == '大魔導士' else rng.integers(150, 300) if kd == '巨大龍' else 10 ** 6),
+                             name='%s%d' % (kd, len(ents) + 1))
+                    ents.append(e); ev.append([y, kd + 'が生まれる', e['name'], nat[o]['name']])
+                    e['log'].append([y, '生まれる', nat[o]['name'], int((own == o).sum())])
         K = len(nat); ch = np.array([x['ch'] for x in nat]); wis = np.array([x['wis'] for x in nat])
         dyn = np.array([x['dyn'] for x in nat], float); won = np.array([x['won'] for x in nat], float)
         capv = np.array([x['cap'] for x in nat]); C, P = cohesion()
@@ -198,7 +220,36 @@ def run(R, seed, Y, snaps=(), hero=None):
                 if tg: ev.append([y, tg, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
         C, P = cohesion()
         T = np.array([x['pool'] for x in nat]) + np.bincount(own, tau * np.maximum(np.cos(th), 0), len(nat)) * np.array([0.3 + 0.7 * max(x['wis'], 0) for x in nat])
-        strength = P * C * (1 + T / 20)                                                # 強さ=人口×結束×(1+人材)
+        att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat]); mult = np.ones(len(nat))
+        alive_k = np.array([k for k, x in enumerate(nat) if x['alive']]); caps_ = np.array([nat[k]['cap'] for k in alive_k])
+        for e in ents:
+            if y > e['end'] or e.get('gone'):
+                if not e.get('gone'): e['gone'] = True; ev.append([y, e['kind'] + 'が去る', e['name']]); e['log'].append([y, '去る'])
+                continue
+            o = e['owner']
+            if e['kind'] == '大魔導士':                                              # いちばん人を引きつける王に仕える
+                here = nat[o]['cap'] if o is not None and nat[o]['alive'] else e['loc']
+                near = alive_k[hop[here, caps_] <= 8]
+                if len(near):
+                    bk = int(near[np.argmax(att_k[near])])
+                    if o is None or not nat[o]['alive'] or (bk != o and att_k[bk] > att_k[o] + 0.3):
+                        e['owner'] = o = bk; ev.append([y, '大魔導士が仕える', e['name'], nat[bk]['name']]); e['log'].append([y, '仕える', nat[bk]['name'], int((own == bk).sum())])
+            elif e['kind'] == '巨大龍':
+                if o is not None and (not nat[o]['alive'] or nat[o]['ch'] < 1.0):
+                    e['owner'] = o = None; ev.append([y, '龍が離れる', e['name']]); e['log'].append([y, '離れる'])
+                if o is None:                                                        # 巣のまわりを焼く・極端なカリスマの王だけが従えられる
+                    hit = np.nonzero(hop[e['loc']] <= 2)[0]; pop[hit] *= 0.98; th[hit] += rng.normal(0, 0.3, len(hit))
+                    near = [k for k in set(own[np.nonzero(hop[e['loc']] <= 3)[0]].tolist()) if nat[k]['ch'] > 1.3]
+                    if near and rng.random() < 0.15:
+                        e['owner'] = o = int(max(near, key=lambda k: nat[k]['ch'])); ev.append([y, '龍を従える', e['name'], nat[o]['name']])
+                        e['log'].append([y, '従える', nat[o]['name'], int((own == o).sum())])
+            else:                                                                    # 魔導兵器: 置き場(都)を落とされると奪われる
+                if own[e['loc']] != o:
+                    o2 = int(own[e['loc']]); ev.append([y, '魔導兵器を奪う', e['name'], nat[o2]['name'], nat[o]['name']])
+                    e['owner'] = o = o2; e['log'].append([y, '奪う', nat[o2]['name'], int((own == o2).sum())])
+                if nat[o]['alive']: e['loc'] = nat[o]['cap']
+            if o is not None and nat[o]['alive']: mult[o] *= e['power']
+        strength = P * C * (1 + T / 20) * mult                                          # 強さ=人口×結束×(1+人材)×(魔導士・龍・兵器)                                                # 強さ=人口×結束×(1+人材)
         gen = {k: 1 + int(x['pool'] / 5) for k, x in enumerate(nat)}                    # 人材が多いほど、同じ年に多くの戦を起こせる(将軍)
         bm = own[A[:, 0]] != own[A[:, 1]]; pairs = {}
         for u, v in A[bm]: pairs.setdefault((min(own[u], own[v]), max(own[u], own[v])), []).append((u, v))
@@ -268,7 +319,7 @@ def run(R, seed, Y, snaps=(), hero=None):
         if hk >= 0:
             if hruled and not nat[hk].get('hero'): hruled = False; ev.append([y, '英雄が死ぬ', nat[hk]['name'], int(sz[hk])])
             hsz.append([int(sz[hk]) if nat[hk]['alive'] else 0, hruled])
-    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh, hsz=hsz, hk=hk, moved=moved)
+    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh, hsz=hsz, hk=hk, moved=moved, ents=ents)
 
 def draw(D, R, own, nat, path):
     q = 3; im = Image.new('RGB', (D['w'] * q, D['h'] * q), (30, 60, 110)); dr = ImageDraw.Draw(im)
@@ -292,7 +343,7 @@ def line_chart(series, cols, path, Y, top=1.0, band=None):
 
 def main():
     world = sys.argv[1]; NR = int(sys.argv[2]) if len(sys.argv) > 2 else 5; Y = int(sys.argv[3]) if len(sys.argv) > 3 else 300
-    t0 = time.time(); D = load(world); rug, coast = terrain(world, D); R = duchies(D, rug, coast, np.random.default_rng(1))
+    t0 = time.time(); D, R = prep(world)
     tprep = round(time.time() - t0, 1); od = os.path.join(world, 'realm'); os.makedirs(od, exist_ok=True); out = []
     for s in range(NR):
         t = time.time(); S = run(R, 900 + s, Y, (0, 100, 200, Y)); sec = round(time.time() - t, 2); nat = S['nat']; ev = S['ev']
