@@ -173,7 +173,7 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.data
 // ---- 4段の選択(12-14 ユーザー「選択ボタンは親、子供、孫、ひ孫が限界」「それとは別にランダムボタン」「確認用のチェックボタンがあれば孫の確定はできるだけする」) ----
 // 12-14 ユーザー「親の親も作っといた方が後々良いよ ひ孫の下もね 拡張は常にある 六段階のボタン」→ 6段。
 // 親の親=分野(いまは建物だけ。拡張の口)/親=要素(家・城)/子=組み立て方/孫=文化(確定する単位)/ひ孫=1つの家・城の型/ひ孫の下=ばらつき(種1〜9)。
-const EL={house:'家',castle:'城',big:'大きな建物'},MB={faith:'信仰の系統(西=礼拝堂・教区の教会・大聖堂/東アジア=お堂・本堂・伽藍)'},MH={kit:'部品キット(組む決まり・組み合わせ表)',grid:'格子の家(形の文法・前の作り方)',whole:'街の小物(1つの部品で1つの物)',split:'丸ごとの建物を部品に分けた物(12-14)'},MC={real:'実在に学んだ型',fantasy:'異世界の型',ckit:'部品で組む城の建物(段1の部品)'};
+const EL={house:'家',castle:'城',big:'大きな建物'},MB={faith:'信仰の系統(西=教会と大聖堂/東アジア=寺/中東と南アジア=モスク)'},MH={kit:'部品キット(組む決まり・組み合わせ表)',grid:'格子の家(形の文法・前の作り方)',whole:'街の小物(1つの部品で1つの物)',split:'丸ごとの建物を部品に分けた物(12-14)'},MC={real:'実在に学んだ型',fantasy:'異世界の型',ckit:'部品で組む城の建物(段1の部品)'};
 const KEYS=['g','el','m','c','i','s'],FIELD={bld:'建物'};let LV={g:'bld',el:'house',m:'kit',c:null,i:null,s:'1'};
 function opts(k){if(k===0)return Object.entries(FIELD);k--;if(k===0)return Object.entries(EL);if(k===1)return Object.entries(LV.el==='house'?MH:LV.el==='big'?MB:MC);if(k===4){const a=[1,2,3,4,5,6,7,8,9].map(n=>[String(n),'種'+n]);if(+LV.s>9)a.unshift([LV.s,'種'+LV.s+'(くじ)']);return a}
  if(k===2&&LV.el==='big'){const cs=new Set(BIG_BENCH.flatMap(c=>c.cult));return Object.keys(CN).filter(c=>cs.has(c)).map(c=>[c,CN[c]])}

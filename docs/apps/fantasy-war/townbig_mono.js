@@ -67,7 +67,7 @@ export class BigBuilding extends Mono{
   const n=this.m.n||S.n[0]+Math.floor(roll()*(hi-S.n[0]+1));
   return{st,n,lay:this.pickLayout?this.pickLayout(st):null}}
  fill(){const p=this.plan();if(p.fail){this.fail={fail:true,seat:'段',why:p.why};this.members={};return{fail:this.fail,kids:[]}}
-  this.st=p.st;this.n=p.n;this.lay=p.lay;this.pal={...((this.constructor.PAL||PAL)[this.culture]||{}),...(this.cons.land||{})};return super.fill()}
+  this.st=p.st;this.n=p.n;this.lay=p.lay;this.pal={...((this.constructor.PAL||PAL)[this.culture]||{}),...(this.cons.land||{})};if(this.beforeSeats)this.beforeSeats();return super.fill()}
  get culture(){return this.m.culture||this.cons.culture||'eu'}
  registry(){return this.m.reg||BIG_REG}
 }
@@ -152,6 +152,55 @@ const COR=[];for(let k=0;k<8;k++){const z=-8.5+4*k;COR.push([-20,z,0],[20,z,180]
 for(let k=0;k<9;k++){const x=-16+4*k;COR.push([x,-12.5,90])}
 for(const x of[-14.5,-10.5,10.5,14.5])COR.push([x,23.5,270]);
 
+// ---- 信仰の系統・中東と南アジアの族(町角のモスク → 中庭のモスク → 大モスク。部品は townbig_kit3.js) ----
+// 大の様式(オスマン・ペルシャ・ムガル)は種で選び、文化で重みが変わる。様式の印を席の制約に足し、門・塔・回廊は同じ様式の物しか出ない
+export const PAL_M={me:{},mea:{ashlar_cream:'mud',stone_cut:'tapial',roof_slate_grey:'mud'},in:{ashlar_cream:'sandstone',stone_cut:'marble',roof_slate_grey:'marble'}};
+const mc=(id,role,cultures,o={})=>BIG_REG.add({kind:'part',id,role,family:'middle',paint:true,cultures,...o});
+mc('fm_hall_S_dome','faithM:S:hall',['me','in']);mc('fm_hall_S_flat','faithM:S:hall',['mea']);mc('fm_portico_S','faithM:S:porch',['me','mea','in']);
+mc('fm_hall_M_dome','faithM:M:hall',['me','in']);mc('fm_hall_M_flat','faithM:M:hall',['mea']);
+mc('fm_arc_dome','faithM:M:arcade',['me']);mc('fm_arc_flat','faithM:M:arcade',['mea','in']);mc('fm_fountain','faithM:fountain',['me','mea','in']);mc('fm_gate_M','faithM:M:gate',['me','mea','in']);
+// 塔は塗り替えない(オスマンの鉛筆の塔をムガルの街に建てない)
+mc('fm_min_pencil30','faithM:minaret',['me'],{paint:false});mc('fm_min_square24','faithM:minaret',['mea','me'],{paint:false,weight:.6});mc('fm_min_mud18','faithM:minaret',['mea'],{paint:false});mc('fm_min_mughal28','faithM:minaret',['in'],{paint:false});
+const ST3=s=>({has:[s],needs:[s]}),NS=s=>({needs:[s],paint:false});
+mc('fm_hall_L_ott','faithM:L:hall',['me','mea','in'],ST3('ottoman'));mc('fm_hall_L_per','faithM:L:hall',['me','mea','in'],ST3('persian'));mc('fm_hall_L_mug','faithM:L:hall',['me','mea','in'],ST3('mughal'));
+for(const [id,st] of [['fm_gate_L_ott','ottoman'],['fm_gate_L_per','persian'],['fm_gate_L_mug','mughal']])mc(id,'faithM:L:gate',['me','mea','in'],NS(st));
+mc('fm_min_pencil50','faithM:L:minaret',['me','mea','in'],NS('ottoman'));mc('fm_min_mughal40','faithM:L:minaret',['me','mea','in'],NS('mughal'));
+mc('fm_plinth_mug','faithM:L:plinth',['me','mea','in'],NS('mughal'));mc('fm_court_L','faithM:L:court',['me','mea','in']);
+// 回廊の一間は大でも中と同じ部品(様式で決まる: オスマンとペルシャは丸屋根、ムガルは平ら。席の fix で決める)
+const STYW={me:{ottoman:5,persian:4,mughal:1},mea:{ottoman:2,persian:5,mughal:1},in:{ottoman:1,persian:2,mughal:7}};
+// 大の並べ方(様式ごと): 礼拝堂・回廊の一間(x,z,向き)・門・塔・中庭・泉。z は真ん中が原点になるよう決めた
+const MIDL={
+ ottoman:{hall:[0,-17],court:[0,15],arc:[...[2,6,10,14,18,22,26].flatMap(z=>[[-17,z-2,90],[17,z-2,-90]]),[-7,30,180],[-11,30,180],[7,30,180],[11,30,180]],arcId:'fm_arc_dome',gate:[0,30],min:[[-16.5,-3.5],[16.5,-3.5],[-16.5,30],[16.5,30]],fount:[0,15],y:0},
+ persian:{hall:[0,-16.5],court:[0,7],arc:[...[-6,-2,2,6,10,14,18].flatMap(z=>[[-18,z,90],[18,z,-90]]),[-11,22,180],[-15,22,180],[11,22,180],[15,22,180]],arcId:'fm_arc_dome',gate:[0,25],min:[],fount:[0,7],y:0},
+ mughal:{hall:[0,-14],court:[0,4],arc:[...[-3,1,5,9,13,17].flatMap(z=>[[-23,z,90],[23,z,-90]]),[-12,19,180],[-16,19,180],[-20,19,180],[12,19,180],[16,19,180],[20,19,180]],arcId:'fm_arc_flat',gate:[0,19],min:[[-22.5,-9],[22.5,-9]],fount:[0,4],y:2}};
+export class FaithMiddle extends BigBuilding{
+ static type='big:faith:middle';static role='big:faith';static family='middle';static cultures=['me','mea','in'];static PAL=PAL_M;
+ static name_='信仰の系統・中東と南アジア(町角のモスク・中庭のモスク・大モスク)';static stageNames={S:'町角のモスク(小)',M:'中庭のモスク(中)',L:'大モスク(大)'};
+ static arch='街の大きな建物・信仰の系統(中東と南アジア)。手本はオスマンのモスク(スレイマニエ)・ペルシャの金曜モスク(イスファハーン)・ムガルのジャーマー・マスジド、土の町のモスク。大きさは街の中規模に縮めた見立て(parts_spec 0-17-3)';
+ // 外形(軒と塔の露台まで・真ん中が原点・表=+Z): 小 16×16m・中 36×39m・大 52.5×67m
+ static stages={S:{w:16,bay:1,n:[1,1],fixed:15,h:31},M:{w:36,bay:1,n:[1,1],fixed:38,h:31},L:{w:52.5,bay:1,n:[1,1],fixed:66,h:51}};
+ pickLayout(st){if(st!=='L')return null;const W=STYW[this.culture]||STYW.me,r=dice(mixSeed(this.seed,'style'))(),t=W.ottoman+W.persian+W.mughal;return r*t<W.ottoman?'ottoman':r*t<W.ottoman+W.persian?'persian':'mughal'}
+ get seatList(){const st=this.st||'S',r=k=>'faithM:'+st+':'+k;
+  if(st==='S')return[{name:'礼拝堂',role:r('hall')},{name:'塔',role:'faithM:minaret',cons:{h:[0,30]}},{name:'柱廊',role:r('porch')}];
+  if(st==='M')return[{name:'礼拝堂',role:r('hall')},{name:'塔',role:'faithM:minaret',count:o=>dice(mixSeed(o.seed,'minarets'))()<.5?1:2,group:'min'},{name:'門',role:r('gate')},
+   {name:'回廊',role:r('arcade'),count:MIDM.arc.length,group:'arc'},{name:'泉',role:'faithM:fountain'}];
+  const s=this.lay,P=MIDL[s],c={has:[s]};
+  const L=[{name:'礼拝堂',role:r('hall'),cons:c},{name:'門',role:r('gate'),cons:c},{name:'塔',role:r('minaret'),cons:c,count:P.min.length,group:'min',optional:true},
+   {name:'回廊',role:'faithM:M:arcade',count:P.arc.length,group:'arc'},{name:'中庭',role:'faithM:L:court'},{name:'泉',role:'faithM:fountain'}];
+  if(s==='mughal')L.push({name:'基壇',role:r('plinth'),cons:c});return L}
+ // 大の回廊の一間は様式で決まる(親の席を入れ替える口 swap と同じ仕組み。種で振らない)
+ beforeSeats(){if(this.st==='L'){this._fix={...(this._fix||{}),'回廊':{id:MIDL[this.lay].arcId,gen:0}}}}
+ layout(seat,c,i){const st=this.st,mat=this.pal;let o=(x,z,ry=0,y=0)=>({at:[x,y,z],ry,mat});
+  if(st==='S'){const d=1.05,e=-1.5;if(seat.name==='礼拝堂')return o(e,-3+d);if(seat.name==='柱廊')return o(e,3.8+d);return o(6.5+e,3.5+d)}
+  if(st==='M'){const P=MIDM,d=.85;if(seat.name==='礼拝堂')return o(0,P.hall+d);if(seat.name==='門')return o(0,P.gate+d);if(seat.name==='泉')return o(0,P.fount+d);
+   if(seat.name==='塔')return o(i?-14.5:14.5,P.hall+4+d);const q=P.arc[i];return o(q[0],q[1]+d,q[2])}
+  const P=MIDL[this.lay],y=P.y,o2=o;o=(x,z,ry=0,yy=0)=>o2(x,z-.5,ry,yy);
+  if(seat.name==='基壇')return o(0,0);if(seat.name==='礼拝堂')return o(P.hall[0],P.hall[1],0,y);if(seat.name==='門')return o(P.gate[0],P.gate[1],0,y);
+  if(seat.name==='中庭')return o(P.court[0],P.court[1],0,y);if(seat.name==='泉')return o(P.fount[0],P.fount[1],0,y);
+  if(seat.name==='塔'){const q=P.min[i];return o(q[0],q[1],0,y)}const q=P.arc[i];return o(q[0],q[1],q[2],y)}
+}
+const MIDM={hall:-12,gate:16,fount:4,arc:[...[-4,0,4,8,12].flatMap(z=>[[-13,z,90],[13,z,-90]]),[-6,16,180],[-10,16,180],[6,16,180],[10,16,180]]};
+
 // ---- 作業台と街から使う口 ----
 // 作業台(parts_bench.html)は「段ごとの型」を1つずつ並べ、種で見比べる。make(種,{culture}) → {rec, src}(家と城のクラスと同じ口)
 const STN={S:'礼拝堂(小)',M:'教区の教会(中)',L:'大聖堂(大)'};
@@ -162,11 +211,14 @@ export function bigRecipe(Cls,seed,{culture=Cls.cultures[0],stage,lot,built}={})
  rec.culture=culture;
  const top=o.members?Object.entries(o.members).filter(([k,v])=>v.length).slice(0,3).map(([k,v])=>k+'='+v[0].id).join('・'):'';
  return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
-export const BIG_CLASSES=[FaithWest,FaithEast];
+export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle];
 const STE={S:'お堂(小)',M:'本堂と鐘楼(中)',L:'伽藍(大)'};
 export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:STN[st]+'・信仰の系統・西',cult:FaithWest.cultures,stage:st,varies:true,
  why:()=>'種で正面の形・様式(ゴシックかロマネスク)・身廊の一間の数・交差部の塔が変わる',
  make(seed,o={}){return bigRecipe(FaithWest,seed,{culture:o.culture||'eu',stage:st})}})),
  ...['S','M','L'].map(st=>({id:'big:faith:east:'+st,name:STE[st]+'・信仰の系統・東アジア',cult:FaithEast.cultures,stage:st,varies:true,
  why:()=>'種で堂の屋根の形・門・鐘楼・塔(中は有る無し)・伽藍の並べ方(大)が変わる',
- make(seed,o={}){return bigRecipe(FaithEast,seed,{culture:o.culture||'jp',stage:st})}}))];
+ make(seed,o={}){return bigRecipe(FaithEast,seed,{culture:o.culture||'jp',stage:st})}})),
+ ...['S','M','L'].map(st=>({id:'big:faith:middle:'+st,name:FaithMiddle.stageNames[st]+'・信仰の系統・中東と南アジア',cult:FaithMiddle.cultures,stage:st,varies:true,
+ why:()=>'種で礼拝堂の形・塔(数と形)・大は様式(オスマン・ペルシャ・ムガル)が変わる',
+ make(seed,o={}){return bigRecipe(FaithMiddle,seed,{culture:o.culture||'me',stage:st})}}))];

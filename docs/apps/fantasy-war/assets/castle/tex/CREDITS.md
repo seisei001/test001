@@ -172,3 +172,8 @@ glass(窓のガラス)は絵を作っていない(透ける物は色と透明度
 
 - brick_grey_wall は絵を作らず、castle_brick_grey.jpg(上の WRAD の絵)を小さく貼るキー(中国の城壁の煉瓦の大きさ)。
 - 権利: 元の絵の権利(パブリックドメイン・CC0)に従う。描き足した所は自作(このハブの物)。
+
+## 青緑の釉の瓦 castle_tile_turq.jpg(2026-12-19・項目 m-townparts 街の大きな建物 第3回)
+作り方: 画像を作るAI **Z-Image-Turbo**(Tongyi-MAI/Z-Image-Turbo。モデルの権利は **Apache License 2.0**。Hugging Face の Space の道具から呼んだ)で1枚作り、縁の模様を外して真ん中の400×400を切り出し、上下左右に鏡写しで並べて 512×512 のつながる絵にした(2×2 に並べて継ぎ目が見えないことを目で確かめた)。材料キー tile_turq(ペルシャのモスクの丸屋根と門の縁)。
+依頼文(英語): "flat orthographic seamless texture of persian turquoise and cobalt blue glazed ceramic tile mosaic covering a mosque dome, small repeating geometric pattern, even lighting, no perspective, no shadows, photographic"
+権利の注意: 作った絵の使い方は、モデルの Apache-2.0 の権利と Space の使い方の決まりに拠る。写真の素材ではない。

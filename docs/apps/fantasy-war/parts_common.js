@@ -106,6 +106,7 @@ export const MATERIALS={
  terracotta:{n:'素焼きの壺',tex:'terracotta',col:0xb5653a,tile:0.8,note:'12-18 屋台の壺。12-19 素材絵を当てた(絵の担当)'},
  iron:{n:'鉄の金具',tex:'iron',col:0x3c3f44,tile:0.5,note:'12-18 クレーンの金具・計量所の秤。12-19 素材絵を当てた(絵の担当)'},
  ash:{n:'灰',tex:'ash',col:0x9a948a,tile:1.5,note:'12-18 壊れた家の焼け跡。12-19 素材絵を当てた(絵の担当)'},
+ tile_turq:{n:'青緑の釉の瓦(タイルの丸屋根)',tex:'tile_turq',col:0x2f8fb0,tile:3,note:'12-19 画像を作るAI Z-Image-Turbo(Apache-2.0)で作り、真ん中を切り出して鏡写しで上下左右つながるようにした。ペルシャのモスクの丸屋根・門(街の大きな建物 0-17-3)'},
  water_tex:{n:'水面(絵あり・川と池)',tex:'water',col:0x597372,tile:8,note:'12-17 画像を作るAI Z-Image-Turbo(Apache-2.0)で作り、上下左右つながるように直した。城の堀の water(色だけ)は変えない'},
  glass:{n:'窓のガラス',tex:'glass',col:0x9ad0e8,tile:1.0,note:'12-19 ユーザー指示で素材絵を当てた(絵の担当)。以前は色だけ'},
  dark:{n:'開口の暗がり(窓・戸の奥)',tex:null,col:0x23211f,tile:1.0,note:'絵は貼らない'},

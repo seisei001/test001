@@ -30,6 +30,8 @@ import './townpart_kit2.js';
 import './townbig_kit1.js';
 // 12-19 第2回: 信仰の系統・東アジアの族(お堂・本堂と鐘楼・伽藍。仕様 0-17-2)
 import './townbig_kit2.js';
+// 12-19 第3回: 信仰の系統・中東と南アジアの族(町角のモスク・中庭のモスク・大モスク。仕様 0-17-3)
+import './townbig_kit3.js';
 // 12-17 動的メンバー部品コンテナ(注文部品)の作り手。設計は part_container.md、項目 m-partcontainer
 import './part_kinds.js';
 import './town_kit14.js';

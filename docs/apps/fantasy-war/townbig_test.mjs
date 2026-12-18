@@ -7,7 +7,7 @@ const D=new URL('./',import.meta.url).href;
 import {register} from 'node:module';
 register('data:text/javascript,'+encodeURIComponent('let V;export function initialize(d){V=d.three}export async function resolve(s,c,n){return s==="three"?{url:V,shortCircuit:true}:n(s,c)}'),
  {data:{three:new URL('../sekai-hex/design/vendor/three.module.min.js',import.meta.url).href}});
-await import(D+'townbig_kit1.js');await import(D+'townbig_kit2.js');
+await import(D+'townbig_kit1.js');await import(D+'townbig_kit2.js');await import(D+'townbig_kit3.js');
 const K1=await import(D+'fantasy_kit1.js');const {checkHouse}=await import(D+'parts_check.js');const {MATERIALS}=await import(D+'parts_common.js');
 const T=await import(D+'townbig_mono.js');
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('NG',m)}};
@@ -59,4 +59,25 @@ ok(T.bigRecipe(E,1,{culture:'jp',lot:{w:30,d:45}}).obj.st==='M','寺 30×45mは�
 for(const st of ['S','M','L']){const S=E.stages[st];for(let sd=1;sd<=6;sd++){const p=T.bigRecipe(E,sd,{culture:'jp',stage:st}).rec.parts;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
  for(const q of p){const B=geo(q.p),c=Math.cos((q.ry||0)*Math.PI/180),s=Math.sin((q.ry||0)*Math.PI/180);for(const k in B.g){const g=B.g[k];for(let i=0;i<g.length;i+=3){const x=g[i]*c+g[i+2]*s+q.at[0],z=-g[i]*s+g[i+2]*c+q.at[2];x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}}}
  ok(x1-x0<=S.w+.01&&z1-z0<=S.fixed+S.bay+.01,'寺 申告の外形に入る '+st+sd+' '+(x1-x0).toFixed(1)+'×'+(z1-z0).toFixed(1))}}
+// ---- 中東と南アジアの族(モスク) ----
+const Mi=T.FaithMiddle,cm={};
+for(const st of ['S','M','L'])for(const cu of Mi.cultures)for(let sd=1;sd<=9;sd++){
+ const a=T.bigRecipe(Mi,sd,{culture:cu,stage:st}),b=T.bigRecipe(Mi,sd,{culture:cu,stage:st});
+ ok(JSON.stringify(a.rec.parts)===JSON.stringify(b.rec.parts),'モスク 同じ入力で同じ答え '+st+cu+sd);ok(!a.rec.fail&&a.rec.parts.length>0,'モスク 組める '+st+cu+sd);
+ const M=a.obj.members,L=a.rec.parts.map(q=>({key:q.p,x:q.at[0],y:q.at[1],z:q.at[2],ry:(q.ry||0)*Math.PI/180,rx:0}));
+ const r=checkHouse(L,geo,MATERIALS,{model:{photos:['試験'],checked:'試験'}},{}),nb=r.res.filter(x=>x.lvl==='ng'||x.lvl==='warn');ok(!nb.length,'モスク 検査 '+st+cu+sd+' '+nb.map(x=>x.k+' '+x.msg).join('/'));
+ if(st!=='L')for(const e of (M['塔']||[])){const c=T.BIG_REG.get(e.id);ok(c.cultures.includes(cu),'モスク 塔は似合う文化だけ '+st+cu+sd+' '+e.id)}
+ if(st==='L'){const sty=new Set(Object.values(M).flat().flatMap(e=>(T.BIG_REG.get(e.id)||{}).needs||[]));ok(sty.size===1&&sty.has(a.obj.lay),'モスク 大は様式を混ぜない '+cu+sd+' '+[...sty]);
+  cm[cu]=cm[cu]||{};cm[cu][a.obj.lay]=(cm[cu][a.obj.lay]||0)+1}
+ for(const k of ['回廊','塔'])if(M[k])ok(new Set(M[k].map(e=>e.id)).size<=1,'モスク '+k+'はそろう '+st+cu+sd);
+}
+const cin={};for(let sd=1;sd<=60;sd++){const l=T.bigRecipe(Mi,sd,{culture:'in',stage:'L'}).obj.lay;cin[l]=(cin[l]||0)+1}
+ok((cin.mughal||0)>30,'インドの大モスクはムガルが多い '+JSON.stringify(cin));
+const cme={};for(let sd=1;sd<=60;sd++){const l=T.bigRecipe(Mi,sd,{culture:'me',stage:'L'}).obj.lay;cme[l]=(cme[l]||0)+1}
+ok((cme.ottoman||0)+(cme.persian||0)>45,'中東の大モスクはオスマンとペルシャが多い '+JSON.stringify(cme));
+ok(!!T.bigRecipe(Mi,1,{culture:'me',lot:{w:12,d:30}}).rec.fail,'モスク 幅12mの区画には入らない');
+ok(T.bigRecipe(Mi,1,{culture:'me',lot:{w:40,d:40}}).obj.st==='M','モスク 40×40mは中庭のモスク');ok(T.bigRecipe(Mi,1,{culture:'me',lot:{w:55,d:70}}).obj.st==='L','モスク 55×70mは大モスク');
+for(const st of ['S','M','L']){const S=Mi.stages[st];for(let sd=1;sd<=6;sd++){const p=T.bigRecipe(Mi,sd,{culture:['me','mea','in'][sd%3],stage:st}).rec.parts;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+ for(const q of p){const B=geo(q.p),c=Math.cos((q.ry||0)*Math.PI/180),s=Math.sin((q.ry||0)*Math.PI/180);for(const k in B.g){const g=B.g[k];for(let i=0;i<g.length;i+=3){const x=g[i]*c+g[i+2]*s+q.at[0],z=-g[i]*s+g[i+2]*c+q.at[2];x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}}}
+ ok(2*Math.max(-x0,x1)<=S.w+.01&&2*Math.max(-z0,z1)<=S.fixed+S.bay+.01,'モスク 申告の外形に入る(真ん中から) '+st+sd+' '+(x1-x0).toFixed(1)+'×'+(z1-z0).toFixed(1))}}
 console.log('townbig_test: '+n+' 件中 '+(bad?bad+' 件 不合格':'すべて合格'));
