@@ -164,7 +164,9 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             elif bg == '商人の娘': c_ = np.array([u for u in range(m) if R['reason'][u] == '港'])
             else: c_ = np.arange(m)
             return int(rng.choice(c_ if len(c_) else np.arange(m)))
-        CHARS.append(dict(name='主人公', bg='百人隊長', goal='?', trait='?', fav=None, rate=0.12, loc=int(rng.choice(small_big))))
+        nn2 = (hop[small_big] <= 2).sum(1)                                            # 主人公は良い所に生まれる: まわり2領邦の数が上位2割
+        good = small_big[nn2 >= np.percentile(nn2, 80)]
+        CHARS.append(dict(name='主人公', bg='百人隊長', goal='?', trait='?', fav=None, rate=0.12, loc=int(rng.choice(good))))
         for bg in rng.permutation(list(BACKS))[:6]:
             goal, fav = BACKS[bg]
             CHARS.append(dict(name=name_(rng), bg=str(bg), goal=goal, trait=TRAIT[int(rng.integers(len(TRAIT)))], fav=fav, rate=0.05, loc=place(bg)))
