@@ -211,13 +211,15 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             if c['king'] < 0:                                                         # 旗揚げ
                 k0 = int(own[c['loc']]); C0, _ = cohesion()
                 if ci == 0:
-                    # 主人公の立場の結束力はバグっている(12-19 04:33 ユーザー): 仲間はそのまま仕える国の力になり、
-                    # 主人公のまとめる力(カリスマ×2+仲間)が主君の引く力を越えた時、国が揺れていなくても旗揚げする
+                    # 主人公の立場の結束力はバグっている(12-19 04:33 ユーザー)。仲間はそのまま仕える国の力になる。
+                    # 固定の筋(12-19 04:35 ユーザー): 主人公の結束力(カリスマ×仲間)が国の結束力(主君の引く力×結束)と拮抗したら、
+                    # 主君が汚名を着せて消しに来る→跳ね除ける→旗揚げ。条件はこれだけ
                     nat[k0]['pool'] = max(nat[k0]['pool'], bs)
-                    ready = bs > 15 and 2 * c['ch'] + 0.05 * len(c['band']) > att_k[k0]
+                    ready = c['ch'] * (0.5 + 0.02 * len(c['band'])) >= att_k[k0] * C0[k0]
+                    if ready: ev.append([y, '汚名を着せられる', nat[k0]['name']]); ev.append([y, '跳ね除ける', nat[k0]['name']])
                 else:
                     ready = bs > 15 and (W or C0[k0] < 0.6)
-                c.setdefault('why', {}); w_ = '人材が足りない' if bs <= 15 else 'まだ' if not ready else '旗揚げ'
+                c.setdefault('why', {}); w_ = 'まだ' if not ready else '旗揚げ'
                 c['why'][w_] = c['why'].get(w_, 0) + 1
                 if ready:
                     r = np.array([u for u in np.nonzero(hop[c['loc']] <= 1)[0] if own[u] == k0 and u != nat[k0]['cap']])
