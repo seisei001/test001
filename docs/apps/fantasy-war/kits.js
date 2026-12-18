@@ -35,3 +35,4 @@ import './town_kit15.js';
 import './town_kit16.js';
 import './town_kit17.js';
 import './town_kit18.js';
+import './town_kit19.js';
