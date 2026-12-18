@@ -173,7 +173,7 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             goal, fav = BACKS[bg]
             CHARS.append(dict(name=name_(rng), bg=str(bg), goal=goal, trait=TRAIT[int(rng.integers(len(TRAIT)))], fav=fav, rate=0.05, loc=place(bg)))
         for c in CHARS: c.update(band=[], king=-1, ch=0.9, born_y=None, peak=0, peak_y=0, joined=0, left=0, ang=GANG[c['goal']], eye=(0.9 if c['bg'] == '百人隊長' else float(rng.uniform(0.3, 0.9))), how=dict(趙雲型=0, 孔明型=0), visits={})
-    FREE = []                                                                         # 在野の人材(まだ主のいない人)
+    FREE = []; cnt_out = [0]                                                                         # 在野の人材(まだ主のいない人)
     PC = CHARS[0] if CHARS else None
     rel = {}                                                                          # 名前持ちどうしの関係: 宿敵か盟友
     if hero:                                                                          # 試し: カリスマのとても強い王を1人置く
@@ -205,16 +205,29 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                 for _ in range(n_):
                     g = GOALS[int(rng.integers(len(GOALS)))] if ang0 is None else None
                     a_ = GANG[g] + rng.normal(0, 0.4) if ang0 is None else ang0 + rng.normal(0, sd)
-                    FREE.append(dict(才=round(float(np.clip(rng.lognormal(0.5, 0.9), 0.5, 40)), 1), ang=float(a_), loc=int(rng.choice(m, p=pw)),
+                    lc = int(rng.choice(m, p=pw)); r_ = rng.random()
+                    for c in CHARS:                                                   # チートは配置だけ(12-19 04:59 ユーザー): 人材の生まれる場所が名前持ちのそばに寄る
+                        r_ -= c['rate'] * 1.5
+                        if r_ < 0:
+                            nb = np.nonzero(hop[c['loc']] <= 3)[0]; lc = int(rng.choice(nb)); break
+                    FREE.append(dict(才=round(float(np.clip(rng.lognormal(0.5, 0.9), 0.5, 40)), 1), ang=float(a_), loc=lc,
                                      型='孔明型' if rng.random() < 0.5 else '趙雲型', 得意=FLAVOR[int(rng.integers(5))],
                                      性格=TRAIT[int(rng.integers(len(TRAIT)))], 年=y, 忠義=None))
             born(rng.poisson(1.5 * (1 + (y <= wave_end))))                               # 世界のあちこちに人材が生まれる(波の時は倍)
-            for c in CHARS:                                                           # 名前持ちのチート: 向きの合う人材が生まれやすい(場所はどこでも)
-                if c['king'] < 0 or nat[c['king']]['alive']: born(rng.poisson(c['rate'] * 4), c['ang'], 0.3)
+            # 小役人的な無能は優秀な人材を敵対視する(12-19 04:59 ユーザー): 賢くない王の国では、才のある長が疎まれて在野に出る
+            wk = np.array([nat[k]['wis'] for k in own]); out_ = (tau > 3) & (wk < 0.3) & (rng.random(m) < 0.15)
+            for u in np.nonzero(out_)[0]:
+                g = GOALS[int(rng.integers(len(GOALS)))]
+                FREE.append(dict(才=round(float(min(tau[u], 40)), 1), ang=float(GANG[g] + rng.normal(0, 0.4)), loc=int(u), 型='孔明型' if loyal[u] else '趙雲型',
+                                 得意=FLAVOR[int(rng.integers(5))], 性格=TRAIT[int(rng.integers(len(TRAIT)))], 年=y, 忠義=None, 疎まれ=True))
+                tau[u] = 1.0
+            nout = int(out_.sum()); cnt_out[0] = cnt_out[0] + nout
             live = [c for c in CHARS if c['king'] < 0 or nat[c['king']]['alive']]
             for c in live:                                                            # 名声: 有名な主君には人材の方から飛び込む(12-19 04:50 ユーザー)
                 c['iq'] = float(np.mean([t_['才'] for t_ in c['band']])) if c['band'] else 4 * c['eye']   # 仲間の才の平均(群れの知性)
                 c['fame'] = 1 + 0.03 * len(c['band']) + (0.02 * int((own == c['king']).sum()) if c['king'] >= 0 else 0)
+                c['rumor'] = 0.05 * sum(t_['才'] for t_ in c['band'] if t_['得意'] == '知')   # 噂は作れる(12-19 05:01 ユーザー): 知の策士が多いほど、名声の噂を広める
+                c['fame'] *= 1 + c['rumor']
             keepF = []
             for t_ in FREE:
                 if y - t_['年'] > 40: continue                                        # 主に出会えず世を去る
@@ -516,7 +529,7 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
         if hk >= 0:
             if hruled and not nat[hk].get('hero'): hruled = False; ev.append([y, '英雄が死ぬ', nat[hk]['name'], int(sz[hk])])
             hsz.append([int(sz[hk]) if nat[hk]['alive'] else 0, hruled])
-    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh, hsz=hsz, hk=hk, moved=moved, ents=ents, PC=PC, CHARS=CHARS, rel=rel)
+    return dict(nat=nat, own=own, ev=ev, cnt=cnt, pics=pics, coh=coh, hsz=hsz, hk=hk, moved=moved, ents=ents, PC=PC, CHARS=CHARS, rel=rel, out=cnt_out[0])
 
 def draw(D, R, own, nat, path):
     q = 3; im = Image.new('RGB', (D['w'] * q, D['h'] * q), (30, 60, 110)); dr = ImageDraw.Draw(im)
