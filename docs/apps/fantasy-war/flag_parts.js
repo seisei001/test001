@@ -26,22 +26,9 @@
 import {box,rod,ring,plate,X,Y,part} from './fantasy_kit1.js';
 import {MATERIALS,CULTURES} from './parts_common.js';
 
-// ---- 旗の色の材料キー(絵は貼らない。布の色そのもの) ----
-// 共通の表 parts_common.js は統合の担当の持ち分なので、装飾部品(town_kit3.js)と同じく
-// ここで足し、正式には共通の表へ移す依頼とする。
-const FLAG_COLS={
- flag_red:['旗の赤',0xb03030],flag_crimson:['旗の深紅',0x7e1f2e],flag_white:['旗の白',0xf4f0e6],
- flag_black:['旗の黒',0x24221f],flag_gold:['旗の金',0xd9a441],flag_yellow:['旗の黄',0xe8c832],
- flag_blue:['旗の青',0x2a4a8a],flag_sky:['旗の空色',0x7ab0d8],flag_navy:['旗の紺',0x1e2e52],
- flag_green:['旗の緑',0x2a6a3a],flag_teal:['旗の青緑',0x1f7a72],flag_purple:['旗の紫',0x5e3a7a],
- flag_orange:['旗の橙',0xd86a20],flag_brown:['旗の茶',0x6e4a2a],flag_silver:['旗の銀',0xc8ccd2],
- flag_sand:['旗の砂色',0xd8bc84],flag_maroon:['旗のえんじ',0x6a2430],flag_pink:['旗の桃',0xe0a0b0],
- flag_ochre:['旗の黄土色',0xc07828],flag_terracotta:['旗の赤土色',0xa8502e],flag_indigo:['旗の藍',0x24365e],flag_jade:['旗の翡翠色',0x2e8a6a]};
-for(const k in FLAG_COLS)if(!MATERIALS[k])MATERIALS[k]={n:FLAG_COLS[k][0],tex:null,col:FLAG_COLS[k][1],tile:1};
-// 布の分け方の仮のキー。置く時に mat で旗の色へ差し替える(組み合わせ表の mat の仕組み)
-for(const [k,n] of [['cloth_a','布の地色'],['cloth_b','布の第二色'],['cloth_c','布の第三色'],['cloth_d','布の第四色'],['cloth_e','布の第五色'],['cloth_charge','紋章の色']])
- if(!MATERIALS[k])MATERIALS[k]={n,tex:null,col:0xcccccc,tile:1};
-
+// ---- 旗の色・布の材料キー ----
+// 旗の色22・布の仮キー6は共通の表 parts_common.js にある(12-19 移行。絵は貼らず、
+// 布の仮キーは置く時に mat で旗の色へ差し替える)。
 // ---- 布の形 ----
 // 波打つ布。横12×縦6の格子で、竿から離れるほど波が大きくなる。分け方は格子の中心で決める。
 // 横三角の模様を出さない作り(12-17 ユーザー指摘): 布の各区画(四角形)が平面になるよう、

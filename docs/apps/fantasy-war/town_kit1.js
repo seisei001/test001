@@ -4,11 +4,10 @@
 // castle_town.html が town_parts.js の後で読み、KITDEF の同じ id の行を「決まりで組んだ1軒」に置き換える。
 // 原点=地面の真ん中・表(入口)=+Z・単位m・格子1マス2m・階高2.6m・材料キーで塗る。
 // 12-14 監査: ケマルの帯の絵 castle_kemaru.jpg はあるのに材料キーが無かったので、ここで足して
-//   tb_kemaru に当てた(共通の表 parts_common.js への移行は統合の担当へ依頼)。青い塗装は
+//   tb_kemaru に当てた(12-19 共通の表 parts_common.js へ移行済み)。青い塗装は
 //   paint_blue キーが共通の表に増えていたので、ギリシャの戸・よろい戸・丸屋根を slate_blue から替えた。
 import {box,rod,ring,plate,archPts,X,Y,part,addHouse} from './fantasy_kit1.js';
-import {GRID,MATERIALS} from './parts_common.js';
-if(!MATERIALS.kemaru)MATERIALS.kemaru={n:'ケマルの帯(赤茶に白い点)',tex:'kemaru',col:0x6e2f28,tile:2.0};
+import {GRID} from './parts_common.js'; // kemaru キーは共通の表にある(12-19 移行)
 const C=GRID.cell,FL=GRID.floor,PL=GRID.plinth;
 // 台形の箱(下 w×d・上 w2×d2・高さ h、y は底)。勾配のある壁用
 function frustum(B,k,w,d,w2,d2,y,h){const P=(sx,sz,yy)=>[sx*(yy?w2:w)/2,y+yy,sz*(yy?d2:d)/2];

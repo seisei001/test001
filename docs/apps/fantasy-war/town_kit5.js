@@ -4,10 +4,9 @@
 // このファイル: シャレーとブータンを段1の部品+組む決まりにし(丸ごとの版は town_parts.js に残る)、
 //   af/gr/tb には実物にある付属物(穀物倉・日よけ・屋外の窯・中庭の塀・チョルテン等)を足す。
 // 原点=地面の真ん中(付属物は取り付け位置の真ん中)・表=+Z・単位m・格子1マス2m・階高2.6m・材料キーで塗る。
-// 依頼(統合の担当): kemaru キーの共通の表(parts_common.js)への移行(town_kit1.js と同じ仮置き)。
+// kemaru キーは共通の表(parts_common.js)にある(12-19 移行)。
 import {box,rod,ring,plate,X,Y,part,addHouse} from './fantasy_kit1.js';
-import {GRID,MATERIALS} from './parts_common.js';
-if(!MATERIALS.kemaru)MATERIALS.kemaru={n:'ケマルの帯(赤茶に白い点)',tex:'kemaru',col:0x6e2f28,tile:2.0};
+import {GRID} from './parts_common.js';
 const C=GRID.cell,FL=GRID.floor,PL=GRID.plinth;
 // 台形の箱(勾配のある壁)。town_kit1.js の frustum と同じ作り
 function frustum(B,k,w,d,w2,d2,y,h){const P=(sx,sz,yy)=>[sx*(yy?w2:w)/2,y+yy,sz*(yy?d2:d)/2];

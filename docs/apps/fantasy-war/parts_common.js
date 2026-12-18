@@ -228,7 +228,39 @@ export const MATERIALS={
  win_round:{n:'丸窓',tex:'win_round',col:0x3a6a9a,tile:1.6},
  win_bars:{n:'鉄格子の窓',tex:'win_bars',col:0x3a3a3a,tile:1.6},
  win_flower:{n:'花箱のある窓',tex:'win_flower',col:0xc98a3a,tile:1.6},
- win_shutter_blue:{n:'青い雨戸の窓',tex:'win_shutter_blue',col:0x2a5a8a,tile:1.6}
+ win_shutter_blue:{n:'青い雨戸の窓',tex:'win_shutter_blue',col:0x2a5a8a,tile:1.6},
+ // 12-19 ユーザー指示: 旗の色・布の仮キーとケマルの帯を、flag_parts.js / town_kit1.js / town_kit5.js の
+ // 局所登録からここへ移した(絵の担当)。tex・col・tile は移行前の値のまま。
+ // 旗の色は絵を貼らない(布の色そのもの)。布の仮キーは置く時に mat で旗の色へ差し替える。
+ flag_red:{n:'旗の赤',tex:null,col:0xb03030,tile:1},
+ flag_crimson:{n:'旗の深紅',tex:null,col:0x7e1f2e,tile:1},
+ flag_white:{n:'旗の白',tex:null,col:0xf4f0e6,tile:1},
+ flag_black:{n:'旗の黒',tex:null,col:0x24221f,tile:1},
+ flag_gold:{n:'旗の金',tex:null,col:0xd9a441,tile:1},
+ flag_yellow:{n:'旗の黄',tex:null,col:0xe8c832,tile:1},
+ flag_blue:{n:'旗の青',tex:null,col:0x2a4a8a,tile:1},
+ flag_sky:{n:'旗の空色',tex:null,col:0x7ab0d8,tile:1},
+ flag_navy:{n:'旗の紺',tex:null,col:0x1e2e52,tile:1},
+ flag_green:{n:'旗の緑',tex:null,col:0x2a6a3a,tile:1},
+ flag_teal:{n:'旗の青緑',tex:null,col:0x1f7a72,tile:1},
+ flag_purple:{n:'旗の紫',tex:null,col:0x5e3a7a,tile:1},
+ flag_orange:{n:'旗の橙',tex:null,col:0xd86a20,tile:1},
+ flag_brown:{n:'旗の茶',tex:null,col:0x6e4a2a,tile:1},
+ flag_silver:{n:'旗の銀',tex:null,col:0xc8ccd2,tile:1},
+ flag_sand:{n:'旗の砂色',tex:null,col:0xd8bc84,tile:1},
+ flag_maroon:{n:'旗のえんじ',tex:null,col:0x6a2430,tile:1},
+ flag_pink:{n:'旗の桃',tex:null,col:0xe0a0b0,tile:1},
+ flag_ochre:{n:'旗の黄土色',tex:null,col:0xc07828,tile:1},
+ flag_terracotta:{n:'旗の赤土色',tex:null,col:0xa8502e,tile:1},
+ flag_indigo:{n:'旗の藍',tex:null,col:0x24365e,tile:1},
+ flag_jade:{n:'旗の翡翠色',tex:null,col:0x2e8a6a,tile:1},
+ cloth_a:{n:'布の地色',tex:null,col:0xcccccc,tile:1},
+ cloth_b:{n:'布の第二色',tex:null,col:0xcccccc,tile:1},
+ cloth_c:{n:'布の第三色',tex:null,col:0xcccccc,tile:1},
+ cloth_d:{n:'布の第四色',tex:null,col:0xcccccc,tile:1},
+ cloth_e:{n:'布の第五色',tex:null,col:0xcccccc,tile:1},
+ cloth_charge:{n:'紋章の色',tex:null,col:0xcccccc,tile:1},
+ kemaru:{n:'ケマルの帯(赤茶に白い点)',tex:'kemaru',col:0x6e2f28,tile:2.0}
 };
 
 // ---- 文化の表(決定 21:54: 1つの表にしてつなぐ) ----
