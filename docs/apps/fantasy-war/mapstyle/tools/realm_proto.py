@@ -164,7 +164,7 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             elif bg == '商人の娘': c_ = np.array([u for u in range(m) if R['reason'][u] == '港'])
             else: c_ = np.arange(m)
             return int(rng.choice(c_ if len(c_) else np.arange(m)))
-        CHARS.append(dict(name='主人公', bg='百人隊長', goal='?', trait='?', fav=None, rate=0.10, loc=int(rng.choice(small_big))))
+        CHARS.append(dict(name='主人公', bg='百人隊長', goal='?', trait='?', fav=None, rate=0.12, loc=int(rng.choice(small_big))))
         for bg in rng.permutation(list(BACKS))[:6]:
             goal, fav = BACKS[bg]
             CHARS.append(dict(name=name_(rng), bg=str(bg), goal=goal, trait=TRAIT[int(rng.integers(len(TRAIT)))], fav=fav, rate=0.05, loc=place(bg)))
@@ -350,7 +350,7 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             ii = own == kq; th[ii] *= max(0.5, 1 - 0.03 * sum(1 for t_ in b_ if t_['得意'] == '義'))
         if PC is not None and PC.get('mentor') and not PC['mentor'].get('gone') and PC['king'] >= 0 and nat[PC['king']]['alive']:
             sk_ = int((own == PC['king']).sum())
-            if sk_ >= 30:                                                            # 主人公が強くなった(30領邦)ので去る
+            if sk_ >= 40:                                                            # 主人公が強くなった(40領邦)ので去る(12-18 21:55「もう少しだけ強く」で30→40)
                 PC['mentor']['gone'] = y; ev.append([y, '味方が去る', nat[PC['king']]['name'], PC['mentor']['kind'] + PC['mentor']['name'], sk_])
             else:
                 mult[PC['king']] *= 4.0; th[own == PC['king']] *= 0.7                  # 戦では一騎当千・諸侯も心服する
