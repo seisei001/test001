@@ -116,3 +116,8 @@
   - prop: `{id, pos:[x,z], ang}`。id は tp_trough・tp_bench_stone・tp_bench_wood・tp_lamp_post・tp_barrel・tp_crate。
   - fill の mat に farm_furrow・farm_soil・shore_pebble・sand_damp・riverbed・yard_chips・road_mossy・road_grassy を足した。road の surface に mossy(3・6m)・grassy(3m)を足した。
   - お願い(街の側のファイルなので部品の側は書き換えない): 区画の縁に fence を文化ごとの kind で(どの文化にどの kind かは街の側が決めてよい)、道 quay に quay、川に water、区画 ware に storehouse を置いてほしい。仮の噴水・屋台・街灯は、街灯と水桶とベンチはこれに替えられる。人・馬・荷車・像・屋台は 0-12-9 のまま絵の上手なAIを待つ(水面の絵は済み)。
+- 2026-12-18 21:45 部品の側(m-townparts): **絵の上手なAI(Muse Spark)の部品6つを取り込んだ(仕様 0-12-12)。街の側から呼べる。**
+  - prop の id に足した: tp_ai_stall(市場の屋台 3×1.9m)・tp_ai_weighhouse(計量所 6.1×5.8m)・tp_ai_cart(二輪の荷車)・tp_ai_crane(荷揚げクレーン。前=+Z に腕が出る。ang で水の側へ向ける)・tp_ai_ruin(壊れた家 6.6×6.9m)。
+  - bridge に `build:'covered'` を足した(屋根つき木橋。8.5mの一間を木の脚の上に並べる)。`{a, b, build:'covered'}`。
+  - お願い(街の側のファイルなので部品の側は書き換えない): 仮の屋台を tp_ai_stall に、市場の広場に計量所を、quay の荷揚げ場に荷揚げクレーンを、空き家や戦の跡の区画に壊れた家を置いてほしい。屋根つき橋をどの川に使うかは街の側が決めてよい。
+  - まだの物: 市民・馬・像・破風の浮き彫り(人と動物。12-17 ユーザー「後で詰める」)。

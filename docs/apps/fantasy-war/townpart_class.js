@@ -19,7 +19,15 @@ export const FillClass={kind:'fill',make(seed,s){const P=s.poly,xs=P.map(p=>p[0]
  return{parts:out}}};
 // 橋: 形={a:[x,z],b:[x,z],build:'stone'|'wood'}。a から b へ、両端に岸(橋台)、間に径間を並べる。
 // 部品は川底=0 で作ってある。opts.ground=true なら路面が y=0(街の地面)に来るよう下げる(街に置く時)
-export const BridgeClass={kind:'bridge',make(seed,s,opts={}){const k=s.build==='wood'?'wood':'stone',G=BRIDGE[k],a=s.a,b=s.b,dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,ry=deg(Math.atan2(dx,dz)),y=opts.ground?-G.deck:0;
+// 屋根つき橋(12-18): build:'covered'。木の橋の岸と脚に、絵の上手なAIの屋根つきの一間(tp_ai_bridge_roof・長さ8.5m・幅4m。部品の x が渡る向き)を並べる。一間ごとに両端の足の下に脚
+const COV={bay:8.5,edge:.3};// 一間の長さ・端の脚を内へ寄せる幅(脚は間と間の継ぎ目に1つ)
+function coveredBridge(s,opts){const G=BRIDGE.wood,a=s.a,b=s.b,dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,ry=deg(Math.atan2(dx,dz)),y=opts.ground?-G.deck:0;
+ const at=(t,dy=0)=>[a[0]+ux*t,y+dy,a[1]+uz*t],out=[],n=Math.max(1,Math.round((L-2*G.bank)/COV.bay)),t0=G.bank+(L-2*G.bank-n*COV.bay)/2,cap=G.deck-.38;
+ out.push({p:'tp_wbr_bank',at:at(t0-G.bank/2),ry},{p:'tp_wbr_bank',at:at(t0+n*COV.bay+G.bank/2),ry});
+ for(let i=0;i<n;i++)out.push({p:'tp_ai_bridge_roof',at:at(t0+COV.bay*(i+.5),cap),ry:ry-90});
+ for(let i=0;i<=n;i++)out.push({p:'tp_wbr_bent',at:at(t0+COV.bay*i+(i===0?COV.edge:i===n?-COV.edge:0)),ry})
+ return{parts:out}}
+export const BridgeClass={kind:'bridge',make(seed,s,opts={}){if(s.build==='covered')return coveredBridge(s,opts);const k=s.build==='wood'?'wood':'stone',G=BRIDGE[k],a=s.a,b=s.b,dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,ry=deg(Math.atan2(dx,dz)),y=opts.ground?-G.deck:0;
  const at=t=>[a[0]+ux*t,y,a[1]+uz*t],out=[],mid=Math.max(G.span,L-2*G.bank),n=Math.max(1,Math.round(mid/G.span)),t0=G.bank+(L-2*G.bank-n*G.span)/2;
  // 石の岸は径間の端から1m内へ入る(アーチの足を受けるため。径間10m=アーチ8m+橋脚2m)
  if(k==='stone'){out.push({p:'tp_br_bank',at:at(t0+1-G.bank/2),ry},{p:'tp_br_parapet6',at:at(t0+1-G.bank/2).map((v,i)=>i===1?v+G.deck:v),ry});
@@ -76,6 +84,9 @@ export function storehouseLayout(){return[{p:'tp_sh_base',at:[0,0,0]},{p:'tp_sh_
 export const StorehouseClass={kind:'storehouse',make:(seed,s={})=>put(storehouseLayout(),s)};
 export const ShedClass={kind:'shed',make:(seed,s={})=>put([{p:'tp_shed',at:[0,0,0]}],s)};
 export const PROPS2=['tp_trough','tp_bench_stone','tp_bench_wood','tp_lamp_post','tp_barrel','tp_crate','tp_bollard'];
+// 12-18 絵の上手なAI(Muse Spark)が作った部品(parts_in/townpart_ai.json・kit_json.js が登録)。1つ置く物は小物と同じ形 {id,pos,ang} で置く
+export const PROPS_AI=['tp_ai_cart','tp_ai_stall','tp_ai_crane','tp_ai_weighhouse','tp_ai_ruin'];
+PROPS2.push(...PROPS_AI);
 export const PropClass={kind:'prop',make(seed,s={}){if(!PROPS2.includes(s.id))throw new Error('小物の id が無い: '+s.id);return put([{p:s.id,at:[0,0,0]}],s)}};
 // 物の種類 → クラス(街の側は種類の名前で選ぶ)
 export const TOWNPART_CLASSES={road:RoadClass,fill:FillClass,bridge:BridgeClass,temple:TempleClass,market:StoaClass,fountain:FountainClass,well:WellClass,

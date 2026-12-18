@@ -1,0 +1,106 @@
+{
+ "id": "tp_bridge_cov",
+ "name": "街の物・屋根つき橋(木の脚と屋根つきの一間4つ)",
+ "culture": "fant",
+ "from": "townpart_class.js の BridgeClass build:'covered'(12-18)",
+ "model": {
+  "arch": "ヨーロッパの屋根つき木橋(木の脚の上に、筋交いの壁と瓦屋根の一間を継ぐ)。一間は絵の上手なAI、脚と継ぎ方は私の見立て",
+  "photos": [],
+  "checked": ""
+ },
+ "mats": {},
+ "parts": [
+  {
+   "p": "tp_wbr_bank",
+   "at": [
+    0,
+    0,
+    -19.5
+   ]
+  },
+  {
+   "p": "tp_wbr_bank",
+   "at": [
+    0,
+    0,
+    19.5
+   ]
+  },
+  {
+   "p": "tp_ai_bridge_roof",
+   "at": [
+    0,
+    2.6,
+    -12.75
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_ai_bridge_roof",
+   "at": [
+    0,
+    2.6,
+    -4.25
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_ai_bridge_roof",
+   "at": [
+    0,
+    2.6,
+    4.25
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_ai_bridge_roof",
+   "at": [
+    0,
+    2.6,
+    12.75
+   ],
+   "ry": -90
+  },
+  {
+   "p": "tp_wbr_bent",
+   "at": [
+    0,
+    0,
+    -16.7
+   ]
+  },
+  {
+   "p": "tp_wbr_bent",
+   "at": [
+    0,
+    0,
+    -8.5
+   ]
+  },
+  {
+   "p": "tp_wbr_bent",
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "p": "tp_wbr_bent",
+   "at": [
+    0,
+    0,
+    8.5
+   ]
+  },
+  {
+   "p": "tp_wbr_bent",
+   "at": [
+    0,
+    0,
+    16.7
+   ]
+  }
+ ]
+}

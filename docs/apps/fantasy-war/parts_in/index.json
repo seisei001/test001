@@ -1,4 +1,6 @@
 {
- "note":"外のAIが作った部品の一覧(parts_spec.html 10章)。intake_part.mjs が足す。手で書く時は kits に JSON のファイル名を足す。",
- "kits":[]
+ "note": "外のAIが作った部品の一覧(parts_spec.html 10章)。intake_part.mjs が足す。手で書く時は kits に JSON のファイル名を足す。",
+ "kits": [
+  "townpart_ai.json"
+ ]
 }

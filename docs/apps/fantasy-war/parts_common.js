@@ -101,6 +101,11 @@ export const MATERIALS={
  sand_damp:{n:'湿った砂(水際)',tex:'sand_damp',col:0x7d5e38,tile:3,note:'12-17 Poly Haven damp_sand(CC0)'},
  yard_chips:{n:'木屑の地面(作業場)',tex:'yard_chips',col:0x50381b,tile:2,note:'12-17 Poly Haven wood_chips(CC0)'},
  palisade:{n:'丸太を並べた柵',tex:'palisade',col:0x73675c,tile:2,note:'12-17 Poly Haven medieval_wood(CC0)'},
+ fruit_red:{n:'赤い果物(色だけ)',tex:null,col:0xb8322a,tile:1.0,note:'12-18 絵の上手なAIの屋台の品物。絵は貼らない'},
+ fruit_yellow:{n:'黄色い果物(色だけ)',tex:null,col:0xd9b22e,tile:1.0,note:'12-18 屋台の品物。絵は貼らない'},
+ terracotta:{n:'素焼きの壺(色だけ)',tex:null,col:0xb5653a,tile:1.0,note:'12-18 屋台の壺。屋根瓦の絵にしないため色だけ'},
+ iron:{n:'鉄の金具(色だけ)',tex:null,col:0x3c3f44,tile:1.0,note:'12-18 クレーンの金具・計量所の秤。黒い屋根の絵にしないため色だけ'},
+ ash:{n:'灰(色だけ)',tex:null,col:0x9a948a,tile:1.0,note:'12-18 壊れた家の焼け跡。切石の絵にしないため色だけ'},
  water_tex:{n:'水面(絵あり・川と池)',tex:'water',col:0x597372,tile:8,note:'12-17 画像を作るAI Z-Image-Turbo(Apache-2.0)で作り、上下左右つながるように直した。城の堀の water(色だけ)は変えない'},
  glass:{n:'窓のガラス',tex:null,col:0x9ad0e8,tile:1.0,note:'絵は貼らない(透ける物は色で表す)'},
  dark:{n:'開口の暗がり(窓・戸の奥)',tex:null,col:0x23211f,tile:1.0,note:'絵は貼らない'}
