@@ -65,7 +65,10 @@ def duchies(D, rug, coast, rng):
     for a, b in A: nbl[a].append(int(b)); nbl[b].append(int(a))
     R = dict(lab=lab, pop=pop, reason=reason, A=A, hop=hop, nb=nbl, seed=np.array(seeds), m=m)
     if 'mana' in D:                                                                  # 領邦の魔力(地図の魔力の層の平均・0〜1)
-        mn = np.bincount(lab, D['mana'], m) / np.maximum(np.bincount(lab, minlength=m), 1); R['mana'] = mn / max(mn.max(), 1e-6)
+        cnt_ = np.maximum(np.bincount(lab, minlength=m), 1); mn = np.bincount(lab, D['mana'], m) / cnt_
+        R['mana'] = (mn - mn.min()) / max(mn.max() - mn.min(), 1e-6)
+        R['pool'] = np.bincount(lab, D['pool'], m) > 0; R['vein'] = np.bincount(lab, D['vein'], m) / cnt_ > 0.3
+        R['place'] = R['pool'].astype(float) + R['vein'] + R['mana']                     # 場所の魔力(0〜3): だまり・地脈・魔力の濃さ
     return R
 
 def prep(world):
@@ -74,6 +77,9 @@ def prep(world):
     if os.path.exists(mp):
         mg = np.load(mp)['mana'].astype(np.float32); H, Wd = mg.shape; h, w = H // B, Wd // B
         D['mana'] = mg[:h * B, :w * B].reshape(h, B, w, B).mean((1, 3))[D['r'], D['c']]
+        z = np.load(mp); pl = z['pools'] > 0; vn = z['veins'].any(0)
+        D['pool'] = pl[:h * B, :w * B].reshape(h, B, w, B).any((1, 3))[D['r'], D['c']].astype(float)
+        D['vein'] = vn[:h * B, :w * B].reshape(h, B, w, B).any((1, 3))[D['r'], D['c']].astype(float)
     return D, duchies(D, rug, coast, np.random.default_rng(1))
 
 def ruler(x, rng, y, W, founder=False):
@@ -123,6 +129,7 @@ def run(R, seed, Y, snaps=(), hero=None):
     tau = rng.lognormal(0, 0.6, m)                                                   # 領邦の長の才(人材)。ほとんどは1前後、まれに大きい
     for x in nat: x['pool'] = 0.0                                                    # 王のもとに集まった人材(将軍・参謀)の才の合計
     moved = 0; ents = []
+    PLACE = R.get('place', np.zeros(m)); MAGIC = 1 + 0.15 * PLACE                     # 魔法の強さ=才能8:種族3:場所2 → 場所の魔力で人材の力が最大約1.45倍
     ev, cnt, pics, coh = [], [], {}, []
     W, wave_end = 1.0, WAVE_LEN                                                     # 始まりには時代の波がすでに起きている(12-18 08:22 ユーザー)
     ev.append([0, '時代の波', '始まり'])
@@ -170,11 +177,15 @@ def run(R, seed, Y, snaps=(), hero=None):
         W = 1.0 if y <= wave_end else 0.0
         # 大魔導士・巨大龍・魔導兵器(12-18 21:13 ユーザー): 時代の波(魔力の満ちる時)に、魔力の濃い領邦から生まれる
         if W:
-            for kd, pr in (('大魔導士', 0.06), ('巨大龍', 0.03), ('魔導兵器', 0.03)):
+            for kd, pr in (('大魔導士', 0.06), ('巨大龍', 0.03), ('魔導兵器', 0.03), ('浮遊島', 0.02)):
                 if rng.random() < pr:
-                    mw = R.get('mana', np.ones(m)) ** 2 + 1e-6; loc = int(rng.choice(m, p=mw / mw.sum())); o = int(own[loc])
+                    mw = PLACE ** 3 + 1e-3
+                    if kd == '浮遊島':                                                   # だまりと地脈が重なる所だけ
+                        mw = mw * (R.get('pool', np.ones(m)) & (R.get('vein', np.ones(m)) > 0))
+                        if mw.sum() == 0: continue
+                    loc = int(rng.choice(m, p=mw / mw.sum())); o = int(own[loc])
                     e = dict(kind=kd, loc=loc, born=y, owner=(None if kd == '巨大龍' else o), log=[],
-                             power=float(rng.uniform(1.5, 3.0)) if kd == '大魔導士' else 2.5 if kd == '巨大龍' else 1.8,
+                             power=float(rng.uniform(1.5, 3.0)) if kd == '大魔導士' else 2.5 if kd == '巨大龍' else 1.8 if kd == '魔導兵器' else 1.5,
                              end=y + int(rng.integers(60, 120) if kd == '大魔導士' else rng.integers(150, 300) if kd == '巨大龍' else 10 ** 6),
                              name='%s%d' % (kd, len(ents) + 1))
                     ents.append(e); ev.append([y, kd + 'が生まれる', e['name'], nat[o]['name']])
@@ -219,7 +230,7 @@ def run(R, seed, Y, snaps=(), hero=None):
                 idx = own == k; th[idx] += rng.normal(0, 0.6 * max(0, 1 - x['ch']), idx.sum())
                 if tg: ev.append([y, tg, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
         C, P = cohesion()
-        T = np.array([x['pool'] for x in nat]) + np.bincount(own, tau * np.maximum(np.cos(th), 0), len(nat)) * np.array([0.3 + 0.7 * max(x['wis'], 0) for x in nat])
+        T = np.array([x['pool'] for x in nat]) + np.bincount(own, tau * MAGIC * np.maximum(np.cos(th), 0), len(nat)) * np.array([0.3 + 0.7 * max(x['wis'], 0) for x in nat])
         att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat]); mult = np.ones(len(nat))
         alive_k = np.array([k for k, x in enumerate(nat) if x['alive']]); caps_ = np.array([nat[k]['cap'] for k in alive_k])
         for e in ents:
@@ -243,12 +254,17 @@ def run(R, seed, Y, snaps=(), hero=None):
                     if near and rng.random() < 0.15:
                         e['owner'] = o = int(max(near, key=lambda k: nat[k]['ch'])); ev.append([y, '龍を従える', e['name'], nat[o]['name']])
                         e['log'].append([y, '従える', nat[o]['name'], int((own == o).sum())])
-            else:                                                                    # 魔導兵器: 置き場(都)を落とされると奪われる
+            elif e['kind'] == '魔導兵器':                                            # 魔導兵器: 置き場(都)を落とされると奪われる
                 if own[e['loc']] != o:
                     o2 = int(own[e['loc']]); ev.append([y, '魔導兵器を奪う', e['name'], nat[o2]['name'], nat[o]['name']])
                     e['owner'] = o = o2; e['log'].append([y, '奪う', nat[o2]['name'], int((own == o2).sum())])
                 if nat[o]['alive']: e['loc'] = nat[o]['cap']
-            if o is not None and nat[o]['alive']: mult[o] *= e['power']
+            elif e['kind'] == '浮遊島':                                              # 陸からは落とせない。持ち主が滅べば、真下の国のものになる
+                if o is None or not nat[o]['alive']:
+                    o2 = int(own[e['loc']]); e['owner'] = o = o2; ev.append([y, '浮遊島を得る', e['name'], nat[o2]['name']]); e['log'].append([y, '得る', nat[o2]['name'], int((own == o2).sum())])
+            if o is not None and nat[o]['alive']:
+                pw = e['power'] * (MAGIC[nat[o]['cap']] if e['kind'] == '大魔導士' else 1)
+                mult[o] *= pw
         strength = P * C * (1 + T / 20) * mult                                          # 強さ=人口×結束×(1+人材)×(魔導士・龍・兵器)                                                # 強さ=人口×結束×(1+人材)
         gen = {k: 1 + int(x['pool'] / 5) for k, x in enumerate(nat)}                    # 人材が多いほど、同じ年に多くの戦を起こせる(将軍)
         bm = own[A[:, 0]] != own[A[:, 1]]; pairs = {}
@@ -264,7 +280,8 @@ def run(R, seed, Y, snaps=(), hero=None):
                 true = strength[att] / max(strength[dfn], 1)
                 if not on and true * math.exp(rng.normal(0, 1.2 * max(0.05, 1 - nat[att]['wis']))) < 1.5: continue
                 gen[att] = gen.get(att, 1) - 1; fought.add(dfn)
-                if rng.random() < strength[att] ** 2 / (strength[att] ** 2 + strength[dfn] ** 2):
+                isl = any(e['kind'] == '浮遊島' and e['owner'] == dfn and not e.get('gone') for e in ents)
+                if rng.random() < strength[att] ** 2 / (strength[att] ** 2 + strength[dfn] ** 2) * (0.5 if isl else 1):
                     bord = list(dict.fromkeys([r for uv in pairs[(p_, q_)] for r in uv if own[r] == dfn]))
                     take = bord[:1 + int(min(true, 3)) + int(max(nat[att]['ch'], 0))]; own[take] = att; th[take] = rng.normal(0, 0.5, len(take)); pop[take] *= 0.95
                     nat[att]['won'] = y
@@ -275,6 +292,18 @@ def run(R, seed, Y, snaps=(), hero=None):
                 else:
                     nat[att]['ch'] *= 0.9; idx = own == att; th[idx] += rng.normal(0, 0.3, idx.sum())
                     ev.append([y, '戦', nat[att]['name'], nat[dfn]['name'], '負け', 0, '見込み違い' if true < 1 else ''])
+        for e in ents:                                                               # 浮遊島から、地脈に沿って離れた国も攻める
+            o = e['owner']
+            if e['kind'] != '浮遊島' or e.get('gone') or o is None or not nat[o]['alive'] or rng.random() > 0.3: continue
+            tg_ = [k for k in set(own[np.nonzero(hop[e['loc']] <= 6)[0]].tolist()) if k != o and nat[k]['alive']]
+            if not tg_: continue
+            dfn = int(rng.choice(tg_)); true = strength[o] / max(strength[dfn], 1)
+            if rng.random() < strength[o] ** 2 / (strength[o] ** 2 + strength[dfn] ** 2):
+                ii = np.nonzero(own == dfn)[0]; take = ii[np.argsort(hop[e['loc'], ii])][:1 + int(min(true, 3))]
+                own[take] = o; th[take] = rng.normal(0, 0.5, len(take)); ev.append([y, '浮遊島から攻める', nat[o]['name'], nat[dfn]['name'], len(take)])
+                if not (own == dfn).any(): nat[dfn]['alive'] = False; ev.append([y, '滅亡', nat[dfn]['name'], nat[o]['name']])
+                elif nat[dfn]['cap'] in take:
+                    jj = np.nonzero(own == dfn)[0]; nat[dfn]['cap'] = int(jj[np.argmax(pop[jj])])
         C, P = cohesion(); K = len(nat)
         ch = np.array([x['ch'] for x in nat]); wis = np.array([x['wis'] for x in nat]); capv = np.array([x['cap'] for x in nat])
         pullK = 0.6 * np.maximum(ch, 0) * np.maximum(0.5 + wis, 0.05) * (0.2 + 0.8 * C ** 2)
