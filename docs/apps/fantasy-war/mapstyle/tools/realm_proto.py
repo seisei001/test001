@@ -222,7 +222,7 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                                  得意=FLAVOR[int(rng.integers(5))], 性格=TRAIT[int(rng.integers(len(TRAIT)))], 年=y, 忠義=None, 疎まれ=True))
                 tau[u] = 1.0
             nout = int(out_.sum()); cnt_out[0] = cnt_out[0] + nout
-            live = [c for c in CHARS if c['king'] < 0 or nat[c['king']]['alive']]
+            live = [c for c in CHARS if not c.get('dead') and (c['king'] < 0 or nat[c['king']]['alive'])]
             for c in live:                                                            # 名声: 有名な主君には人材の方から飛び込む(12-19 04:50 ユーザー)
                 c['iq'] = float(np.mean([t_['才'] for t_ in c['band']])) if c['band'] else 4 * c['eye']   # 仲間の才の平均(群れの知性)
                 c['fame'] = 1 + 0.03 * len(c['band']) + (0.02 * int((own == c['king']).sum()) if c['king'] >= 0 else 0)
@@ -263,10 +263,13 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                     best['band'].append(dict(才=t_['才'], 得意=t_['得意'], 性格=t_['性格'], 忠義='孔明型' if (t_['型'] == '孔明型' or rng.random() < 0.5) else '呂布型',
                                              年=y, 来方=t_['型'], 向き=round(float(al), 2)))
                     best['joined'] += 1; best['how'][t_['型']] += 1
+                    if t_['才'] >= 5:                                                  # 名のある人材の加入(年代記のため)
+                        ev.append([y, '仲間になる', best['name'], name_(rng), t_['得意'], t_['性格'], t_['型'], t_['才'], bool(t_.get('疎まれ')), best['visits'].get(id(t_), 0)])
                 else: keepF.append(t_)
             FREE[:] = keepF
         for ci, c in enumerate(CHARS):
-            if c['king'] >= 0 and not nat[c['king']]['alive']: continue
+            if c.get('dead') or (c['king'] >= 0 and not nat[c['king']]['alive']): continue
+            if c['king'] >= 0: c.setdefault('size', []).append([y, int((own == c['king']).sum())])
             keep = []
             for t_ in c['band']:                                                      # 呂布型は、主が弱いと去る
                 if t_['忠義'] == '呂布型' and rng.random() < (0.02 if c['king'] >= 0 else 0.06): c['left'] += 1; continue
@@ -371,6 +374,8 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             x['age'] += 1; x['dyn'] += 1
             if x.get('pc') and x['age'] < 65: continue                              # 主人公は65歳までは死なない(試作の仮)
             if rng.random() < 0.01 + max(0, x['age'] - 40) * 0.004:
+                if x.get('pc'):                                                      # 名前持ちの王が死ぬ(年代記のため記録)
+                    CHARS[x['char']]['dead'] = y; ev.append([y, '名前持ちが死ぬ', CHARS[x['char']]['name'], x['name'], int((own == k).sum()), x['age']]); x.pop('pc')
                 x['pool'] *= 0.6 if x['ch'] < 0.8 else 0.9; tg = ruler(x, rng, y, W)
                 if x['ch'] < 0.8 and x.get('gov'):                                   # 弱い後継ぎ: 長官(将軍)が自分の持ち場ごと独立する
                     idx = np.nonzero(own == k)[0]; seats = [x['cap']] + x['gov']; near = np.array(seats)[hop[np.ix_(idx, seats)].argmin(1)]
