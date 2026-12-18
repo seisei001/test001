@@ -1,12 +1,10 @@
 // 絵で増やす装飾部品・第2弾(12-14 ユーザー指示「お願い。進めて」)。
 // 大きな絵1枚(4x4区画)に16種の装飾を描いて切り分けた素材絵を使う。形は共通で、絵の違いで部品が増える:
 // 雨戸4色・カーテン3・盾の紋章4・店の看板2(鍛冶屋/仕立て屋)・王冠の旗1・絨毯1・緑の戸1。
-// 素材絵は assets/castle/tex/castle_<キー>.jpg。材料キーはここで MATERIALS に足す(共通の表 parts_common.js は
-// 統合の担当の持ち分なので、正式にはそちらへ移す依頼。ここで足すと作業台で絵が貼れる)。
+// 素材絵は assets/castle/tex/castle_<キー>.jpg。材料キーは共通の表 parts_common.js にある(12-19 局所登録から移行)。
 // 原点=取り付け位置の左下・表=+Z・単位m。絵は1枚が部品の表いっぱいに貼られる(作業台のUVは位置/タイル寸法のため、
 // 表の面は x:0..幅, y:0..高さ に置き、タイル寸法=幅にそろえた)。
 import {box,rod,part} from './fantasy_kit1.js';
-import {MATERIALS} from './parts_common.js';
 
 const DECO2=[
  ['shutter_blue','青い雨戸',0x3a5a8a],['shutter_green','緑の雨戸',0x4a7a4a],
@@ -18,8 +16,6 @@ const DECO2=[
  ['sign_anvil','鍛冶屋の看板',0x5a3a22],['sign_scissors','仕立て屋の看板',0x2e4a34],
  ['banner_crown','王冠の旗',0x4a2a6a],['rug_red','赤い絨毯',0x9c2a2a],
  ['door_green','緑の彩色の戸',0x3a6a3a]];
-const TILE2={rug_red:2,shutter_blue:1.4,shutter_green:1.4,shutter_red:1.4,shutter_white:1.4,curtain_red:1.5,curtain_blue:1.5,curtain_lace:1.5,shield_lion:.9,shield_eagle:.9,shield_star:.9,shield_wave:.9,banner_crown:1.6,door_green:2};
-for(const [k,n,col] of DECO2) if(!MATERIALS[k]) MATERIALS[k]={n,tex:k,col,tile:TILE2[k]||1};
 
 // 表の板(絵が貼られる面)。w×h、左下が原点、厚みは裏へ
 const panel=(B,k,w,h,z=0)=>{box(B,k,w,h,.05,w/2,0,z-.05,0,'')};

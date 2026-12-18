@@ -7,15 +7,11 @@
 // (2) 暗がりだけの窓の代わりになる絵の窓10種を足す。
 // 水は水面の絵(water_tex)が既にあり、城の堀の water は変えない決まりなので触らない。
 // 暗がり(dark)は開口の奥を表す色で、絵を貼ると繰り返しとずれが出るので色のまま。
-// 材料キーはここで MATERIALS を直す(共通の表 parts_common.js は統合の担当の持ち分なので、
-// tex と tile をそちらへ移す依頼。ここで直すと作業台で絵が貼れる)。
+// 材料キーは共通の表 parts_common.js にある(12-19 局所登録と上書きから移行)。
 // 原点=取り付け位置の左下・表=+Z・単位m。窓の板は正方形1.6mでタイル寸法=辺。
 import {box,part} from './fantasy_kit1.js';
-import {MATERIALS} from './parts_common.js';
 
-// (1) 色だけだった材料キーに絵を当てる。tile は絵1枚が覆う大きさ(m)
-const MAT7={fruit_red:.6,fruit_yellow:.6,terracotta:.8,iron:.5,ash:1.5,glass:1.0};
-for(const k in MAT7) if(MATERIALS[k]&&!MATERIALS[k].tex){MATERIALS[k].tex=k;MATERIALS[k].tile=MAT7[k]}
+// (1) 果物2・素焼き・鉄・灰・ガラスの絵は parts_common.js の共通の表に移した(12-19)。ここでは上書きしない。
 
 // (2) 絵の窓10種
 const WIN7=[
@@ -25,7 +21,6 @@ const WIN7=[
  ['win_round','丸窓',0x3a6a9a],['win_bars','鉄格子の窓',0x3a3a3a],
  ['win_flower','花箱のある窓',0xc98a3a],['win_shutter_blue','青い雨戸の窓',0x2a5a8a]];
 export const DECO7_KEYS=WIN7.map(w=>w[0]);
-for(const [k,n,col] of WIN7) if(!MATERIALS[k]) MATERIALS[k]={n,tex:k,col,tile:1.6};
 
 const panel=(B,k,w,h,z=0)=>{box(B,k,w,h,.05,w/2,0,z-.05,0,'')};
 for(const [k,n] of WIN7) part('dc_'+k,n,'壁に付ける絵の窓(暗がりだけの窓の代わり)','絵の窓',B=>{

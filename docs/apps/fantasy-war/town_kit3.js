@@ -1,13 +1,11 @@
 // 絵で増やす装飾部品(12-14 ユーザー指示: 絵を描ける利点を活かし、絵の足りない所を補う)。
 // 大きな絵1枚(4x4区画)に16種の装飾を描いて切り分けた素材絵を使う。形は共通で、絵の違いで部品が増える:
 // 店の看板4(パン/酒/武器/薬草)・旗4(太陽/月/木/竜)・色ガラス2・日よけ2・彩色の戸2・壁掛け1・掲示板1。
-// 素材絵は assets/castle/tex/castle_<キー>.jpg。材料キーはここで MATERIALS に足す(共通の表 parts_common.js は
-// 統合の担当の持ち分なので、正式にはそちらへ移す依頼。ここで足すと作業台で絵が貼れる)。
+// 素材絵は assets/castle/tex/castle_<キー>.jpg。材料キーは共通の表 parts_common.js にある(12-19 局所登録から移行)。
 // 原点=取り付け位置の左下・表=+Z・単位m(看板だけ壁に直角で、板は YZ 面・腕木が -Z へ壁に届く)。
 // 作業台のUVは世界座標/タイル寸法(house_build.js)なので、絵が1枚きれいに貼れる条件は:
 // 板が正方形でタイル寸法=辺の長さ、かつ置く座標がタイル寸法の倍数(12-16 実測で確認。長方形の板は絵が繰り返した)。
 import {box,rod,plate,X,Y,part} from './fantasy_kit1.js';
-import {MATERIALS} from './parts_common.js';
 
 const DECO=[
  ['sign_bread','パン屋の看板',0x2e4a34],['sign_mug','酒場の看板',0x5a3a22],
@@ -18,8 +16,6 @@ const DECO=[
  ['awning_red','赤縞の日よけ',0xb03a30],['awning_blue','青縞の日よけ',0x3a5a8a],
  ['door_teal','青緑の彩色の戸',0x1f6a7a],['door_sun','太陽の彩色の戸',0xb04a20],
  ['tapestry','壁掛けの織物',0x8a7a5a],['notice','掲示板',0x7a5a3a]];
-const TILE={awning_red:1.1,awning_blue:1.1,tapestry:1.6,notice:1.2,banner_sun:1.6,banner_moon:1.6,banner_tree:1.6,banner_dragon:1.6,glass_rose:1.6,glass_diamond:1.6,door_teal:2,door_sun:2};
-for(const [k,n,col] of DECO) if(!MATERIALS[k]) MATERIALS[k]={n,tex:k,col,tile:TILE[k]||1};
 
 // 表の板(絵が貼られる面)。w×h、左下が原点、厚みは裏へ
 const panel=(B,k,w,h,z=0)=>{box(B,k,w,h,.05,w/2,0,z-.05,0,'')};

@@ -4,11 +4,9 @@
 // ロシア・チベット/ブータンに絵の装飾が無かった。大きな絵1枚(4x4区画)に16種を描いて切り分けた素材絵と、
 // 使われていなかった既存の絵4枚(汎用シャッター・スレート・毛皮・蛇紋石)で20種。装飾は68→88種。
 // 素材絵は assets/castle/tex/castle_<キー>.jpg(既存4枚はアップロード済み・新規16枚は要アップロード)。
-// 材料キーはここで MATERIALS に足す(共通の表 parts_common.js は統合の担当の持ち分なので、
-// 正式にはそちらへ移す依頼。ここで足すと作業台で絵が貼れる)。
+// 材料キーは共通の表 parts_common.js にある(12-19 局所登録から移行)。
 // 原点=取り付け位置の左下・表=+Z・単位m。板は正方形でタイル寸法=辺の長さ(作業台のUVは世界座標/タイル寸法のため)。
 import {box,rod,part} from './fantasy_kit1.js';
-import {MATERIALS} from './parts_common.js';
 
 const DECO5=[
  ['rug_andean','アンデスの織物絨毯',0xa03a2a],['rug_pandanus','パンダナスの敷物',0xc9ad72],
@@ -22,11 +20,6 @@ const DECO5=[
  // 既存の未使用の絵を使う分(絵の名前はキーと違う)
  ['shutter_plain','木の雨戸',0x7a5a3a,'shutter'],['wallpanel_slate','スレートの壁板',0x5a6470,'slate'],
  ['rug_fur','毛皮の敷物',0x8a6a4a,'fur'],['wallpanel_serpentine','蛇紋石の壁板',0x2a6a4a,'serpentine']];
-const TILE5={rug_andean:2,rug_pandanus:2,rug_fur:2,tapestry_koru:1.6,tapestry_rune:1.6,
- wallpanel_serpentine:1.6,curtain_ger:1.5,curtain_batik:1.5,awning_bamboo:1.1,awning_ikat:1.1,
- notice_festival:1.2,notice_ship:1.2,wallpanel_slate:1.6,glass_mosaic:1.6,shutter_hanji:1.4,
- shutter_plain:1.4,door_hanok:2,door_russian:2,banner_mandala:1.6,shield_sunstone:.9};
-for(const [k,n,col,tex] of DECO5) if(!MATERIALS[k]) MATERIALS[k]={n,tex:tex||k,col,tile:TILE5[k]||1};
 
 const panel=(B,k,w,h,z=0)=>{box(B,k,w,h,.05,w/2,0,z-.05,0,'')};
 const byKey=k=>DECO5.find(d=>d[0]===k);

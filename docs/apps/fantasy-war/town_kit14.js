@@ -3,11 +3,9 @@
 // 大きな絵1枚(5x4区画)に20種を描いて切り分けた素材絵を使う。形は既存の同種部品と共通で、絵の違いで部品が増える:
 // 絨毯3(青いペルシャ/キリム/畳)・壁掛け2(山と松/孔雀)・カーテン2(暖簾/幾何学)・掲示板1(地図)・色ガラス2(幾何学/蓮)・
 // 雨戸2(格子/竹すだれ)・日よけ1(ケンテ布)・店の看板2(茶屋/床屋)・旗2(青海波/結び目)・盾1(亀)・彩色の戸2(障子/彫刻)。
-// 素材絵は assets/castle/tex/castle_<キー>.jpg。材料キーはここで MATERIALS に足す(共通の表 parts_common.js は
-// 統合の担当の持ち分なので、正式にはそちらへ移す依頼。ここで足すと作業台で絵が貼れる)。
+// 素材絵は assets/castle/tex/castle_<キー>.jpg。材料キーは共通の表 parts_common.js にある(12-19 局所登録から移行)。
 // 原点=取り付け位置の左下・表=+Z・単位m。板は正方形でタイル寸法=辺の長さ(作業台のUVは世界座標/タイル寸法のため)。
 import {box,rod,part} from './fantasy_kit1.js';
-import {MATERIALS} from './parts_common.js';
 
 const DECO4=[
  ['rug_blue','青いペルシャ絨毯',0x22447a],['rug_kilim','キリムの絨毯',0xa03a2a],
@@ -20,11 +18,6 @@ const DECO4=[
  ['banner_wave','青海波の旗',0x22447a],['banner_knot','結び目の旗',0xa02020],
  ['shield_turtle','亀の盾',0x2a6a4a],['door_shoji','障子の戸',0xe8dcc0],
  ['door_carved','彫刻の戸',0x6a4028],['rug_tatami','畳',0xb8b878]];
-const TILE4={rug_blue:2,rug_kilim:2,rug_tatami:2,tapestry_mountain:1.6,tapestry_peacock:1.6,
- curtain_noren:1.5,curtain_geo:1.5,notice_map:1.2,glass_geo:1.6,glass_lotus:1.6,
- shutter_lattice:1.4,shutter_bamboo:1.4,awning_kente:1.1,banner_wave:1.6,banner_knot:1.6,
- shield_turtle:.9,door_shoji:2,door_carved:2};
-for(const [k,n,col] of DECO4) if(!MATERIALS[k]) MATERIALS[k]={n,tex:k,col,tile:TILE4[k]||1};
 
 const panel=(B,k,w,h,z=0)=>{box(B,k,w,h,.05,w/2,0,z-.05,0,'')};
 

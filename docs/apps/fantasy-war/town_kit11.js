@@ -1,12 +1,10 @@
 // 絵で増やす装飾部品・第3弾(12-16 ユーザー指示「進めて」。town_kit3.js・town_kit4.js の続き)。
 // 大きな絵1枚(4x4区画)に16種の装飾を描いて切り分けた素材絵を使う。形は既存の同種部品と共通で、絵の違いで部品が増える:
 // 店の看板4(魚/鍵/本/魔法薬)・旗3(星/山/炎)・壁掛け1(森)・色ガラス2(十字/百合)・日よけ2(緑縞/黄縞)・彩色の戸2(赤/紫)・盾の紋章2(熊/船)。
-// 素材絵は assets/castle/tex/castle_<キー>.jpg。材料キーはここで MATERIALS に足す(共通の表 parts_common.js は
-// 統合の担当の持ち分なので、正式にはそちらへ移す依頼。ここで足すと作業台で絵が貼れる)。
+// 素材絵は assets/castle/tex/castle_<キー>.jpg。材料キーは共通の表 parts_common.js にある(12-19 局所登録から移行)。
 // 原点=取り付け位置の左下・表=+Z・単位m。絵は1枚が部品の表いっぱいに貼られる(作業台のUVは位置/タイル寸法のため、
 // 表の面は x:0..幅, y:0..高さ に置き、タイル寸法=幅にそろえた)。
 import {box,rod,part} from './fantasy_kit1.js';
-import {MATERIALS} from './parts_common.js';
 
 const DECO3=[
  ['sign_fish','魚屋の看板',0x1f6a7a],['sign_key','鍵屋の看板',0x5a3a22],
@@ -17,8 +15,6 @@ const DECO3=[
  ['awning_green','緑縞の日よけ',0x3a7a4a],['awning_yellow','黄縞の日よけ',0xc9a23a],
  ['door_red','赤の彩色の戸',0xa02a22],['door_purple','紫の彩色の戸',0x5a3a7a],
  ['shield_bear','熊の盾',0xe8dcc0],['shield_ship','船の盾',0x22447a]];
-const TILE3={awning_green:1.1,awning_yellow:1.1,tapestry_forest:1.6,banner_star:1.6,banner_mountain:1.6,banner_flame:1.6,glass_cross:1.6,glass_lily:1.6,door_red:2,door_purple:2,shield_bear:.9,shield_ship:.9};
-for(const [k,n,col] of DECO3) if(!MATERIALS[k]) MATERIALS[k]={n,tex:k,col,tile:TILE3[k]||1};
 
 // 表の板(絵が貼られる面)。w×h、左下が原点、厚みは裏へ
 const panel=(B,k,w,h,z=0)=>{box(B,k,w,h,.05,w/2,0,z-.05,0,'')};
