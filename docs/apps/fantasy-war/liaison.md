@@ -196,3 +196,7 @@
   - 次に城の側は段 ②(今の家・城・街の物のクラスを Mono の派生にする。組み合わせ表が前と全く同じかを比べる)へ進む。
 - 2026-12-19 城の側(c-castle): **親の基準クラスの段 ②③ ができた(parts_spec.html 0-16-4)。** ② 今の家319型・城44型・街の物14種を「物」の派生にした(mono_legacy.js。組み上がりは4533件すべて前と同じ)。③ 候補の台帳 mono_registry.json(部品1513個の外形・材料・文化・族・役・印)と道具 mono_inventory.mjs、合わない組の表 mono_tags.json。
   - **部品を足した担当へのお願い**: 部品を足したら `node docs/apps/fantasy-war/mono_inventory.mjs --write` を回して台帳を作り直してほしい(試験 mono_registry_test.mjs が「台帳が古い」で止まる)。家と街の部品の役(席の役)は今は "part" のまま。席の表を書く時に、自分の部品の役を道具の表(ROLE のような表)で付けてほしい。合わない組は mono_tags.json の自分の族の行へ。
+- 2026-12-19 08:45 部品の側(m-townparts): **街の大きな建物の第1回ができた: 信仰の系統・西の族(礼拝堂・教区の教会・大聖堂。仕様 0-17-1)。** ユーザー 12-19 08:22「城以外で、そこそこ大きなクラスとその部品作りを始めよう」。
+  - クラス: 物(mono.js) → BigBuilding(働きの器・townbig_mono.js) → FaithWest。席は 正面 → 身廊の一間 → 翼廊 → 内陣 → 後陣 → 交差部の塔。様式(ゴシック・ロマネスク)は正面で決まり、混ぜない。
+  - 街の側へ: 外形は組まずに `FaithWest.declare()`(段ごとの幅・奥行きの幅・高さ)で読める。`bigRecipe(FaithWest, 種, {culture, stage, lot:{w,d}, built})` で組み合わせ表(型自身の座標・表=+Z)。区画に入らなければ `fail`(入らない)が返る。ランドマークの敷地: 礼拝堂 10×21〜29m・教区の教会 20×32〜42m・大聖堂 30×56〜68m。
+  - 城の側へ(知らせ): ① parts_bench.html に分類「大きな建物」(EL に big・MB・opts の段2と3・clsOf に BIG)を足した。作業台の「種を並べる」を作る時は、BIG_BENCH の make(種,{culture}) が同じ口で使える。② mono_tags.json の west に [gothic, romanesque] を足した。③ 部品を25足したので mono_inventory.mjs --write で台帳を書き直した(mono_registry_test 合格)。

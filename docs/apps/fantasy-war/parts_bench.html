@@ -66,6 +66,9 @@ import {MATERIALS,CULTURES} from './parts_common.js';
 import {checkHouse} from './parts_check.js';
 import {cultOf,loadHouses,recipeFor,geoAny,makeKeyMat,collect,meshes,rotY,rotX} from './house_build.js';
 import {toRecipe,fromRecipe,choicesOf} from './recipe.js';
+// 12-19 街の大きな建物(親の基準クラス「物」の派生・townbig_mono.js・仕様 0-17)。段ごとの型を種で見比べる
+import {BIG_BENCH} from './townbig_mono.js';
+const BIG=Object.fromEntries(BIG_BENCH.map(c=>[c.id,c]));
 let CAS=null;// 城のクラス(読んだら入る)
 async function needCastle(){if(!CAS){CAS=await import('./castle_class.js');MODELS=[...new Set(Object.values(PARTS1).map(p=>p.model))];fillModels()}return CAS}
 let JUDGE={};try{const j=await (await fetch('bench_judge.json',{cache:'no-store'})).json();for(const k in j.list)JUDGE[k]={...j.list[k],by:j.by}}catch(e){}
@@ -128,7 +131,7 @@ addEventListener('resize',draw);
 // ---- 家を組んで検査する ----
 let TAB='house',seed=1,PICK={},MATS={},CUR=null;
 // 1軒を組む: 見ているクラスの make を呼ぶだけ(家=house_build.js・城の建物=castle_class.js)
-const clsOf=(id=LV.i)=>id===LV.i&&LV.el==='castle'?(CAS&&CAS.CASTLE_CLS[id]):(HB.CLS[id]||(CAS&&CAS.CASTLE_CLS[id]));
+const clsOf=(id=LV.i)=>id===LV.i&&LV.el==='castle'?(CAS&&CAS.CASTLE_CLS[id]):(HB.CLS[id]||BIG[id]||(CAS&&CAS.CASTLE_CLS[id]));
 function curRecipe(id=LV.i){const c=clsOf(id);return c?c.make(seed,{culture:LV.c}):null}
 function bbTop(it){const P=geoAny(it.key);let m=[1e9,1e9,1e9],M=[-1e9,-1e9,-1e9];for(const k in P.g){const a=P.g[k];for(let j=0;j<a.length;j+=3){let p=[a[j],a[j+1],a[j+2]];if(it.rx)p=rotX(p,it.rx);if(it.ry)p=rotY(p,it.ry);for(let q=0;q<3;q++){m[q]=Math.min(m[q],p[q]);M[q]=Math.max(M[q],p[q])}}}return[it.x+(m[0]+M[0])/2,it.y+M[1]+.15,it.z+(m[2]+M[2])/2,m,M]}
 function build(keepCam){if(TAB==='house'&&LV.el==='castle'&&LV.m!=='ckit'){buildCastle();return}
@@ -170,9 +173,11 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.data
 // ---- 4段の選択(12-14 ユーザー「選択ボタンは親、子供、孫、ひ孫が限界」「それとは別にランダムボタン」「確認用のチェックボタンがあれば孫の確定はできるだけする」) ----
 // 12-14 ユーザー「親の親も作っといた方が後々良いよ ひ孫の下もね 拡張は常にある 六段階のボタン」→ 6段。
 // 親の親=分野(いまは建物だけ。拡張の口)/親=要素(家・城)/子=組み立て方/孫=文化(確定する単位)/ひ孫=1つの家・城の型/ひ孫の下=ばらつき(種1〜9)。
-const EL={house:'家',castle:'城'},MH={kit:'部品キット(組む決まり・組み合わせ表)',grid:'格子の家(形の文法・前の作り方)',whole:'街の小物(1つの部品で1つの物)',split:'丸ごとの建物を部品に分けた物(12-14)'},MC={real:'実在に学んだ型',fantasy:'異世界の型',ckit:'部品で組む城の建物(段1の部品)'};
+const EL={house:'家',castle:'城',big:'大きな建物'},MB={faith:'信仰の系統(礼拝堂・教区の教会・大聖堂)'},MH={kit:'部品キット(組む決まり・組み合わせ表)',grid:'格子の家(形の文法・前の作り方)',whole:'街の小物(1つの部品で1つの物)',split:'丸ごとの建物を部品に分けた物(12-14)'},MC={real:'実在に学んだ型',fantasy:'異世界の型',ckit:'部品で組む城の建物(段1の部品)'};
 const KEYS=['g','el','m','c','i','s'],FIELD={bld:'建物'};let LV={g:'bld',el:'house',m:'kit',c:null,i:null,s:'1'};
-function opts(k){if(k===0)return Object.entries(FIELD);k--;if(k===0)return Object.entries(EL);if(k===1)return Object.entries(LV.el==='house'?MH:MC);if(k===4){const a=[1,2,3,4,5,6,7,8,9].map(n=>[String(n),'種'+n]);if(+LV.s>9)a.unshift([LV.s,'種'+LV.s+'(くじ)']);return a}
+function opts(k){if(k===0)return Object.entries(FIELD);k--;if(k===0)return Object.entries(EL);if(k===1)return Object.entries(LV.el==='house'?MH:LV.el==='big'?MB:MC);if(k===4){const a=[1,2,3,4,5,6,7,8,9].map(n=>[String(n),'種'+n]);if(+LV.s>9)a.unshift([LV.s,'種'+LV.s+'(くじ)']);return a}
+ if(k===2&&LV.el==='big'){const cs=new Set(BIG_BENCH.flatMap(c=>c.cult));return Object.keys(CN).filter(c=>cs.has(c)).map(c=>[c,CN[c]])}
+ if(k===3&&LV.el==='big')return BIG_BENCH.filter(c=>c.cult.includes(LV.c)).map(c=>[c.id,c.name]);
  if(k===2){if(LV.el==='house'){const cs=new Set(HOUSES.filter(h=>h.m===LV.m).flatMap(h=>h.cult));return Object.keys(CN).filter(c=>cs.has(c)).map(c=>[c,CN[c]])}return CAS?CAS.CKEYS.map(c=>[c,CAS.CCUL[c].name]):[]}
  if(LV.el==='house')return HOUSES.filter(h=>h.m===LV.m&&h.cult.includes(LV.c)).map(h=>[h.id,(h.data?'◆ ':'')+h.name.replace(/^格子の家 |^丸ごと /,'')]);
  if(!CAS)return[];if(LV.m==='ckit')return CAS.CASTLE_PARTS_CLASSES.map(c=>[c.id,c.name]);

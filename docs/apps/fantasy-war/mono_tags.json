@@ -1,5 +1,5 @@
 {"_about": "合わない組の表(親の基準クラス「物」・parts_spec.html 0-16-4 の5と K10)。族ごとに、同じ物の中で一緒に使わない印の組を書く。印は台帳 mono_registry.json の has。各派生の担当が自分の族の行を足す。初めの行は城の側(12-19・案)。",
- "west": {"not": [["machi", "hoard"], ["roof_onion", "merlon_square"], ["roof_dome", "hoard"]]},
+ "west": {"not": [["machi", "hoard"], ["roof_onion", "merlon_square"], ["roof_dome", "hoard"], ["gothic", "romanesque"]]},
  "east": {"not": []},
  "middle": {"not": [["hoard", "roof_dome"]]},
  "fantasy": {"not": []}
