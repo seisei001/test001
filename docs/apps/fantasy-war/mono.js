@@ -227,10 +227,11 @@ export class Mono {
     if (!this.members) { const r = this.fill(); if (r.fail) return []; this.kids = r.kids; }
     const out = [], rad = ry * Math.PI / 180, cs = Math.cos(rad), sn = Math.sin(rad);
     const T = p => [at[0] + p[0] * cs + p[2] * sn, at[1] + p[1], at[2] - p[0] * sn + p[2] * cs];
+    const same = !at[0] && !at[1] && !at[2] && !ry;                     // 動かさない時は、値をそのまま写す(今の組み合わせ表と1桁も変えない)
     for (const name in this.members) for (const e of this.members[name]) {
-      const p = T(e.at), r = ry + (e.ry || 0);
+      const p = same ? e.at : T(e.at), r = ry + (e.ry || 0);
       if (e.mono) out.push(...e.mono.parts(p, r));
-      else { const q = { p: e.id, at: p.map(v => Math.round(v * 1000) / 1000) }; if (r) q.ry = Math.round(r * 1000) / 1000; if (e.mat) q.mat = e.mat; out.push(q); }
+      else { const q = { ...(e.extra || {}), p: e.id, at: same ? e.at : p.map(v => Math.round(v * 1000) / 1000) }; delete q.ry; if (r) q.ry = same ? e.ry : Math.round(r * 1000) / 1000; if (e.mat) q.mat = e.mat; out.push(q); }
     }
     return out;
   }
