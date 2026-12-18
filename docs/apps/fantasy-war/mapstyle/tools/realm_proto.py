@@ -216,6 +216,9 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                         k = new_nation(r, y, '独立', nat[k0]['name']); x = nat[k]; x['name'] = '%sの国' % c['name']
                         x.update(ch=c['ch'], wis=min(1.2, 0.6 + 0.05 * sum(1 for t_ in c['band'] if t_['得意'] == '知')), age=25, pc=True, char=ci)
                         c['king'] = k; c['born_y'] = y; ev.append([y, '旗揚げ', x['name'], nat[k0]['name'], int(len(r)), len(c['band']), c['bg']])
+                        if ci == 0:                                                   # チート級の味方(12-18 21:49 ユーザー): 旗揚げ直後に付き、主人公が強くなったら去る
+                            c['mentor'] = dict(name=name_(rng), kind=str(rng.choice(['流浪の剣聖', '隠者の賢者', '竜騎士', '亡国の将軍', '謎の魔女'])), y=y)
+                            ev.append([y, '味方が付く', x['name'], c['mentor']['kind'] + c['mentor']['name']])
             else:
                 x = nat[c['king']]; x['ch'] = max(x['ch'], c['ch']); x['pool'] = max(x['pool'], bs); c['loc'] = x['cap']
         if CHARS:
@@ -345,6 +348,12 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             mg_ = 1 + 0.05 * sum(t_['才'] for t_ in b_ if t_['得意'] == '魔') * MAGIC[nat[kq]['cap']]
             mult[kq] *= (1 + 0.05 * sum(t_['才'] for t_ in b_ if t_['得意'] == '武')) * mg_; mmag[kq] *= mg_
             ii = own == kq; th[ii] *= max(0.5, 1 - 0.03 * sum(1 for t_ in b_ if t_['得意'] == '義'))
+        if PC is not None and PC.get('mentor') and not PC['mentor'].get('gone') and PC['king'] >= 0 and nat[PC['king']]['alive']:
+            sk_ = int((own == PC['king']).sum())
+            if sk_ >= 30:                                                            # 主人公が強くなった(30領邦)ので去る
+                PC['mentor']['gone'] = y; ev.append([y, '味方が去る', nat[PC['king']]['name'], PC['mentor']['kind'] + PC['mentor']['name'], sk_])
+            else:
+                mult[PC['king']] *= 4.0; th[own == PC['king']] *= 0.7                  # 戦では一騎当千・諸侯も心服する
         strength = P * C * (1 + T / 20) * mult                                          # 強さ=人口×結束×(1+人材)×(魔導士・龍・兵器)                                                # 強さ=人口×結束×(1+人材)
         gen = {k: 1 + int(x['pool'] / 5) for k, x in enumerate(nat)}                    # 人材が多いほど、同じ年に多くの戦を起こせる(将軍)
         bm = own[A[:, 0]] != own[A[:, 1]]; pairs = {}
