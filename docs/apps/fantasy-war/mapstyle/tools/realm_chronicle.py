@@ -12,19 +12,44 @@ TAC = {'火計': '火を放ち', '水計': '堤を切って水を流し', '伏�
        '大魔法': '大魔法で戦場を焼き払い', '離間の計': '敵の諸侯に噂を流して仲を裂き', '籠城': '城に籠もって耐え抜き'}
 
 
+WIN = ['勝利。', '敵を打ち破る。', '敵陣を崩して勝つ。', '大勝する。']
+LOSE = ['敗北。', '押し返される。', '大敗を喫する。', '退却を強いられる。']
+HIT = ['策は見事に決まる。', '敵は総崩れになる。', '敵の不意を突く。']
+MISS = ['策は外れる。', '敵に読まれる。', '空振りに終わる。']
+
+
+def pick_(lst, y, b):
+    return lst[(y * 7 + len(b['地'])) % len(lst)]
+
+
+def group_line(G, rival):
+    y0, y1 = G[0][0], G[-1][0]; foe = (rival + 'の国') if G[0][1].get('宿敵') else G[0][1]['相手']
+    w = sum(1 for _, b in G if b['勝ち']); l = len(G) - w; net = sum(b['取った'] for _, b in G)
+    pl = max(set(b['地'] for _, b in G), key=lambda p_: sum(1 for _, b in G if b['地'] == p_))
+    key = [x for x in G if x[1]['窮地'] and x[1]['勝ち']] or [x for x in G if x[1].get('作戦') and x[1]['成否'] and x[1]['勝ち']] or [G[-1]]
+    ky, kb = max(key, key=lambda x: abs(x[1]['取った']))
+    tags = [t for t in ('包囲網', '宿敵') if G[0][1].get(t)]
+    s = '- %d〜%d年 **%sをめぐる攻防**(対 %s・%d戦%d勝%d敗%s): ' % (y0, y1, pl, foe, len(G), w, l, ('・' + '・'.join(tags)) if tags else '')
+    if kb.get('作戦') and kb['成否'] and kb['勝ち']: s += '%d年、%sが%s勝負を決める。' % (ky, kb['将'], TAC[kb['作戦']] + '、')
+    elif kb.get('敵の作戦'): s += '%sの将%sの策に苦しむ。' % (rival, kb['敵の将'])
+    s += ('差し引き%d領邦を得る。' % net) if net > 0 else ('差し引き%d領邦を失う。' % -net) if net < 0 else '国境は動かない。'
+    return s
+
+
 def battle_line(y, b, rival):
     ratio = b['兵力比']; rt = '1対%.1f' % (1 / ratio) if ratio < 1 else '%.1f対1' % ratio
     tags = [t for t, k in (('窮地', '窮地'), ('包囲網', '包囲網'), ('宿敵', '宿敵')) if b.get(k)]
     head = '- %d年 **%sの戦い**(対 %s・兵力%s%s): ' % (y, b['地'], (rival + 'の国') if b.get('宿敵') else b['相手'], rt, ('・' + '・'.join(tags)) if tags else '')
     s = ''
     if b.get('作戦'):
-        s += '%sが%s' % (b['将'], TAC[b['作戦']]) + ('、策は見事に決まる。' if b['成否'] else '、策は外れる。')
+        if b['成否'] and not b['勝ち']: s += '%sが%s、策は決まるが、多勢に無勢。' % (b['将'], TAC[b['作戦']])
+        else: s += '%sが%s、' % (b['将'], TAC[b['作戦']]) + (pick_(HIT, y, b) if b['成否'] else pick_(MISS, y, b))
     if b.get('敵の作戦'):
         s += '%sの将%sも%s、' % (rival, b['敵の将'], TAC[b['敵の作戦']])
     if b['勝ち']:
-        s += ('**起死回生の勝利**。' if b['窮地'] else '勝利。') + ('%d領邦を得る。' % b['取った'] if b['取った'] > 0 else '敵を退ける。')
+        s += ('**起死回生の勝利**。' if b['窮地'] else pick_(WIN, y, b)) + ('%d領邦を得る。' % b['取った'] if b['取った'] > 0 else '敵を退ける。')
     else:
-        s += '敗北。' + ('%d領邦を失う。' % -b['取った'] if b['取った'] < 0 else '攻め落とせずに退く。')
+        s += pick_(LOSE, y, b) + ('%d領邦を失う。' % -b['取った'] if b['取った'] < 0 else '攻め落とせずに退く。')
         if b.get('都'): s += '都を落とされる。'
     return head + s
 
@@ -82,16 +107,13 @@ def chronicle(S, Y):
     h2 = '## 第2部 群雄の時代(%d〜%d年)' % (ry, end); L.append(h2); body = []
     size = dict((a, b) for a, b in pc.get('size', []))
     peak = max(size.values()) if size else 0; py_ = min([k for k, v in size.items() if v == peak], default=ry)
-    nb_w = nb_l = 0; agg = {}
+    nb_w = nb_l = 0; agg = {}; bats = []
     for e in ev:
         y = e[0]
         if y <= ry or y > end: continue
         k = e[1]
         if k == '合戦':
-            b = e[2]; nb_w += b['勝ち']; nb_l += not b['勝ち']
-            close = 1 / 3 <= b['兵力比'] <= 3
-            if b['窮地'] or b['宿敵'] or (b.get('都') and not b['勝ち']) or (close and b.get('作戦') and b['成否']) or (close and abs(b['取った']) >= 3):
-                body.append(battle_line(y, b, rv['name']))
+            b = e[2]; nb_w += b['勝ち']; nb_l += not b['勝ち']; bats.append((y, b))
         elif k == '恋': body.append(love_line(e, lv))
         elif k == '婚姻の和議': body.append('- %d年: 姫の故郷%sと、婚姻による和議を結ぶ。' % (y, e[3]))
         elif k == '包囲網': body.append('- %d年: **包囲網**。急に伸びた主人公の国を恐れ、%sが手を結んで攻め寄せる。' % (y, '・'.join(e[3])))
@@ -117,9 +139,20 @@ def chronicle(S, Y):
         elif k == '再起' and e[2] == rvn: body.append('- %d年: ライバル%sが再び旗揚げする。' % (y, rv['name']))
         elif k == '汚名を着せられる' and e[3] == '主人公': body.append('- %d年: 身を寄せた国の主君にも疎まれ、汚名を着せられる。主人公はまたも跳ね除ける。' % y)
         elif k == '名前持ちが死ぬ' and e[2] == rv['name']: body.append('- %d年: ライバル%sが世を去る。' % (y, rv['name']))
+    G = []
+    def flush(G):
+        if len(G) >= 3: body.append(group_line(G, rv['name'])); return
+        for y, b in G:
+            close = 1 / 3 <= b['兵力比'] <= 3
+            if b['窮地'] or b['宿敵'] or (b.get('都') and not b['勝ち']) or (close and b.get('作戦') and b['成否']) or (close and abs(b['取った']) >= 3):
+                body.append(battle_line(y, b, rv['name']))
+    for y, b in bats:                                                                 # 同じ相手との連戦(3年以内)は1つの攻防にまとめる
+        if G and (b['相手'] != G[-1][1]['相手'] or y - G[-1][0] > 3): flush(G); G = []
+        G.append((y, b))
+    if G: flush(G)
     for y, (a, b, c) in sorted(agg.items()):
         if a + c >= 3: body.append('- %d年: 国が揺れ、%s。' % (y, '、'.join(([('%d領邦が背いて独立' % a)] if a else []) + ([('%d領邦が寝返る' % c)] if c else []))))
-    body.sort(key=lambda t: int(t.split('年')[0].lstrip('- ')))
+    body.sort(key=lambda t: int(t.split('年')[0].lstrip('- ').split('〜')[0]) + (0.5 if ('国を失う' in t or '落ちのび' in t) else 0))
     L += body
     L.append('- 合戦は%d勝%d敗。頂点は%d年の%d領邦。' % (nb_w, nb_l, py_, peak))
     L.append('')

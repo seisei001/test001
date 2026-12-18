@@ -500,7 +500,7 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             if sk_ >= 40:                                                            # 主人公が強くなった(40領邦)ので去る(12-18 21:55「もう少しだけ強く」で30→40)
                 PC['mentor']['gone'] = y; ev.append([y, '味方が去る', nat[PC['king']]['name'], PC['mentor']['kind'] + PC['mentor']['name'], sk_])
             else:
-                mult[PC['king']] *= 4.0; th[own == PC['king']] *= 0.7                  # 戦では一騎当千・諸侯も心服する
+                mult[PC['king']] *= 2.5; th[own == PC['king']] *= 0.7                  # 戦では一騎当千・諸侯も心服する
         if PC is not None and PC['king'] >= 0 and nat[PC['king']]['alive'] and not PC.get('dead'):   # 包囲網: 急に伸びた主人公の国に、隣国が手を結ぶ(窮地)
             sz_ = dict((a_, b_) for a_, b_ in PC.get('size', [])); s0, s10 = sz_.get(y - 1, 0), sz_.get(y - 11, 0)
             if s0 >= 12 and s10 and s0 >= 1.5 * s10 and y - coal_cd[0] >= 30:
@@ -565,7 +565,8 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                             bt.update(敵の作戦=tr[0], 敵の将=tr[1]['名'])
                             if me_att: sd *= 2.2
                             else: sa *= 2.2
-                if rng.random() < sa ** 2 / (sa ** 2 + sd ** 2) * (0.5 if isl else 1):
+                pw_ = 1 if bt is not None else 2                                     # 主人公の合戦は勝ち目の差を緩める(12-19 年代記で勝ちすぎ)
+                if rng.random() < sa ** pw_ / (sa ** pw_ + sd ** pw_) * (0.5 if isl else 1):
                     bord = list(dict.fromkeys([r for uv in pairs[(p_, q_)] for r in uv if own[r] == dfn]))
                     take = bord[:1 + int(min(true, 3)) + int(max(nat[att]['ch'], 0))]; own[take] = att; th[take] = rng.normal(0, 0.5, len(take)); pop[take] *= 0.95
                     nat[att]['won'] = y
