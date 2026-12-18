@@ -210,6 +210,8 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
             bs = sum(t_['才'] for t_ in c['band'])
             if c['king'] < 0:                                                         # 旗揚げ: 人材がそろい、仕える国が揺れている時
                 k0 = int(own[c['loc']]); C0, _ = cohesion()
+                c.setdefault('why', {}); w_ = '人材が足りない' if bs <= 15 else '仕える国が安定' if not (W or C0[k0] < 0.6) else '独立できる領邦が無い'
+                c['why'][w_] = c['why'].get(w_, 0) + 1
                 if bs > 15 and (W or C0[k0] < 0.6):
                     r = np.array([u for u in np.nonzero(hop[c['loc']] <= 1)[0] if own[u] == k0 and u != nat[k0]['cap']])
                     if len(r) and (own == k0).sum() > len(r):
