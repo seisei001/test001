@@ -208,16 +208,29 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                 keep.append(t_)
             c['band'] = keep; c['ch'] = min(1.8, 0.9 + 0.02 * len(c['band']))
             bs = sum(t_['才'] for t_ in c['band'])
-            if c['king'] < 0:                                                         # 旗揚げ: 人材がそろい、仕える国が揺れている時
+            if c['king'] < 0:                                                         # 旗揚げ
                 k0 = int(own[c['loc']]); C0, _ = cohesion()
-                c.setdefault('why', {}); w_ = '人材が足りない' if bs <= 15 else '仕える国が安定' if not (W or C0[k0] < 0.6) else '独立できる領邦が無い'
+                if ci == 0:
+                    # 主人公の立場の結束力はバグっている(12-19 04:33 ユーザー): 仲間はそのまま仕える国の力になり、
+                    # 主人公のまとめる力(カリスマ×2+仲間)が主君の引く力を越えた時、国が揺れていなくても旗揚げする
+                    nat[k0]['pool'] = max(nat[k0]['pool'], bs)
+                    ready = bs > 15 and 2 * c['ch'] + 0.05 * len(c['band']) > att_k[k0]
+                else:
+                    ready = bs > 15 and (W or C0[k0] < 0.6)
+                c.setdefault('why', {}); w_ = '人材が足りない' if bs <= 15 else 'まだ' if not ready else '旗揚げ'
                 c['why'][w_] = c['why'].get(w_, 0) + 1
-                if bs > 15 and (W or C0[k0] < 0.6):
+                if ready:
                     r = np.array([u for u in np.nonzero(hop[c['loc']] <= 1)[0] if own[u] == k0 and u != nat[k0]['cap']])
-                    if len(r) and (own == k0).sum() > len(r):
-                        k = new_nation(r, y, '独立', nat[k0]['name']); x = nat[k]; x['name'] = '%sの国' % c['name']
+                    small = (own == k0).sum() <= 3 or c['loc'] == nat[k0]['cap'] or not len(r)
+                    if small:                                                         # 小さな国・都にいる時は、国ごと譲られる(乗っ取る)
+                        k = k0; x = nat[k]; old = x['name']; x['name'] = '%sの国' % c['name']; x['dyn'] = 0; x['born'] = y
+                        th[own == k] = rng.normal(0, 0.2, int((own == k).sum())); how = '国を譲られる'
+                    elif (own == k0).sum() > len(r):
+                        old = nat[k0]['name']; k = new_nation(r, y, '独立', old); x = nat[k]; x['name'] = '%sの国' % c['name']; how = '独立'
+                    else: k = -1
+                    if k >= 0:
                         x.update(ch=c['ch'], wis=min(1.2, 0.6 + 0.05 * sum(1 for t_ in c['band'] if t_['得意'] == '知')), age=25, pc=True, char=ci)
-                        c['king'] = k; c['born_y'] = y; ev.append([y, '旗揚げ', x['name'], nat[k0]['name'], int(len(r)), len(c['band']), c['bg']])
+                        c['king'] = k; c['born_y'] = y; ev.append([y, '旗揚げ', x['name'], old, int((own == k).sum()), len(c['band']), c['bg'], how])
                         if ci == 0:                                                   # チート級の味方(12-18 21:49 ユーザー): 旗揚げ直後に付き、主人公が強くなったら去る
                             c['mentor'] = dict(name=name_(rng), kind=str(rng.choice(['流浪の剣聖', '隠者の賢者', '竜騎士', '亡国の将軍', '謎の魔女'])), y=y)
                             ev.append([y, '味方が付く', x['name'], c['mentor']['kind'] + c['mentor']['name']])
