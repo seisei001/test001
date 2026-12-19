@@ -422,7 +422,31 @@ export const MATERIALS={
  shutter_wood_bark:{n:'樹皮の雨戸(木と石)',tex:'shutter_wood_bark',col:0x6a4a2a,tile:1.4},
  curtain_eu_lace:{n:'レースのカーテン(欧州の石)',tex:'curtain_eu_lace',col:0xe8e0d0,tile:1.5},
  shield_wood_acorn:{n:'どんぐりの盾(木と石)',tex:'shield_wood_acorn',col:0x8a6a2a,tile:0.9},
- rug_fant_star:{n:'星空の絨毯(白亜)',tex:'rug_fant_star',col:0x22447a,tile:2}
+ rug_fant_star:{n:'星空の絨毯(白亜)',tex:'rug_fant_star',col:0x22447a,tile:2},
+ sign_jp_fan:{n:'扇子屋の看板(日本)',tex:'sign_jp_fan',col:0x22447a,tile:1},
+ sign_kr_hat:{n:'帽子屋の看板(朝鮮)',tex:'sign_kr_hat',col:0x2a2a33,tile:1},
+ sign_mea_leather:{n:'革屋の看板(砂漠)',tex:'sign_mea_leather',col:0x9a6a3a,tile:1},
+ sign_af_gold:{n:'金細工屋の看板(アフリカ)',tex:'sign_af_gold',col:0xc9a23a,tile:1},
+ sign_ne_fur:{n:'毛皮屋の看板(北欧)',tex:'sign_ne_fur',col:0x3a6a4a,tile:1},
+ sign_ru_boots:{n:'靴屋の看板(ロシア)',tex:'sign_ru_boots',col:0xa02020,tile:1},
+ glass_alp_edelweiss:{n:'エーデルワイスの色ガラス(アルプス)',tex:'glass_alp_edelweiss',col:0x2a6ac9,tile:1.6},
+ glass_dark_thorn:{n:'いばらの色ガラス(黒い石)',tex:'glass_dark_thorn',col:0x4a2a6a,tile:1.6},
+ glass_jp_sakura:{n:'桜の色ガラス(日本)',tex:'glass_jp_sakura',col:0xe8a0b8,tile:1.6},
+ tapestry_bt_mountain:{n:'雪山の壁掛け(ブータン)',tex:'tapestry_bt_mountain',col:0x2a6ac9,tile:1.6},
+ tapestry_gr_wave:{n:'波の壁掛け(ギリシャ)',tex:'tapestry_gr_wave',col:0x22447a,tile:1.6},
+ tapestry_ru_sun:{n:'太陽の壁掛け(ロシア)',tex:'tapestry_ru_sun',col:0xa02020,tile:1.6},
+ shutter_jp_lattice:{n:'格子の雨戸(日本)',tex:'shutter_jp_lattice',col:0x9a6a3a,tile:1.4},
+ shutter_eub_flower:{n:'花の雨戸(欧州煉瓦)',tex:'shutter_eub_flower',col:0xa02a2a,tile:1.4},
+ curtain_kr_bojagi:{n:'ポジャギのカーテン(朝鮮)',tex:'curtain_kr_bojagi',col:0xe8c9d8,tile:1.5},
+ curtain_mea_stripe:{n:'縞のカーテン(砂漠)',tex:'curtain_mea_stripe',col:0xc98a5a,tile:1.5},
+ shield_gr_olive:{n:'オリーブの盾(ギリシャ)',tex:'shield_gr_olive',col:0x22447a,tile:0.9},
+ shield_alp_edelweiss:{n:'エーデルワイスの盾(アルプス)',tex:'shield_alp_edelweiss',col:0x3a7a4a,tile:0.9},
+ rug_jp_indigo:{n:'藍の絨毯(日本)',tex:'rug_jp_indigo',col:0x22447a,tile:2},
+ rug_dark_thorn:{n:'いばらの絨毯(黒い石)',tex:'rug_dark_thorn',col:0x2a2a3a,tile:2},
+ banner_af_sun:{n:'太陽の旗(アフリカ)',tex:'banner_af_sun',col:0xd87a2a,tile:1.6},
+ wallpanel_ne_knot:{n:'結び目彫刻の壁板(北欧)',tex:'wallpanel_ne_knot',col:0x6a4a2a,tile:1.6},
+ notice_bt_festival:{n:'祭の掲示板(ブータン)',tex:'notice_bt_festival',col:0xc95a2a,tile:1.2},
+ awning_gr_stripe:{n:'青縞の日よけ(ギリシャ)',tex:'awning_gr_stripe',col:0x22447a,tile:1.1}
 };
 
 // ---- 文化の表(決定 21:54: 1つの表にしてつなぐ) ----

@@ -61,3 +61,4 @@ import './town_kit21.js';
 import './town_kit22.js';
 import './town_kit23.js';
 import './town_kit24.js';
+import './town_kit25.js';
