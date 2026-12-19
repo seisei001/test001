@@ -201,6 +201,63 @@ export class FaithMiddle extends BigBuilding{
 }
 const MIDM={hall:-12,gate:16,fount:4,arc:[...[-4,0,4,8,12].flatMap(z=>[[-13,z,90],[13,z,-90]]),[-6,16,180],[-10,16,180],[6,16,180],[10,16,180]]};
 
+// ---- 信仰の系統・異世界の族(光の神殿・影の神殿・森の神殿。部品は townbig_kit4.js) ----
+// 異世界の3つの文化は建て方が根から違う(白い切石と水晶/黒い石と溶岩/大樹と立石)ので、文化ごとに形と席を分ける。
+// 役の名前に文化を入れる(faithF:文化:段:席)ので、ほかの文化の部品は候補に出ない(緩めても混ざらない)。部品は塗り替えない(paint:false)。
+// front=部品の原点から表の端まで(m)。主の建物の表を決まった線にそろえて置く
+const fc=(id,cul,role,o={})=>BIG_REG.add({kind:'part',id,role:'faithF:'+cul+':'+role,family:'fantasy',paint:false,cultures:[cul],...o});
+fc('ft_S_tholos','fant','S:shrine',{front:6.4});fc('ft_S_spring','fant','S:shrine',{front:6.4,weight:.8});fc('ft_S_spire','fant','S:spire');fc('ft_lamp','fant','lamp');fc('ft_path8','fant','path');
+fc('ft_M_peri','fant','M:hall',{front:15.6});fc('ft_M_apse','fant','M:hall',{front:12.5});fc('ft_M_tower','fant','M:tower');fc('ft_M_tower_round','fant','M:tower');fc('ft_M_gate','fant','M:gate');fc('ft_M_pool','fant','M:pool');
+fc('ft_L_rot_crys','fant','L:main',{front:13});fc('ft_L_rot_star','fant','L:main',{front:13});fc('ft_L_portico','fant','L:portico');fc('ft_L_spire_slim','fant','L:spire');fc('ft_L_spire_tier','fant','L:spire',{weight:.8});
+fc('ft_L_pool','fant','L:pool');fc('ft_L_gate','fant','L:gate');fc('ft_L_court','fant','L:court');
+fc('dk_S_obel','dark','S:shrine',{front:6});fc('dk_S_cave','dark','S:shrine',{front:6.7});fc('dk_brazier','dark','brazier');fc('dk_path8','dark','path');
+fc('dk_M_zig','dark','M:main',{front:12.56});fc('dk_M_hall','dark','M:main',{front:12.6,weight:.8});fc('dk_M_obel','dark','M:obelisk');fc('dk_M_gate','dark','M:gate');fc('dk_M_basin','dark','M:basin');
+fc('dk_L_zig','dark','L:main',{front:20.56});fc('dk_L_cath','dark','L:main',{front:20.1,weight:.8});fc('dk_L_tower','dark','L:tower');fc('dk_L_gate','dark','L:gate');fc('dk_L_basin','dark','L:basin');fc('dk_L_court','dark','L:court');
+fc('wd_S_oak','wood','S:tree');fc('wd_S_ash','wood','S:tree');fc('wd_S_shrine','wood','S:shrine');fc('wd_S_dolmen','wood','S:shrine');fc('wd_S_ring','wood','S:ring');fc('wd_path6','wood','path');
+fc('wd_M_tree','wood','M:tree');fc('wd_M_round','wood','M:hall');fc('wd_M_long','wood','M:hall');fc('wd_M_stones','wood','M:stones');fc('wd_M_gate','wood','M:gate');
+fc('wd_L_great','wood','L:tree');fc('wd_L_banyan','wood','L:tree',{weight:.8});fc('wd_L_long','wood','L:hall');fc('wd_L_round','wood','L:hall');fc('wd_L_stones','wood','L:stones');fc('wd_L_gate','wood','L:gate');
+// 席と並べ方(文化×段)。p(席, 候補, 番号, 数) → [x, z, 向き(度), 高さ]。z は組み上がりの真ん中が原点になるよう d だけずらす。主の建物は表の線 F にそろえる
+const N2=o=>dice(mixSeed(o.seed,'twin'))()<.5?1:2,N24=o=>dice(mixSeed(o.seed,'corner'))()<.5?2:4;
+const FANT={
+ fant:{
+  S:{d:1.5,seats:[['祠','S:shrine'],['尖塔','S:spire',{optional:true,count:o=>dice(mixSeed(o.seed,'spire'))()<.5?1:0}],['参道','path'],['灯','lamp',{count:2,group:'lamp'}]],
+   p:{祠:c=>[0,2.4-c.front],尖塔:()=>[0,-11.9],参道:()=>[0,6.4],灯:(c,i)=>[i?2.6:-2.6,8.5]}},
+  M:{d:-1.9,seats:[['聖堂','M:hall'],['塔','M:tower',{count:N2,group:'tower'}],['池','M:pool'],['門','M:gate'],['灯','lamp',{count:4,group:'lamp'}]],
+   p:{聖堂:c=>[0,9.6-c.front],塔:(c,i)=>[i?13:-13,-12],池:()=>[0,15.2],門:()=>[0,22.5],灯:(c,i)=>[i%2?4.2:-4.2,i<2?12.2:18.2]}},
+  L:{d:-5.65,seats:[['中庭','L:court'],['大円堂','L:main'],['柱廊','L:portico'],['尖塔','L:spire',{count:N24,group:'spire'}],['池','L:pool'],['門','L:gate'],['灯','lamp',{count:4,group:'lamp'}]],
+   p:{中庭:()=>[0,5.65],大円堂:c=>[0,3-c.front],柱廊:()=>[0,6.5],尖塔:(c,i)=>[i%2?15:-15,i<2?1:-21],池:()=>[0,21.8],門:()=>[0,32.8],灯:(c,i)=>[i%2?5.2:-5.2,i<2?17:26.6]}}},
+ dark:{
+  S:{d:-.15,seats:[['祠','S:shrine'],['参道','path'],['火鉢','brazier',{count:2,group:'fire'}]],
+   p:{祠:c=>[0,3-c.front],参道:()=>[0,7],火鉢:(c,i)=>[i?3.2:-3.2,9.5]}},
+  M:{d:-.1,seats:[['神殿','M:main'],['方尖塔','M:obelisk',{count:2,group:'obel'}],['溶岩の池','M:basin'],['門','M:gate'],['火鉢','brazier',{count:2,group:'fire'}]],
+   p:{神殿:c=>[0,6.5-c.front],方尖塔:(c,i)=>[i?7:-7,11],溶岩の池:()=>[0,11],門:()=>[0,17],火鉢:(c,i)=>[i?6:-6,15]}},
+  L:{d:-.97,seats:[['中庭','L:court'],['大神殿','L:main'],['塔','L:tower',{count:N24,group:'tower'}],['溶岩の池','L:basin'],['門','L:gate'],['火鉢','brazier',{count:4,group:'fire'}]],
+   p:{中庭:()=>[0,.97],大神殿:c=>[0,12.5-c.front],塔:(c,i)=>[i%2?23.5:-23.5,i<2?9:-25],溶岩の池:()=>[0,19.5],門:()=>[0,28.5],火鉢:(c,i)=>[i%2?6.5:-6.5,i<2?16:23]}}},
+ wood:{
+  S:{d:-.6,seats:[['聖樹','S:tree'],['祠','S:shrine'],['石の輪','S:ring'],['参道','path']],
+   p:{聖樹:()=>[0,-3.5],祠:()=>[0,2.5],石の輪:()=>[0,-2],参道:()=>[0,8]}},
+  M:{d:2.05,seats:[['聖樹','M:tree'],['堂','M:hall'],['石の輪','M:stones'],['門','M:gate']],
+   p:{聖樹:()=>[0,-10],堂:()=>[0,2],石の輪:()=>[0,-2],門:()=>[0,15]}},
+  L:{d:4.85,seats:[['大樹','L:tree'],['大堂','L:hall'],['石の輪','L:stones'],['門','L:gate']],
+   p:{大樹:()=>[0,-16],大堂:()=>[0,6],石の輪:()=>[0,-4],門:()=>[0,23]}}}};
+export class FaithFantasy extends BigBuilding{
+ static type='big:faith:fantasy';static role='big:faith';static family='fantasy';static cultures=['fant','dark','wood'];static PAL={fant:{},dark:{},wood:{}};
+ static name_='信仰の系統・異世界(光の神殿・影の神殿・森の神殿)';static stageNames={S:'祠(小)',M:'神殿(中)',L:'大神殿(大)'};
+ static arch='街の大きな建物・信仰の系統(異世界)。白亜=光の神殿(トロスとパルテノンの形に水晶)・黒い石=影の神殿(ジッグラトと方尖塔に溶岩と骨)・木と石=森の神殿(聖樹と立石の輪と茅の堂)。大きさは街の中規模に縮めた見立て(parts_spec 0-17-4)';
+ // 外形(真ん中が原点・表=+Z)。3つの文化で外形が違うので、文化ごとの段の表を持ち、申告は3つの中の大きい方
+ static stagesBy={fant:{S:{w:13,fixed:24,h:22},M:{w:32,fixed:44,h:36.5},L:{w:35,fixed:58.5,h:47}},
+  dark:{S:{w:14,fixed:22,h:13},M:{w:24,fixed:36,h:21},L:{w:53,fixed:58.5,h:41}},
+  wood:{S:{w:15.5,fixed:21.5,h:19.5},M:{w:31.5,fixed:35,h:25},L:{w:49,fixed:57.6,h:48.5}}};
+ static stages=Object.fromEntries(['S','M','L'].map(st=>{const L=Object.values(FaithFantasy.stagesBy).map(o=>o[st]);return[st,{w:Math.max(...L.map(s=>s.w)),bay:1,n:[1,1],fixed:Math.max(...L.map(s=>s.fixed)),h:Math.max(...L.map(s=>s.h))}]}));
+ static stagesFor(cul){const T=this.stagesBy[cul]||this.stagesBy.fant;return Object.fromEntries(Object.entries(T).map(([k,s])=>[k,{...s,bay:1,n:[1,1]}]))}
+ // 区画に入るかは、その文化の外形で見る(plan は this.constructor.stages を読むので、文化の表に差し替えて見る)
+ plan(){const C=this.constructor,keep=C.stages;C.stages=C.stagesFor(this.culture);try{return super.plan()}finally{C.stages=keep}}
+ get T(){return FANT[this.culture]||FANT.fant}
+ get seatList(){const st=this.st||'S',cul=FANT[this.culture]?this.culture:'fant';
+  return this.T[st].seats.map(([name,role,o])=>({name,role:'faithF:'+cul+':'+role,...(o||{})}))}
+ layout(seat,c,i,n){const P=this.T[this.st],q=P.p[seat.name](c,i,n);return{at:[q[0],q[3]||0,q[1]+P.d],ry:q[2]||0,mat:this.pal}}
+}
+
 // ---- 作業台と街から使う口 ----
 // 作業台(parts_bench.html)は「段ごとの型」を1つずつ並べ、種で見比べる。make(種,{culture}) → {rec, src}(家と城のクラスと同じ口)
 const STN={S:'礼拝堂(小)',M:'教区の教会(中)',L:'大聖堂(大)'};
@@ -211,7 +268,11 @@ export function bigRecipe(Cls,seed,{culture=Cls.cultures[0],stage,lot,built}={})
  rec.culture=culture;
  const top=o.members?Object.entries(o.members).filter(([k,v])=>v.length).slice(0,3).map(([k,v])=>k+'='+v[0].id).join('・'):'';
  return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
-export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle];
+export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy];
+// 文化 → その文化の信仰の系統のクラス(街の側が「この街の信仰の建物」を選ぶ口)。似合う文化を持つクラスを先に、無ければ形の族(mono_inventory.mjs の FAMILY)で決める
+const FAM_OF={east:['jp','cn','kr','id'],middle:['me','mea','in','tb','bt'],fantasy:['fant','dark','wood']};
+export function faithClassFor(culture){const C=[FaithEast,FaithMiddle,FaithFantasy,FaithWest].find(K=>K.cultures.includes(culture)&&K!==FaithWest);if(C)return C;
+ const f=Object.keys(FAM_OF).find(k=>FAM_OF[k].includes(culture));return f==='east'?FaithEast:f==='middle'?FaithMiddle:f==='fantasy'?FaithFantasy:FaithWest}
 const STE={S:'お堂(小)',M:'本堂と鐘楼(中)',L:'伽藍(大)'};
 export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:STN[st]+'・信仰の系統・西',cult:FaithWest.cultures,stage:st,varies:true,
  why:()=>'種で正面の形・様式(ゴシックかロマネスク)・身廊の一間の数・交差部の塔が変わる',
@@ -221,4 +282,7 @@ export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:
  make(seed,o={}){return bigRecipe(FaithEast,seed,{culture:o.culture||'jp',stage:st})}})),
  ...['S','M','L'].map(st=>({id:'big:faith:middle:'+st,name:FaithMiddle.stageNames[st]+'・信仰の系統・中東と南アジア',cult:FaithMiddle.cultures,stage:st,varies:true,
  why:()=>'種で礼拝堂の形・塔(数と形)・大は様式(オスマン・ペルシャ・ムガル)が変わる',
- make(seed,o={}){return bigRecipe(FaithMiddle,seed,{culture:o.culture||'me',stage:st})}}))];
+ make(seed,o={}){return bigRecipe(FaithMiddle,seed,{culture:o.culture||'me',stage:st})}})),
+ ...['S','M','L'].map(st=>({id:'big:faith:fantasy:'+st,name:FaithFantasy.stageNames[st]+'・信仰の系統・異世界',cult:FaithFantasy.cultures,stage:st,varies:true,
+ why:()=>'文化で形が変わる(白亜=光の神殿・黒い石=影の神殿・木と石=森の神殿)。種で主の建物の形・塔の数と形・小の尖塔の有る無しが変わる',
+ make(seed,o={}){return bigRecipe(FaithFantasy,seed,{culture:o.culture||'fant',stage:st})}}))];

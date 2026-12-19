@@ -7,7 +7,7 @@ const D=new URL('./',import.meta.url).href;
 import {register} from 'node:module';
 register('data:text/javascript,'+encodeURIComponent('let V;export function initialize(d){V=d.three}export async function resolve(s,c,n){return s==="three"?{url:V,shortCircuit:true}:n(s,c)}'),
  {data:{three:new URL('../sekai-hex/design/vendor/three.module.min.js',import.meta.url).href}});
-await import(D+'townbig_kit1.js');await import(D+'townbig_kit2.js');await import(D+'townbig_kit3.js');
+await import(D+'townbig_kit1.js');await import(D+'townbig_kit2.js');await import(D+'townbig_kit3.js');await import(D+'townbig_kit4.js');
 const K1=await import(D+'fantasy_kit1.js');const {checkHouse}=await import(D+'parts_check.js');const {MATERIALS}=await import(D+'parts_common.js');
 const T=await import(D+'townbig_mono.js');
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('NG',m)}};
@@ -80,4 +80,21 @@ ok(T.bigRecipe(Mi,1,{culture:'me',lot:{w:40,d:40}}).obj.st==='M','モスク 40×
 for(const st of ['S','M','L']){const S=Mi.stages[st];for(let sd=1;sd<=6;sd++){const p=T.bigRecipe(Mi,sd,{culture:['me','mea','in'][sd%3],stage:st}).rec.parts;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
  for(const q of p){const B=geo(q.p),c=Math.cos((q.ry||0)*Math.PI/180),s=Math.sin((q.ry||0)*Math.PI/180);for(const k in B.g){const g=B.g[k];for(let i=0;i<g.length;i+=3){const x=g[i]*c+g[i+2]*s+q.at[0],z=-g[i]*s+g[i+2]*c+q.at[2];x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}}}
  ok(2*Math.max(-x0,x1)<=S.w+.01&&2*Math.max(-z0,z1)<=S.fixed+S.bay+.01,'モスク 申告の外形に入る(真ん中から) '+st+sd+' '+(x1-x0).toFixed(1)+'×'+(z1-z0).toFixed(1))}}
+// ---- 共通: 組んだ外形(真ん中から)を測る ----
+const ext=p=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,h=0;for(const q of p){const B=geo(q.p),c=Math.cos((q.ry||0)*Math.PI/180),s=Math.sin((q.ry||0)*Math.PI/180);for(const k in B.g){const g=B.g[k];for(let i=0;i<g.length;i+=3){const x=g[i]*c+g[i+2]*s+q.at[0],z=-g[i]*s+g[i+2]*c+q.at[2];x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);h=Math.max(h,g[i+1]+q.at[1])}}}return{w:2*Math.max(-x0,x1),d:2*Math.max(-z0,z1),h}};
+const chk=(rec)=>{const L=rec.parts.map(q=>({key:q.p,x:q.at[0],y:q.at[1],z:q.at[2],ry:(q.ry||0)*Math.PI/180,rx:0}));return checkHouse(L,geo,MATERIALS,{model:{photos:['試験'],checked:'試験'}},{}).res.filter(x=>x.lvl==='ng'||x.lvl==='warn')};
+// ---- 異世界の族(光の神殿・影の神殿・森の神殿) ----
+const F=T.FaithFantasy,PFX={fant:'ft_',dark:'dk_',wood:'wd_'};
+for(const st of ['S','M','L'])for(const cu of F.cultures){const mains=new Set();
+ for(let sd=1;sd<=9;sd++){const a=T.bigRecipe(F,sd,{culture:cu,stage:st}),b=T.bigRecipe(F,sd,{culture:cu,stage:st});
+  ok(JSON.stringify(a.rec.parts)===JSON.stringify(b.rec.parts),'異世界 同じ入力で同じ答え '+st+cu+sd);ok(!a.rec.fail&&a.rec.parts.length>0,'異世界 組める '+st+cu+sd);
+  const nb=chk(a.rec);ok(!nb.length,'異世界 検査 '+st+cu+sd+' '+nb.map(x=>x.k+' '+x.msg).join('/'));
+  const M=a.obj.members;ok(Object.values(M).flat().every(e=>e.id.startsWith(PFX[cu])),'異世界 ほかの文化の部品を混ぜない '+st+cu+sd);
+  for(const k in M)if(M[k].length>1)ok(new Set(M[k].map(e=>e.id)).size===1,'異世界 '+k+'はそろう '+st+cu+sd);
+  const S=F.stagesFor(cu)[st],e=ext(a.rec.parts);ok(e.w<=S.w+.01&&e.d<=S.fixed+1.01&&e.h<=S.h+.01,'異世界 申告の外形に入る(真ん中から) '+st+cu+sd+' '+e.w.toFixed(1)+'×'+e.d.toFixed(1)+'×'+e.h.toFixed(1))}
+ for(let sd=1;sd<=30;sd++){const M=T.bigRecipe(F,sd,{culture:cu,stage:st}).obj.members;mains.add(Object.values(M).map(v=>(v[0]||{}).id).join(','))}
+ ok(mains.size>=2,'異世界 種でばらつく '+st+cu+' '+mains.size+'通り')}
+ok(!!T.bigRecipe(F,1,{culture:'dark',lot:{w:10,d:30}}).rec.fail,'異世界 幅10mの区画には入らない');
+ok(T.bigRecipe(F,1,{culture:'dark',lot:{w:25,d:38}}).obj.st==='M','異世界 影の神殿 25×38mは中');ok(T.bigRecipe(F,1,{culture:'dark',lot:{w:54,d:60}}).obj.st==='L','異世界 影の神殿 54×60mは大');
+ok(T.bigRecipe(F,1,{culture:'fant',lot:{w:30,d:60}}).obj.st==='S','異世界 光の神殿 幅30mは小(中は幅32m)');
 console.log('townbig_test: '+n+' 件中 '+(bad?bad+' 件 不合格':'すべて合格'));
