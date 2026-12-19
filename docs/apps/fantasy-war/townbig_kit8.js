@@ -26,7 +26,7 @@ function gateNaga(B,w){box(B,WL,w,3.2,4.4,0,0,0);box(B,TM,w+.1,1.2,4.5,0,0,0);bo
 function gateRo(B,w){const seg=(w-9)/2;for(const s of[-1,1]){box(B,WL,seg,2.6,.9,s*(w/2-seg/2),0,0);box(B,RF,seg+.2,.35,1.5,s*(w/2-seg/2),2.6,0)}
  base(B,9.6,6.6,.6);frame(B,3,2,3,3.4,.6,{front:'door'});skirt(B,4.5,3,4.75,1.6,1);box(B,TM,8.4,.6,5.4,0,5.4,0);frame(B,3,2,2.8,2.4,6,{front:'lat'});roof(B,8.4,5.6,{type:'iri',ov:1.8,pitch:.7,lift:.5,y:9.1})}
 function gateYaku(B,w){const seg=(w-5)/2;for(const s of[-1,1]){box(B,WL,seg,2.6,.9,s*(w/2-seg/2),0,0);box(B,RF,seg+.2,.35,1.5,s*(w/2-seg/2),2.6,0)}
- for(const s of[-1,1])box(B,TM,.45,3.4,.45,s*2,0,.3);for(const s of[-1,1])box(B,TM,.3,3,.3,s*2,0,-1.5);box(B,TM,4.8,.4,2.4,0,3.4,-.6);onZ(B,GP,.32,1,0,0,rect(3.4,2.9));roof(B,4.6,2.4,{type:'kiri',ov:.8,pitch:.75,lift:.15,y:3.8,gk:TM})}
+ for(const s of[-1,1]){box(B,TM,.45,2.9,.45,s*2,0,.3);box(B,PR,.45,.5,.45,s*2,2.9,.3)}for(const s of[-1,1]){box(B,TM,.3,2.9,.3,s*2,0,-1.5);box(B,PR,.3,.5,.3,s*2,2.9,-1.5)}box(B,TM,4.8,.4,2.4,0,3.4,-.6);onZ(B,GP,.32,1,0,0,rect(3.4,2.9));roof(B,4.6,2.4,{type:'kiri',ov:.8,pitch:.75,lift:.15,y:3.8,gk:TM})}
 // 役所の本館(柱の建物・基壇)。nx×nz 間・屋根の形
 function office(B,{nx,nz,b,type,moko=false}){const W=nx*b,D=nz*b;base(B,W+1.2,D+1.2,.9);frame(B,nx,nz,b,3.6,.9,{front:'door'});box(B,BS,3.6,.5,1.4,0,0,D/2+1.2);
  if(moko){skirt(B,W/2+.4,D/2+.4,5.25,1.6,1.2);box(B,WL,W-2.4,2.4,D-2.4,0,5.25,0);box(B,TM,W-1.8,.5,D-1.8,0,7.6,0);roof(B,W-2.4,D-2.4,{type,ov:2.2,pitch:.72,lift:.55,y:8.1})}
@@ -105,3 +105,4 @@ part('inE_L_court','本陣の前庭','30×8mの白い砂利と石の道','本陣
 export const TOWNBIG_KIT8_IDS=['cvE_gate_naga','cvE_gate_ro','cvE_gate_yaku','cvE_L_gate_naga','cvE_L_gate_ro','cvE_wall_back_L','inE_L_wall','inE_L_back','cvE_M_hall_iri','cvE_M_hall_kiri','cvE_L_hall','cvE_L_side','cvE_L_drum','cvE_wall_side','cvE_wall_side_L','cvE_wall_back','cvE_court','cvE_court_L',
  'twE_M_shop_jp','twE_M_shop_cn','twE_M_kura','twE_M_lane','twE_M_back','twE_L_shop_jp','twE_L_shop_cn','twE_L_kura','twE_L_court','twE_L_backkura',
  'inE_M_main_iri','inE_M_main_kiri','inE_M_annex','inE_M_garden','inE_wall_z','inE_wall_back','inE_L_gate','inE_L_main','inE_L_wing','inE_L_garden','inE_L_court'];
+export {tsuiji,lantern,gateNaga,gateRo,gateYaku,office,drumTower,shop,kura,inn2,niwa,rotB};
