@@ -36,13 +36,13 @@ const NG={needs:['gothic'],not:['romanesque']},NR={needs:['romanesque'],not:['go
 // 正面(段ごとに3つ)。dz=正面の奥行き(m)・h=いちばん高い所(m)。weight=様式ごとの重みの合計がそろうように(ゴシックとロマネスクが半々。そこから文化と時代で傾ける)
 cand('fw_S_front_spire','faith:S:front','g',{...G,dz:FW.S.tw,h:[25,25],weight:2});
 cand('fw_S_front_pyr','faith:S:front','r',{...R,dz:FW.S.tw,h:[20.5,20.5]});
-cand('fw_S_front_bell','faith:S:front','r',{...R,dz:FW.S.wt,h:[16.5,16.5],weight:.7});
+cand('fw_S_front_bell','faith:S:front','r',{...R,dz:FW.S.wt,h:[18,18],weight:.7});
 cand('fw_M_front_spire','faith:M:front','g',{...G,dz:FW.M.tw,h:[40,40],weight:1.2});
 cand('fw_M_front_pinn','faith:M:front','g',{...G,dz:FW.M.tw,h:[34,34],cultures:['eu','ne','eub'],weight:.8});
-cand('fw_M_front_pyr','faith:M:front','r',{...R,dz:FW.M.tw,h:[34,34],weight:2});
+cand('fw_M_front_pyr','faith:M:front','r',{...R,dz:FW.M.tw,h:[37.5,37.5],weight:2});
 cand('fw_L_front_spires','faith:L:front','g',{...G,dz:FW.L.tdep,h:[55,55],weight:1.2});
-cand('fw_L_front_flat','faith:L:front','g',{...G,dz:FW.L.tdep,h:[40,40],weight:.8});
-cand('fw_L_front_rom','faith:L:front','r',{...R,dz:FW.L.tdep,h:[47,47],weight:2});
+cand('fw_L_front_flat','faith:L:front','g',{...G,dz:FW.L.tdep,h:[40.5,40.5],weight:.8});
+cand('fw_L_front_rom','faith:L:front','r',{...R,dz:FW.L.tdep,h:[50,50],weight:2});
 for(const st of ['S','M','L'])for(const s of ['g','r']){const N=s==='g'?NG:NR;
  cand('fw_'+st+'_bay_'+s,'faith:'+st+':bay',s,{...N});cand('fw_'+st+'_apse_'+s,'faith:'+st+':apse',s,{...N})}
 cand('fw_L_transept_g','faith:L:transept','g',{...NG});cand('fw_L_transept_r','faith:L:transept','r',{...NR});

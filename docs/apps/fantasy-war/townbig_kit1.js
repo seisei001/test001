@@ -7,6 +7,7 @@
 // 材料キーは共通の表(parts_common.js)の物。壁=stone_cut・飾りと控え壁=stone_rough・屋根=slate。文化と土地の材料で、組む時に材料を差し替える(townbig_mono.js の PAL)。
 // 原点: 一間と翼廊は真ん中・正面は正面の壁の面(+Z へ出る)・後陣はつなぎ目(-Z へ出る)・交差部の塔は棟の上の真ん中。単位m・表=+Z・地面 y=0。
 import {box,rod,ring,plate,archPts,X,Y,part} from './fantasy_kit1.js';
+import {westTower,octSpire,finial} from './townbig_tower.js';
 const PI=Math.PI,Z=[0,0,1];
 const quad=(B,k,a,b,c,d)=>{B.two(k,a,b,c);B.two(k,a,c,d)};
 // 尖ったアーチの窓(幅 w・高さ h。下が0)
@@ -66,30 +67,26 @@ function apse(B,st,g){const P=FW[st],r=P.nw/2,h=P.nh,n=5;
 // 小: 塔と尖り屋根(g)・塔と四角錐の屋根(r)・塔の無い鐘の壁(r)
 function frontS(B,kind){const P=FW.S,hw=P.nw/2;
  box(B,'stone_cut',P.nw,P.nh,P.wt,0,0,P.wt/2);gableZ(B,'stone_cut',hw,P.nh,P.rise,P.wt);
- if(kind==='bell'){portalZ(B,P.wt,0,2.6,3.8,1.8,false);plate(B,GL,circ(.8,12),[0,5.6,P.wt+.04],X,Y);
-  box(B,'stone_cut',2.6,3.4,P.wt,0,P.nh+P.rise-.8,P.wt/2);[-1,1].forEach(s=>winZ(B,DK,P.wt,1,s*.6,P.nh+P.rise+.4,roundA(.7,1.6)));
-  roofZ(B,'slate',1.3,P.nh+P.rise+2.6,.9,0,P.wt,.1);return}
- const t=P.tw,g=kind==='spire';box(B,'stone_cut',t,P.th,t,0,0,t/2);
- portalZ(B,t,0,2.6,4.2,1.8,g);winZ(B,GL,t,1,0,7,(g?pointed:roundA)(1,2.5));
- const by=P.th-4.2;[[0,1],[0,-1],[1,0],[-1,0]].forEach(([ax,az])=>[-.8,.8].forEach(o=>{const pts=(g?pointed:roundA)(.9,2.4);
-  if(az)winZ(B,DK,t/2+az*t/2,az,o,by,pts);else winX(B,DK,ax*t/2,ax,t/2+o,by,pts)}));
- if(g){ring(B,'slate',t/2/Math.cos(PI/8)+.1,0,P.th,P.th+P.sp,8,{cz:t/2,ph:PI/8});[-1,1].forEach(a=>[-1,1].forEach(b=>pinn(B,'stone_rough',a*(t/2-.35),P.th,t/2+b*(t/2-.35),.35,2)))}
- else{box(B,'stone_rough',t+.2,.35,t+.2,0,P.th-.6,t/2);ring(B,'slate',t/2*Math.SQRT2+.25,0,P.th,P.th+3.5,4,{cz:t/2,ph:PI/4})}}
-// 中: 塔と尖り屋根(g)・塔と胸壁と4本の小尖塔(g)・塔と四角錐の屋根と2連の丸アーチ(r)
+ if(kind==='bell'){portalZ(B,P.wt,0,2.6,3.8,1.8,false);plate(B,'stone_rough',circ(1,14),[0,5.6,P.wt+.02],X,Y);plate(B,GL,circ(.8,12),[0,5.6,P.wt+.04],X,Y);
+  // 鐘の壁: 2つの丸いアーチの開き口に青銅の鐘、上に小さな切妻と十字
+  box(B,'stone_cut',3,3.6,P.wt,0,P.nh+P.rise-.9,P.wt/2);box(B,'stone_rough',3.3,.3,P.wt+.2,0,P.nh+P.rise-.9,P.wt/2);
+  [-1,1].forEach(s=>{winZ(B,'stone_rough',P.wt,1,s*.72,P.nh+P.rise+.1,roundA(1.05,2.05));winZ(B,DK,P.wt+.02,1,s*.72,P.nh+P.rise+.2,roundA(.8,1.8));
+   ring(B,'brass',.12,.34,P.nh+P.rise+.55,P.nh+P.rise+1.25,10,{cx:s*.72,cz:P.wt+.12});ring(B,'brass',.12,.12,P.nh+P.rise+1.25,P.nh+P.rise+1.4,8,{cx:s*.72,cz:P.wt+.12})});
+  roofZ(B,'slate',1.5,P.nh+P.rise+2.7,1,-.1,P.wt+.1,.12);finial(B,0,P.nh+P.rise+3.6,P.wt/2,{s:.55});return}
+ const t=P.tw,g=kind==='spire',pb=.7,zf=t-pb;// 控え壁の出(pb)の分だけ塔を奥へ下げ、正面の奥行きを変えない
+ westTower(B,{cz:t/2-pb,w:t,h:g?13.5:15,g,top:g?'broach':'pyr',sp:g?9.5:4,side:[1,3]});
+ portalZ(B,zf+.04,0,2.6,4.2,1.8,g);winZ(B,'stone_rough',zf+.02,1,0,6.6,(g?pointed:roundA)(1.3,2.9));winZ(B,GL,zf+.04,1,0,6.8,(g?pointed:roundA)(.9,2.5))}
+// 中: 塔と尖り屋根(g)・塔と胸壁と4本の小尖塔(g)・塔とライン地方の菱形の屋根(r)
 function frontM(B,kind){const P=FW.M,hw=P.nw/2,ow=hw+P.aw,t=P.tw,g=kind!=='pyr';
  box(B,'stone_cut',P.nw,P.nh,P.wt,0,0,P.wt/2);gableZ(B,'stone_cut',hw,P.nh,P.rise,P.wt);
  [-1,1].forEach(s=>{box(B,'stone_cut',P.aw,P.ah,P.wt,s*(hw+P.aw/2),0,P.wt/2);plate(B,'stone_cut',[[s*hw,P.ah],[s*ow,P.ah],[s*hw,P.ah+P.lean]],[0,0,P.wt+.02],X,Y);
   winZ(B,GL,P.wt,1,s*(hw+P.aw/2),2,(g?pointed:roundA)(1.4,3.2))});
- box(B,'stone_cut',t,P.th,t,0,0,t/2);
- portalZ(B,t,0,3.4,5.4,2.4,g);winZ(B,GL,t,1,0,7.5,(g?pointed:roundA)(1.6,4.5));
- const by=P.th-6;[[0,1],[0,-1],[1,0],[-1,0]].forEach(([ax,az])=>[-1.2,1.2].forEach(o=>{const pts=(g?pointed:roundA)(1.2,3.6);
-  if(az)winZ(B,DK,t/2+az*t/2,az,o,by,pts);else winX(B,DK,ax*t/2,ax,t/2+o,by,pts)}));
- [-1,1].forEach(a=>[-1,1].forEach(b=>box(B,'stone_rough',.6,P.th*(g?.8:1),.6,a*(t/2+.3),0,t/2+b*(t/2-.3)*(a===b?1:1))));
- if(kind==='spire'){ring(B,'slate',t/2/Math.cos(PI/8)+.15,0,P.th,P.th+P.sp,8,{cz:t/2,ph:PI/8});[-1,1].forEach(a=>[-1,1].forEach(b=>pinn(B,'stone_rough',a*(t/2-.4),P.th,t/2+b*(t/2-.4),.45,3)))}
- else if(kind==='pinn'){box(B,'stone_rough',t+.5,1.3,t+.5,0,P.th,t/2);[-1,1].forEach(a=>[-1,1].forEach(b=>{box(B,'stone_rough',.9,1,.9,a*(t/2-.2),P.th+1.3,t/2+b*(t/2-.2));pinn(B,'stone_rough',a*(t/2-.2),P.th+2.3,t/2+b*(t/2-.2),.6,3.2)}));
-  plate(B,'slate',[[-t/2,-t/2],[t/2,-t/2],[t/2,t/2],[-t/2,t/2]],[0,P.th+1.31,t/2],X,Z)}
- else{box(B,'stone_rough',t+.3,.45,t+.3,0,P.th-.7,t/2);ring(B,'slate',t/2*Math.SQRT2+.3,0,P.th,P.th+7,4,{cz:t/2,ph:PI/4})}}
-// 大: 2本の塔と尖り屋根(g)・2本の平らな頂の塔(g)・2本の四角錐の屋根の塔(r)。真ん中にバラ窓と3つの扉口
+ const pb=g?.91:.25,zf=t-pb,cz=t/2-pb;// 控え壁か台石の出の分だけ塔を奥へ
+ if(kind==='spire')westTower(B,{cz,w:t,h:24,g,top:'spire',sp:13.6,clock:[0,1,3],side:[1,3]});
+ else if(kind==='pinn')westTower(B,{cz,w:t,h:28,g,top:'pinn',sp:5,side:[1,3]});
+ else westTower(B,{cz,w:t,h:24,g,top:'helm',sp:11.5,clock:[0],dial:'paint_blue',side:[1,3]});
+ portalZ(B,zf+.04,0,3.4,5.4,2.4,g);winZ(B,'stone_rough',zf+.02,1,0,7.3,(g?pointed:roundA)(2.1,5));winZ(B,GL,zf+.04,1,0,7.5,(g?pointed:roundA)(1.6,4.5))}
+// 大: 2本の塔と尖り屋根(g)・2本の平らな頂の塔(g)・2本のライン地方の菱形の屋根の塔(r)。真ん中にバラ窓と3つの扉口
 function frontL(B,kind){const P=FW.L,D=P.tdep,g=kind!=='rom',cw=2*(P.tx-P.tw/2);
  box(B,'stone_cut',cw,P.nh,D,0,0,D/2);roofZ(B,'slate',cw/2,P.nh,P.rise*(cw/2)/(P.nw/2),0,D);gableZ(B,'stone_cut',cw/2,P.nh,P.rise*(cw/2)/(P.nw/2),D);
  plate(B,'stone_rough',circ(g?4.3:3.1,20),[0,g?15:15.5,D+.02],X,Y);plate(B,'glass_rose',circ(g?3.7:2.6,20),[0,g?15:15.5,D+.04],X,Y);
@@ -97,17 +94,22 @@ function frontL(B,kind){const P=FW.L,D=P.tdep,g=kind!=='rom',cw=2*(P.tx-P.tw/2);
  box(B,'stone_rough',cw,.9,.45,0,g?10.2:10.8,D+.22);
  if(g){box(B,'stone_rough',cw,1,.6,0,P.nh-1,D+.3);for(let i=0;i<7;i++)winZ(B,DK,D+.6,1,-cw/2+cw*(i+.5)/7,P.nh-4.2,pointed(.8,3))}
  else for(let i=0;i<9;i++)winZ(B,DK,D,1,-cw/2+cw*(i+.5)/9,P.nh-3.6,roundA(.6,1.8));
- [-1,1].forEach(s=>{const x=s*P.tx,tw=P.tw;box(B,'stone_cut',tw,P.th,D,x,0,D/2);
-  portalZ(B,D,x,3.6,7.2,2.4,g);
-  winZ(B,GL,D,1,x,15,(g?pointed:roundA)(1.8,g?7:4));
-  [[0,1],[s,0],[0,-1]].forEach(([ax,az])=>[-1.3,1.3].forEach(o=>{const pts=(g?pointed:roundA)(1.5,g?7:3.6),y=g?P.th-9:P.th-6;
-   if(az)winZ(B,DK,D/2+az*D/2,az,x+o,y,pts);else winX(B,DK,x+ax*tw/2,ax,D/2+o,y,pts)}));
-  [-1,1].forEach(b=>box(B,'stone_rough',.9,P.th*(g?.85:1),.9,x+s*(tw/2+.45),0,D/2+b*(D/2-.45)));
-  if(kind==='spires'){ring(B,'slate',Math.hypot(tw,D)/2*.92,0,P.th,P.th+P.sp,8,{cx:x,cz:D/2,ph:PI/8});
-   [-1,1].forEach(a=>[-1,1].forEach(b=>pinn(B,'stone_rough',x+a*(tw/2-.5),P.th,D/2+b*(D/2-.5),.6,4.5)))}
-  else if(kind==='flat'){box(B,'stone_rough',tw+.6,1.6,D+.6,x,P.th,D/2);[-1,1].forEach(a=>[-1,1].forEach(b=>pinn(B,'stone_rough',x+a*(tw/2),P.th+1.6,D/2+b*(D/2),.45,2.2)));
-   plate(B,'slate',[[-tw/2,-D/2],[tw/2,-D/2],[tw/2,D/2],[-tw/2,D/2]],[x,P.th+1.61,D/2],X,Z)}
-  else{box(B,'stone_rough',tw+.4,.5,D+.4,x,P.th-.8,D/2);ring(B,'slate',Math.hypot(tw,D)/2+.3,0,P.th,P.th+9,4,{cx:x,cz:D/2,ph:Math.atan2(D,tw)})}})}
+ [-1,1].forEach(s=>{const x=s*P.tx,tw=P.tw;
+  westTower(B,{cx:x,cz:D/2,w:tw,d:D,g,h:kind==='spires'?36:kind==='flat'?37:34,top:kind==='spires'?'spire':kind==='flat'?'flat':'helm',sp:kind==='spires'?16.9:kind==='flat'?0:14,crock:true,side:[s>0?1:3]});
+  portalZ(B,D+.04,x,3.6,7.2,2.4,g);winZ(B,'stone_rough',D+.02,1,x,14.8,(g?pointed:roundA)(2.3,g?7.4:4.4));winZ(B,GL,D+.04,1,x,15,(g?pointed:roundA)(1.8,g?7:4))})}
+// 交差部の塔(大だけ。棟の上): ゴシック=細い八角の尖塔(下に尖った窓の八角の段・小尖塔・稜の葉飾り)・ロマネスク=八角の明かり塔と低い八角錐
+function fleche(B){ring(B,'slate',1.6,1.6,0,1.2,8,{ph:PI/8});ring(B,'stone_rough',1.75,1.75,1.2,1.45,8,{ph:PI/8,cap:true});ring(B,'slate',1.45,1.45,1.45,5,8,{ph:PI/8});
+ for(let i=0;i<8;i++){const a=PI/4*i,ap=1.45*Math.cos(PI/8)+.04;plate(B,DK,pointed(.6,2.5),[ap*Math.cos(a),1.9,ap*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y);
+  const va=a+PI/8;pinn(B,'stone_rough',1.62*Math.cos(va),5,1.62*Math.sin(va),.16,1.3)}
+ octSpire(B,'slate','stone_rough',0,0,1.6,5,9.2,{luc:false,crock:true});finial(B,0,14.1,0,{s:.6})}
+function lantern(B){ring(B,'stone_cut',4.6,4.6,0,13,8,{ph:PI/8});ring(B,'stone_rough',4.85,4.85,8,8.3,8,{ph:PI/8});ring(B,'stone_rough',4.9,4.9,12.6,13,8,{ph:PI/8});
+ for(let i=0;i<8;i++){const a=PI/4*i,m=4.6*Math.cos(PI/8)+.05,c=o=>[m*Math.cos(a)-o*Math.sin(a),0,m*Math.sin(a)+o*Math.cos(a)];
+  plate(B,'stone_rough',roundA(2.6,3.4),[c(0)[0],8.8,c(0)[2]],[-Math.sin(a),0,Math.cos(a)],Y);
+  [-.65,.65].forEach(o=>plate(B,DK,roundA(.9,2.4),[c(o)[0]+.03*Math.cos(a),9.2,c(o)[2]+.03*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y));
+  for(let j=0;j<4;j++)plate(B,'stone_rough',roundA(.85,.6),[m*Math.cos(a)-(-1.35+.9*j)*Math.sin(a)+.03*Math.cos(a),11.9,m*Math.sin(a)+(-1.35+.9*j)*Math.cos(a)+.03*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y);
+  const va=a+PI/8;rod(B,'stone_rough',[4.75*Math.cos(va),0,4.75*Math.sin(va)],[4.75*Math.cos(va),6.4,4.75*Math.sin(va)],.4,.4);rod(B,'stone_rough',[4.75*Math.cos(va),6.4,4.75*Math.sin(va)],[4.75*Math.cos(va),12.6,4.75*Math.sin(va)],.4,.4)}
+ ring(B,'slate',5.2,0,12.9,17.4,8,{ph:PI/8});finial(B,0,17.3,0,{s:.7})}
+
 // ==================== 翼廊(大だけ。交差部と左右の腕) ====================
 function transept(B,g){const P=FW.L,hx=P.trw/2,hd=P.trd/2;
  box(B,'stone_cut',P.trw,P.nh,P.trd,0,0,0);roofX(B,'slate',hd,P.nh,P.rise*hd/(P.nw/2),-hx,hx);
@@ -116,12 +118,6 @@ function transept(B,g){const P=FW.L,hx=P.trw/2,hd=P.trd/2;
   if(g){plate(B,'stone_rough',circ(3.5,20),[s*(hx+.02),14,0],Z,Y);plate(B,'glass_rose',circ(3,20),[s*(hx+.04),14,0],Z,Y)}
   else{[-2.4,2.4].forEach(o=>winX(B,GL,s*hx,s,o,9,roundA(1.6,4)));plate(B,'glass_rose',circ(1.6,16),[s*(hx+.04),17,0],Z,Y)}
   [-1,1].forEach(b=>box(B,'stone_rough',g?.9:1.2,P.nh*(g?.8:1),g?1:.5,s*(hx+(g?.45:.25)),0,b*(hd-.5)))})}
-// ==================== 交差部の塔(大だけ。棟の上) ====================
-function fleche(B){ring(B,'slate',1.5,1.5,0,4,8,{ph:PI/8});[0,1,2,3,4,5,6,7].forEach(i=>{const a=PI/8+PI/4*i;plate(B,DK,pointed(.6,2.4),[1.42*Math.cos(a),.8,1.42*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y)});
- ring(B,'slate',1.75,0,4,14,8,{ph:PI/8})}
-function lantern(B){ring(B,'stone_cut',4.6,4.6,0,13,8,{ph:PI/8});ring(B,'slate',5.1,0,12.6,17.5,8,{ph:PI/8});
- for(let i=0;i<8;i++){const a=PI/8+PI/4*i+PI/8,m=4.6*Math.cos(PI/8)+.05;[-.7,.7].forEach(o=>plate(B,DK,roundA(.9,2.2),[m*Math.cos(a)-o*Math.sin(a),8.6,m*Math.sin(a)+o*Math.cos(a)],[-Math.sin(a),0,Math.cos(a)],Y))}}
-
 // ==================== 部品の登録 ====================
 // 部品の申告(台帳の候補)は townbig_mono.js の CANDS。ここは形だけ
 const ST={S:'礼拝堂',M:'教区の教会',L:'大聖堂'},STY={g:'ゴシック',r:'ロマネスク'};

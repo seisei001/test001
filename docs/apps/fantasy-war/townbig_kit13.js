@@ -5,6 +5,7 @@
 // 手本(文章の資料・形の考え方だけ): 白亜=ローマの別荘と庭・古代ギリシャの劇場(エピダウロス)・塔の天文台/黒い石=ゴシックの館・ジッグラト・ローマの闘技場の形/
 //   木と石=樹上の家・ロングハウス・柵の砦(ログの柵)・ストーンヘンジの石の輪・夏至の祭りの柱。
 // 形の道具は townbig_kit4.js と townbig_kit12.js。原点: 部品の真ん中の地面・表=+Z・単位m。
+import {fantTower} from './townbig_tower.js';
 import {box,rod,ring,plate,X,Y,part} from './fantasy_kit1.js';
 import {dome} from './townbig_kit3.js';
 import {tree,crys,col,stepsQ,stepsR,spike,archP,roofZ,roofX,gableZ,gableX} from './townbig_kit4.js';
@@ -18,9 +19,7 @@ function fGarden(B,w,d){box(B,'grass_lawn',w,.05,d,0,0,0);box(B,F.PV,2,.07,d,0,0
 // 守りの白い城壁(長さ L・高さ5m・厚さ1.2m)と大理石の胸壁
 function fFort(B,L){box(B,F.W,L,5,1.2,0,0,0);const n=Math.max(2,Math.round(L/2.2));for(let i=0;i<n;i++)box(B,F.W,1,.8,1.2,-L/2+L*(i+.5)/n,5,0);for(let i=0;i<n;i+=2)onZ(B,'dark',.6,1,-L/2+L*(i+.5)/n,2.6,rect(.25,1.2))}
 // 魔法の塔(半径 r・高さ h): 白い円い塔・2つの大理石の露台・上の水晶の窓の間と青い丸屋根・頂の水晶
-function fWiz(B,r,h){box(B,F.M,2*r+1.2,1.2,2*r+1.2,0,0,0);ring(B,F.W,r,r*.92,1.2,h,16);for(const f of[.45,.75])ring(B,F.M,r*1.35,r*1.35,h*f,h*f+.45,16,{cap:true});
- for(let i=0;i<6;i++){const a=TAU*i/6,m=r*.93;plate(B,F.GL,archP(1,2.4),[m*Math.cos(a),h*.6,m*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y)}onZ(B,F.DF,r+.02,1,0,1.2,rect(1.6,2.8));
- ring(B,F.M,r*1.2,r*1.2,h,h+.6,16,{cap:true});ring(B,F.C+'|0.9',r*.9,r*.9,h+.6,h+3,16);dome(B,F.R,r,h+3,{n:16,fin:false});crys(B,0,h+3+r*.9,0,r*.18,r*1.3)}
+function fWiz(B,r,h){box(B,F.M,2*r+1.2,1.2,2*r+1.2,0,0,0);return fantTower(B,{r,h,n:16,top:'dome',base:false,bal:.72,bw:1.75})}
 // 劇場(半円の段・半径 R・段 n)と舞台の建物
 function fTheater(B,R,n,big){const h=.55,s=(R-4)/n;for(let i=0;i<n;i++){const r=R-i*s;ring(B,F.M,r,r,i*h,(i+1)*h,20,{a0:0,a1:PI,two:true});ring(B,F.M,r,r-s,(i+1)*h,(i+1)*h,20,{a0:0,a1:PI,two:true})}
  ring(B,F.M,R,R,0,n*h,24,{a0:0,a1:PI,two:true});box(B,F.PV,8.4,.1,4,0,0,-.5);const sw=big?24:16;box(B,F.W,sw,big?8:6,2.4,0,0,-3.4);for(let i=0;i<(big?7:5);i++){const x=-sw/2+1+(sw-2)*i/((big?7:5)-1);col(B,F.M,x,-1.8,0,big?6.6:5,.28)}

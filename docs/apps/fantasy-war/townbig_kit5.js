@@ -9,6 +9,7 @@
 // 原点: 部品の真ん中の地面・表=+Z・単位m。
 import {box,rod,ring,plate,X,Y,part} from './fantasy_kit1.js';
 import {dome} from './townbig_kit3.js';
+import {westTower} from './townbig_tower.js';
 const PI=Math.PI,TAU=2*PI,Z=[0,0,1];
 const W='stone_cut',TR='stone_rough',R='slate',TM='timber',PS='plaster',GL='glass',DR='door_wood',DK='dark',GD='brass',CB='cobble_square',SH='shutter_plain',PL='plank';
 const quad=(B,k,a,b,c,d)=>{B.two(k,a,b,c);B.two(k,a,c,d)};
@@ -57,25 +58,19 @@ function hall(B,{w,l,g,u,rise,sty}){const hw=w/2,hl=l/2,H=g+u,na=Math.max(3,Math
  box(B,W,w,u,l,0,g+.3,0);for(const s of[-1,1])winRowX(B,s*hw,s,l-2,na,g+1.2,1.4,u-2.2,{pt:true});winRowZ(B,hl,1,w-3,3,g+1.2,1.4,u-2.2,{pt:true});winRowZ(B,-hl,-1,w-3,3,g+1.2,1.4,u-2.2,{pt:true});
  const y0=g+.3+u;box(B,TR,w+.3,.4,l+.3,0,y0-.4,0);roofZ(B,R,hw,y0,rise,-hl+.3,hl-.3,.3);for(const s of[-1,1]){crowZ(B,W,hw,y0,rise,s*(hl-.3),7,.6);onZ(B,GL,s*(hl),s,0,y0+rise*.3,circ(1,12).map(([a,b])=>[a,b+1]))}return y0+rise+.3}
 // 鐘楼(四角い塔)。s=一辺・h=塔の胴の高さ・top=頂の形
-function belfry(B,{s,h,top,oct=0}){const hs=s/2;box(B,W,s,h,s,0,0,0);for(let y=6;y<h-4;y+=6)box(B,TR,s+.3,.3,s+.3,0,y,0);onZ(B,TR,hs,1,0,0,archP(2.6,4));onZ(B,DR,hs+.02,1,0,0,rect(1.9,2.9));
- clockZ(B,hs,1,h-6,s*.28);clockX(B,hs,1,h-6,s*.28);clockX(B,-hs,-1,h-6,s*.28);for(const f of[-1,1]){onZ(B,DK,f*hs,f,0,h-3.6,archP(s*.32,3));onX(B,DK,f*hs,f,0,h-3.6,archP(s*.32,3))}
- box(B,TR,s+.6,.6,s+.6,0,h,0);let y=h+.6;
- if(oct){ring(B,W,hs*.92,hs*.86,y,y+oct,8,{ph:PI/8});for(let i=0;i<8;i++){const a=TAU*(i+.5)/8,m=hs*.86;plate(B,DK,archP(1,oct*.5),[m*Math.cos(a),y+oct*.3,m*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y)}ring(B,TR,hs,hs,y+oct,y+oct+.5,8,{ph:PI/8,cap:true});y+=oct+.5}
- if(top==='spire'){for(const x of[-1,1])for(const z of[-1,1])ring(B,R,.5,0,h+.6,h+3,4,{cx:x*(hs-.2),cz:z*(hs-.2),ph:PI/4});const sh=s*1.4;ring(B,R,hs*.9,0,y,y+sh,8,{ph:PI/8});ring(B,GD,.08,.08,y+sh-.2,y+sh+1,6);return y+sh+1}
- if(top==='cupola'){ring(B,W,hs*.72,hs*.72,y,y+s*.5,8,{ph:PI/8});for(let i=0;i<8;i++){const a=TAU*(i+.5)/8,m=hs*.72*Math.cos(PI/8)+.04;plate(B,DK,archP(s*.18,s*.32),[m*Math.cos(a),y+s*.08,m*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y)}
-  ring(B,TR,hs*.8,hs*.8,y+s*.5,y+s*.5+.4,8,{cap:true,ph:PI/8});const t=dome(B,'metal_green',hs*.72,y+s*.5+.4,{kind:'onion',n:12,fin:false});ring(B,'metal_green',.25,0,t,t+1.6,6);ring(B,GD,.06,.06,t+1.4,t+2.2,6);return t+2.2}
- // turret: 胸壁と角の小塔・真ん中の低い尖り屋根
- for(let i=0;i<Math.round(s/1.2);i++){const o=-hs+.3+(s-.6)*i/(Math.round(s/1.2)-1);for(const f of[-1,1]){box(B,TR,.6,.9,.5,o,y,f*(hs+.05));box(B,TR,.5,.9,.6,f*(hs+.05),y,o)}}
- for(const x of[-1,1])for(const z of[-1,1]){ring(B,W,.75,.75,h-2.5,y+1.6,8,{cx:x*hs,cz:z*hs});ring(B,R,.95,0,y+1.6,y+4,8,{cx:x*hs,cz:z*hs})}const sh=s*.9;ring(B,R,hs*.75,0,y,y+sh,8,{ph:PI/8});ring(B,GD,.08,.08,y+sh-.2,y+sh+.8,6);return y+sh+.8}
+// 鐘楼(町の時計塔)。塔の道具(townbig_tower.js)で、段ごとに細る胴・角の控え壁か付け柱・3面の時計・鎧戸の鐘の窓・頂を組む。表の戸は台石の前
+function belfry(B,{s,h,top,oct=0,sp}){const g=top!=='cupola',hs=s/2;
+ const y=westTower(B,{w:s,h,g,top:top==='spire'?(oct?'oct':'spire'):top==='cupola'?'onion':'turret',sp,oct,clock:[0,1,3],dial:top==='cupola'?'paint_blue':'dark',side:[1,3],cross:false});
+ onZ(B,TR,hs+.25,1,0,0,archP(2.6,4));onZ(B,DR,hs+.27,1,0,0,rect(1.9,2.9));return y}
 const HALL={M:{w:16,l:20,g:4.5,u:6,rise:8},L:{w:22,l:26,g:5.5,u:7.5,rise:10}};
 for(const st of['M','L'])for(const [sty,nm,md] of [['stone','石の市庁舎(段の妻)','1階が市のアーケード、上の階に尖った高窓の議場、表と裏にからす段の妻'],['timber','木骨の市庁舎','1階が石のアーケード、上の階が張り出した木骨と漆喰の議場、木骨の妻'],['hip','寄棟の市庁舎','石の2階建て、緑の雨戸の窓、寄棟屋根と屋根窓、表に扉口']]){
  const P=HALL[st];part('cv_'+st+'_hall_'+sty,(st==='M'?'市庁舎':'大市庁舎')+'の本館('+nm+')',P.w+'×'+P.l+'m・'+md,sty==='hip'?'フランスとイタリアの町の市庁舎':sty==='timber'?'ドイツの木骨の市庁舎(ヴェルニゲローデ)':'フランドルの市庁舎(ブルッヘ・ルーヴェン)',B=>hall(B,{...P,sty}))}
-part('cv_M_bel_spire','鐘楼(尖り屋根・中)','6m角の石の鐘楼(胴22m)、3面の時計と鐘の窓、角の小尖塔と八角の尖り屋根(高さ31m)','フランドルとフランスの町の鐘楼',B=>belfry(B,{s:6,h:22,top:'spire'}));
-part('cv_M_bel_cupola','鐘楼(玉ねぎの頂・中)','6m角の石の鐘楼(胴22m)、3面の時計、八角の開いた鐘の間と緑青の玉ねぎの頂(高さ31m)','アルプスと中欧の町の時計塔',B=>belfry(B,{s:6,h:22,top:'cupola'}));
-part('cv_M_bel_turret','鐘楼(胸壁と角の小塔・中)','6m角の石の鐘楼(胴23m)、3面の時計、胸壁と角の小塔、真ん中の低い尖り屋根(高さ29m)','フランドルの鐘楼(ヘント)',B=>belfry(B,{s:6,h:23,top:'turret'}));
-part('cv_L_bel_spire','大鐘楼(八角の段と尖り屋根)','8m角の石の鐘楼(胴34m)、3面の時計、八角の鐘の段、八角の尖り屋根(高さ52m)','ブルッヘの鐘楼',B=>belfry(B,{s:8,h:34,top:'spire',oct:5}));
+part('cv_M_bel_spire','鐘楼(尖り屋根・中)','6m角の石の鐘楼(胴22m)、3面の時計と鐘の窓、角の小尖塔と八角の尖り屋根(高さ31m)','フランドルとフランスの町の鐘楼',B=>belfry(B,{s:6,h:20,top:'spire',sp:10}));
+part('cv_M_bel_cupola','鐘楼(玉ねぎの頂・中)','6m角の石の鐘楼(胴22m)、3面の時計、八角の開いた鐘の間と緑青の玉ねぎの頂(高さ31m)','アルプスと中欧の町の時計塔',B=>belfry(B,{s:6,h:21,top:'cupola'}));
+part('cv_M_bel_turret','鐘楼(胸壁と角の小塔・中)','6m角の石の鐘楼(胴23m)、3面の時計、胸壁と角の小塔、真ん中の低い尖り屋根(高さ29m)','フランドルの鐘楼(ヘント)',B=>belfry(B,{s:6,h:22,top:'turret',sp:6.5}));
+part('cv_L_bel_spire','大鐘楼(八角の段と尖り屋根)','8m角の石の鐘楼(胴34m)、3面の時計、八角の鐘の段、八角の尖り屋根(高さ52m)','ブルッヘの鐘楼',B=>belfry(B,{s:8,h:32,top:'spire',oct:6,sp:18}));
 part('cv_L_bel_cupola','大鐘楼(玉ねぎの頂)','8m角の石の鐘楼(胴36m)、3面の時計、八角の開いた鐘の間と緑青の玉ねぎの頂(高さ50m)','中欧の大きな市庁舎の塔',B=>belfry(B,{s:8,h:36,top:'cupola'}));
-part('cv_L_bel_turret','大鐘楼(胸壁と角の小塔)','8m角の石の鐘楼(胴38m)、3面の時計、胸壁と角の小塔、真ん中の尖り屋根(高さ47m)','ヘントの鐘楼',B=>belfry(B,{s:8,h:38,top:'turret'}));
+part('cv_L_bel_turret','大鐘楼(胸壁と角の小塔)','8m角の石の鐘楼(胴38m)、3面の時計、胸壁と角の小塔、真ん中の尖り屋根(高さ47m)','ヘントの鐘楼',B=>belfry(B,{s:8,h:36,top:'turret',sp:9}));
 // ギルドハウス(大の鐘楼の左右。6.5m幅・奥行き8m・4階と妻)。表=+Z
 function guild(B,sty){const w=6.5,d=8,fl=3.2,H=4*fl,hw=w/2;
  if(sty==='timber'){box(B,W,w,fl,d,0,0,0);box(B,PS,w,H-fl,d,0,fl,.3);timberZ(B,d/2+.3,1,-hw,hw,fl,H-.1);for(let f=1;f<4;f++)winRowZ(B,d/2+.3,1,w-1.6,2,f*fl+.7,1,1.6);roofZ(B,R,hw,H,5,-d/2,d/2+.6,.3);gableZ(B,PS,hw,H,5,d/2+.3);rod(B,TM,[0,H,d/2+.4],[0,H+5,d/2+.4],.22,.22);rod(B,TM,[-hw*.6,H+2,d/2+.4],[hw*.6,H+2,d/2+.4],.22,.22)}

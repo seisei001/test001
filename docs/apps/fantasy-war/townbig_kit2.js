@@ -7,6 +7,7 @@
 //   文化で差し替える(townbig_mono.js の PAL_E。中国=赤い壁と緑の組物・朝鮮=赤茶の柱と緑の組物)。
 // 原点: 建物の真ん中の地面・表=+Z・単位m。回廊の一間は長さの向きが Z。
 import {box,rod,ring,plate,X,Y,part} from './fantasy_kit1.js';
+import {rect,roundA} from './townbig_tower.js';
 const PI=Math.PI,Z=[0,0,1];
 const quad=(B,k,a,b,c,d)=>{B.two(k,a,b,c);B.two(k,a,c,d)};
 const RF='kawara',WL='plaster',PL='paint_red',BR='timber',BS='stone_cut',DOOR='gate_plank',LAT='shutter_lattice',GOLD='brass';
@@ -97,29 +98,56 @@ part('fe_bell_M_open','鐘楼(吹き放し)','4本の柱だけで鐘を吊る鐘
  box(B,BS,6,.7,6,0,0,0);[-1,1].forEach(a=>[-1,1].forEach(b=>box(B,PL,.4,4.2,.4,a*2,.7,b*2)));box(B,BR,4.8,.6,4.8,0,4.9,0);bell(B,4.7);
  [-1,1].forEach(s=>box(B,BR,4.4,.12,.12,0,1.4,s*2));[-1,1].forEach(s=>box(B,BR,.12,.12,4.4,s*2,1.4,0));roof(B,4.2,4.2,{type:'iri',ov:1.8,pitch:.85,lift:.45,y:5.5})});
 
-// ---- 塔 ----
-// 木の塔(三重・五重): 重ごとに小さくなる身舎と腰の屋根・最上重は宝形の屋根と相輪
-function pagoda(B,n,s0,hh){box(B,BS,s0+2.4,1,s0+2.4,0,0,0);let y=1,s=s0;
- for(let i=0;i<n;i++){const hw=s/2;box(B,i?BR:WL,s,hh,s,0,y,0);for(const a of[-1,1])for(const b of[-1,1])box(B,PL,.35,hh,.35,a*(hw-.1),y,b*(hw-.1));
-  if(i===0)plate(B,DOOR,[[-.7,0],[.7,0],[.7,2.4],[-.7,2.4]],[0,y,hw+.03],X,Y);
-  box(B,BR,s+.4,.55,s+.4,0,y+hh,0);const top=i===n-1;
-  if(!top){skirt(B,hw,hw,y+hh+.55,1.9,.8,.45);box(B,'plank',s*.92,.3,s*.92,0,y+hh+1.25,0)}
-  else{const Hr=roof(B,s,s,{type:'hogyo',ov:1.9,pitch:.7,lift:.45,y:y+hh+.55});
-   const yt=y+hh+.55+Hr;box(B,GOLD,.9,.6,.9,0,yt-.1,0);ring(B,GOLD,.12,.12,yt+.5,yt+7.2,8);for(let r=0;r<9;r++)ring(B,GOLD,.55,.55,yt+1+r*.55,yt+1.12+r*.55,10,{cap:true});
-   ring(B,GOLD,.3,0,yt+7.2,yt+8,8)}
-  y+=hh+1.25;s*=.88}}
-part('fe_pag5','五重塔(木)','初重 7m角・各重 4.6m・腰の屋根5つ・相輪(全体 約39m)','日本の寺の五重塔(法隆寺・興福寺を街の中規模に)',B=>pagoda(B,5,7,4.6));
-part('fe_pag3','三重塔(木)','初重 5.6m角・各重 4.2m・相輪(全体 約24m)','日本の寺の三重塔',B=>pagoda(B,3,5.6,4.2));
-part('fe_pag_stone3','三層の石塔','2段の基壇・三層の石の身と薄い石の屋根・相輪(高さ 約9m)','朝鮮の寺の石塔(仏国寺の釈迦塔の形)',B=>{
- box(B,'stone_cut',4.4,1,4.4,0,0,0);box(B,'stone_cut',3.4,1.4,3.4,0,1,0);let y=2.4,s=2.2;
- for(let i=0;i<3;i++){box(B,'stone_cut',s,i?.9:1.3,s,0,y,0);y+=i?.9:1.3;box(B,'stone_cut',s+1.4,.22,s+1.4,0,y,0);ring(B,'stone_cut',(s+1.2)/2*1.38,(s+.4)/2*1.2,y+.22,y+.5,4,{ph:PI/4});y+=.5;s*=.82}
- ring(B,'stone_cut',.18,.12,y,y+1.6,8);ring(B,'stone_cut',.35,0,y+1.6,y+2,8)});
-part('fe_pag_brick','八角の塼塔(七層)','八角の煉瓦の塔・各層に浅い軒と窓・頂に宝珠(高さ 約40m)','中国の寺の塼塔(大雁塔・小雁塔などの形を街の中規模に)',B=>{
- ring(B,BS,6,6,0,1.2,8,{ph:PI/8,cap:true});let y=1.2,r=4.6;
- for(let i=0;i<7;i++){const h=i?4.2:6;ring(B,'brick_grey',r,r*.97,y,y+h,8,{ph:PI/8});
-  for(let k=0;k<8;k+=2){const a=PI/8+PI/4*k+PI/8,m=r*Math.cos(PI/8)+.04;plate(B,'roof_dark',[[-.45,0],[.45,0],[.45,1.2],[0,1.6],[-.45,1.2]],[m*Math.cos(a),y+h*.4,m*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y)}
-  y+=h;ring(B,'brick_grey|0.8',r+.9,r*.97,y,y+.5,8,{ph:PI/8,cap:true});y+=.5;r*=.9}
- ring(B,RF,r+.6,.2,y,y+2.4,8,{ph:PI/8});ring(B,GOLD,.15,.15,y+2.4,y+4.6,8);ring(B,GOLD,.5,0,y+4.6,y+5.4,8)});
+// ---- 塔 ----(12-19 23:06 の「塔をもっと洗練させて」で作り直し。形の手本は法隆寺・醍醐寺の五重塔、仏国寺の釈迦塔、中国の宋の八角の塼塔)
+// 相輪(露盤・伏鉢・請花・9つの輪・水煙・竜車・宝珠)。y=付け根。返す値=先の高さ
+function sorin(B,y,s=1){box(B,GOLD+'|0.8',1.3*s,.5*s,1.3*s,0,y,0);ring(B,GOLD,.62*s,.5*s,y+.5*s,y+.75*s,12,{cap:true});ring(B,GOLD,.5*s,.18*s,y+.75*s,y+1.05*s,12);ring(B,GOLD,.2*s,.6*s,y+1.05*s,y+1.35*s,12,{cap:true});
+ const sh=y+1.35*s;ring(B,GOLD,.09*s,.09*s,sh,sh+7.2*s,8);for(let r=0;r<9;r++){const rr=(.62-.025*r)*s,yy=sh+.25*s+r*.5*s;ring(B,GOLD,rr,rr,yy,yy+.13*s,14,{cap:true});ring(B,GOLD,rr,rr,yy+.13*s,yy,14,{cap:true})}
+ const ys=sh+4.9*s;for(let i=0;i<4;i++){const a=PI/4*i;plate(B,GOLD,[[-.15,0],[.15,0],[.55,.5],[.35,.9],[.5,1.3],[.12,1.1],[0,1.5],[-.12,1.1],[-.5,1.3],[-.35,.9],[-.55,.5]].map(([u,v])=>[u*s,v*s]),[0,ys,0],[Math.cos(a),0,Math.sin(a)],Y)}
+ ring(B,GOLD,.12*s,.26*s,ys+1.55*s,ys+1.8*s,10);ring(B,GOLD,.26*s,.12*s,ys+1.8*s,ys+2.05*s,10);ring(B,GOLD,.1*s,.24*s,ys+2.1*s,ys+2.35*s,10);ring(B,GOLD,.24*s,0,ys+2.35*s,ys+2.75*s,10);return ys+2.75*s}
+// 木の塔(三重・五重): 重ごとに細る身舎(朱の柱・白壁・中の間の扉・脇の間の連子窓)・3段の組物の帯と斗・軒裏の垂木の色・反った腰の屋根・四隅の風鐸・
+// 2重目から上の縁と高欄・最上重は宝形の屋根と相輪。逓減(上の重の幅)は初重の 0.66。重の高さは軒の出に比べて低く、屋根が重なって見える
+function pagoda(B,n,s0,body){box(B,BS,s0+3.2,.5,s0+3.2,0,0,0);box(B,BS,s0+2.4,.7,s0+2.4,0,.5,0);for(const f of[[0,1],[1,0],[0,-1],[-1,0]])box(B,BS+'|0.85',1.6,.8,.9,f[0]*(s0/2+1.6),0,f[1]*(s0/2+1.6),f[0]?Math.PI/2:0);
+ let y=1.2;for(let i=0;i<n;i++){const s=s0*(1-.34*i/(n-1)),hw=s/2,bh=i?body*.68:body,ov=s*.36+1.1,rise=ov*.42,top=i===n-1;
+  if(i){box(B,'plank',s+1.5,.18,s+1.5,0,y-.05,0);for(const [dx,dz] of[[0,1],[1,0],[0,-1],[-1,0]]){const r=hw+.65,m=Math.round((s+1.3)/.9);
+    for(let j=0;j<=m;j++){const u=-r+2*r*j/m;box(B,PL,.12,.75,.12,dx?dx*r:u,y+.13,dz?dz*r:u)}box(B,PL,dx?.12:2*r+.12,.1,dz?.12:2*r+.12,dx*r,y+.85,dz*r)}}
+  box(B,WL,s,bh,s,0,y,0);const nb=3,b=s/nb;
+  for(const [dx,dz] of[[0,1],[1,0],[0,-1],[-1,0]]){for(let j=0;j<=nb;j++){const u=-hw+b*j;box(B,PL,.36,bh,.36,dx?dx*(hw-.05):u,y,dz?dz*(hw-.05):u)}
+   const P=(u,yy)=>[dx?dx*(hw+.04):u,yy,dz?dz*(hw+.04):u],ux=dx?Z:X;
+   plate(B,i?DOOR+'|0.85':DOOR,rect(b-.5,bh-.5),P(0,y+.1),ux,Y);
+   for(const sg of[-1,1])plate(B,LAT,rect(b-.7,bh*.55),P(sg*b,y+bh*.3),ux,Y)}
+  box(B,PL,s+.2,.3,s+.2,0,y+bh-.3,0);
+  // 組物: 3段の帯(外へ出る)と、柱の上の斗
+  let yb=y+bh;[[.5,.32],[1.1,.32],[1.8,.3]].forEach(([o,t],k)=>{box(B,BR,s+o,t,s+o,0,yb,0);
+   for(const [dx,dz] of[[0,1],[1,0],[0,-1],[-1,0]])for(let j=0;j<=nb;j++){const u=-hw+b*j,r=hw+o/2-.05;box(B,BR+'|0.75',.34,.22,.34,dx?dx*r:u,yb+t,dz?dz*r:u)}yb+=t+.22});
+  skirt(B,hw+.9,hw+.9,yb-.1,ov-.9,rise*.2,.5,BR+'|0.6');skirt(B,hw,hw,yb,ov,rise,.55);
+  const Ex=hw+ov+.3,ly=yb+.55;for(const a of[-1,1])for(const c of[-1,1]){ring(B,GOLD,.05,.05,ly-.5,ly-.05,4,{cx:a*Ex,cz:c*Ex});ring(B,GOLD,.08,.2,ly-.95,ly-.5,8,{cx:a*Ex,cz:c*Ex})}
+  if(!top){y=yb+rise;continue}
+  const yr=yb+rise;ring(B,RF,hw*Math.SQRT2+.15,0,yr-.05,yr+hw*.9,4,{ph:PI/4});for(const a of[-1,1])for(const c of[-1,1]){rod(B,RF+'|0.6',[a*(hw+ov),yb+.6,c*(hw+ov)],[a*hw,yr+.05,c*hw],.3,.25);rod(B,RF+'|0.6',[a*hw,yr+.05,c*hw],[0,yr+hw*.9,0],.3,.25)}
+  return sorin(B,yr+hw*.9-.2,s0/7*1.05)}}
+part('fe_pag5','五重塔(木)','初重 7m角(逓減 0.66)・各重の縁と高欄・3段の組物・反った腰の屋根と風鐸・相輪(全体 約34m)','日本の寺の五重塔(法隆寺・醍醐寺を街の中規模に)',B=>pagoda(B,5,7,3));
+part('fe_pag3','三重塔(木)','初重 5.6m角・縁と高欄・組物・風鐸・相輪(全体 約24m)','日本の寺の三重塔',B=>pagoda(B,3,5.6,2.6));
+// 石塔: 2段の基壇(角と中の柱の浮き彫り・上の縁の石)・三層の身の石(角の柱)・下が5段の受けの屋根の石(四隅が少し反る)・相輪
+part('fe_pag_stone3','三層の石塔','2段の基壇(柱の浮き彫り)・三層の身の石・下が段になった屋根の石・相輪(高さ 約9m)','朝鮮の寺の石塔(仏国寺の釈迦塔の形)',B=>{
+ const K='stone_cut',KR='stone_cut|0.86',pil=(s,y,h,mid)=>{for(const [dx,dz] of[[0,1],[1,0],[0,-1],[-1,0]])for(const u of mid?[-1,0,1]:[-1,1]){const r=s/2;box(B,KR,dx?.1:.28,h,dz?.1:.28,dx?dx*(r+.03):u*(r-.2),y,dz?dz*(r+.03):u*(r-.2))}};
+ box(B,K,4.8,.35,4.8,0,0,0);box(B,K,4.4,.9,4.4,0,.35,0);pil(4.4,.35,.9,true);box(B,K,4.6,.25,4.6,0,1.25,0);
+ box(B,K,3.3,1.3,3.3,0,1.5,0);pil(3.3,1.5,1.3,true);box(B,K,3.5,.25,3.5,0,2.8,0);box(B,K,2.6,.15,2.6,0,3.05,0);let y=3.2,s=2.2;
+ for(let i=0;i<3;i++){const h=i?.85:1.3;box(B,K,s,h,s,0,y,0);pil(s,y,h,false);y+=h;
+  for(let k=0;k<5;k++)box(B,KR,s+.15+k*.22,.1,s+.15+k*.22,0,y+k*.1,0);y+=.5;const R=s+1.5;
+  box(B,K,R,.16,R,0,y,0);ring(B,K,R/2*Math.SQRT2,s*.36*Math.SQRT2,y+.16,y+.5,4,{ph:PI/4});for(const a of[-1,1])for(const c of[-1,1])box(B,K,.4,.12,.4,a*(R/2-.1),y+.16,c*(R/2-.1));
+  y+=.5;box(B,K,s*.72,.12,s*.72,0,y,0);y+=.12;s*=.8}
+ box(B,K,.8,.3,.8,0,y,0);ring(B,K,.36,.3,y+.3,y+.55,10,{cap:true});ring(B,K,.1,.1,y+.55,y+2,8);for(let r=0;r<3;r++)ring(B,K,.28-.03*r,.28-.03*r,y+.8+r*.35,y+.95+r*.35,10,{cap:true});ring(B,K,.2,0,y+2,y+2.4,8)});
+// 八角の塼塔: 石の基壇・層ごとに細る煉瓦の身(角の柱・4面の扉の龕・4面の連子の偽窓)・3段の持ち送りの軒(煉瓦の斗)と短い瓦の軒・頂の八角の瓦屋根と金の宝珠
+part('fe_pag_brick','八角の塼塔(七層)','八角の煉瓦の塔・角の柱・扉の龕と偽の窓・持ち送りの軒と短い瓦の軒・頂に宝珠(高さ 約40m)','中国の寺の塼塔(宋の八角塔・小雁塔などの形を街の中規模に)',B=>{
+ ring(B,BS,6.4,6.4,0,.6,8,{ph:PI/8,cap:true});ring(B,BS+'|0.85',5.6,5.6,.6,1.6,8,{ph:PI/8,cap:true});let y=1.6,r=4.6;const BG='brick_grey';
+ for(let i=0;i<7;i++){const h=i?3.6:5.6,ap=r*Math.cos(PI/8);ring(B,BG,r,r*.98,y,y+h,8,{ph:PI/8});
+  for(let k=0;k<8;k++){const a=PI/4*k,va=a+PI/8,n=[Math.cos(a),0,Math.sin(a)],t=[-Math.sin(a),0,Math.cos(a)],c=w=>[n[0]*(ap+w),0,n[2]*(ap+w)];
+   rod(B,BG+'|0.85',[r*Math.cos(va),y,r*Math.sin(va)],[r*Math.cos(va),y+h,r*Math.sin(va)],.4,.4);
+   if(k%2===0){plate(B,BG+'|0.7',roundA(1.4,Math.min(2.6,h*.62)),[c(.03)[0],y+h*.18,c(.03)[2]],t,Y);plate(B,'roof_dark',roundA(1,Math.min(2.3,h*.55)),[c(.06)[0],y+h*.2,c(.06)[2]],t,Y)}
+   else plate(B,LAT,rect(1.1,Math.min(1.3,h*.36)),[c(.04)[0],y+h*.34,c(.04)[2]],t,Y)}
+  y+=h;for(let k=0;k<3;k++){ring(B,BG+'|0.8',r+.25+k*.28,r+.25+k*.28,y+k*.22,y+k*.22+.22,8,{ph:PI/8,cap:true})}
+  ring(B,RF,r+1.35,r*.92,y+.66,y+1.2,8,{ph:PI/8});y+=1.2;r*=.9}
+ ring(B,BG,r,r,y,y+.8,8,{ph:PI/8});ring(B,RF,r+.9,.25,y+.8,y+3.2,8,{ph:PI/8});ring(B,GOLD,.15,.15,y+3.2,y+5.4,8);
+ for(const [a,b,c] of[[.2,.55,0],[.55,.3,.35],[.3,.45,.7],[.45,0,1.05]])ring(B,GOLD,a,b,y+5.4+c,y+5.75+c,10);ring(B,GOLD,.08,0,y+6.8,y+7.6,6)});
 
 // ---- 大: 金堂・講堂・南大門・回廊 ----
 const L={b:3.2,h:4.8,bh:1.4};

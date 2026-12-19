@@ -26,16 +26,52 @@ function drum(B,k,R,y0,h,{cx=0,cz=0,n=16,win=8}={}){ring(B,k,R,R,y0,y0+h,n,{cx,c
  for(let i=0;i<win;i++){const a=2*PI*(i+.5)/win,m=R*Math.cos(PI/n)+.04;plate(B,GL,arch(Math.min(1.2,R*.35),h*.6),[cx+m*Math.cos(a),y0+h*.2,cz+m*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y)}}
 // 半丸屋根(前か後ろへ。s=+1 で +Z へ開く)
 const half=(B,k,R,y0,cz,s)=>{dome(B,k,R,y0,{cz,a0:s>0?0:PI,a1:s>0?PI:2*PI,fin:false,n:16})};
-// ---- 塔(ミナレット)。原点は塔の足もと ----
-function minPencil(B,H,{k=WL,cap=DM}={}){box(B,TR,3,3,3,0,0,0);ring(B,k,1.25,1.1,3,H*.62,12);ring(B,TR,1.9,1.9,H*.62,H*.62+.6,12,{cap:true});
- ring(B,k,1.05,1,H*.62+.6,H*.86,12);ring(B,TR,1.7,1.7,H*.86,H*.86+.5,12,{cap:true});ring(B,k,.9,.9,H*.86+.5,H*.92,12);ring(B,cap,1,0,H*.92,H,12);ring(B,GD,.08,.08,H,H+1,6)}
-function minSquare(B,H,{k=WL}={}){box(B,k,4,H*.8,4,0,0,0);for(const s of[-1,1]){onZ(B,DK,2*s,s,0,H*.62,arch(.9,2.4));onX(B,DK,2*s,s,0,H*.62,arch(.9,2.4))}
- box(B,TR,4.6,.5,4.6,0,H*.8,0);box(B,k,2.4,H*.14,2.4,0,H*.8+.5,0);dome(B,'metal_green',1.3,H*.94+.5,{n:12})}
-function minMud(B,H,{k='mud'}={}){ring(B,k,3,1.6,0,H,4,{ph:PI/4});for(let i=0;i<6;i++){const y=H*(.15+.13*i),r=(3-1.4*(y/H))*.72;for(const [a,b] of[[1,0],[-1,0],[0,1],[0,-1]])box(B,'timber',.15,.15,1.2,a*r,y,b*r,a?PI/2:0,'')}
- ring(B,k,1.3,0,H,H+1.6,4,{ph:PI/4})}
-function chhatri(B,y,r,{k=RS,dk=WM}={}){box(B,k,2*r+.4,.3,2*r+.4,0,y,0);for(let i=0;i<8;i++){const a=2*PI*i/8;box(B,k,.22,1.8,.22,r*Math.cos(a),y+.3,r*Math.sin(a))}ring(B,k,r+.4,r+.4,y+2.1,y+2.4,8,{cap:true});dome(B,dk,r*.9,y+2.4,{kind:'onion',n:12})}
-function minMughal(B,H){ring(B,RS,2.4,2.4,0,1.2,8,{cap:true});ring(B,RS,1.9,1.5,1.2,H*.78,8);for(const f of[.3,.55])ring(B,WM,2,2,H*f,H*f+.35,8,{cap:true});
- ring(B,RS,2.2,2.2,H*.78,H*.78+.4,8,{cap:true});chhatri(B,H*.78+.4,1.5)}
+// ---- 塔(ミナレット)。原点は塔の足もと ----(12-19 23:06「塔をもっと洗練させて」で作り直し。形の手本はオスマンのスルタンアフメト・スレイマニエ、
+//   マグリブのクトゥビーヤとハサンの塔、サヘルのジェンネとトンブクトゥ、ムガルのバードシャーヒーとタージ・マハル。形の考え方だけ)
+const ks2=(a,b,n)=>Array.from({length:n},(_,i)=>i%2?b:a);
+// 金の三日月の飾り(棒・2つの玉・三日月)
+function alem(B,y,s=1){ring(B,GD,.07*s,.07*s,y,y+1.1*s,6);ring(B,GD,.06*s,.2*s,y+.25*s,y+.45*s,8);ring(B,GD,.2*s,0,y+.45*s,y+.65*s,8);ring(B,GD,.04*s,.13*s,y+.75*s,y+.85*s,8);ring(B,GD,.13*s,0,y+.85*s,y+.98*s,8);
+ const C=[];for(let i=0;i<=8;i++){const a=PI*.15+PI*.7*i/8;C.push([.42*Math.cos(a)*s,.42*Math.sin(a)*s])}for(let i=8;i>=0;i--){const a=PI*.15+PI*.7*i/8;C.push([.3*Math.cos(a)*s,(.3*Math.sin(a)+.1)*s])}
+ const P=C.map(([u,v])=>[u,-v]);plate(B,GD,P,[0,y+1.55*s,0],X,Y);return y+1.55*s}
+// 露台(下に段の持ち送り・床・透かしの手すり)。r=胴の半径・rb=露台の半径・n=角の数
+function balcony(B,y,r,rb,{n=16,k=WL,kt=TR,h=.95,step=4}={}){for(let i=0;i<step;i++){const r0=r+(rb-r)*i/step,r1=r+(rb-r)*(i+1)/step;ring(B,i%2?kt+'|0.85':kt,r0+.02,r1,y-(step-i)*.28,y-(step-i-1)*.28,n,{ks:ks2(kt,kt+'|0.8',n)})}
+ ring(B,kt,rb+.1,rb+.1,y,y+.2,n,{cap:true});ring(B,k,rb,rb,y+.2,y+.2+h,n,{two:true});ring(B,kt,rb+.08,rb+.08,y+.2+h,y+.35+h,n,{cap:true});
+ for(let i=0;i<n;i++){const a=2*PI*(i+.5)/n,m=rb*Math.cos(PI/n)+.04;plate(B,'dark',[[-.14,0],[.14,0],[.14,.42],[0,.55],[-.14,.42]],[m*Math.cos(a),y+.38,m*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y)}return y+.35+h}
+// オスマン: 四角い台(扉と見せかけのアーチ)・三角の移り(台から多角へ)・16角の胴(縦の溝の色)・段の持ち送りの露台(30m は2つ・50m は3つ)・細い上の胴・鉛の高い円すいと三日月
+function minPencil(B,H,{k=WL,cap=DM}={}){const hb=Math.max(3,H*.1);box(B,TR,3.2,.5,3.2,0,0,0);box(B,k,3,hb,3,0,.5,0);
+ for(const s of[-1,1]){onZ(B,TR,1.5*s,s,0,.5,arch(1.5,2.6));onZ(B,s>0?DR:'dark',1.52*s,s,0,.5,rect(1.1,1.9));onX(B,TR,1.5*s,s,0,1.2,arch(1.3,1.9));onX(B,'dark',1.52*s,s,0,1.3,arch(.9,1.6))}
+ box(B,TR,3.3,.35,3.3,0,hb+.5,0);let y=hb+.85;ring(B,k,1.5*Math.SQRT2,1.32,y,y+1.6,4,{ph:PI/4});ring(B,TR,1.4,1.4,y+1.6,y+1.85,16,{cap:true});y+=1.85;
+ const nb=H>=45?3:2,tops=nb===3?[.5,.68,.82]:[.6,.8],r0=1.22;let r=r0;
+ for(let i=0;i<nb;i++){const yt=H*tops[i],r1=r*.96;ring(B,k,r,r1,y,yt-1.1,16,{ks:ks2(k,k+'|0.9',16)});r=r1;y=balcony(B,yt,r,r+.75,{k,kt:TR});r*=.92;onZ(B,DR,r*Math.cos(PI/16),1,0,y-1.15,arch(.5,1.1))}
+ const yc=H*.88;ring(B,k,r,r*.97,y,yc,16,{ks:ks2(k,k+'|0.9',16)});ring(B,TR,r+.15,r+.15,yc,yc+.3,16,{cap:true});for(let i=0;i<8;i++){const a=PI/8+PI/4*i;plate(B,'dark',arch(.28,.7),[(r*.98)*Math.cos(a),yc-1.2,(r*.98)*Math.sin(a)],[-Math.sin(a),0,Math.cos(a)],Y)}
+ ring(B,cap,r+.1,0,yc+.3,H-.6,16);alem(B,H-.65,.75)}
+// マグリブ: 四角い胴・面ごとの3つの段(小窓・2つの光のアーチの窓・菱形の網目の飾りの板)・上の瓦の帯・段の胸壁・上の小さな塔(アーチの窓・瓦の帯・胸壁)・緑の丸屋根と金の玉の棒
+function minSquare(B,H,{k=WL}={}){const hs=H*.78;box(B,TR,4.4,.6,4.4,0,0,0);box(B,k,4,hs,4,0,.6,0);const top=hs+.6;
+ const face=(f,fn)=>{for(const s of[-1,1]){fn((kk,u,y,pts,o=.04)=>f==='z'?plate(B,kk,pts,[u,y,2*s+s*o],X,Y):plate(B,kk,pts,[2*s+s*o,y,u],Z,Y))}};
+ for(const f of['z','x'])face(f,P=>{P(DR,0,.6,rect(1.2,2.2));P(TR,0,top*.28,arch(.9,1.8));P('dark',0,top*.28+.1,arch(.55,1.5),.06);
+  P(TR,0,top*.5,rect(2.6,3.4));P('dark',-.6,top*.5+.3,arch(.75,2.4),.06);P('dark',.6,top*.5+.3,arch(.75,2.4),.06);
+  P(TR,0,top*.72-.4,rect(3.2,3.6));for(let i=0;i<4;i++)for(let j=0;j<3;j++)P(k+'|0.78',-1.1+j*1.1+(i%2)*.55-.27,top*.72+i*.8-.2,[[0,0],[.35,.4],[0,.8],[-.35,.4]],.07);
+  P(TQ,0,top-1.2,rect(4,.7),.05)});
+ box(B,TR,4.6,.4,4.6,0,top,0);for(const s of[-1,1])for(let i=0;i<4;i++){const u=-1.65+1.1*i;for(const [dx,dz] of[[1,0],[0,1]]){const x=dx?s*2.05:u,z=dz?s*2.05:u;box(B,k,.55,.6,.55,x,top+.4,z);box(B,k,.3,.35,.3,x,top+1,z)}}
+ const lh=H*.13,y=top+.4;box(B,k,2.4,lh,2.4,0,y,0);for(const s of[-1,1]){onZ(B,TR,1.2*s,s,0,y+.4,arch(1.1,lh*.62));onZ(B,'dark',1.22*s,s,0,y+.5,arch(.8,lh*.55));onX(B,TR,1.2*s,s,0,y+.4,arch(1.1,lh*.62));onX(B,'dark',1.22*s,s,0,y+.5,arch(.8,lh*.55));
+  onZ(B,TQ,1.2*s,s,0,y+lh-.6,rect(2.4,.4));onX(B,TQ,1.2*s,s,0,y+lh-.6,rect(2.4,.4))}
+ box(B,TR,2.7,.3,2.7,0,y+lh,0);for(const s of[-1,1])for(const u of[-.9,0,.9]){box(B,k,.4,.45,.4,u,y+lh+.3,s*1.15);box(B,k,.4,.45,.4,s*1.15,y+lh+.3,u)}
+ const t=dome(B,'metal_green',1.05,y+lh+.3,{kind:'point',n:12,fin:false});ring(B,GD,.06,.06,t,t+.4,6);for(const [r,o] of[[.34,.4],[.26,1.05],[.18,1.55]]){ring(B,GD,0,r,t+o,t+o+r,10);ring(B,GD,r,0,t+o+r,t+o+2*r,10)}ring(B,GD,.05,.05,t+1.55,t+2.3,6)}
+// サヘルの土: すぼまる四角い土の胴・面ごとの3本の付け柱(上で小さな尖りになる)・8段の木の杭・四隅と真ん中の円すいの尖りと白い卵
+function minMud(B,H,{k='mud'}={}){ring(B,k,3,1.6,0,H,4,{ph:PI/4});const w=y=>(3-1.4*y/H)*Math.SQRT1_2;
+ for(const [dx,dz] of[[1,0],[-1,0],[0,1],[0,-1]]){for(const u of[-.62,0,.62]){const a=[dx*w(0)+dz*u*w(0)*0,0,0];const P=y=>[dx?dx*(w(y)+.12):u*w(y)*1.15,y,dz?dz*(w(y)+.12):u*w(y)*1.15];
+   for(let m=0;m<3;m++){const y0=H*m/3,y1=H*(m+1)/3;rod(B,k,P(y0),P(y1),.55,.4)}const t=P(H);ring(B,k,.32,0,H-.1,H+1.3,6,{cx:t[0],cz:t[2]});ring(B,'paint_white',.12,.12,H+1.25,H+1.45,6,{cx:t[0],cz:t[2],cap:true})}}
+ for(let i=0;i<8;i++){const y=H*(.1+.105*i),r=w(y);for(const [a,b] of[[1,0],[-1,0],[0,1],[0,-1]])for(const u of[-.35,.35])box(B,'timber',.14,.14,1.1,a*r+(b?u*r*1.4:0),y,b*r+(a?u*r*1.4:0),a?PI/2:0,'')}
+ for(const a of[-1,1])for(const b of[-1,1]){const r=w(H)/Math.SQRT1_2*.5;ring(B,k,.45,0,H,H+1.8,6,{cx:a*r,cz:b*r});ring(B,'paint_white',.14,.14,H+1.75,H+1.95,6,{cx:a*r,cz:b*r,cap:true})}
+ ring(B,k,1.1,0,H,H+1.6,4,{ph:PI/4});ring(B,'paint_white',.16,.16,H+1.55,H+1.8,6,{cap:true})}
+function chhatri(B,y,r,{k=RS,dk=WM}={}){box(B,k,2*r+.4,.3,2*r+.4,0,y,0);for(let i=0;i<8;i++){const a=2*PI*i/8;box(B,k,.22,1.8,.22,r*Math.cos(a),y+.3,r*Math.sin(a));plate(B,k,arch(r*.7,1.6),[r*.93*Math.cos(a+PI/8),y+.3,r*.93*Math.sin(a+PI/8)],[-Math.sin(a+PI/8),0,Math.cos(a+PI/8)],Y)}
+ ring(B,k,r+.15,r+.75,y+2.1,y+1.85,8,{two:true});ring(B,k,r+.4,r+.4,y+2.1,y+2.4,8,{cap:true});ring(B,dk,r*.55,r*.55,y+2.4,y+2.7,12);const t=dome(B,dk,r*.9,y+2.7,{kind:'onion',n:12,fin:false});
+ ring(B,dk,r*.15,r*.25,t-.05,t+.3,8);ring(B,GD,.07,.07,t+.3,t+1.3,6);for(const o of[.45,.8])ring(B,GD,.18,.18,t+o,t+o+.2,8,{cap:true});ring(B,GD,.14,0,t+1.1,t+1.5,8)}
+// ムガル: 八角の台・赤い砂岩と白い大理石の縦の筋の八角の胴(上へ細る)・持ち送りと庇と透かしの手すりの露台を3つ・頂の小亭(8本の柱・庇・大理石の玉ねぎ・金の壺の飾り)
+function minMughal(B,H){ring(B,RS,2.6,2.6,0,.6,8,{cap:true});ring(B,WM,2.4,2.4,.6,1.4,8,{cap:true});let y=1.4,r=1.95;
+ for(const f of[.3,.55,.78]){const yt=H*f,r1=r*.9;ring(B,RS,r,r1,y,yt-.9,8,{ks:[RS,WM+'|0.95',RS,WM+'|0.95',RS,WM+'|0.95',RS,WM+'|0.95'].map((x,i)=>i%2?x:RS)});
+  ring(B,WM,r1+.05,r1+.05,yt-1.6,yt-1.3,8,{cap:true});r=r1;y=balcony(B,yt,r,r+.65,{n:8,k:WM,kt:RS,h:.8,step:3});ring(B,RS,r+.75,r+1,y-.05,y-.3,8,{two:true})}
+ chhatri(B,y,Math.max(1.2,r*.8))}
 // ---- 礼拝堂 ----
 // 小: 丸屋根の堂(10m角・壁8m・太鼓と半球の丸屋根)・平らな屋根の堂(土の町のモスク)
 function hallDome(B,{w=10,h=8,R=4.6,kind='half',k=WL,dk=DM}={}){box(B,k,w,h,w,0,0,0);box(B,TR,w+.3,.5,w+.3,0,h,0);

@@ -7,6 +7,7 @@
 // 手本(文章の資料・形の考え方だけ): 白亜=古代ギリシャのストア(柱廊の市)とブーレウテリオン(評議の館)・トロス/黒い石=メソポタミアのジッグラトと城門/
 //   木と石=北欧のロングハウスと鉄器時代の円形の家・ストーンヘンジの三石塔。異世界らしさは水晶・溶岩・大樹で出す。
 // 形の道具は townbig_kit4.js(木・水晶・柱・段の台・棘)。原点: 部品の真ん中の地面・表=+Z・単位m。
+import {fantTower,thornTower} from './townbig_tower.js';
 import {box,rod,ring,plate,X,Y,part} from './fantasy_kit1.js';
 import {dome} from './townbig_kit3.js';
 import {tree,crys,col,stepsQ,spike,archP,roofZ,roofX,gableZ,gableX} from './townbig_kit4.js';
@@ -30,8 +31,7 @@ export function fHall(B,w,d,h,type){const fl=stepsQ(B,F.M,w+2,d+2,2,.4,.5),n=Mat
  const pc=type==='two'?0:Math.max(4,Math.round(w/3.6));for(let i=0;i<pc;i++)col(B,F.M,-w*.36+w*.72*i/(pc-1),d/2+1.6,fl,h*.9,.3);
  if(pc){box(B,F.M,w*.8,.6,3,0,fl+h*.9,d/2+1.2);plate(B,F.W,[[-w*.4,0],[w*.4,0],[0,1.8]],[0,fl+h*.9+.6,d/2+2.71],X,Y)}}
 // 細い円い塔(半径 r・高さ h): 大理石の台・白い円柱・大理石の帯・青い円すい屋根・頂の水晶
-export function fTower(B,r,h){box(B,F.M,2*r+.6,1,2*r+.6,0,0,0);ring(B,F.W,r,r*.9,1,h,12);ring(B,F.M,r*1.15,r*1.15,h,h+.5,12,{cap:true});ring(B,F.R,r*1.1,0,h+.5,h+.5+r*2.4,12);crys(B,0,h+.3+r*2.4,0,r*.22,r*1.2);
- for(let i=0;i<3;i++)onZ(B,F.GL,r*.95,1,0,h*(.35+.22*i),archP(.6,1.4))}
+export function fTower(B,r,h){return fantTower(B,{r,h,n:12,top:'cone',sp:r*2.4,pf:1+.3/r,bw:.1*r+.28})}
 // 門: 2つの白い柱の塔と大理石の梁、上に水晶(幅 w・高さ h・奥行き1.8m)
 export function fGate(B,w,h){for(const s of[-1,1]){box(B,F.W,2,h,1.8,s*(w/2-1),0,0);ring(B,F.R,1.3,0,h,h+2.4,4,{cx:s*(w/2-1),ph:PI/4});crys(B,s*(w/2-1),h+2.1,0,.25,1.2)}
  box(B,F.M,w-3.8,1.2,1.6,0,h-1.6,0);plate(B,F.M,[[-(w-4)/2,0],[(w-4)/2,0],[(w-4)/2,-1.1],[0,-.3],[-(w-4)/2,-1.1]],[0,h-1.6,.84],X,Y);crys(B,0,h-.4,0,.4,1.6)}
@@ -51,9 +51,7 @@ export function dHall(B,w,d,tiers,th){const top=stepsQ(B,F.S1,w,d,tiers,th,1.6);
 export function dHallG(B,w,d,h){box(B,F.S1,w,h,d,0,0,0);const n=Math.max(2,Math.round(w/2.6));for(let i=0;i<n;i++){const x=-w/2+w*(i+.5)/n;onZ(B,F.LV,d/2,1,x,1.4,archP(.7,h*.55));onZ(B,F.LV,-d/2,-1,x,1.4,archP(.7,h*.55))}
  onZ(B,F.OB,d/2+.01,1,0,0,archP(3,4.2));onZ(B,F.DK,d/2+.03,1,0,0,archP(2.2,3.6));roofX(B,F.RD,d/2,h,d*.75,-w/2-.3,w/2+.3,.5);for(const s of[-1,1]){gableX(B,F.S1,d/2,h,d*.75,s*(w/2+.02));spike(B,F.OB,s*(w/2-.3),h+d*.75-.4,0,.4,2.4)}}
 // 四角くすぼまる塔(辺 s・高さ h): 溶岩の細い窓・頂の棘と火鉢
-export function dTower(B,s,h){ring(B,F.S1,s/Math.SQRT2,s*.72/Math.SQRT2,0,h,4,{ph:PI/4,cap:true});for(let i=0;i<4;i++)for(const sz of[-1,1]){const y=2+i*(h-4)/4,hw=(s-.28*s*y/h)/2;onZ(B,F.LV,sz*hw,sz,0,y,rect(.3,1.4))}
- const t=s*.72/2;for(const sx of[-1,1])for(const sz of[-1,1])spike(B,F.OB,sx*(t-.3),h,sz*(t-.3),.35,1.8);brazier(B,0,h,0,.8)}
-// 火鉢(鉄の脚と鉢と溶岩)。k=大きさ
+export function dTower(B,s,h){return thornTower(B,{s:s-.3,h:h-3,sp:4.8,k:F.S1,OB:F.OB,LV:F.LV,o:.25,lean:0,bo:-.25})}
 export function brazier(B,x,y,z,k=1){ring(B,F.IR,.22*k,.22*k,y,y+.9*k,6,{cx:x,cz:z});ring(B,F.IR,.3*k,.7*k,y+.9*k,y+1.4*k,8,{cx:x,cz:z});ring(B,F.LV,.62*k,.62*k,y+1.22*k,y+1.32*k,8,{cx:x,cz:z,cap:true})}
 // 門: 黒い石の2つの控えの塔と黒曜石の梁と棘、深紅の旗(幅 w・高さ h・奥行き3m)
 export function dGate(B,w,h){for(const s of[-1,1]){box(B,F.S1,2.6,h,3,s*(w/2-1.3),0,0);spike(B,F.OB,s*(w/2-1.3),h,0,1.1,3);onZ(B,F.BAN,1.5,1,s*(w/2-1.3),h*.3,rect(1.4,h*.5))}box(B,F.OB,w-5,1.4,1.8,0,h-1.4,0);
