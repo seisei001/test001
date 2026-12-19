@@ -163,3 +163,5 @@ part('in_L_yard','馬車宿の中庭の敷石','18×16mの石畳','大きな宿�
 export const TOWNBIG_KIT5_IDS=['cv_M_hall_stone','cv_M_hall_timber','cv_M_hall_hip','cv_L_hall_stone','cv_L_hall_timber','cv_L_hall_hip','cv_M_bel_spire','cv_M_bel_cupola','cv_M_bel_turret','cv_L_bel_spire','cv_L_bel_cupola','cv_L_bel_turret','cv_gh_step','cv_gh_curve','cv_gh_timber',
  'tw_M_front_brick','tw_M_bay_brick','tw_M_back_brick','tw_M_front_timber','tw_M_bay_timber','tw_M_back_timber','tw_M_front_stone','tw_M_bay_stone','tw_M_back_stone','tw_yard','tw_L_ex_stone','tw_L_ex_brick','tw_L_ex_timber','tw_L_row_brick','tw_L_row_timber','tw_L_row_stone','tw_L_gate','tw_L_court',
  'in_M_main_timber','in_M_main_stone','in_M_main_plaster','in_L_front_timber','in_L_front_stone','in_M_stable_timber','in_M_stable_stone','in_L_stable','in_L_rooms','in_M_barn','in_L_barn','in_M_wall','in_well','in_trough','in_yard','in_L_yard'];
+// 次の回の部品(館・兵舎など)が使う形の道具
+export {quad,rect,archP,pointed,circ,onZ,onX,roofZ,roofX,gableZ,gableX,hipRoof,crowZ,timberZ,timberX,winRowZ,winRowX,clockZ,clockX};

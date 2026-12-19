@@ -317,6 +317,40 @@ export class InnWest extends BigBuilding{
   const P={表の棟:[0,11.5],左の棟:[-12.5,-1,m>0?0:180],右の棟:[12.5,-1,m>0?180:0],奥の車庫:[0,-12.5],中庭:[0,-1],井戸:[0,-1],水桶:[-7.4,-4,90]}[seat.name];return o(P[0],P[1]-.45,P[2]||0)}
 }
 
+// ---- 住まいの上(領主・貴族の館)と守り(兵舎と練兵場)・西の族。部品は townbig_kit6.js ----
+// 小の段は家(住まいの上)と城の側の柵と見張り(守り)なので、中と大だけを持つ(仕様 0-17 の表)。
+// 館: 表の門と塀 → 前庭 → 左右の翼 → 母屋 → 奥の庭(パリの館の並び)。母屋の様式(classic・timber・palazzo・brick)を翼も要る(混ぜない)。門は種で石のアーチか鉄の門
+// 兵舎: 表の門 → 兵舎の棟(一間5mが 中4〜6・大8〜9)と練兵場 → 奥の武器庫か指揮官の館。棟の一間の様式を奥の棟も要る
+const SMN={classic:['eu','fant','ru'],timber:['alp','ne','eu','ru'],palazzo:['eu','fant'],brick:['eub','ne']},SBK={stone:['eu','eub','ne','ru','fant','alp'],brick:['eub','ne'],timber:['alp','ne','ru','eu']};
+for(const st of ['M','L']){for(const s of Object.keys(SMN)){wc('mn_'+st+'_main_'+s,'manor:'+st+':main',SMN[s],{has:[s]});wc('mn_'+st+'_wing_'+s,'manor:'+st+':wing',SMN[s],{needs:[s]})}
+ wc('mn_'+st+'_gate_arch','manor:'+st+':gate',MKT);wc('mn_'+st+'_gate_iron','manor:'+st+':gate',MKT,{weight:.8});wc('mn_'+st+'_court','manor:'+st+':court',MKT);wc('mn_'+st+'_garden','manor:'+st+':garden',MKT);
+ for(const s of Object.keys(SBK)){wc('bk_'+st+'_bay_'+s,'barracks:'+st+':bay',SBK[s],{has:[s]});wc('bk_'+st+'_back_'+s,'barracks:'+st+':back',SBK[s],{needs:[s]})}
+ wc('bk_'+st+'_gate','barracks:'+st+':gate',MKT);wc('bk_'+st+'_yard','barracks:'+st+':yard',MKT)}
+wc('bk_target','barracks:target',MKT);
+export class ManorWest extends BigBuilding{
+ static type='big:manor:west';static role='big:manor';static family='west';static cultures=MKT;
+ static name_='住まいの上の系統・西(貴族の館・大きな館と庭)';static stageNames={M:'貴族の館(中)',L:'大きな館と庭(大)'};
+ static arch='街の大きな建物・住まいの上の系統(西)。手本はパリの館(表の門と前庭と左右の翼と奥の庭)・フィレンツェの館・ドイツと英国の木骨の館・北の煉瓦の商人の館。大きさは街の中規模に縮めた見立て(parts_spec 0-17-6)';
+ static stages={M:{w:31.5,bay:1,n:[1,1],fixed:40,h:19.5},L:{w:41.5,bay:1,n:[1,1],fixed:50,h:27.5}};
+ get seatList(){const st=this.st||'M',r=k=>'manor:'+st+':'+k;return[{name:'母屋',role:r('main')},{name:'翼',role:r('wing'),count:2,group:'wing'},{name:'門',role:r('gate')},{name:'前庭',role:r('court')},{name:'庭',role:r('garden')}]}
+ layout(seat,c,i){const mat=this.pal,o=(x,z,ry=0)=>({at:[x,0,z],ry,mat}),M=this.st==='M';
+  const P=M?{母屋:[0,-1.5],翼:[12,10.5],門:[0,19.3],前庭:[0,12],庭:[0,-13.75]}:{母屋:[0,0],翼:[16.5,14],門:[0,24.3],前庭:[0,15.5],庭:[0,-16]};const q=P[seat.name];
+  if(seat.name==='翼')return o(i?q[0]:-q[0],q[1],i?180:0);return o(q[0],q[1])}
+}
+export class BarracksWest extends BigBuilding{
+ static type='big:barracks:west';static role='big:barracks';static family='west';static cultures=MKT;
+ static name_='守りの系統・西(兵舎・兵舎と練兵場)';static stageNames={M:'兵舎(中)',L:'兵舎と練兵場(大)'};
+ static arch='街の大きな建物・守りの系統(西)。手本は近世の兵舎(長い2〜3階の棟と練兵場・表の門の塔・奥の武器庫と指揮官の館)。大きさは街の中規模に縮めた見立て(parts_spec 0-17-6)';
+ static stages={M:{w:23,bay:5,n:[5,7],fixed:11.8,h:18},L:{w:31,bay:5,n:[8,9],fixed:17,h:21}};
+ get seatList(){const st=this.st||'M',r=k=>'barracks:'+st+':'+k;
+  return[{name:'兵舎の一間',role:r('bay'),count:o=>st==='M'?o.n:2*o.n,group:'bay'},{name:'奥の棟',role:r('back')},{name:'門',role:r('gate')},{name:'練兵場',role:r('yard'),count:o=>o.n,group:'yard'},{name:'的',role:'barracks:target',count:2,group:'target'}]}
+ layout(seat,c,i){const mat=this.pal,n=this.n,o=(x,z,ry=0)=>({at:[x,0,z],ry,mat});
+  if(this.st==='M'){const len=11.8+5*n,z0=len/2-6.3;if(seat.name==='門')return o(0,len/2-3.3);if(seat.name==='兵舎の一間')return o(-6,z0-2.5-5*i);if(seat.name==='練兵場')return o(5,z0-2.5-5*i);
+   if(seat.name==='奥の棟')return o(0,z0-5*n-2.5);return o(6.5,z0-7.5-(i?5*(n-3):0),0)}
+  const len=17+5*n,z0=len/2-10.6;if(seat.name==='門')return o(0,len/2-7.1);if(seat.name==='兵舎の一間'){const k=i%n,r=i>=n;return o(r?10.5:-10.5,z0-2.5-5*k,r?180:0)}
+  if(seat.name==='練兵場')return o(0,z0-2.5-5*i);if(seat.name==='奥の棟')return o(0,z0-5*n-3);return o(i?3:-3,z0-7.5-5*(n-3))}
+}
+
 // ---- 作業台と街から使う口 ----
 // 作業台(parts_bench.html)は「段ごとの型」を1つずつ並べ、種で見比べる。make(種,{culture}) → {rec, src}(家と城のクラスと同じ口)
 const STN={S:'礼拝堂(小)',M:'教区の教会(中)',L:'大聖堂(大)'};
@@ -326,8 +360,8 @@ export function bigRecipe(Cls,seed,{culture=Cls.cultures[0],stage,lot,built}={})
   model:{arch:Cls.arch,photos:[],checked:''}});
  rec.culture=culture;
  const top=o.members?Object.entries(o.members).filter(([k,v])=>v.length).slice(0,3).map(([k,v])=>k+'='+v[0].id).join('・'):'';
- return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:Cls===TradeWest?'・倉の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
-export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest];
+ return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:Cls===TradeWest?'・倉の一間 '+o.n:Cls===BarracksWest?'・兵舎の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
+export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest,ManorWest,BarracksWest];
 // 文化 → その文化の信仰の系統のクラス(街の側が「この街の信仰の建物」を選ぶ口)。似合う文化を持つクラスを先に、無ければ形の族(mono_inventory.mjs の FAMILY)で決める
 const FAM_OF={east:['jp','cn','kr','id'],middle:['me','mea','in','tb','bt'],fantasy:['fant','dark','wood']};
 export function faithClassFor(culture){const C=[FaithEast,FaithMiddle,FaithFantasy,FaithWest].find(K=>K.cultures.includes(culture)&&K!==FaithWest);if(C)return C;
@@ -347,5 +381,7 @@ export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:
  make(seed,o={}){return bigRecipe(FaithFantasy,seed,{culture:o.culture||'fant',stage:st})}})),
  ...[[CivicWest,'civic','種で本館の様式(石の段の妻・木骨・寄棟)・鐘楼の頂(尖り屋根・玉ねぎ・胸壁と小塔)・大はギルドハウス2軒の形が変わる'],
   [TradeWest,'trade','種で様式(煉瓦の段の妻・木骨・石)・倉の一間の数(4〜6)・大は取引所の形が変わる'],
-  [InnWest,'inn','種で表の棟の様式・厩の造りと左右・大は左右の棟(厩か回廊の客室)が変わる']].flatMap(([K,t,why])=>['M','L'].map(st=>({id:'big:'+t+':west:'+st,name:K.stageNames[st]+'・'+K.name_.split('(')[0],cult:K.cultures,stage:st,varies:true,
+  [InnWest,'inn','種で表の棟の様式・厩の造りと左右・大は左右の棟(厩か回廊の客室)が変わる'],
+  [ManorWest,'manor','種で母屋と翼の様式(石の館・木骨の館・イタリアの館・煉瓦の館)・門(石のアーチか鉄の門)が変わる'],
+  [BarracksWest,'barracks','種で兵舎の棟の様式(石の胸壁・煉瓦・木骨)・棟の一間の数が変わる']].flatMap(([K,t,why])=>['M','L'].map(st=>({id:'big:'+t+':west:'+st,name:K.stageNames[st]+'・'+K.name_.split('(')[0],cult:K.cultures,stage:st,varies:true,
  why:()=>why,make(seed,o={}){return bigRecipe(K,seed,{culture:o.culture||'eu',stage:st})}})))];
