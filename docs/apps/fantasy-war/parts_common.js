@@ -398,7 +398,31 @@ export const MATERIALS={
  rug_ne_rune:{n:'ルーン文の絨毯(北欧)',tex:'rug_ne_rune',col:0x8a2222,tile:2},
  rug_id_ikat:{n:'イカットの絨毯(インドネシア)',tex:'rug_id_ikat',col:0x22447a,tile:2},
  wallpanel_id_carved:{n:'チーク彫刻の壁板(インドネシア)',tex:'wallpanel_id_carved',col:0x8a5a2a,tile:1.6},
- notice_gr_games:{n:'競技祭の掲示板(ギリシャ)',tex:'notice_gr_games',col:0x22447a,tile:1.2}
+ notice_gr_games:{n:'競技祭の掲示板(ギリシャ)',tex:'notice_gr_games',col:0x22447a,tile:1.2},
+ sign_rm_mosaic:{n:'モザイク屋の看板(ローマ)',tex:'sign_rm_mosaic',col:0xa03a22,tile:1},
+ sign_fant_star:{n:'星図屋の看板(白亜)',tex:'sign_fant_star',col:0x22447a,tile:1},
+ sign_wood_berry:{n:'木の実屋の看板(木と石)',tex:'sign_wood_berry',col:0xa02020,tile:1},
+ sign_tb_butter:{n:'バター茶屋の看板(チベット)',tex:'sign_tb_butter',col:0x8a3a22,tile:1},
+ sign_alp_carve:{n:'木彫り屋の看板(アルプス)',tex:'sign_alp_carve',col:0x7a5a3a,tile:1},
+ sign_eub_glass:{n:'ガラス屋の看板(欧州煉瓦)',tex:'sign_eub_glass',col:0x2a6a7a,tile:1},
+ sign_dark_candle:{n:'蝋燭屋の看板(黒い石)',tex:'sign_dark_candle',col:0x2a2a33,tile:1},
+ sign_eu_armour:{n:'鎧屋の看板(欧州の石)',tex:'sign_eu_armour',col:0x5a6470,tile:1},
+ awning_rm_linen:{n:'麻の日よけ(ローマ)',tex:'awning_rm_linen',col:0xb03a30,tile:1.1},
+ awning_fant_star:{n:'星空の日よけ(白亜)',tex:'awning_fant_star',col:0x22447a,tile:1.1},
+ awning_wood_leaf:{n:'葉文の日よけ(木と石)',tex:'awning_wood_leaf',col:0x3a7a4a,tile:1.1},
+ notice_fant_star:{n:'星図の掲示板(白亜)',tex:'notice_fant_star',col:0x22447a,tile:1.2},
+ notice_wood_forest:{n:'森の道の掲示板(木と石)',tex:'notice_wood_forest',col:0x3a6a3a,tile:1.2},
+ notice_eu_fair:{n:'市(いち)の掲示板(欧州の石)',tex:'notice_eu_fair',col:0xc9a23a,tile:1.2},
+ wallpanel_rm_mosaic:{n:'モザイクの壁板(ローマ)',tex:'wallpanel_rm_mosaic',col:0xa03a22,tile:1.6},
+ wallpanel_fant_crystal:{n:'水晶の壁板(白亜)',tex:'wallpanel_fant_crystal',col:0x7a4ac9,tile:1.6},
+ wallpanel_wood_carved:{n:'樫の彫刻壁板(木と石)',tex:'wallpanel_wood_carved',col:0x6a4a2a,tile:1.6},
+ banner_rm_laurel:{n:'月桂冠の旗(ローマ)',tex:'banner_rm_laurel',col:0xa02020,tile:1.6},
+ banner_tb_prayer:{n:'祈祷旗(チベット)',tex:'banner_tb_prayer',col:0x2a6ac9,tile:1.6},
+ glass_eu_rose:{n:'薔薇窓の色ガラス(欧州の石)',tex:'glass_eu_rose',col:0xa02a4a,tile:1.6},
+ shutter_wood_bark:{n:'樹皮の雨戸(木と石)',tex:'shutter_wood_bark',col:0x6a4a2a,tile:1.4},
+ curtain_eu_lace:{n:'レースのカーテン(欧州の石)',tex:'curtain_eu_lace',col:0xe8e0d0,tile:1.5},
+ shield_wood_acorn:{n:'どんぐりの盾(木と石)',tex:'shield_wood_acorn',col:0x8a6a2a,tile:0.9},
+ rug_fant_star:{n:'星空の絨毯(白亜)',tex:'rug_fant_star',col:0x22447a,tile:2}
 };
 
 // ---- 文化の表(決定 21:54: 1つの表にしてつなぐ) ----
