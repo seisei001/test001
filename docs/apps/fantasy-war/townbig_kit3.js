@@ -101,5 +101,7 @@ part('fm_min_pencil50','細い丸い塔(50m)','石の台・細い円柱・2つ�
 part('fm_min_mughal40','小亭の塔(40m)','赤い砂岩と大理石の帯の八角の塔・頂の小亭(高さ40m)','ムガルの大モスクのミナレット',B=>minMughal(B,40));
 part('fm_plinth_mug','赤い砂岩の基壇(52×46m・高さ2m)','大モスクの全体を載せる赤い砂岩の基壇','ムガルの大モスクの基壇',B=>{box(B,RS,52,2,46,0,0,0);box(B,'flag_grey',50,.04,44,0,2,0)});
 part('fm_court_L','大モスクの中庭(敷石・36×30m)','回廊の中の敷石','モスクの中庭',B=>box(B,'flag_grey',36,.05,30,0,0,0));
+// 次の回の部品が使う形の道具
+export {arch,chhatri,drum,minPencil,minSquare,minMud,minMughal};
 export const TOWNBIG_KIT3_IDS=Object.freeze(['fm_hall_S_dome','fm_hall_S_flat','fm_portico_S','fm_hall_M_dome','fm_hall_M_flat','fm_arc_dome','fm_arc_flat','fm_fountain','fm_gate_M',
  'fm_min_pencil30','fm_min_square24','fm_min_mud18','fm_min_mughal28','fm_hall_L_ott','fm_hall_L_per','fm_hall_L_mug','fm_gate_L_ott','fm_gate_L_per','fm_gate_L_mug','fm_min_pencil50','fm_min_mughal40','fm_plinth_mug','fm_court_L']);
