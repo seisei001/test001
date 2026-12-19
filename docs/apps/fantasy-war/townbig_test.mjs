@@ -7,7 +7,7 @@ const D=new URL('./',import.meta.url).href;
 import {register} from 'node:module';
 register('data:text/javascript,'+encodeURIComponent('let V;export function initialize(d){V=d.three}export async function resolve(s,c,n){return s==="three"?{url:V,shortCircuit:true}:n(s,c)}'),
  {data:{three:new URL('../sekai-hex/design/vendor/three.module.min.js',import.meta.url).href}});
-await import(D+'townbig_kit1.js');await import(D+'townbig_kit2.js');await import(D+'townbig_kit3.js');await import(D+'townbig_kit4.js');await import(D+'townbig_kit5.js');await import(D+'townbig_kit6.js');await import(D+'townbig_kit7.js');await import(D+'townbig_kit8.js');await import(D+'townbig_kit9.js');await import(D+'townbig_kit10.js');await import(D+'townbig_kit11.js');
+await import(D+'townbig_kit1.js');await import(D+'townbig_kit2.js');await import(D+'townbig_kit3.js');await import(D+'townbig_kit4.js');await import(D+'townbig_kit5.js');await import(D+'townbig_kit6.js');await import(D+'townbig_kit7.js');await import(D+'townbig_kit8.js');await import(D+'townbig_kit9.js');await import(D+'townbig_kit10.js');await import(D+'townbig_kit11.js');await import(D+'townbig_kit12.js');
 const K1=await import(D+'fantasy_kit1.js');const {checkHouse}=await import(D+'parts_check.js');const {MATERIALS}=await import(D+'parts_common.js');
 const T=await import(D+'townbig_mono.js');
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('NG',m)}};
@@ -98,7 +98,7 @@ ok(!!T.bigRecipe(F,1,{culture:'dark',lot:{w:10,d:30}}).rec.fail,'異世界 幅10
 ok(T.bigRecipe(F,1,{culture:'dark',lot:{w:25,d:38}}).obj.st==='M','異世界 影の神殿 25×38mは中');ok(T.bigRecipe(F,1,{culture:'dark',lot:{w:54,d:60}}).obj.st==='L','異世界 影の神殿 54×60mは大');
 ok(T.bigRecipe(F,1,{culture:'fant',lot:{w:30,d:60}}).obj.st==='S','異世界 光の神殿 幅30mは小(中は幅32m)');
 // ---- 市場町の組・西の族(市庁舎・大倉庫と取引所・宿屋と馬車宿) ----
-for(const [K,tag] of [[T.CivicWest,'市庁舎'],[T.TradeWest,'交易'],[T.InnWest,'宿'],[T.ManorWest,'館'],[T.BarracksWest,'兵舎'],[T.LearningWest,'学び'],[T.SpectacleWest,'催し'],[T.CivicEast,'役所'],[T.TradeEast,'蔵'],[T.InnEast,'旅籠'],[T.ManorEast,'屋敷'],[T.BarracksEast,'番所'],[T.LearningEast,'書院'],[T.SpectacleEast,'芝居'],[T.CivicMiddle,'政庁'],[T.TradeMiddle,'市場'],[T.InnMiddle,'隊商宿'],[T.ManorMiddle,'屋敷M'],[T.BarracksMiddle,'砦'],[T.LearningMiddle,'学院'],[T.SpectacleMiddle,'浴場と広場']])for(const st of Object.keys(K.stages))for(const cu of K.cultures){const seen=new Set();
+for(const [K,tag] of [[T.CivicWest,'市庁舎'],[T.TradeWest,'交易'],[T.InnWest,'宿'],[T.ManorWest,'館'],[T.BarracksWest,'兵舎'],[T.LearningWest,'学び'],[T.SpectacleWest,'催し'],[T.CivicEast,'役所'],[T.TradeEast,'蔵'],[T.InnEast,'旅籠'],[T.ManorEast,'屋敷'],[T.BarracksEast,'番所'],[T.LearningEast,'書院'],[T.SpectacleEast,'芝居'],[T.CivicMiddle,'政庁'],[T.TradeMiddle,'市場'],[T.InnMiddle,'隊商宿'],[T.ManorMiddle,'屋敷M'],[T.BarracksMiddle,'砦'],[T.LearningMiddle,'学院'],[T.SpectacleMiddle,'浴場と広場'],[T.CivicFantasy,'評議の館'],[T.TradeFantasy,'異世界の市'],[T.InnFantasy,'異世界の宿']])for(const st of Object.keys(K.stages))for(const cu of K.cultures){const seen=new Set();
  for(let sd=1;sd<=9;sd++){const a=T.bigRecipe(K,sd,{culture:cu,stage:st}),b=T.bigRecipe(K,sd,{culture:cu,stage:st});
   ok(JSON.stringify(a.rec.parts)===JSON.stringify(b.rec.parts),tag+' 同じ入力で同じ答え '+st+cu+sd);ok(!a.rec.fail&&a.rec.parts.length>0,tag+' 組める '+st+cu+sd);
   const nb=chk(a.rec);ok(!nb.length,tag+' 検査 '+st+cu+sd+' '+nb.map(x=>x.k+' '+x.msg).join('/'));
@@ -127,4 +127,8 @@ for(const K of [T.CivicMiddle,T.TradeMiddle,T.InnMiddle,T.ManorMiddle,T.Barracks
  ok([...ids].every(id=>T.BIG_REG.get(id).cultures.join()===cu),K.type+' '+st+cu+' はその文化の部品だけ '+[...ids].filter(id=>T.BIG_REG.get(id).cultures.join()!==cu))}
 {const o=T.bigRecipe(T.TradeMiddle,1,{culture:'me',lot:{w:16,d:26}}).obj;ok(o.st==='M'&&o.n===4,'市場 16×26mは一間4つ '+o.st+o.n)}
 ok(T.bigRecipe(T.InnMiddle,1,{culture:'mea',lot:{w:47,d:47}}).obj.st==='L','隊商宿 47×47mは大');ok(T.bigRecipe(T.CivicMiddle,1,{culture:'in',lot:{w:30,d:36}}).obj.st==='M','政庁 30×36mは中');
+// ---- 政・交易・宿・異世界の族 ----
+for(const K of [T.CivicFantasy,T.TradeFantasy,T.InnFantasy])for(const cu of ['fant','dark','wood'])for(const st of ['M','L']){const ids=new Set();for(let sd=1;sd<=20;sd++)Object.values(T.bigRecipe(K,sd,{culture:cu,stage:st}).obj.members).flat().forEach(e=>ids.add(e.id));
+ ok([...ids].every(id=>T.BIG_REG.get(id).cultures.join()===cu),K.type+' '+st+cu+' はその文化の部品だけ '+[...ids].filter(id=>T.BIG_REG.get(id).cultures.join()!==cu))}
+{const o=T.bigRecipe(T.TradeFantasy,1,{culture:'dark',lot:{w:21,d:33}}).obj;ok(o.st==='M'&&o.n===4,'異世界の市 21×33mは一間4つ '+o.st+o.n)}
 console.log('townbig_test: '+n+' 件中 '+(bad?bad+' 件 不合格':'すべて合格'));

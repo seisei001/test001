@@ -169,6 +169,8 @@ part('wd_L_stones','巨石の輪(大)','径48mの輪に並ぶ巨石の門(立石
 part('wd_L_gate','巨石の大門','立石2本(2m角・高さ7m)に大きな横石を載せた門、渦の彫り(幅10m・高さ8.4m)','ストーンヘンジの大きな三石塔',B=>{
  for(const x of[-3.6,3.6])box(B,RS,2,7,1.6,x,0,0);box(B,RS,10,1.4,1.8,0,7,0);for(const x of[-3.6,3.6])plate(B,'wall_mossy',[...Array(8)].map((_,i)=>[.6*Math.cos(TAU*i/8),4.6+.6*Math.sin(TAU*i/8)]),[x,0,.82],X,Y)});
 
+// 次の回の部品(異世界の族の政から催し)が使う形の道具
+export {tree,crys,col,stepsQ,stepsR,spike,archP,roofZ,roofX,gableZ,gableX};
 export const TOWNBIG_KIT4_IDS=['ft_S_tholos','ft_S_spring','ft_S_spire','ft_lamp','ft_path8','ft_M_peri','ft_M_apse','ft_M_tower','ft_M_tower_round','ft_M_gate','ft_M_pool',
  'ft_L_rot_crys','ft_L_rot_star','ft_L_portico','ft_L_spire_slim','ft_L_spire_tier','ft_L_pool','ft_L_gate','ft_L_court',
  'dk_S_obel','dk_S_cave','dk_brazier','dk_path8','dk_M_zig','dk_M_hall','dk_M_obel','dk_M_gate','dk_M_basin','dk_L_zig','dk_L_cath','dk_L_tower','dk_L_gate','dk_L_basin','dk_L_court',

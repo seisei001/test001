@@ -592,6 +592,82 @@ export class SpectacleMiddle extends BigBuilding{
   const P={広場の地面:[0,0],長い棟:[i?25:-25,0,i?-90:90],表の棟:[i?14:-14,35,180],奥の棟:[i?15:-15,-35],門:[0,34],見物の高殿:[0,-32],池:[0,0]}[seat.name];return o(P[0],P[1],P[2]||0)}
 }
 
+// ---- 政・交易・宿・異世界の族(光の評議の館・水晶の市と鍛冶の市と木の市・白亜の宿と影の宿と森の宿。部品は townbig_kit12.js) ----
+// 異世界の3つの文化は建て方が根から違うので、文化ごとに席と並べ方を分ける(第4回の信仰の系統と同じ)。役の名前に文化を入れる(混ざらない・塗り替えない)
+const FCU=['fant','dark','wood'],fp=(id,role,cu,o={})=>BIG_REG.add({kind:'part',id,role,family:'fantasy',paint:false,cultures:[cu],...o});
+{const R=(s,c,k)=>s+':'+c+':'+k;
+ for(const st of ['M','L'])for(const h of ['dome','gable'])fp('cvF_fant_'+st+'_hall_'+h,R('civicF','fant',st+':hall'),'fant');
+ for(const [id,k] of [['cvF_fant_tower_M','M:tower'],['cvF_fant_M_gate','M:gate'],['cvF_fant_M_court','M:court'],['cvF_fant_pool_M','M:pool'],['cvF_fant_wall7','M:wall'],['cvF_fant_tower_L','L:tower'],['cvF_fant_L_stoa','L:stoa'],['cvF_fant_L_court','L:court'],['cvF_fant_pool_L','L:pool'],['cvF_fant_L_gate','L:gate'],['cvF_fant_wall8','L:wall']])fp(id,R('civicF','fant',k),'fant');
+ for(const st of ['M','L'])for(const h of ['step','gable'])fp('cvF_dark_'+st+'_hall_'+h,R('civicF','dark',st+':hall'),'dark');
+ for(const [id,k] of [['cvF_dark_tower_M','M:tower'],['cvF_dark_M_gate','M:gate'],['cvF_dark_M_court','M:court'],['cvF_dark_wall6','M:wall'],['cvF_dark_brazier','brazier'],['cvF_dark_tower_L','L:tower'],['cvF_dark_L_gate','L:gate'],['cvF_dark_L_court','L:court'],['cvF_dark_wall11','L:wall'],['cvF_dark_wall22','L:side']])fp(id,R('civicF','dark',k),'dark');
+ for(const [id,k] of [['cvF_wood_tree_M','M:tree'],['cvF_wood_M_long','M:hall'],['cvF_wood_M_round','M:hall'],['cvF_wood_fire','fire'],['cvF_wood_gate6','M:gate'],['cvF_wood_M_ground','M:ground'],['cvF_wood_tree_L','L:tree'],['cvF_wood_L_long','L:long'],['cvF_wood_L_round','L:round'],['cvF_wood_gate8','L:gate'],['cvF_wood_L_ground','L:ground']])fp(id,R('civicF','wood',k),'wood');
+ for(const c of FCU){fp('twF_'+c+'_bay_a',R('tradeF',c,'bay'),c);fp('twF_'+c+'_bay_b',R('tradeF',c,'bay'),c);fp('twF_'+c+'_front',R('tradeF',c,'M:front'),c);fp('twF_'+c+'_M_back',R('tradeF',c,'M:back'),c);fp('twF_'+c+'_L_front',R('tradeF',c,'L:front'),c);fp('twF_'+c+'_L_back',R('tradeF',c,'L:back'),c)}
+ for(const c of ['fant','dark']){for(const k of ['main','court','stable'])for(const st of ['M','L'])fp('inF_'+c+'_'+st+'_'+k,R('innF',c,st+':'+k),c);fp('inF_'+c+'_tower',R('innF',c,'tower'),c);fp('inF_'+c+'_wall18',R('innF',c,'M:wall'),c);fp('inF_'+c+'_L_wing',R('innF',c,'L:wing'),c)}
+ for(const [id,k] of [['inF_wood_M_main','M:main'],['inF_wood_hut','hut'],['inF_wood_M_ground','M:ground'],['inF_wood_L_main','L:main'],['inF_wood_L_ground','L:ground'],['inF_wood_fire','fire'],['inF_wood_tree','tree']])fp(id,R('innF','wood',k),'wood')}
+// 並べ方(系統×文化×段)。席 [名前, 役のキー(段つきか共通), 数]。p[名前](i, 鏡 m, 一間の数 n) → [x, z, 向き(度)]。d=真ん中が原点になるよう z をずらす量
+const L2=(a,b)=>i=>i?b:a;
+const FZ={
+ civicF:{
+  fant:{M:{d:-.46,seats:[['前庭','M:court'],['館','M:hall'],['塔','M:tower',2],['門','M:gate'],['塀','M:wall',2],['池','M:pool']],
+     p:{前庭:()=>[0,7],館:()=>[0,-7],塔:i=>[i?11:-11,-9],門:()=>[0,14],塀:i=>[i?7.5:-7.5,14],池:()=>[0,7]}},
+   L:{d:0,seats:[['前庭','L:court'],['殿','L:hall'],['塔','L:tower',2],['柱廊','L:stoa',2],['池','L:pool'],['門','L:gate'],['塀','L:wall',2]],
+     p:{前庭:()=>[0,7],殿:()=>[0,-12],塔:i=>[i?15.5:-15.5,-13],柱廊:i=>[i?15.5:-15.5,8.6,i?-90:90],池:()=>[0,8],門:()=>[0,20],塀:i=>[i?9:-9,20]}}},
+  dark:{M:{d:0,seats:[['前庭','M:court'],['館','M:hall'],['塔','M:tower'],['門','M:gate'],['塀','M:wall',2],['火鉢','brazier',4]],
+     p:{前庭:()=>[0,5.5],館:()=>[0,-7],塔:(i,m)=>[-10*m,-9],門:()=>[0,12.5],塀:i=>[i?7:-7,12.5],火鉢:i=>[i%2?6:-6,i<2?3:8]}},
+   L:{d:0,seats:[['前庭','L:court'],['殿','L:hall'],['塔','L:tower',2],['脇の城壁','L:side',2],['門','L:gate'],['表の城壁','L:wall',2],['火鉢','brazier',4]],
+     p:{前庭:()=>[0,7.5],殿:()=>[0,-12],塔:i=>[i?14.5:-14.5,-14],脇の城壁:i=>[i?17:-17,8.4,90],門:()=>[0,20],表の城壁:i=>[i?11:-11,20],火鉢:i=>[i%2?7:-7,i<2?4:12]}}},
+  wood:{M:{d:0,seats:[['地面','M:ground'],['館','M:hall'],['大樹','M:tree'],['焚き火','fire'],['門','M:gate']],
+     p:{地面:()=>[0,0],館:(i,m)=>[4*m,-1],大樹:(i,m)=>[-6*m,-6],焚き火:(i,m)=>[-5*m,6],門:()=>[0,13.5]}},
+   L:{d:0,seats:[['地面','L:ground'],['大樹','L:tree'],['長い館','L:long',2],['円い館','L:round'],['焚き火','fire'],['門','L:gate']],
+     p:{地面:()=>[0,0],大樹:()=>[0,-11],長い館:i=>[i?12.5:-12.5,-4],円い館:()=>[0,8],焚き火:()=>[0,-2],門:()=>[0,19.5]}}}},
+ tradeF:{
+  fant:{M:{len:n=>12+5*n,seats:[['表の門','M:front'],['市の一間','bay','n'],['奥の館','M:back']],p:{表の門:(i,m,n,zf)=>[0,zf-1.1],市の一間:(i,m,n,zf)=>[0,zf-4.5-5*i],奥の館:(i,m,n,zf)=>[0,zf-7-5*n]}},
+   L:{len:n=>18+5*n,seats:[['表の門','L:front'],['市の一間','bay','n'],['取引所','L:back']],p:{表の門:(i,m,n,zf)=>[0,zf-1.1],市の一間:(i,m,n,zf)=>[0,zf-4.5-5*i],取引所:(i,m,n,zf)=>[0,zf-10-5*n]}}},
+  dark:{M:{len:n=>9+5*n,seats:[['表の門','M:front'],['市の一間','bay','n'],['奥の塔','M:back']],p:{表の門:(i,m,n,zf)=>[0,zf-1.54],市の一間:(i,m,n,zf)=>[0,zf-5.5-5*i],奥の塔:(i,m,n,zf)=>[0,zf-6-5*n]}},
+   L:{len:n=>17+5*n,seats:[['表の門','L:front'],['市の一間','bay','n'],['取引所','L:back']],p:{表の門:(i,m,n,zf)=>[0,zf-1.54],市の一間:(i,m,n,zf)=>[0,zf-5.5-5*i],取引所:(i,m,n,zf)=>[0,zf-10-5*n]}}},
+  wood:{M:{len:n=>11.2+5*n,seats:[['表の門','M:front'],['市の一間','bay','n'],['奥の蔵','M:back']],p:{表の門:(i,m,n,zf)=>[0,zf-.7],市の一間:(i,m,n,zf)=>[0,zf-3.9-5*i],奥の蔵:(i,m,n,zf)=>[0,zf-6.3-5*n]}},
+   L:{len:n=>21.4+5*n,seats:[['表の門','L:front'],['市の一間','bay','n'],['市の大樹','L:back']],p:{表の門:(i,m,n,zf)=>[0,zf-.7],市の一間:(i,m,n,zf)=>[0,zf-3.9-5*i],市の大樹:(i,m,n,zf)=>[0,zf-11.4-5*n]}}}},
+ innF:{
+  fant:{M:{d:.45,seats:[['宿の館','M:main'],['中庭','M:court'],['厩','M:stable'],['塔','tower'],['塀','M:wall',2]],
+     p:{宿の館:()=>[0,7.5],中庭:()=>[0,-3],厩:()=>[0,-11],塔:(i,m)=>[-8*m,-3],塀:i=>[i?10.45:-10.45,-1,90]}},
+   L:{d:.45,seats:[['宿の館','L:main'],['中庭','L:court'],['客の棟','L:wing',2],['厩','L:stable'],['塔','tower',2]],
+     p:{宿の館:()=>[0,11],中庭:()=>[0,-3],客の棟:i=>[i?12:-12,-3,i?-90:90],厩:()=>[0,-15],塔:i=>[i?15.5:-15.5,-15]}}},
+  dark:{M:{d:.7,seats:[['宿の館','M:main'],['中庭','M:court'],['厩','M:stable'],['塔','tower'],['塀','M:wall',2]],
+     p:{宿の館:()=>[0,7],中庭:()=>[0,-3],厩:()=>[0,-11],塔:(i,m)=>[-8*m,-3],塀:i=>[i?10.6:-10.6,-1,90]}},
+   L:{d:.75,seats:[['宿の館','L:main'],['中庭','L:court'],['客の棟','L:wing',2],['厩','L:stable'],['塔','tower',2]],
+     p:{宿の館:()=>[0,10.5],中庭:()=>[0,-3],客の棟:i=>[i?12:-12,-3,i?-90:90],厩:()=>[0,-15],塔:i=>[i?15.5:-15.5,-15]}}},
+  wood:{M:{d:0,seats:[['地面','M:ground'],['宿の館','M:main'],['小屋','hut',3],['焚き火','fire'],['木','tree']],
+     p:{地面:()=>[0,0],宿の館:()=>[0,-2],小屋:(i,m)=>i<2?[i?8.2:-8.2,-6]:[8.2*m,4],焚き火:(i,m)=>[5.5*m,7.5],木:(i,m)=>[-6.5*m,7]}},
+   L:{d:0,seats:[['地面','L:ground'],['宿の館','L:main'],['小屋','hut',5],['焚き火','fire'],['木','tree']],
+     p:{地面:()=>[0,0],宿の館:()=>[0,-3],小屋:(i,m)=>i<4?[i%2?11:-11,i<2?-10:0]:[11*m,10],焚き火:()=>[0,11],木:(i,m)=>[-9*m,11]}}}}};
+class FantSeries extends BigBuilding{
+ static family='fantasy';static cultures=FCU;static PAL={fant:{},dark:{},wood:{}};
+ pickLayout(st){return dice(mixSeed(this.seed,'mirror'))()<.5?1:-1}
+ get T(){const c=FCU.includes(this.culture)?this.culture:'fant';return FZ[this.constructor.R][c][this.st||'M']}
+ get seatList(){const R=this.constructor.R,c=FCU.includes(this.culture)?this.culture:'fant';
+  return this.T.seats.map(([name,k,n])=>({name,role:R+':'+c+':'+k,...(n==='n'?{count:o=>o.n,group:k}:n>1?{count:n,group:k}:{})}))}
+ layout(seat,c,i){const T=this.T,n=this.n,zf=T.len?T.len(n)/2:0,q=T.p[seat.name](i,this.lay||1,n,zf);return{at:[q[0],0,q[1]+(T.d||0)],ry:q[2]||0,mat:this.pal}}
+}
+export class CivicFantasy extends FantSeries{
+ static type='big:civic:fantasy';static role='big:civic';static R='civicF';
+ static name_='政の系統・異世界(光の評議の館・影の評議の館・長老の館)';static stageNames={M:'評議の館(中)',L:'評議の殿(大)'};
+ static arch='街の大きな建物・政の系統(異世界)。文化で形が根から変わる(白亜=白い評議の館と細い塔と水晶の池・黒い石=段の館と棘の塔と溶岩の前庭・木と石=長老の大樹と長い館と焚き火)。手本は古代ギリシャのブーレウテリオンとストア・ジッグラト・北欧のロングハウス。大きさは街の中規模に縮めた見立て(parts_spec 0-17-12)';
+ static stages={M:{w:26.3,bay:1,n:[1,1],fixed:28,h:23},L:{w:36.9,bay:1,n:[1,1],fixed:42.2,h:31}};
+}
+export class TradeFantasy extends FantSeries{
+ static type='big:trade:fantasy';static role='big:trade';static R='tradeF';
+ static name_='交易の系統・異世界(水晶の市・鍛冶の市・木の市)';static stageNames={M:'市の通り(中)',L:'市の通りと取引所(大)'};
+ static arch='街の大きな建物・交易の系統(異世界)。通りの両側に店が並び、一間5mが種と区画で4〜6。白亜=柱廊の水晶の店・黒い石=鍛冶の店と溶岩の炉・木と石=茅の屋台と円い小屋の店。手本は古代ギリシャのストア・鍛冶の町の通り・森の村の市。大きさは街の中規模に縮めた見立て(parts_spec 0-17-12)';
+ static stages={M:{w:20.5,bay:5,n:[4,6],fixed:12.3,h:20},L:{w:28.1,bay:5,n:[4,6],fixed:21.5,h:20}};
+ pickLayout(st){return 1}
+}
+export class InnFantasy extends FantSeries{
+ static type='big:inn:fantasy';static role='big:inn';static R='innF';
+ static name_='宿の系統・異世界(白亜の宿・影の宿・森の宿)';static stageNames={M:'宿(中)',L:'大きな宿(大)'};
+ static arch='街の大きな建物・宿の系統(異世界)。白亜と黒い石は表の館・中庭・厩・塔(大は左右の客の棟)、木と石は円い館か長い館のまわりに客の小屋と焚き火。塔と小屋と木が左か右かは種で決める。大きさは街の中規模に縮めた見立て(parts_spec 0-17-12)';
+ static stages={M:{w:24.6,bay:1,n:[1,1],fixed:28,h:21},L:{w:35.2,bay:1,n:[1,1],fixed:37,h:21}};
+}
+
 // ---- 作業台と街から使う口 ----
 // 作業台(parts_bench.html)は「段ごとの型」を1つずつ並べ、種で見比べる。make(種,{culture}) → {rec, src}(家と城のクラスと同じ口)
 const STN={S:'礼拝堂(小)',M:'教区の教会(中)',L:'大聖堂(大)'};
@@ -601,8 +677,8 @@ export function bigRecipe(Cls,seed,{culture=Cls.cultures[0],stage,lot,built}={})
   model:{arch:Cls.arch,photos:[],checked:''}});
  rec.culture=culture;
  const top=o.members?Object.entries(o.members).filter(([k,v])=>v.length).slice(0,3).map(([k,v])=>k+'='+v[0].id).join('・'):'';
- return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:(Cls===TradeWest||Cls===TradeEast)?'・倉の一間 '+o.n:Cls===TradeMiddle?'・店の一間 '+o.n:(Cls===BarracksEast)?'・長屋の一間 '+o.n:Cls===BarracksWest?'・兵舎の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
-export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest,ManorWest,BarracksWest,LearningWest,SpectacleWest,CivicEast,TradeEast,InnEast,ManorEast,BarracksEast,LearningEast,SpectacleEast,CivicMiddle,TradeMiddle,InnMiddle,ManorMiddle,BarracksMiddle,LearningMiddle,SpectacleMiddle];
+ return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:(Cls===TradeWest||Cls===TradeEast)?'・倉の一間 '+o.n:(Cls===TradeMiddle||Cls===TradeFantasy)?'・店の一間 '+o.n:(Cls===BarracksEast)?'・長屋の一間 '+o.n:Cls===BarracksWest?'・兵舎の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
+export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest,ManorWest,BarracksWest,LearningWest,SpectacleWest,CivicEast,TradeEast,InnEast,ManorEast,BarracksEast,LearningEast,SpectacleEast,CivicMiddle,TradeMiddle,InnMiddle,ManorMiddle,BarracksMiddle,LearningMiddle,SpectacleMiddle,CivicFantasy,TradeFantasy,InnFantasy];
 // 文化 → その文化の信仰の系統のクラス(街の側が「この街の信仰の建物」を選ぶ口)。似合う文化を持つクラスを先に、無ければ形の族(mono_inventory.mjs の FAMILY)で決める
 const FAM_OF={east:['jp','cn','kr','id'],middle:['me','mea','in','tb','bt'],fantasy:['fant','dark','wood']};
 export function faithClassFor(culture){const C=[FaithEast,FaithMiddle,FaithFantasy,FaithWest].find(K=>K.cultures.includes(culture)&&K!==FaithWest);if(C)return C;
@@ -640,5 +716,8 @@ export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:
   [ManorMiddle,'manor','種で主屋(2つの型)が変わる。文化で門と棟と主屋の形が変わる。大は十字の水路の庭'],
   [BarracksMiddle,'barracks','種で主塔(2つの型)が変わる。文化で門と城壁と塔の形が変わる'],
   [LearningMiddle,'learning','種で講堂(2つの型)が変わる。文化でイーワーンと丸屋根の形が変わる。大は門の左右の塔'],
-  [SpectacleMiddle,'spectacle','中は種で浴場の丸屋根の並び(2つの型)、大は種で広場の地面(ポロの場か市の日)が変わる。文化で形と見物の高殿が変わる']].flatMap(([K,t,why])=>['M','L'].map(st=>({id:'big:'+t+':'+K.family+':'+st,name:K.stageNames[st]+'・'+K.name_.split('(')[0],cult:K.cultures,stage:st,varies:true,
+  [SpectacleMiddle,'spectacle','中は種で浴場の丸屋根の並び(2つの型)、大は種で広場の地面(ポロの場か市の日)が変わる。文化で形と見物の高殿が変わる'],
+  [CivicFantasy,'civic','文化で形が根から変わる(白亜・黒い石・木と石)。種で館の型(丸屋根か切妻・段か切妻・長い館か円い館)と左右が変わる'],
+  [TradeFantasy,'trade','種で店の一間の数(4〜6)と店の型が変わる。文化で店と門と奥の館が変わる'],
+  [InnFantasy,'inn','文化で形が根から変わる。種で塔と小屋と木の左右が変わる']].flatMap(([K,t,why])=>['M','L'].map(st=>({id:'big:'+t+':'+K.family+':'+st,name:K.stageNames[st]+'・'+K.name_.split('(')[0],cult:K.cultures,stage:st,varies:true,
  why:()=>why,make(seed,o={}){return bigRecipe(K,seed,{culture:o.culture||K.cultures[0],stage:st})}})))];

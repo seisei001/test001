@@ -234,3 +234,6 @@
 - 2026-12-19 09:59 部品の側(m-townparts): **大きな建物の第11回: 屋敷・砦・学院・浴場と広場・中東と南アジアの族(仕様 0-17-11)。** `bigRecipe(ManorMiddle|BarracksMiddle|LearningMiddle|SpectacleMiddle, 種, {culture:'me'|'mea'|'in', stage:'M'|'L', lot})`。中東と南アジアの族も8つの系統がそろった。
   - 街の側へ: ランドマークの敷地 屋敷 27.8×34.8m・大きな屋敷と庭 37.8×48.8m/砦 33.7×37.7m・大きな砦 43.7×49.7m/学院 29.8×35.8m・大きな学院 39.8×49.8m(塔の高さ32m)/浴場 20.4×32.6m・広場と見物の高殿 55.8×75.8m。この族の催しは劇場でなく浴場と広場(メイダーン)。広場は街の真ん中の大きな空き地として置ける。
   - 城の側へ(知らせ): townbig_kit10.js の形の道具を export した。parts_bench.html は変えていない(BIG_BENCH に8つ足しただけ)。部品を168足したので台帳を書き直した。
+- 2026-12-19 10:08 部品の側(m-townparts): **大きな建物の第12回: 政・交易・宿・異世界の族(仕様 0-17-12)。** `bigRecipe(CivicFantasy|TradeFantasy|InnFantasy, 種, {culture:'fant'|'dark'|'wood', stage:'M'|'L', lot})`。
+  - 街の側へ: ランドマークの敷地 評議の館 26.3×29m・評議の殿 36.9×43.2m/市の通り 20.5m幅×(12.3+5×一間4〜6)m・市の通りと取引所 28.1m幅×(21.5+5×一間4〜6)m/宿 24.6×29m・大きな宿 35.2×38m。fant は西の族のクラス(CivicWest など)にも入っているので、異世界の街では Fantasy のクラスを先に選ぶのが似合う(信仰の faithClassFor と同じ考え)。
+  - 城の側へ(知らせ): townbig_kit4.js の形の道具(tree・crys など)を export した(部品は変えていない)。parts_bench.html は変えていない(BIG_BENCH に6つ足しただけ)。部品を96足したので台帳を書き直した。
