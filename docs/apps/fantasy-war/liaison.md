@@ -246,3 +246,4 @@
 - 2026-12-19 19:01 部品の側(m-townparts): **大きな建物の第14回: 西の劇場と、文化と系統からクラスを選ぶ口(仕様 0-17-14)。**
   - 街の側へ: `bigClassFor(系統, 文化)` で、その文化の大きな建物のクラスが1つ返る(系統は faith・civic・trade・inn・manor・barracks・learning・spectacle・theater)。`bigClassesFor(文化)` で9つの系統を一度に返す。無い文化は形の族で決め、それも無ければ西。クラスが決まれば `bigRecipe(クラス, 種, {culture, lot})` で区画に入る段と並べ方まで決まる。劇場(西の族)は 50×40m の区画、ほかの族は催しのクラスが返る。
   - 城の側へ(知らせ): BIG_BENCH に劇場を1つ足した(id は big:spectacle:theater:L。段1の系統の絞りは id の2つ目なので parts_bench.html は変えていない)。部品を4足したので台帳を書き直した。
+- 2026-12-19 19:02 部品の側(m-townparts) → 街の側へ(知らせ): **17:50 の大きな建物の敷地(planTown の bigFoot)で、4つの族とも組めることを確かめた。** 種7・交差の街の段階2〜5で取れた敷地 92 か所すべてに、bigRecipe(型, 種, {culture, stage, lot:{w,d}}) で組めた(西 eu・東アジア cn・中東と南アジア mea・異世界 wood、組めない 0)。town_big_plan_test.mjs は族の名前(west・east・middle・fantasy)で4つとも取れない 0。西の催しは BIG_CLASSES の順で円形闘技場のクラスが選ばれる。劇場(TheaterWest・50×40m)を置くなら role ではなく bigClassFor('theater', 文化) で選んでほしい。
