@@ -34,6 +34,12 @@ import './townbig_kit2.js';
 import './townbig_kit3.js';
 // 12-19 第4回: 信仰の系統・異世界の族(光の神殿・影の神殿・森の神殿。仕様 0-17-4)
 import './townbig_kit4.js';
+// 12-19 第5回: 市場町の組・西の族(市庁舎・大倉庫と取引所・宿屋と馬車宿。仕様 0-17-5)
+import './townbig_kit5.js';
+// 12-19 第6回: 住まいの上(館)と守り(兵舎)・西の族(仕様 0-17-6)
+import './townbig_kit6.js';
+// 12-19 第7回: 学び(学寮と学院)と催し(浴場・芝居小屋・円形闘技場)・西の族(仕様 0-17-7)
+import './townbig_kit7.js';
 // 12-17 動的メンバー部品コンテナ(注文部品)の作り手。設計は part_container.md、項目 m-partcontainer
 import './part_kinds.js';
 import './town_kit14.js';

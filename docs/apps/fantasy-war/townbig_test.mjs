@@ -7,7 +7,7 @@ const D=new URL('./',import.meta.url).href;
 import {register} from 'node:module';
 register('data:text/javascript,'+encodeURIComponent('let V;export function initialize(d){V=d.three}export async function resolve(s,c,n){return s==="three"?{url:V,shortCircuit:true}:n(s,c)}'),
  {data:{three:new URL('../sekai-hex/design/vendor/three.module.min.js',import.meta.url).href}});
-await import(D+'townbig_kit1.js');await import(D+'townbig_kit2.js');await import(D+'townbig_kit3.js');await import(D+'townbig_kit4.js');await import(D+'townbig_kit5.js');await import(D+'townbig_kit6.js');
+await import(D+'townbig_kit1.js');await import(D+'townbig_kit2.js');await import(D+'townbig_kit3.js');await import(D+'townbig_kit4.js');await import(D+'townbig_kit5.js');await import(D+'townbig_kit6.js');await import(D+'townbig_kit7.js');
 const K1=await import(D+'fantasy_kit1.js');const {checkHouse}=await import(D+'parts_check.js');const {MATERIALS}=await import(D+'parts_common.js');
 const T=await import(D+'townbig_mono.js');
 let n=0,bad=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('NG',m)}};
@@ -98,7 +98,7 @@ ok(!!T.bigRecipe(F,1,{culture:'dark',lot:{w:10,d:30}}).rec.fail,'異世界 幅10
 ok(T.bigRecipe(F,1,{culture:'dark',lot:{w:25,d:38}}).obj.st==='M','異世界 影の神殿 25×38mは中');ok(T.bigRecipe(F,1,{culture:'dark',lot:{w:54,d:60}}).obj.st==='L','異世界 影の神殿 54×60mは大');
 ok(T.bigRecipe(F,1,{culture:'fant',lot:{w:30,d:60}}).obj.st==='S','異世界 光の神殿 幅30mは小(中は幅32m)');
 // ---- 市場町の組・西の族(市庁舎・大倉庫と取引所・宿屋と馬車宿) ----
-for(const [K,tag] of [[T.CivicWest,'市庁舎'],[T.TradeWest,'交易'],[T.InnWest,'宿'],[T.ManorWest,'館'],[T.BarracksWest,'兵舎']])for(const st of Object.keys(K.stages))for(const cu of K.cultures){const seen=new Set();
+for(const [K,tag] of [[T.CivicWest,'市庁舎'],[T.TradeWest,'交易'],[T.InnWest,'宿'],[T.ManorWest,'館'],[T.BarracksWest,'兵舎'],[T.LearningWest,'学び'],[T.SpectacleWest,'催し']])for(const st of Object.keys(K.stages))for(const cu of K.cultures){const seen=new Set();
  for(let sd=1;sd<=9;sd++){const a=T.bigRecipe(K,sd,{culture:cu,stage:st}),b=T.bigRecipe(K,sd,{culture:cu,stage:st});
   ok(JSON.stringify(a.rec.parts)===JSON.stringify(b.rec.parts),tag+' 同じ入力で同じ答え '+st+cu+sd);ok(!a.rec.fail&&a.rec.parts.length>0,tag+' 組める '+st+cu+sd);
   const nb=chk(a.rec);ok(!nb.length,tag+' 検査 '+st+cu+sd+' '+nb.map(x=>x.k+' '+x.msg).join('/'));
@@ -117,5 +117,7 @@ ok(!!T.bigRecipe(T.TradeWest,1,{culture:'eu',stage:'S'}).rec.fail,'交易 小の
 ok(T.bigRecipe(T.InnWest,1,{culture:'eu',lot:{w:35,d:35}}).obj.st==='L','宿 35×35mは馬車宿');
 ok(T.bigRecipe(T.ManorWest,1,{culture:'eu',lot:{w:32,d:42}}).obj.st==='M','館 32×42mは貴族の館');ok(T.bigRecipe(T.ManorWest,1,{culture:'eu',lot:{w:42,d:52}}).obj.st==='L','館 42×52mは大きな館と庭');
 {const o=T.bigRecipe(T.BarracksWest,1,{culture:'eu',lot:{w:24,d:40}}).obj;ok(o.st==='M'&&o.n===5,'兵舎 24×40mは一間5つ '+o.st+o.n)}
+ok(T.bigRecipe(T.SpectacleWest,1,{culture:'eu',lot:{w:40,d:60}}).obj.st==='M','催し 40×60mは中(闘技場は60×80m)');ok(T.bigRecipe(T.SpectacleWest,1,{culture:'eu',lot:{w:62,d:82}}).obj.st==='L','催し 62×82mは円形闘技場');
+{const c={};for(let sd=1;sd<=60;sd++){const id=T.bigRecipe(T.SpectacleWest,sd,{culture:'eu',stage:'M'}).obj.members['主の建物'][0].id;c[id]=(c[id]||0)+1}ok(Object.keys(c).length===2,'催し 中は浴場と芝居小屋の両方が出る '+JSON.stringify(c))}
 {const a=cnt5(T.ManorWest,'eub','M','母屋');ok((a.mn_M_main_brick||0)>30,'煉瓦の欧州の館は煉瓦の館が多い '+JSON.stringify(a))}
 console.log('townbig_test: '+n+' 件中 '+(bad?bad+' 件 不合格':'すべて合格'));
