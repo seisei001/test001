@@ -126,7 +126,7 @@ function dBay(B,t){dCourt(B,18,5);for(const s of[-1,1]){box(B,F.S1,5,3.6,4.6,s*6
 function wBay(B,t){box(B,F.PD,8,.05,5,0,0,0);for(const s of[-1,1])box(B,F.GR,5,.05,5,s*6.5,0,0);
  if(t==='a'){for(const s of[-1,1]){const x=s*6.5;for(const xx of[-1.8,1.8])for(const z of[-1.3,1.3])box(B,F.TM,.25,2.4,.25,x+xx,0,z);box(B,F.PL,.7,.9,3.8,x-s*1.1,0,0);roofX(B,F.TH,1.8,2.4,1.4,x-2.2,x+2.2,.3);for(const e of[-1,1])gableX(B,F.PL,1.7,2.4,1.4,x+e*2.1);box(B,'barrel',.7,.9,.7,x+s*1,0,-.8)}}
  else{for(const s of[-1,1]){wHut(B,s*6.5,0,2.1);box(B,F.PL,1.6,.8,.6,s*3.8,0,0)}}}
-function wHut(B,x,z,r){ring(B,F.RS,r,r,0,.4,12,{cx:x,cz:z,cap:true});ring(B,F.PL,r*.95,r*.95,.4,2.4,12,{cx:x,cz:z});ring(B,F.TH,r+.6,0,2.1,2.1+r*1.1,12,{cx:x,cz:z});onX(B,'door_wood',x-Math.sign(x)*r*.95,-Math.sign(x),z,.4,rect(1.1,1.9))}
+function wHut(B,x,z,r){ring(B,F.RS,r,r,0,.4,12,{cx:x,cz:z,cap:true});ring(B,F.PL,r*.95,r*.95,.4,2.4,12,{cx:x,cz:z});ring(B,F.TH,r+.6,0,2.1,2.1+r*1.1,12,{cx:x,cz:z});if(x)onX(B,'door_wood',x-Math.sign(x)*r*.95,-Math.sign(x),z,.4,rect(1.1,1.9));else onZ(B,'door_wood',z+r*.95,1,x,.4,rect(1.1,1.9))}
 const BAYN={fant:{a:'水晶の店',b:'青い日よけの店'},dark:{a:'鍛冶の店(鉄床と溶岩の炉)',b:'黒曜石の店(棘と旗)'},wood:{a:'茅の屋台と樽',b:'円い小屋の店'}};
 for(const c of['fant','dark','wood'])for(const t of['a','b'])P(`twF_${c}_bay_${t}`,`市の一間(${c==='fant'?'光':c==='dark'?'影':'森'}・${BAYN[c][t]})`,`奥行き5m、通りの両側の${BAYN[c][t]}`,c==='fant'?'古代ギリシャのストアの店':c==='dark'?'鍛冶の町の通り':'森の町の市',B=>c==='fant'?fBay(B,t):c==='dark'?dBay(B,t):wBay(B,t));
 P('twF_fant_front','水晶の市の門(表)','幅20mの白い塀と真ん中の門(幅8m)','白亜の街の市の門',B=>{fGate(B,8,8);for(const s of[-1,1])box(B,F.W,6,1.8,.7,s*7,0,0)});
@@ -169,4 +169,6 @@ P('inF_wood_L_main','森の宿の長い館(大)','幅10m・長さ20mの板の壁
 P('inF_wood_L_ground','森の宿の地面(大)','32×34mの草の地面と土の道','森の町の宿の庭',B=>{box(B,F.GR,32,.05,34,0,0,0);box(B,F.PD,3,.02,8,0,.05,13)});
 P('inF_wood_fire','森の宿の焚き火','石の輪と火と丸太の三脚(径3.6m)','森の町の宿の火',B=>wFire(B));
 P('inF_wood_tree','森の宿の木','太い幹と根と枝、丸い葉の冠(径9m)','森の町の木',B=>tree(B,TREES.S));
+// 次の回の部品(異世界の屋敷・守り・学び・催し)が使う形の道具
+export {wHut,TREES};
 export const TOWNBIG_KIT12_IDS=Object.freeze(ids);

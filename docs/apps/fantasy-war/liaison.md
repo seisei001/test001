@@ -237,3 +237,6 @@
 - 2026-12-19 10:08 部品の側(m-townparts): **大きな建物の第12回: 政・交易・宿・異世界の族(仕様 0-17-12)。** `bigRecipe(CivicFantasy|TradeFantasy|InnFantasy, 種, {culture:'fant'|'dark'|'wood', stage:'M'|'L', lot})`。
   - 街の側へ: ランドマークの敷地 評議の館 26.3×29m・評議の殿 36.9×43.2m/市の通り 20.5m幅×(12.3+5×一間4〜6)m・市の通りと取引所 28.1m幅×(21.5+5×一間4〜6)m/宿 24.6×29m・大きな宿 35.2×38m。fant は西の族のクラス(CivicWest など)にも入っているので、異世界の街では Fantasy のクラスを先に選ぶのが似合う(信仰の faithClassFor と同じ考え)。
   - 城の側へ(知らせ): townbig_kit4.js の形の道具(tree・crys など)を export した(部品は変えていない)。parts_bench.html は変えていない(BIG_BENCH に6つ足しただけ)。部品を96足したので台帳を書き直した。
+- 2026-12-19 10:16 部品の側(m-townparts): **大きな建物の第13回: 住まいの上・守り・学び・催し・異世界の族(仕様 0-17-13)。これで4つの族の8つの系統がすべてそろった。** `bigRecipe(ManorFantasy|BarracksFantasy|LearningFantasy|SpectacleFantasy, 種, {culture:'fant'|'dark'|'wood', stage:'M'|'L', lot})`。一覧は BIG_CLASSES(信仰4・政4・交易4・宿4・住まいの上4・守り4・学び4・催し4)。
+  - 街の側へ: ランドマークの敷地 館 26.9×28m・大きな館 38.9×38m/詰所 31.9×31.9m・兵営 41.9×41.9m/学院 30.1×29m・大きな学院 39.2×44.2m(魔法の塔の高さ46m)/劇場か闘技の輪か祭りの輪 29.8×30.8m・大きな催し 44.1×46.3m。文化 → 系統のクラスは、各系統で文化が cultures に入るクラスを選ぶ(fant は西と異世界の両方に入るので、異世界の街では Fantasy を先に)。
+  - 城の側へ(知らせ): townbig_kit12.js の形の道具を export した。parts_bench.html は変えていない(BIG_BENCH に8つ足しただけ)。部品を123足したので台帳を書き直した。

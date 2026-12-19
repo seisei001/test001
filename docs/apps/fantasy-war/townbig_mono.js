@@ -645,7 +645,7 @@ class FantSeries extends BigBuilding{
  pickLayout(st){return dice(mixSeed(this.seed,'mirror'))()<.5?1:-1}
  get T(){const c=FCU.includes(this.culture)?this.culture:'fant';return FZ[this.constructor.R][c][this.st||'M']}
  get seatList(){const R=this.constructor.R,c=FCU.includes(this.culture)?this.culture:'fant';
-  return this.T.seats.map(([name,k,n])=>({name,role:R+':'+c+':'+k,...(n==='n'?{count:o=>o.n,group:k}:n>1?{count:n,group:k}:{})}))}
+  return this.T.seats.map(([name,k,n])=>({name,role:R+':'+c+':'+k,...(n==='n'?{count:o=>o.n,group:k}:typeof n==='function'?{count:n,group:k}:n>1?{count:n,group:k}:{})}))}
  layout(seat,c,i){const T=this.T,n=this.n,zf=T.len?T.len(n)/2:0,q=T.p[seat.name](i,this.lay||1,n,zf);return{at:[q[0],0,q[1]+(T.d||0)],ry:q[2]||0,mat:this.pal}}
 }
 export class CivicFantasy extends FantSeries{
@@ -668,6 +668,83 @@ export class InnFantasy extends FantSeries{
  static stages={M:{w:24.6,bay:1,n:[1,1],fixed:28,h:21},L:{w:35.2,bay:1,n:[1,1],fixed:37,h:21}};
 }
 
+// ---- 住まいの上・守り・学び・催し・異世界の族(部品は townbig_kit13.js) ----
+{const R=(s,c,k)=>s+':'+c+':'+k,reg=(s,c,L)=>{for(const [id,k] of L)fp(id,R(s,c,k),c)};
+ reg('manorF','fant',[['mnF_fant_M_main_gable','M:main'],['mnF_fant_M_main_dome','M:main'],['mnF_fant_M_garden','M:garden'],['mnF_fant_pool','M:pool'],['mnF_fant_tree','tree'],['mnF_fant_M_gate','M:gate'],['mnF_fant_wall7','M:wall'],
+  ['mnF_fant_L_main','L:main'],['mnF_fant_L_main_gable','L:main'],['mnF_fant_L_garden','L:garden'],['mnF_fant_L_pool','L:pool'],['mnF_fant_L_gate','L:gate'],['mnF_fant_wall10','L:wall'],['mnF_fant_tower','L:tower']]);
+ reg('manorF','dark',[['mnF_dark_M_main_tall','M:main'],['mnF_dark_M_main_step','M:main'],['mnF_dark_M_ground','M:ground'],['mnF_dark_tree','tree'],['mnF_dark_M_gate','M:gate'],['mnF_dark_wall6','M:wall'],
+  ['mnF_dark_L_main','L:main'],['mnF_dark_L_main_step','L:main'],['mnF_dark_L_ground','L:ground'],['mnF_dark_L_gate','L:gate'],['mnF_dark_wall10','L:wall'],['mnF_dark_wall20','L:side'],['mnF_dark_tower','L:tower']]);
+ reg('manorF','wood',[['mnF_wood_M_tree','M:treehouse'],['mnF_wood_M_round','M:round'],['mnF_wood_M_ground','M:ground'],['mnF_wood_fire','fire'],['mnF_wood_L_tree','L:treehouse'],['mnF_wood_bridge','L:bridge'],['mnF_wood_L_long','L:long'],['mnF_wood_L_ground','L:ground']]);
+ for(const c of FCU){const q=c==='wood'?'pal':'wall';reg('barracksF',c,[['bkF_'+c+'_M_'+q+'9','M:front'],['bkF_'+c+'_M_'+q+'26','M:side'],['bkF_'+c+'_M_hall','M:hall'],['bkF_'+c+'_M_yard','M:yard'],['bkF_'+c+'_M_gate','M:gate'],
+  ['bkF_'+c+'_L_'+q+'13','L:front'],['bkF_'+c+'_L_'+q+'36','L:side'],['bkF_'+c+'_L_hall','L:hall'],['bkF_'+c+'_L_yard','L:yard'],['bkF_'+c+'_L_gate','L:gate']])}
+ reg('barracksF','fant',[['bkF_fant_tower','tower'],['bkF_fant_L_side','L:side2']]);reg('barracksF','dark',[['bkF_dark_tower','tower'],['bkF_dark_brazier','brazier'],['bkF_dark_L_keep','L:keep']]);reg('barracksF','wood',[['bkF_wood_watch','watch'],['bkF_wood_fire','fire']]);
+ reg('learningF','fant',[['lnF_fant_M_tower','M:tower'],['lnF_fant_M_lib','M:lib'],['lnF_fant_M_court','M:court'],['lnF_fant_pool','pool'],['lnF_fant_M_gate','M:gate'],['lnF_fant_wall7','M:wall'],['lnF_fant_L_tower','L:tower'],['lnF_fant_L_lib','L:lib'],['lnF_fant_L_court','L:court'],['lnF_fant_L_gate','L:gate'],['lnF_fant_wall10','L:wall'],['lnF_fant_tree','L:tree']]);
+ reg('learningF','dark',[['lnF_dark_M_main','M:main'],['lnF_dark_obelisk','obelisk'],['lnF_dark_M_court','M:court'],['lnF_dark_M_gate','M:gate'],['lnF_dark_L_main','L:main'],['lnF_dark_L_court','L:court'],['lnF_dark_L_gate','L:gate'],['lnF_dark_L_tower','L:tower']]);
+ reg('learningF','wood',[['lnF_wood_M_round','M:round'],['lnF_wood_M_stones','M:stones'],['lnF_wood_tree','M:tree'],['lnF_wood_M_ground','M:ground'],['lnF_wood_L_stones','L:stones'],['lnF_wood_L_tree','L:tree'],['lnF_wood_L_long','L:long'],['lnF_wood_L_round','L:round'],['lnF_wood_L_ground','L:ground']]);
+ reg('spectacleF','fant',[['spF_fant_M_theater','M:main'],['spF_fant_M_plaza','M:plaza'],['spF_fant_M_plaza_b','M:plaza'],['spF_fant_L_theater','L:main'],['spF_fant_L_tower','L:tower'],['spF_fant_L_plaza','L:plaza'],['spF_fant_L_plaza_b','L:plaza']]);
+ reg('spectacleF','dark',[['spF_dark_M_arena','M:main'],['spF_dark_M_gate','M:gate'],['spF_dark_brazier','brazier'],['spF_dark_L_arena','L:main'],['spF_dark_L_gate','L:gate'],['spF_dark_L_tower','L:tower']]);
+ reg('spectacleF','wood',[['spF_wood_M_ring','M:ring'],['spF_wood_pole','pole'],['spF_wood_fire','fire'],['spF_wood_tent_a','tent'],['spF_wood_tent_b','tent'],['spF_wood_M_ground','M:ground'],['spF_wood_L_ring','L:ring'],['spF_wood_stands','L:stands'],['spF_wood_L_ground','L:ground']])}
+const N24F=o=>dice(mixSeed(o.seed,'count'))()<.5?2:4;
+Object.assign(FZ,{
+ manorF:{
+  fant:{M:{d:-.96,seats:[['庭','M:garden'],['館','M:main'],['池','M:pool'],['木','tree',2],['門','M:gate'],['塀','M:wall',2]],p:{庭:()=>[0,7],館:()=>[0,-7],池:()=>[0,7],木:i=>[i?8.2:-8.2,7],門:()=>[0,14],塀:i=>[i?6.95:-6.95,14]}},
+   L:{d:1.04,seats:[['庭','L:garden'],['館','L:main'],['塔','L:tower',2],['池','L:pool'],['木','tree',4],['門','L:gate'],['塀','L:wall',2]],p:{庭:()=>[0,7],館:()=>[0,-12],塔:i=>[i?13.9:-13.9,-12],池:()=>[0,7],木:i=>[i%2?10:-10,i<2?1:11.5],門:()=>[0,16.9],塀:i=>[i?9.45:-9.45,16.9]}}},
+  dark:{M:{d:-.77,seats:[['庭','M:ground'],['館','M:main'],['枯れ木','tree',2],['門','M:gate'],['城壁','M:wall',2]],p:{庭:()=>[0,4.5],館:()=>[0,-6.5],枯れ木:i=>[i?6.5:-6.5,5],門:()=>[0,12],城壁:i=>[i?6.3:-6.3,12]}},
+   L:{d:-.27,seats:[['庭','L:ground'],['館','L:main'],['塔','L:tower',2],['枯れ木','tree',4],['門','L:gate'],['表の城壁','L:wall',2],['脇の城壁','L:side',2]],p:{庭:()=>[0,6],館:()=>[0,-11],塔:i=>[i?12:-12,-11],枯れ木:i=>[i%2?9:-9,i<2?2:11],門:()=>[0,17.5],表の城壁:i=>[i?9:-9,17.5],脇の城壁:i=>[i?14.6:-14.6,7.5,90]}}},
+  wood:{M:{d:0,seats:[['地面','M:ground'],['樹上の館','M:treehouse'],['円い館','M:round'],['焚き火','fire']],p:{地面:()=>[0,0],樹上の館:(i,m)=>[-5*m,-4],円い館:(i,m)=>[6*m,3],焚き火:(i,m)=>[-4*m,8]}},
+   L:{d:0,seats:[['地面','L:ground'],['樹上の館','L:treehouse',2],['吊り橋','L:bridge'],['長い館','L:long'],['焚き火','fire']],p:{地面:()=>[0,0],樹上の館:i=>[i?10:-10,-6],吊り橋:()=>[0,-6],長い館:()=>[0,9,90],焚き火:(i,m)=>[12*m,12]}}}},
+ barracksF:{
+  fant:{M:{d:0,seats:[['庭','M:yard'],['表の城壁','M:front',2],['脇の城壁','M:side',2],['奥の城壁','M:side'],['角の塔','tower',4],['門','M:gate'],['兵舎','M:hall']],
+     p:{庭:()=>[0,0],表の城壁:i=>[i?8.5:-8.5,13.6],脇の城壁:i=>[i?13.6:-13.6,0,90],奥の城壁:()=>[0,-13.6],角の塔:i=>[i%2?13.6:-13.6,i<2?13.6:-13.6],門:()=>[0,13.6],兵舎:(i,m)=>[3.5*m,-8]}},
+   L:{d:0,seats:[['庭','L:yard'],['表の城壁','L:front',2],['脇の城壁','L:side',2],['奥の城壁','L:side'],['角の塔','tower',4],['門','L:gate'],['兵舎','L:hall'],['脇の兵舎','L:side2']],
+     p:{庭:()=>[0,0],表の城壁:i=>[i?11.5:-11.5,18.6],脇の城壁:i=>[i?18.6:-18.6,0,90],奥の城壁:()=>[0,-18.6],角の塔:i=>[i%2?18.6:-18.6,i<2?18.6:-18.6],門:()=>[0,18.6],兵舎:()=>[0,-12.5],脇の兵舎:(i,m)=>[-12*m,5,m>0?90:-90]}}},
+  dark:{M:{d:0,seats:[['庭','M:yard'],['表の城壁','M:front',2],['脇の城壁','M:side',2],['奥の城壁','M:side'],['角の塔','tower',4],['門','M:gate'],['兵舎','M:hall'],['火鉢','brazier',4]],
+     p:{庭:()=>[0,0],表の城壁:i=>[i?8.5:-8.5,13.6],脇の城壁:i=>[i?13.6:-13.6,0,90],奥の城壁:()=>[0,-13.6],角の塔:i=>[i%2?13.6:-13.6,i<2?13.6:-13.6],門:()=>[0,13.6],兵舎:(i,m)=>[3.5*m,-8.5],火鉢:i=>[i%2?6:-6,i<2?3:9]}},
+   L:{d:0,seats:[['庭','L:yard'],['表の城壁','L:front',2],['脇の城壁','L:side',2],['奥の城壁','L:side'],['角の塔','tower',4],['門','L:gate'],['兵舎','L:hall'],['主塔','L:keep'],['火鉢','brazier',4]],
+     p:{庭:()=>[0,0],表の城壁:i=>[i?11.5:-11.5,18.6],脇の城壁:i=>[i?18.6:-18.6,0,90],奥の城壁:()=>[0,-18.6],角の塔:i=>[i%2?18.6:-18.6,i<2?18.6:-18.6],門:()=>[0,18.6],兵舎:()=>[0,-12.5],主塔:(i,m)=>[8*m,2],火鉢:i=>[i%2?8:-8,i<2?9:14]}}},
+  wood:{M:{d:0,seats:[['庭','M:yard'],['表の柵','M:front',2],['脇の柵','M:side',2],['奥の柵','M:side'],['見張りの台','watch',2],['門','M:gate'],['長い館','M:hall'],['焚き火','fire']],
+     p:{庭:()=>[0,0],表の柵:i=>[i?7.8:-7.8,13.2],脇の柵:i=>[i?13.2:-13.2,0,i?-90:90],奥の柵:()=>[0,-13.2,180],見張りの台:i=>[i?10.5:-10.5,-10.5],門:()=>[0,13.2],長い館:(i,m)=>[-5.5*m,-2],焚き火:(i,m)=>[5*m,3]}},
+   L:{d:0,seats:[['庭','L:yard'],['表の柵','L:front',2],['脇の柵','L:side',2],['奥の柵','L:side'],['見張りの台','watch',4],['門','L:gate'],['長い館','L:hall',2],['焚き火','fire']],
+     p:{庭:()=>[0,0],表の柵:i=>[i?11.3:-11.3,18.2],脇の柵:i=>[i?18.2:-18.2,0,i?-90:90],奥の柵:()=>[0,-18.2,180],見張りの台:i=>[i%2?15.5:-15.5,i<2?15.5:-15.5],門:()=>[0,18.2],長い館:i=>[i?10:-10,-4],焚き火:(i,m)=>[4*m,4]}}}},
+ learningF:{
+  fant:{M:{d:.49,seats:[['塔','M:tower'],['書庫','M:lib'],['中庭','M:court'],['池','pool'],['門','M:gate'],['塀','M:wall',2]],p:{塔:()=>[0,-9],書庫:(i,m)=>[10*m,-6,m>0?-90:90],中庭:()=>[0,6],池:()=>[0,6],門:()=>[0,12.5],塀:i=>[i?7.95:-7.95,12.5]}},
+   L:{d:1.4,seats:[['塔','L:tower'],['書庫','L:lib',2],['中庭','L:court'],['池','pool'],['木','L:tree'],['門','L:gate'],['塀','L:wall',2]],p:{塔:()=>[0,-12],書庫:i=>[i?13:-13,-8,i?-90:90],中庭:()=>[0,6],池:()=>[0,6],木:(i,m)=>[-10*m,8],門:()=>[0,14.9],塀:i=>[i?10.45:-10.45,14.9]}}},
+  dark:{M:{d:-.67,seats:[['書庫','M:main'],['方尖塔','obelisk',N24F],['前庭','M:court'],['門','M:gate']],p:{書庫:()=>[0,-6],方尖塔:i=>[i%2?7.5:-7.5,i<2?5:10],前庭:()=>[0,6],門:()=>[0,12.8]}},
+   L:{d:-.17,seats:[['書庫','L:main'],['塔','L:tower',2],['方尖塔','obelisk',N24F],['前庭','L:court'],['門','L:gate']],p:{書庫:()=>[0,-9],塔:i=>[i?14.4:-14.4,-12],方尖塔:i=>[i%2?10:-10,i<2?6:13],前庭:()=>[0,9],門:()=>[0,17.8]}}},
+  wood:{M:{d:.25,seats:[['地面','M:ground'],['石の輪','M:stones'],['学び舎','M:round'],['古木','M:tree']],p:{地面:()=>[0,0],石の輪:()=>[0,6],学び舎:(i,m)=>[4*m,-7],古木:(i,m)=>[-6*m,-7]}},
+   L:{d:0,seats:[['地面','L:ground'],['石の輪','L:stones'],['古木','L:tree'],['長い館','L:long'],['円い館','L:round']],p:{地面:()=>[0,0],石の輪:()=>[0,6],古木:()=>[0,6],長い館:(i,m)=>[10*m,-15,90],円い館:(i,m)=>[-10*m,-14]}}}},
+ spectacleF:{
+  fant:{M:{d:-3.2,seats:[['劇場','M:main'],['前庭','M:plaza']],p:{劇場:()=>[0,-4],前庭:()=>[0,12]}},
+   L:{d:-4.2,seats:[['劇場','L:main'],['塔','L:tower',2],['前庭','L:plaza']],p:{劇場:()=>[0,-7],塔:i=>[i?14.4:-14.4,-10],前庭:()=>[0,17]}}},
+  dark:{M:{d:-.55,seats:[['闘技の輪','M:main'],['門','M:gate'],['火鉢','brazier',N24F]],p:{闘技の輪:()=>[0,-1],門:()=>[0,13.7],火鉢:i=>i<2?[i?5.5:-5.5,14.5]:[i%2?14:-14,-1]}},
+   L:{d:-.45,seats:[['闘技の輪','L:main'],['門','L:gate'],['塔','L:tower',4],['火鉢','brazier',N24F]],p:{闘技の輪:()=>[0,-1],門:()=>[0,22],塔:i=>[i%2?16:-16,i<2?14:-16],火鉢:i=>i<2?[i?6.5:-6.5,22.5]:[i%2?21:-21,-1]}}},
+  wood:{M:{d:0,seats:[['地面','M:ground'],['石の輪','M:ring'],['祭りの柱','pole'],['焚き火','fire'],['天幕','tent',2]],p:{地面:()=>[0,0],石の輪:()=>[0,-1],祭りの柱:()=>[0,-1],焚き火:(i,m)=>[5.5*m,4.5],天幕:(i,m)=>[-6.5*m,i?3.5:-5]}},
+   L:{d:-1.2,seats:[['地面','L:ground'],['石の輪','L:ring'],['祭りの柱','pole'],['焚き火','fire'],['天幕','tent',4],['観客席','L:stands',2]],p:{地面:()=>[0,1.2],石の輪:()=>[0,-2],祭りの柱:()=>[0,-2],焚き火:(i,m)=>[7*m,4],天幕:(i,m)=>[-9*m,-10+i*6],観客席:i=>[i?9:-9,18,180]}}}}});
+export class ManorFantasy extends FantSeries{
+ static type='big:manor:fantasy';static role='big:manor';static R='manorF';
+ static name_='住まいの上の系統・異世界(白亜の館と庭・黒い館・樹上の館)';static stageNames={M:'館(中)',L:'大きな館(大)'};
+ static arch='街の大きな建物・住まいの上の系統(異世界)。白亜=白い館と芝の庭と水晶の池と銀の葉の木・黒い石=黒い高い館と枯れた庭と棘の城壁・木と石=大樹の上の板の台と小屋(大は2本の大樹と吊り橋)。手本はローマの別荘・ゴシックの館・樹上の家。大きさは街の中規模に縮めた見立て(parts_spec 0-17-13)';
+ static stages={M:{w:26.9,bay:1,n:[1,1],fixed:27,h:23},L:{w:38.9,bay:1,n:[1,1],fixed:37,h:25}};
+}
+export class BarracksFantasy extends FantSeries{
+ static type='big:barracks:fantasy';static role='big:barracks';static R='barracksF';
+ static name_='守りの系統・異世界(光の騎士の詰所・影の兵営・森の番所)';static stageNames={M:'詰所(中)',L:'兵営(大)'};
+ static arch='街の大きな建物・守りの系統(異世界)。城壁(白い胸壁・黒い棘・丸太の柵)が練兵場を囲み、四隅に塔か見張りの台、中に兵舎。手本は中世の城郭の詰所・ログの柵の砦。大きさは街の中規模に縮めた見立て(parts_spec 0-17-13)';
+ static stages={M:{w:31.9,bay:1,n:[1,1],fixed:30.9,h:22},L:{w:41.9,bay:1,n:[1,1],fixed:40.9,h:28}};
+}
+export class LearningFantasy extends FantSeries{
+ static type='big:learning:fantasy';static role='big:learning';static R='learningF';
+ static name_='学びの系統・異世界(魔法の学院・黒の書庫・古木の学び舎)';static stageNames={M:'学院(中)',L:'大きな学院(大)'};
+ static arch='街の大きな建物・学びの系統(異世界)。白亜=水晶の窓の高い魔法の塔と書庫と中庭・黒い石=段の台の書庫と黒曜石の方尖塔・木と石=立石の輪と古木と学び舎。手本は塔の天文台・ジッグラト・ストーンヘンジ。大きさは街の中規模に縮めた見立て(parts_spec 0-17-13)';
+ static stages={M:{w:30.1,bay:1,n:[1,1],fixed:28,h:36},L:{w:39.2,bay:1,n:[1,1],fixed:43.2,h:46.1}};
+}
+export class SpectacleFantasy extends FantSeries{
+ static type='big:spectacle:fantasy';static role='big:spectacle';static R='spectacleF';
+ static name_='催しの系統・異世界(光の劇場・影の闘技の輪・祭りの輪)';static stageNames={M:'劇場か闘技の輪か祭りの輪(中)',L:'大劇場か大きな闘技の輪か大きな祭りの輪(大)'};
+ static arch='街の大きな建物・催しの系統(異世界)。白亜=大理石の半円の段の劇場と柱の舞台・黒い石=段の観客席の輪と棘と溶岩の穴の闘技の輪・木と石=立石の輪と祭りの柱と焚き火と天幕。手本は古代ギリシャの劇場(エピダウロス)・ローマの闘技場・夏至の祭り。大きさは街の中規模に縮めた見立て(parts_spec 0-17-13)';
+ static stages={M:{w:29.8,bay:1,n:[1,1],fixed:29.8,h:14},L:{w:44.1,bay:1,n:[1,1],fixed:45.3,h:24}};
+}
+
 // ---- 作業台と街から使う口 ----
 // 作業台(parts_bench.html)は「段ごとの型」を1つずつ並べ、種で見比べる。make(種,{culture}) → {rec, src}(家と城のクラスと同じ口)
 const STN={S:'礼拝堂(小)',M:'教区の教会(中)',L:'大聖堂(大)'};
@@ -678,7 +755,7 @@ export function bigRecipe(Cls,seed,{culture=Cls.cultures[0],stage,lot,built}={})
  rec.culture=culture;
  const top=o.members?Object.entries(o.members).filter(([k,v])=>v.length).slice(0,3).map(([k,v])=>k+'='+v[0].id).join('・'):'';
  return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:(Cls===TradeWest||Cls===TradeEast)?'・倉の一間 '+o.n:(Cls===TradeMiddle||Cls===TradeFantasy)?'・店の一間 '+o.n:(Cls===BarracksEast)?'・長屋の一間 '+o.n:Cls===BarracksWest?'・兵舎の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
-export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest,ManorWest,BarracksWest,LearningWest,SpectacleWest,CivicEast,TradeEast,InnEast,ManorEast,BarracksEast,LearningEast,SpectacleEast,CivicMiddle,TradeMiddle,InnMiddle,ManorMiddle,BarracksMiddle,LearningMiddle,SpectacleMiddle,CivicFantasy,TradeFantasy,InnFantasy];
+export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest,ManorWest,BarracksWest,LearningWest,SpectacleWest,CivicEast,TradeEast,InnEast,ManorEast,BarracksEast,LearningEast,SpectacleEast,CivicMiddle,TradeMiddle,InnMiddle,ManorMiddle,BarracksMiddle,LearningMiddle,SpectacleMiddle,CivicFantasy,TradeFantasy,InnFantasy,ManorFantasy,BarracksFantasy,LearningFantasy,SpectacleFantasy];
 // 文化 → その文化の信仰の系統のクラス(街の側が「この街の信仰の建物」を選ぶ口)。似合う文化を持つクラスを先に、無ければ形の族(mono_inventory.mjs の FAMILY)で決める
 const FAM_OF={east:['jp','cn','kr','id'],middle:['me','mea','in','tb','bt'],fantasy:['fant','dark','wood']};
 export function faithClassFor(culture){const C=[FaithEast,FaithMiddle,FaithFantasy,FaithWest].find(K=>K.cultures.includes(culture)&&K!==FaithWest);if(C)return C;
@@ -719,5 +796,9 @@ export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:
   [SpectacleMiddle,'spectacle','中は種で浴場の丸屋根の並び(2つの型)、大は種で広場の地面(ポロの場か市の日)が変わる。文化で形と見物の高殿が変わる'],
   [CivicFantasy,'civic','文化で形が根から変わる(白亜・黒い石・木と石)。種で館の型(丸屋根か切妻・段か切妻・長い館か円い館)と左右が変わる'],
   [TradeFantasy,'trade','種で店の一間の数(4〜6)と店の型が変わる。文化で店と門と奥の館が変わる'],
-  [InnFantasy,'inn','文化で形が根から変わる。種で塔と小屋と木の左右が変わる']].flatMap(([K,t,why])=>['M','L'].map(st=>({id:'big:'+t+':'+K.family+':'+st,name:K.stageNames[st]+'・'+K.name_.split('(')[0],cult:K.cultures,stage:st,varies:true,
+  [InnFantasy,'inn','文化で形が根から変わる。種で塔と小屋と木の左右が変わる'],
+  [ManorFantasy,'manor','文化で形が根から変わる(白亜の館と庭・黒い館・樹上の館)。種で館の型と左右が変わる'],
+  [BarracksFantasy,'barracks','文化で城壁と塔が変わる(白い胸壁・黒い棘・丸太の柵)。種で兵舎と主塔の左右が変わる'],
+  [LearningFantasy,'learning','文化で形が根から変わる(魔法の塔・黒の書庫・立石の輪)。種で書庫や木の左右と方尖塔の数が変わる'],
+  [SpectacleFantasy,'spectacle','文化で形が根から変わる(劇場・闘技の輪・祭りの輪)。種で前庭の型・火鉢の数・天幕と焚き火の左右が変わる']].flatMap(([K,t,why])=>['M','L'].map(st=>({id:'big:'+t+':'+K.family+':'+st,name:K.stageNames[st]+'・'+K.name_.split('(')[0],cult:K.cultures,stage:st,varies:true,
  why:()=>why,make(seed,o={}){return bigRecipe(K,seed,{culture:o.culture||K.cultures[0],stage:st})}})))];
