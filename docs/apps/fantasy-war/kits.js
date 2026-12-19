@@ -45,6 +45,7 @@ import './townbig_kit8.js';
 // 12-19 第9回: 住まいの上・守り・学び・催し・東アジアの族(仕様 0-17-9)
 import './townbig_kit9.js';
 import './townbig_kit10.js';
+import './townbig_kit11.js';
 // 12-17 動的メンバー部品コンテナ(注文部品)の作り手。設計は part_container.md、項目 m-partcontainer
 import './part_kinds.js';
 import './town_kit14.js';

@@ -539,6 +539,59 @@ export class TradeMiddle extends BigBuilding{
   if(seat.name==='表の門')return o(zf-2);if(seat.name==='市場の一間')return o(zf-6-4*i);if(seat.name==='奥の門')return o(zf-4-4*n-2,180);return o(zf-4-4*n-9)}
 }
 
+// ---- 住まいの上・守り・学び・催し・中東と南アジアの族(屋敷・砦・学院・浴場と広場。部品は townbig_kit11.js) ----
+// 屋敷・学院・砦も中庭の院(CourtMiddle)に載せる。学院は左右の棟を2つに分けて真ん中にイーワーン(4つのイーワーン)。砦は表と奥が城壁、四隅に塔、奥に主塔
+for(const c of MDC){for(const st of ['M','L']){const r=(t,k)=>t+':'+c+':'+st+':'+k;
+  for(const k of ['gate','front','side','court'])mp('mnM_'+c+'_'+st+'_'+k,r('manorM',k),c);for(const h of {me:['konak','damas'],mea:['talar','tower'],in:['mahal','haveli']}[c])mp('mnM_'+c+'_'+st+'_main_'+h,r('manorM','main'),c);
+  for(const k of ['gate','front','side','iwan','court'])mp('lnM_'+c+'_'+st+'_'+k,r('learningM',k),c);for(const h of {me:['dome','iwan'],mea:['iwan','mud'],in:['iwan','diwan']}[c])mp('lnM_'+c+'_'+st+'_main_'+h,r('learningM','main'),c);
+  for(const k of ['gate','front','side','back','yard','keep_a','keep_b'])mp('bkM_'+c+'_'+st+'_'+k,r('barracksM',k.replace(/_[ab]$/,'')),c)}
+ mp('mnM_'+c+'_pool','manorM:'+c+':pool',c);mp('lnM_'+c+'_pool','learningM:'+c+':pool',c);mp('lnM_'+c+'_L_minaret','learningM:'+c+':L:minaret',c);mp('bkM_'+c+'_tower','barracksM:'+c+':tower',c);mp('bkM_'+c+'_well','barracksM:'+c+':well',c);
+ mp('spM_'+c+'_M_hammam_a','spectacleM:'+c+':M:main',c);mp('spM_'+c+'_M_hammam_b','spectacleM:'+c+':M:main',c);mp('spM_'+c+'_M_plaza','spectacleM:'+c+':M:plaza',c);
+ for(const k of ['arc','front','back','gate','pavilion','pool'])mp('spM_'+c+'_L_'+k,'spectacleM:'+c+':L:'+k,c);mp('spM_'+c+'_L_ground_a','spectacleM:'+c+':L:ground',c);mp('spM_'+c+'_L_ground_b','spectacleM:'+c+':L:ground',c)}
+Object.assign(MIDQ,{
+ manorM:{M:{seats:[['門','gate'],['表の棟','front',2],['脇の棟','side',2],['主屋','main'],['中庭','court'],['池','pool',1,true]],
+   P:{門:()=>[0,13.5],表の棟:i=>[i?8:-8,13.5,180],脇の棟:i=>[i?10.5:-10.5,-2.5,i?-90:90],主屋:()=>[0,-11],中庭:()=>[0,2.5],池:()=>[0,2.5]}},
+  L:{seats:[['門','gate'],['表の棟','front',2],['脇の棟','side',2],['主屋','main'],['庭','court']],
+   P:{門:()=>[0,20],表の棟:i=>[i?11:-11,20,180],脇の棟:i=>[i?15:-15,-3,i?-90:90],主屋:()=>[0,-16],庭:()=>[0,4]}}},
+ learningM:{M:{seats:[['門','gate'],['表の棟','front',2],['脇の棟','side',4],['脇のイーワーン','iwan',2],['講堂','main'],['中庭','court'],['池','pool',1,true]],
+   P:{門:()=>[0,14],表の棟:i=>[i?9:-9,14.5,180],脇の棟:i=>[i%2?11.5:-11.5,i<2?6.5:-11.5,i%2?-90:90],脇のイーワーン:i=>[i?11.5:-11.5,-2.5,i?-90:90],講堂:()=>[0,-11],中庭:()=>[0,3.5],池:()=>[0,3.5]}},
+  L:{seats:[['門','gate'],['表の棟','front',2],['脇の棟','side',4],['脇のイーワーン','iwan',2],['講堂','main'],['中庭','court'],['池','pool',1,true],['塔','minaret',2]],
+   P:{門:()=>[0,20.5],表の棟:i=>[i?12:-12,21,180],脇の棟:i=>[i%2?16:-16,i<2?9.75:-15.75,i%2?-90:90],脇のイーワーン:i=>[i?16:-16,-3,i?-90:90],講堂:()=>[0,-17],中庭:()=>[0,4],池:()=>[0,4],塔:i=>[i?7:-7,21]}}},
+ barracksM:{M:{seats:[['門','gate'],['表の城壁','front',2],['兵の棟','side',2],['奥の城壁','back'],['主塔','keep'],['練兵場','yard'],['井戸','well',1,true],['角の塔','tower',4,true]],
+   P:{門:()=>[0,14],表の城壁:i=>[i?10:-10,15.5],兵の棟:i=>[i?12.5:-12.5,0,i?-90:90],奥の城壁:()=>[0,-15.5],主塔:()=>[0,-8.5],練兵場:()=>[0,0],井戸:()=>[6,3],角の塔:i=>[i%2?14:-14,i<2?16:-16]}},
+  L:{seats:[['門','gate'],['表の城壁','front',2],['兵の棟','side',2],['奥の城壁','back'],['主塔','keep'],['練兵場','yard'],['井戸','well',1,true],['角の塔','tower',4,true]],
+   P:{門:()=>[0,19.5],表の城壁:i=>[i?13:-13,21.5],兵の棟:i=>[i?17:-17,0,i?-90:90],奥の城壁:()=>[0,-21.5],主塔:()=>[0,-14.2],練兵場:()=>[0,0],井戸:()=>[8,5],角の塔:i=>[i%2?19:-19,i<2?22:-22]}}}});
+export class ManorMiddle extends CourtMiddle{
+ static type='big:manor:middle';static role='big:manor';static R='manorM';
+ static name_='住まいの上の系統・中東と南アジア(屋敷・大きな屋敷と庭)';static stageNames={M:'屋敷(中)',L:'大きな屋敷と庭(大)'};
+ static arch='街の大きな建物・住まいの上の系統(中東と南アジア)。2階の棟が中庭を囲み、奥に主屋、中庭に池(大は十字の水路の庭)。手本はダマスカスとアレッポの屋敷・オスマンのコナク・カーシャーンとヤズドの屋敷・ナジュドの土の家・ラージャスターンのハヴェリー。大きさは街の中規模に縮めた見立て(parts_spec 0-17-11)';
+ static stages={M:{w:27.8,bay:1,n:[1,1],fixed:33.8,h:16.5},L:{w:37.8,bay:1,n:[1,1],fixed:47.8,h:18.1}};
+}
+export class LearningMiddle extends CourtMiddle{
+ static type='big:learning:middle';static role='big:learning';static R='learningM';
+ static name_='学びの系統・中東と南アジア(学院・大きな学院)';static stageNames={M:'学院(中)',L:'大きな学院と塔(大)'};
+ static arch='街の大きな建物・学びの系統(中東と南アジア)。学生の部屋の2階の棟が中庭を囲み、左右の棟の真ん中と奥にイーワーン(4つのイーワーンの中庭)、奥の講堂に丸屋根。大は門の左右に塔。手本はイスファハーンとサマルカンドとカイロのマドラサ・ムガルのマドラサ。大きさは街の中規模に縮めた見立て(parts_spec 0-17-11)';
+ static stages={M:{w:29.8,bay:1,n:[1,1],fixed:34.8,h:17.6},L:{w:39.8,bay:1,n:[1,1],fixed:48.8,h:32}};
+}
+export class BarracksMiddle extends CourtMiddle{
+ static type='big:barracks:middle';static role='big:barracks';static R='barracksM';
+ static name_='守りの系統・中東と南アジア(砦・大きな砦)';static stageNames={M:'砦(中)',L:'大きな砦(大)'};
+ static arch='街の大きな建物・守りの系統(中東と南アジア)。表と奥の胸壁のある城壁と左右の兵の棟が練兵場を囲み、四隅に丸い塔、奥に主塔、表に左右の塔のある門。手本は北アフリカのカスバ・イランの土の城・オスマンの町の砦・ラージプートの砦と門。大きさは街の中規模に縮めた見立て(parts_spec 0-17-11)';
+ static stages={M:{w:33.7,bay:1,n:[1,1],fixed:36.7,h:21.8},L:{w:43.7,bay:1,n:[1,1],fixed:48.7,h:25.2}};
+}
+// 催し: 浴場(中・ハマムと前の広場)→ 広場(大・アーケードの店に囲まれた広い場と見物の高殿)
+export class SpectacleMiddle extends BigBuilding{
+ static type='big:spectacle:middle';static role='big:spectacle';static family='middle';static cultures=MDC;static PAL={me:{},mea:{},in:{}};
+ static name_='催しの系統・中東と南アジア(浴場・広場)';static stageNames={M:'浴場(中)',L:'広場と見物の高殿(大)'};
+ static arch='街の大きな建物・催しの系統(中東と南アジア)。中は浴場(ハマム・星の明かり取りの丸屋根の群れ)と前の広場、大はアーケードの店に囲まれた広い場(メイダーン)と見物の高殿・長い池。地面は種でポロの場か市の日。手本はダマスカスとイスタンブルのハマム・イスファハーンのナクシェ・ジャハーン広場とアーリー・カープー宮。大きさは街の中規模に縮めた見立て(parts_spec 0-17-11)';
+ static stages={M:{w:20.4,bay:1,n:[1,1],fixed:31.6,h:15.7},L:{w:55.8,bay:1,n:[1,1],fixed:74.8,h:21}};
+ get seatList(){const st=this.st||'M',c=MDC.includes(this.culture)?this.culture:'me',r=k=>'spectacleM:'+c+':'+st+':'+k;
+  if(st==='M')return[{name:'浴場',role:r('main')},{name:'前の広場',role:r('plaza')}];
+  return[{name:'広場の地面',role:r('ground')},{name:'長い棟',role:r('arc'),count:2,group:'arc'},{name:'表の棟',role:r('front'),count:2,group:'front'},{name:'奥の棟',role:r('back'),count:2,group:'back'},{name:'門',role:r('gate')},{name:'見物の高殿',role:r('pavilion')},{name:'池',role:r('pool')}]}
+ layout(seat,c,i){const o=(x,z,ry=0)=>({at:[x,0,z],ry,mat:this.pal});if(this.st==='M')return seat.name==='浴場'?o(0,-3.5):o(0,12);
+  const P={広場の地面:[0,0],長い棟:[i?25:-25,0,i?-90:90],表の棟:[i?14:-14,35,180],奥の棟:[i?15:-15,-35],門:[0,34],見物の高殿:[0,-32],池:[0,0]}[seat.name];return o(P[0],P[1],P[2]||0)}
+}
+
 // ---- 作業台と街から使う口 ----
 // 作業台(parts_bench.html)は「段ごとの型」を1つずつ並べ、種で見比べる。make(種,{culture}) → {rec, src}(家と城のクラスと同じ口)
 const STN={S:'礼拝堂(小)',M:'教区の教会(中)',L:'大聖堂(大)'};
@@ -549,7 +602,7 @@ export function bigRecipe(Cls,seed,{culture=Cls.cultures[0],stage,lot,built}={})
  rec.culture=culture;
  const top=o.members?Object.entries(o.members).filter(([k,v])=>v.length).slice(0,3).map(([k,v])=>k+'='+v[0].id).join('・'):'';
  return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:(Cls===TradeWest||Cls===TradeEast)?'・倉の一間 '+o.n:Cls===TradeMiddle?'・店の一間 '+o.n:(Cls===BarracksEast)?'・長屋の一間 '+o.n:Cls===BarracksWest?'・兵舎の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
-export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest,ManorWest,BarracksWest,LearningWest,SpectacleWest,CivicEast,TradeEast,InnEast,ManorEast,BarracksEast,LearningEast,SpectacleEast,CivicMiddle,TradeMiddle,InnMiddle];
+export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest,ManorWest,BarracksWest,LearningWest,SpectacleWest,CivicEast,TradeEast,InnEast,ManorEast,BarracksEast,LearningEast,SpectacleEast,CivicMiddle,TradeMiddle,InnMiddle,ManorMiddle,BarracksMiddle,LearningMiddle,SpectacleMiddle];
 // 文化 → その文化の信仰の系統のクラス(街の側が「この街の信仰の建物」を選ぶ口)。似合う文化を持つクラスを先に、無ければ形の族(mono_inventory.mjs の FAMILY)で決める
 const FAM_OF={east:['jp','cn','kr','id'],middle:['me','mea','in','tb','bt'],fantasy:['fant','dark','wood']};
 export function faithClassFor(culture){const C=[FaithEast,FaithMiddle,FaithFantasy,FaithWest].find(K=>K.cultures.includes(culture)&&K!==FaithWest);if(C)return C;
@@ -583,5 +636,9 @@ export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:
   [SpectacleEast,'spectacle','文化で形が変わる(日本と朝鮮=櫓と幟の芝居小屋・中国=戯台と戯楼の院)'],
   [CivicMiddle,'civic','文化で形が変わる(中東の石の町・土の町・南アジア)。種で謁見の間(2つの型)と大の塔の左右が変わる'],
   [TradeMiddle,'trade','種で店の一間の数(4〜6)と通りの屋根の型が変わる。文化で店と屋根と大の商館が変わる'],
-  [InnMiddle,'inn','種で中庭の真ん中の物(2つの型)と大の左右の棟(部屋か厩)が変わる。文化で門と棟と塔が変わる']].flatMap(([K,t,why])=>['M','L'].map(st=>({id:'big:'+t+':'+K.family+':'+st,name:K.stageNames[st]+'・'+K.name_.split('(')[0],cult:K.cultures,stage:st,varies:true,
+  [InnMiddle,'inn','種で中庭の真ん中の物(2つの型)と大の左右の棟(部屋か厩)が変わる。文化で門と棟と塔が変わる'],
+  [ManorMiddle,'manor','種で主屋(2つの型)が変わる。文化で門と棟と主屋の形が変わる。大は十字の水路の庭'],
+  [BarracksMiddle,'barracks','種で主塔(2つの型)が変わる。文化で門と城壁と塔の形が変わる'],
+  [LearningMiddle,'learning','種で講堂(2つの型)が変わる。文化でイーワーンと丸屋根の形が変わる。大は門の左右の塔'],
+  [SpectacleMiddle,'spectacle','中は種で浴場の丸屋根の並び(2つの型)、大は種で広場の地面(ポロの場か市の日)が変わる。文化で形と見物の高殿が変わる']].flatMap(([K,t,why])=>['M','L'].map(st=>({id:'big:'+t+':'+K.family+':'+st,name:K.stageNames[st]+'・'+K.name_.split('(')[0],cult:K.cultures,stage:st,varies:true,
  why:()=>why,make(seed,o={}){return bigRecipe(K,seed,{culture:o.culture||K.cultures[0],stage:st})}})))];

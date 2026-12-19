@@ -159,4 +159,6 @@ for(const c of MCU){const n=CN(c);
  for(const t of['a','b'])P(`inM_${c}_kiosk_${t}`,`中庭の${{me:{a:'小さな礼拝所',b:'泉の亭'},mea:{a:'井戸と水桶',b:'椰子と池'},in:{a:'柱の亭(バーラーダリー)',b:'段の池'}}[c][t]}`,{me:{a:'アーチの台の上の丸屋根の小さな礼拝所(5m角)',b:'八角の水盤と8本の柱の丸屋根の亭'},mea:{a:'土の井戸と木の釣瓶の枠、水桶',b:'四角い池と椰子2本'},in:{a:'大理石の台の上の12本の柱と小亭',b:'段のある池と四隅の小亭'}}[c][t],`${n}の隊商宿の中庭`,B=>kiosk(B,c,t));
  P(`inM_${c}_L_tower`,`隊商宿の角の塔(${n})`,'径5m・高さ10mの丸い塔と胸壁',`${n}の隊商宿の角の塔`,B=>cornerTower(B,c));
  P(`inM_${c}_L_stable`,`厩の棟(${n})`,'長さ36m・奥行き6m、1階の大きなアーチの厩と飼い葉桶、2階の客の部屋',`${n}の隊商宿の厩`,B=>stableRange(B,c,36,6))}
+// 次の回の部品(屋敷・砦・学院・浴場)が使う形の道具
+export {pegs,hallDome,hallKonak,hallTalar,hallQasr,hallDiwan,hallMahal,kiosk,cornerTower};
 export const TOWNBIG_KIT10_IDS=Object.freeze(ids);
