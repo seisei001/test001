@@ -40,6 +40,8 @@ import './townbig_kit5.js';
 import './townbig_kit6.js';
 // 12-19 第7回: 学び(学寮と学院)と催し(浴場・芝居小屋・円形闘技場)・西の族(仕様 0-17-7)
 import './townbig_kit7.js';
+// 12-19 第8回: 政・交易・宿・東アジアの族(役所・蔵の並びと問屋・旅籠と本陣。仕様 0-17-8)
+import './townbig_kit8.js';
 // 12-17 動的メンバー部品コンテナ(注文部品)の作り手。設計は part_container.md、項目 m-partcontainer
 import './part_kinds.js';
 import './town_kit14.js';

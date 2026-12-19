@@ -152,3 +152,4 @@ part('fe_court','伽藍の中庭(白い砂利・36×32m)','回廊の中に敷く
 export const TOWNBIG_KIT2_IDS=Object.freeze(['fe_hall_S_iri','fe_hall_S_yose','fe_hall_S_hogyo','fe_gate_S_shi','fe_gate_S_mune','fe_lantern','fe_path8',
  'fe_hall_M_iri','fe_hall_M_moko','fe_gate_M_ro','fe_gate_M_hak','fe_bell_M_hak','fe_bell_M_open','fe_pag5','fe_pag3','fe_pag_stone3','fe_pag_brick',
  'fe_hall_L_moko','fe_hall_L_jyu','fe_hall_L_kodo','fe_gate_L_nan','fe_gate_L_tri','fe_cor4','fe_cor_corner','fe_court']);
+export {skirt,frame,base};
