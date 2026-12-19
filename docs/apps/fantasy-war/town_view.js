@@ -8,7 +8,6 @@ import {Town, Range, Village, Hamlet, House, River, Moat, CityWall, Gate, StoneB
 import {loadHouses, recipeFor, makeKeyMat, collect, meshes, bounds, fromRecipe} from './house_build.js';
 import * as CL from './castle_lib.js';
 import {bigRecipe, bigClassFor} from './townbig_mono.js';
-import {fromRecipe} from './recipe.js';
 // 大きな建物(働きの器)の型を、役と街の文化から選ぶ(無ければ西の族)。外形は組まずに declare() で答える(12-19 敷地を先に取る)
 const bigClass = (role, cul) => bigClassFor(role.slice(4), cul);   // 系統と文化から型を選ぶ(部品の側の口・12-19 m-townparts の問い1)
 export const bigFootFor = cul => (role, st) => { const C = bigClass(role, cul); if (!C) return null; const S = C.declare().stages[st]; return S ? {w: S.w, d: S.d[1]} : null; };
