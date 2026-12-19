@@ -78,15 +78,23 @@ async function drawTown(THREE, town, o, g = {}) {
   const HT = await houseTypes(THREE, o.renderer, o.look), TYPES = HT.types, atlas = HT.atlas, useIds = [...new Set(TYPES.map(t => t.id))];
   const fitType = (l, i) => { const n = TYPES.length; for (let k = 0; k < n; k++) { const t = TYPES[(i * 7 + k * 3 + town.seed) % n]; if (t.w <= l.w + 1 && t.d <= l.d + 1) return t; } return null; };
   const near = g.near ?? o.near ?? 80; const HS = town.all(House).map(h => [Math.hypot((h.m.poly[0][0] + h.m.poly[2][0]) / 2, (h.m.poly[0][1] + h.m.poly[2][1]) / 2), h]).sort((a, b) => a[0] - b[0]);
-  const realG = {}, bb = []; let nReal = 0, noFit = 0;
+  // 家は種で大きさと間取りが変わる(組む決まり・間取り・丸ごとの家の大きさ)。作り置きの型が区画に入らない時は、城の町(castle_town.html)と同じく、
+  // 文化の家クラスの別の種を試して区画に入る家を探す(縮めない・12-19 05:59 決定)。見つかった家は実体で置く
+  const IDS = await cultureHouses(o.look || 'fant'); let CAT = null;
+  const fitSeed = (l, i) => {                           // 家クラス×種1〜6の外形の一覧を1度だけ作り、区画に入る物からくじで選ぶ(組むのは1軒2ms ほど)
+    if (!CAT) { CAT = []; for (const id of IDS) for (let sd = 1; sd <= 6; sd++) { try { const b = house(id, sd)[1]; CAT.push({id, sd, b, w: b[1] - b[0], d: b[3] - b[2], h: b[4], seeded: true}); } catch (e) {} } }
+    const ok = CAT.filter(t => t.w <= l.w + 1 && t.d <= l.d + 1); if (!ok.length) return null;
+    ok.sort((a, b) => b.w * b.d - a.w * a.d); const top = ok.slice(0, Math.max(3, Math.ceil(ok.length / 3)));   // 区画をよく埋める大きめの家から
+    return top[(i * 7 + town.seed) % top.length]; };
+  const realG = {}, bb = []; let nReal = 0, noFit = 0, nSeeded = 0;
   HS.forEach(([, h], rank) => {
-    const l = h.m, t = fitType(l, l.i); if (!t) { noFit++; return; }
+    const l = h.m; let t = fitType(l, l.i); if (!t && IDS.length) { t = fitSeed(l, l.i); if (t) nSeeded++; } if (!t) { noFit++; return; }
     const f = l.face, ry = Math.atan2(f[0], f[1]);           // 家の正面(+z)を道へ向ける
     const fx = l.poly[0][0] + (l.poly[1][0] - l.poly[0][0]) / 2, fz = l.poly[0][1] + (l.poly[1][1] - l.poly[0][1]) / 2;
     const ax = [Math.cos(ry), -Math.sin(ry)], cxh = (t.b[0] + t.b[1]) / 2;
     const x = fx - f[0] * (t.b[3] + 0.5) - ax[0] * cxh, z = fz - f[1] * (t.b[3] + 0.5) - ax[1] * cxh;
     h.placed = {id: t.id, sd: t.sd, x, z, ry};
-    if (rank < near) { collect(house(t.id, t.sd)[0], realG, null, {x, y: Y(x, z), z, ry, shade: 0.94 + ((l.i * 31) % 13) / 100}); nReal++; }
+    if (rank < near || t.seeded) { collect(house(t.id, t.sd)[0], realG, null, {x, y: Y(x, z), z, ry, shade: 0.94 + ((l.i * 31) % 13) / 100}); nReal++; }
     else { const cx = x + (ax[0] * cxh + f[0] * (t.b[2] + t.b[3]) / 2), cz = z + (ax[1] * cxh + f[1] * (t.b[2] + t.b[3]) / 2); bb.push([cx, cz, ry, TYPES.indexOf(t), Y(cx, cz)]); }
   });
   const real = new THREE.Group(); const tri = meshes(THREE, realG, keyMat, real); G.add(real);
@@ -137,7 +145,7 @@ async function drawTown(THREE, town, o, g = {}) {
   const lm = new THREE.Group(); meshes(THREE, lmG, keyMat, lm); G.add(lm);
   const T1 = performance.now(); const C = town.check(), W = town.walkGrid(); const tWalk = performance.now() - T1;
   let walk = 0; for (const v of W.g) if (v === 1) walk++;
-  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri, baked: HT.baked, props: nProp, big: nBig, bigFail, castleTri: ctri, check: C, walkCells: walk, walkKm2: +(walk * W.cell * W.cell / 1e6).toFixed(3), nodes: [...town.walk()].length, ms: {tree: 0, walk: Math.round(tWalk)}};
+  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri, baked: HT.baked, props: nProp, seeded: nSeeded, big: nBig, bigFail, castleTri: ctri, check: C, walkCells: walk, walkKm2: +(walk * W.cell * W.cell / 1e6).toFixed(3), nodes: [...town.walk()].length, ms: {tree: 0, walk: Math.round(tWalk)}};
   G.userData.ext = ext;
   return G;
 }
