@@ -117,6 +117,12 @@ def chronicle(S, Y):
         elif k == '恋': body.append(love_line(e, lv))
         elif k == '婚姻の和議': body.append('- %d年: 姫の故郷%sと、婚姻による和議を結ぶ。' % (y, e[3]))
         elif k == '包囲網': body.append('- %d年: **包囲網**。急に伸びた主人公の国を恐れ、%sが手を結んで攻め寄せる。' % (y, '・'.join(e[3])))
+        elif k == '大事件':
+            t = e[2]
+            if t == '謀反': body.append('- %d年: **謀反**。勝ち続けて驕った国で、%s(%s)が%d領邦を率いて背き、%sを名乗る。' % (y, e[3], e[4], e[5], e[6]))
+            elif t == '暗殺未遂': body.append('- %d年: **暗殺未遂**。%sの王が刺客に襲われ、深手を負う。国中が浮き足立つ。' % (y, e[3]))
+            elif t == '大天災': body.append('- %d年: **大天災**。%sが都の%sを襲い、民の三分の一が失われる。' % (y, e[3], e[4]))
+            elif t == '宿敵の再起': body.append('- %d年: **宿敵の再起**。死んだと思われた%sが、再び兵を挙げる。' % (y, e[3]))
         elif k == '天災' and me in e[4]: body.append('- %d年: %sが%sを襲い、国が揺れる。' % (y, e[2], e[3]))
         elif k in ('宿敵', '盟友') and me in (e[2], e[3]):
             o = e[3] if e[2] == me else e[2]; c = others.get(o)
@@ -139,6 +145,7 @@ def chronicle(S, Y):
         elif k == '再起' and e[2] == rvn: body.append('- %d年: ライバル%sが再び旗揚げする。' % (y, rv['name']))
         elif k == '汚名を着せられる' and e[3] == '主人公': body.append('- %d年: 身を寄せた国の主君にも疎まれ、汚名を着せられる。主人公はまたも跳ね除ける。' % y)
         elif k == '名前持ちが死ぬ' and e[2] == rv['name']: body.append('- %d年: ライバル%sが世を去る。' % (y, rv['name']))
+    foe_k = lambda b: '宿敵' if b.get('宿敵') else b['相手']
     G = []
     def flush(G):
         if len(G) >= 3: body.append(group_line(G, rv['name'])); return
@@ -147,7 +154,7 @@ def chronicle(S, Y):
             if b['窮地'] or b['宿敵'] or (b.get('都') and not b['勝ち']) or (close and b.get('作戦') and b['成否']) or (close and abs(b['取った']) >= 3):
                 body.append(battle_line(y, b, rv['name']))
     for y, b in bats:                                                                 # 同じ相手との連戦(3年以内)は1つの攻防にまとめる
-        if G and (b['相手'] != G[-1][1]['相手'] or y - G[-1][0] > 3): flush(G); G = []
+        if G and (foe_k(b) != foe_k(G[-1][1]) or y - G[-1][0] > 3): flush(G); G = []
         G.append((y, b))
     if G: flush(G)
     for y, (a, b, c) in sorted(agg.items()):

@@ -196,6 +196,9 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
     def cohesion():
         k_ = len(nat); C = np.hypot(np.bincount(own, pop * np.cos(th), k_), np.bincount(own, pop * np.sin(th), k_))
         P = np.bincount(own, pop, k_); return C / np.maximum(P, 1), P
+    def streak(bt):
+        if PC is None: return
+        PC['streak'] = PC.get('streak', 0) + 1 if bt['勝ち'] else 0
     def love_risk(bt, y):                                                             # 窮地で敗れると、恋人を失うことがある
         lv = PC.get('love') if PC else None
         if lv and lv['met'] is not None and not lv['lost'] and bt['窮地'] and not bt['勝ち'] and rng.random() < 0.25:
@@ -445,6 +448,37 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                     x['gov'] = []
                 idx = own == k; th[idx] += rng.normal(0, 0.6 * max(0, 1 - x['ch']), idx.sum())
                 if tg: ev.append([y, tg, x['name'], round(x['ch'], 2), round(x['wis'], 2)])
+        if PC is not None and PC['king'] >= 0 and nat[PC['king']]['alive'] and not PC.get('dead') \
+                and PC.get('streak', 0) >= 6 and y - PC.get('ev_y', -99) >= 15 and rng.random() < 0.3:   # 大事件: 勝ち続ける主人公に、たまの大事件(12-19 年代記の限界)
+            hk_ = PC['king']; ii = np.nonzero(own == hk_)[0]; kd = ['謀反', '暗殺未遂', '大天災', '宿敵の再起'][int(rng.integers(4))]
+            if kd == '宿敵の再起' and (len(CHARS) < 2 or CHARS[1].get('dead')): kd = '謀反'
+            if kd == '謀反':
+                cand = [t_ for t_ in PC['band'] if t_['忠義'] == '呂布型'] or PC['band']
+                if cand and len(ii) >= 6:
+                    t_ = max(cand, key=lambda z: z['才']); PC['band'].remove(t_)
+                    u0 = int(rng.choice([u for u in ii if u != nat[hk_]['cap']])); r = ii[np.argsort(hop[u0, ii])][:max(2, len(ii) // 3)]
+                    r = np.array([u for u in r if u != nat[hk_]['cap']])
+                    k2 = new_nation(r, y, '独立', nat[hk_]['name']); nat[k2]['name'] = '%sの国' % t_.get('名', '謀反人')
+                    nat[k2]['ch'] = max(nat[k2]['ch'], 1.0); wars[(k2, hk_)] = y + 10
+                    ev.append([y, '大事件', '謀反', t_.get('名', '?'), t_['得意'], int(len(r)), nat[k2]['name']])
+            elif kd == '暗殺未遂':
+                nat[hk_]['ch'] *= 0.6; th[ii] += rng.normal(0, 0.4, len(ii)); ev.append([y, '大事件', '暗殺未遂', nat[hk_]['name']])
+            elif kd == '大天災':
+                cp = nat[hk_]['cap']; hit = np.nonzero(hop[cp] <= 2)[0]; pop[hit] *= 0.65; th[hit] += rng.normal(0, 0.8, len(hit))
+                ev.append([y, '大事件', '大天災', DISASTER[int(rng.integers(len(DISASTER)))][0], placenm[cp]])
+            else:
+                rv_ = CHARS[1]
+                if rv_['king'] >= 0 and nat[rv_['king']]['alive']:
+                    nat[rv_['king']]['ch'] = max(nat[rv_['king']]['ch'], 1.4); wars[(rv_['king'], hk_)] = y + 10; coal[rv_['king']] = y + 10
+                else:
+                    nb = [u for u in np.nonzero((hop[nat[hk_]['cap']] >= 2) & (hop[nat[hk_]['cap']] <= 5))[0] if own[u] != hk_]
+                    if nb:
+                        u0 = int(rng.choice(nb)); caps_ = set(x_['cap'] for x_ in nat if x_['alive']); cc = np.array([u for u in np.nonzero(own != hk_)[0] if u not in caps_])               # 再起は大きく: 主人公の国の3分の1ほどを、まわりの国々から切り取る
+                        r = cc[np.argsort(hop[u0, cc])][:max(4, len(ii) // 3)]
+                        k2 = new_nation(r, y, '独立', nat[int(own[u0])]['name']); nat[k2].update(name='%sの国' % rv_['name'], ch=1.4, pc=True, char=1, age=15 + y)
+                        rv_['king'] = k2; wars[(k2, hk_)] = y + 10; coal[k2] = y + 10
+                ev.append([y, '大事件', '宿敵の再起', rv_['name']])
+            PC['ev_y'] = y; PC['streak'] = 0
         C, P = cohesion()
         T = np.array([x['pool'] for x in nat]) + np.bincount(own, tau * MAGIC * np.maximum(np.cos(th), 0), len(nat)) * np.array([0.3 + 0.7 * max(x['wis'], 0) for x in nat])
         att_k = np.array([max(x['ch'], 0) * max(0.5 + x['wis'], 0.05) for x in nat]); mult = np.ones(len(nat)); mmag = np.ones(len(nat))   # mmag=魔導士の分
@@ -571,14 +605,14 @@ def run(R, seed, Y, snaps=(), hero=None, pc=False):
                     take = bord[:1 + int(min(true, 3)) + int(max(nat[att]['ch'], 0))]; own[take] = att; th[take] = rng.normal(0, 0.5, len(take)); pop[take] *= 0.95
                     nat[att]['won'] = y
                     ev.append([y, '戦', nat[att]['name'], nat[dfn]['name'], '勝ち', len(take), '見込み違い' if true < 1 else ''])
-                    if bt is not None: bt.update(勝ち=bool(bt['攻め']), 取った=len(take) if bt['攻め'] else -len(take), 都=bool(nat[dfn]['cap'] in take)); ev.append([y, '合戦', bt]); love_risk(bt, y)
+                    if bt is not None: bt.update(勝ち=bool(bt['攻め']), 取った=len(take) if bt['攻め'] else -len(take), 都=bool(nat[dfn]['cap'] in take)); ev.append([y, '合戦', bt]); love_risk(bt, y); streak(bt)
                     if not (own == dfn).any(): nat[dfn]['alive'] = False; ev.append([y, '滅亡', nat[dfn]['name'], nat[att]['name']])
                     elif nat[dfn]['cap'] in take:
                         ii = np.nonzero(own == dfn)[0]; nat[dfn]['cap'] = int(ii[np.argmax(pop[ii])])
                 else:
                     nat[att]['ch'] *= 0.9; idx = own == att; th[idx] += rng.normal(0, 0.3, idx.sum())
                     ev.append([y, '戦', nat[att]['name'], nat[dfn]['name'], '負け', 0, '見込み違い' if true < 1 else ''])
-                    if bt is not None: bt.update(勝ち=bool(not bt['攻め']), 取った=0, 都=False); ev.append([y, '合戦', bt]); love_risk(bt, y)
+                    if bt is not None: bt.update(勝ち=bool(not bt['攻め']), 取った=0, 都=False); ev.append([y, '合戦', bt]); love_risk(bt, y); streak(bt)
         for e in ents:                                                               # 浮遊島から、地脈に沿って離れた国も攻める
             o = e['owner']
             if e['kind'] != '浮遊島' or e.get('gone') or o is None or not nat[o]['alive'] or rng.random() > 0.3: continue
