@@ -374,7 +374,31 @@ export const MATERIALS={
  shield_oc_koru:{n:'コルの盾(オセアニア)',tex:'shield_oc_koru',col:0x6a4028,tile:0.9},
  rug_cn_cloud:{n:'雲文の絨毯(中国)',tex:'rug_cn_cloud',col:0x22447a,tile:2},
  rug_bt_knot:{n:'吉祥結びの絨毯(ブータン)',tex:'rug_bt_knot',col:0x8a2222,tile:2},
- tapestry_me_girih:{n:'幾何学星の壁掛け(中東)',tex:'tapestry_me_girih',col:0x1f6a6a,tile:1.6}
+ tapestry_me_girih:{n:'幾何学星の壁掛け(中東)',tex:'tapestry_me_girih',col:0x1f6a6a,tile:1.6},
+ sign_eub_tile:{n:'瓦屋の看板(欧州煉瓦)',tex:'sign_eub_tile',col:0xa03a22,tile:1},
+ sign_kr_paper:{n:'韓紙屋の看板(朝鮮)',tex:'sign_kr_paper',col:0xe8dcc0,tile:1},
+ sign_mea_salt:{n:'塩屋の看板(砂漠)',tex:'sign_mea_salt',col:0xd9a44a,tile:1},
+ sign_af_beads:{n:'ビーズ屋の看板(アフリカ)',tex:'sign_af_beads',col:0x6a3a22,tile:1},
+ sign_ne_amber:{n:'琥珀屋の看板(北欧)',tex:'sign_ne_amber',col:0xc97a1a,tile:1},
+ sign_ru_honey:{n:'蜂蜜屋の看板(ロシア)',tex:'sign_ru_honey',col:0xb03a22,tile:1},
+ sign_tb_wool:{n:'毛糸屋の看板(チベット)',tex:'sign_tb_wool',col:0x8a2222,tile:1},
+ sign_id_rattan:{n:'籐細工屋の看板(インドネシア)',tex:'sign_id_rattan',col:0xa8743a,tile:1},
+ tapestry_alp_edelweiss:{n:'エーデルワイスの壁掛け(アルプス)',tex:'tapestry_alp_edelweiss',col:0x22447a,tile:1.6},
+ tapestry_gr_olive:{n:'オリーブの壁掛け(ギリシャ)',tex:'tapestry_gr_olive',col:0xe8e0c8,tile:1.6},
+ tapestry_id_wave:{n:'波のバティック壁掛け(インドネシア)',tex:'tapestry_id_wave',col:0x1f3a6a,tile:1.6},
+ tapestry_eu_castle:{n:'城の壁掛け(欧州の石)',tex:'tapestry_eu_castle',col:0x7a2222,tile:1.6},
+ glass_an_sun:{n:'太陽の色ガラス(アンデス)',tex:'glass_an_sun',col:0xd98a1a,tile:1.6},
+ glass_oc_shell:{n:'貝の色ガラス(オセアニア)',tex:'glass_oc_shell',col:0x1f7a9a,tile:1.6},
+ shutter_ru_painted:{n:'花の彩色雨戸(ロシア)',tex:'shutter_ru_painted',col:0x2a6a3a,tile:1.4},
+ shutter_mea_palm:{n:'椰子編みの雨戸(砂漠)',tex:'shutter_mea_palm',col:0xc9a44a,tile:1.4},
+ curtain_af_kente:{n:'ケンテ布のカーテン(アフリカ)',tex:'curtain_af_kente',col:0xc9a23a,tile:1.5},
+ curtain_an_wool:{n:'毛織物のカーテン(アンデス)',tex:'curtain_an_wool',col:0xa03a4a,tile:1.5},
+ shield_eub_tower:{n:'煉瓦塔の盾(欧州煉瓦)',tex:'shield_eub_tower',col:0x22447a,tile:0.9},
+ shield_kr_taegeuk:{n:'太極の盾(朝鮮)',tex:'shield_kr_taegeuk',col:0xe8e4da,tile:0.9},
+ rug_ne_rune:{n:'ルーン文の絨毯(北欧)',tex:'rug_ne_rune',col:0x8a2222,tile:2},
+ rug_id_ikat:{n:'イカットの絨毯(インドネシア)',tex:'rug_id_ikat',col:0x22447a,tile:2},
+ wallpanel_id_carved:{n:'チーク彫刻の壁板(インドネシア)',tex:'wallpanel_id_carved',col:0x8a5a2a,tile:1.6},
+ notice_gr_games:{n:'競技祭の掲示板(ギリシャ)',tex:'notice_gr_games',col:0x22447a,tile:1.2}
 };
 
 // ---- 文化の表(決定 21:54: 1つの表にしてつなぐ) ----
