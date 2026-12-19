@@ -26,7 +26,7 @@ export class Town extends Node {
     for (const [layer, idx] of byLayer) kids.push(new District(this, {layer: P.layers[layer], idx, wealth: m.wealth}, this.seed ^ (layer * 7919)));
     return kids;
   }
-  makePlan() { const m = this.m; return planTown({seed: this.seed, stage: m.stage, pop: m.pop, story: m.story, castle: m.castle}); }
+  makePlan() { const m = this.m; return planTown({seed: this.seed, stage: m.stage, pop: m.pop, story: m.story, castle: m.castle, bigFoot: m.bigFoot}); }
   get pos() { return this.m.pos || [0, 0]; }        // 範囲の中の位置(m)。真ん中の街が [0,0]
   destruct() { super.destruct(); this.plan = null; this._walk = null; }
   // 合計の約束(0-1 ⑤): 子を足すと親のメンバーに合うか
