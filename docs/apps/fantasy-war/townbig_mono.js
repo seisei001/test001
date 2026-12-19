@@ -61,6 +61,7 @@ export class BigBuilding extends Mono{
  plan(){const C=this.constructor,cons=this.cons,lot=cons.lot,order=['L','M','S'];
   const fitsN=st=>{const S=C.stages[st];if(!lot)return S.n[1];if(lot.w<S.w)return-1;return Math.min(S.n[1],Math.floor((lot.d-S.fixed)/S.bay+1e-9))};
   let st=this.m.stage||cons.stage;
+  if(st&&!C.stages[st])return{fail:true,why:'段 '+st+' は無い('+C.type+' の段は '+Object.keys(C.stages).join('・')+')'};
   if(st){if(fitsN(st)<C.stages[st].n[0])return{fail:true,why:'区画に入らない('+C.type+' の段 '+st+' は 幅'+C.stages[st].w+'m・奥行き'+(C.stages[st].fixed+C.stages[st].bay*C.stages[st].n[0])+'m から)'}}
   else{st=order.find(s=>C.stages[s]&&fitsN(s)>=C.stages[s].n[0]);if(!st)return{fail:true,why:'区画に入らない(いちばん小さい段も入らない)'}}
   const S=C.stages[st],hi=fitsN(st),roll=dice(mixSeed(this.seed,'n'));
@@ -258,6 +259,64 @@ export class FaithFantasy extends BigBuilding{
  layout(seat,c,i,n){const P=this.T[this.st],q=P.p[seat.name](c,i,n);return{at:[q[0],q[3]||0,q[1]+P.d],ry:q[2]||0,mat:this.pal}}
 }
 
+// ---- 市場町の組・西の族: 政(市庁舎)・交易(大倉庫と取引所)・宿(宿屋と馬車宿)。部品は townbig_kit5.js ----
+// 小の段は家や今ある街の物(村長の家・市場の館と計量所・家の宿)なので、この3つは中と大だけを持つ(仕様 0-17 の表)。
+// 様式の印(石 stone・木骨 timber・煉瓦の段の妻 brick・寄棟 hip)は、主の棟が持ち(has)、同じ建物の一間はその印を要る(needs)ので混ぜない。
+// 似合い方: 煉瓦の欧州(eub)と北欧(ne)は煉瓦の段の妻、アルプス(alp)とロシア(ru)は木骨と玉ねぎの頂、欧州の石(eu)は石と尖り屋根が重い。材料は PAL で塗り替える
+const MKT=['eu','eub','alp','ne','ru','fant'];
+const wc=(id,role,cultures,o={})=>BIG_REG.add({kind:'part',id,role,family:'west',paint:true,cultures,...o});
+const STY={stone:['eu','eub','ne','fant','ru'],timber:['alp','ne','eu','ru'],hip:['eu','fant','ru'],brick:['eub','ne','eu']};
+for(const st of ['M','L']){for(const s of ['stone','timber','hip'])wc('cv_'+st+'_hall_'+s,'civic:'+st+':hall',STY[s],{has:[s],front:{stone:10,timber:10,hip:10}[s]});
+ wc('cv_'+st+'_bel_spire','civic:'+st+':belfry',['eu','eub','ne','fant']);wc('cv_'+st+'_bel_cupola','civic:'+st+':belfry',['alp','ru','eu']);wc('cv_'+st+'_bel_turret','civic:'+st+':belfry',['eu','eub','ne'])}
+wc('cv_gh_step','civic:guild',['eub','ne','eu']);wc('cv_gh_curve','civic:guild',['eu','fant']);wc('cv_gh_timber','civic:guild',['alp','ne','ru','eu']);
+for(const s of ['brick','timber','stone']){const N={needs:[s]};wc('tw_M_front_'+s,'trade:M:front',STY[s],{has:[s]});wc('tw_M_bay_'+s,'trade:M:bay',STY[s],N);wc('tw_M_back_'+s,'trade:M:back',STY[s],N);
+ wc('tw_L_ex_'+s,'trade:L:exchange',STY[s],{has:[s]});wc('tw_L_row_'+s,'trade:L:row',STY[s],N)}
+wc('tw_yard','trade:yard',MKT);wc('tw_L_gate','trade:L:gate',MKT);wc('tw_L_court','trade:L:court',MKT);
+wc('in_M_main_timber','inn:M:main',['alp','ne','eu','ru']);wc('in_M_main_stone','inn:M:main',['eu','eub','fant','ru']);wc('in_M_main_plaster','inn:M:main',['alp','eu']);
+wc('in_M_stable_timber','inn:M:stable',['alp','ne','eu','ru']);wc('in_M_stable_stone','inn:M:stable',['eu','eub','fant','ne']);
+wc('in_M_barn','inn:M:barn',MKT);wc('in_M_wall','inn:M:wall',MKT);wc('in_well','inn:well',MKT);wc('in_trough','inn:trough',MKT);wc('in_yard','inn:M:yard',MKT);
+wc('in_L_front_timber','inn:L:front',['alp','ne','eu','ru']);wc('in_L_front_stone','inn:L:front',['eu','eub','fant','ru']);wc('in_L_stable','inn:L:side',MKT);wc('in_L_rooms','inn:L:side',MKT);
+wc('in_L_barn','inn:L:barn',MKT);wc('in_L_yard','inn:L:yard',MKT);
+// 政: 市庁舎(中)→ 市庁舎とギルド会館(大)。本館の妻を表に向け、その前に鐘楼(大は鐘楼の左右にギルドハウス2軒)
+export class CivicWest extends BigBuilding{
+ static type='big:civic:west';static role='big:civic';static family='west';static cultures=MKT;
+ static name_='政の系統・西(市庁舎・市庁舎とギルド会館)';static stageNames={M:'市庁舎(中)',L:'市庁舎とギルド会館(大)'};
+ static arch='街の大きな建物・政の系統(西)。手本はフランドルとドイツの市庁舎(1階が市のアーケード・上が議場・前に鐘楼)、大はブルッヘの鐘楼とブリュッセルのギルドハウス。大きさは街の中規模に縮めた見立て(parts_spec 0-17-5)';
+ static stages={M:{w:18,bay:1,n:[1,1],fixed:27,h:32.5},L:{w:24,bay:1,n:[1,1],fixed:35,h:52.5}};
+ get seatList(){const st=this.st||'M',r=k=>'civic:'+st+':'+k;const L=[{name:'本館',role:r('hall')},{name:'鐘楼',role:r('belfry')}];
+  if(st==='L')L.push({name:'ギルドハウス',role:'civic:guild',count:2});return L}
+ layout(seat,c,i){const mat=this.pal,o=(x,z)=>({at:[x,0,z],mat});
+  if(this.st==='M'){const H=-3.05;if(seat.name==='本館')return o(0,H);return o(0,H+13)}
+  const H=-4.05;if(seat.name==='本館')return o(0,H);if(seat.name==='鐘楼')return o(0,H+17);return o(i?7.25:-7.25,H+17)}
+}
+// 交易: 大倉庫(中・妻を道に向けた倉。一間の数は種と区画で変わる)→ 取引所と倉の列(大・中庭を倉が囲む)
+export class TradeWest extends BigBuilding{
+ static type='big:trade:west';static role='big:trade';static family='west';static cultures=MKT;
+ static name_='交易の系統・西(大倉庫・取引所と倉の列)';static stageNames={M:'大倉庫(中)',L:'取引所と倉の列(大)'};
+ static arch='街の大きな建物・交易の系統(西)。手本はハンザの倉(リューベックとアムステルダムの妻を道に向けた倉)とアントウェルペンの取引所(中庭を倉が囲む)。大きさは街の中規模に縮めた見立て(parts_spec 0-17-5)';
+ static stages={M:{w:15,bay:5,n:[4,6],fixed:9,h:21.5},L:{w:32,bay:5,n:[4,6],fixed:15,h:22}};
+ get seatList(){const st=this.st||'M';if(st==='M')return[{name:'表の妻',role:'trade:M:front'},{name:'倉の一間',role:'trade:M:bay',count:o=>o.n,group:'bay'},{name:'奥の妻',role:'trade:M:back'},{name:'荷の置き場',role:'trade:yard'}];
+  return[{name:'取引所',role:'trade:L:exchange'},{name:'倉の列',role:'trade:L:row',count:o=>2*o.n,group:'row'},{name:'中庭',role:'trade:L:court',count:o=>o.n,group:'court'},{name:'奥の門',role:'trade:L:gate'}]}
+ layout(seat,c,i){const mat=this.pal,n=this.n,o=(x,z,ry=0)=>({at:[x,0,z],ry,mat});
+  if(this.st==='M'){const len=9+5*n,zf=len/2-6.5;if(seat.name==='荷の置き場')return o(0,zf+3);if(seat.name==='表の妻')return o(0,zf-.5);if(seat.name==='倉の一間')return o(0,zf-1-2.5-5*i);return o(0,zf-1-5*n-.5)}
+  const len=15+5*n,ze=len/2-7.2;if(seat.name==='取引所')return o(0,ze);if(seat.name==='中庭')return o(0,ze-6-2.5-5*i);
+  if(seat.name==='倉の列'){const k=i%n,r=i>=n;return o(r?11:-11,ze-6-2.5-5*k,r?180:0)}return o(0,ze-6-5*n-.5)}
+}
+// 宿: 宿屋(中・表の棟と厩と車小屋が中庭を囲む。厩が左か右かは種)→ 馬車宿(大・4つの棟が中庭を囲む)
+export class InnWest extends BigBuilding{
+ static type='big:inn:west';static role='big:inn';static family='west';static cultures=MKT;
+ static name_='宿の系統・西(宿屋・馬車宿)';static stageNames={M:'宿屋(中)',L:'馬車宿(大)'};
+ static arch='街の大きな建物・宿の系統(西)。手本は英国とドイツの馬車宿(表の棟の真ん中を馬車が抜けるアーチ・中庭・厩・回廊のある客室の棟)。大きさは街の中規模に縮めた見立て(parts_spec 0-17-5)';
+ static stages={M:{w:23,bay:1,n:[1,1],fixed:27,h:16.5},L:{w:33,bay:1,n:[1,1],fixed:33,h:17.5}};
+ pickLayout(st){return dice(mixSeed(this.seed,'mirror'))()<.5?1:-1}
+ get seatList(){const st=this.st||'M';if(st==='M')return[{name:'表の棟',role:'inn:M:main'},{name:'厩',role:'inn:M:stable'},{name:'車小屋',role:'inn:M:barn'},{name:'塀',role:'inn:M:wall'},
+  {name:'中庭',role:'inn:M:yard'},{name:'井戸',role:'inn:well'},{name:'水桶',role:'inn:trough'}];
+  return[{name:'表の棟',role:'inn:L:front'},{name:'左の棟',role:'inn:L:side'},{name:'右の棟',role:'inn:L:side'},{name:'奥の車庫',role:'inn:L:barn'},{name:'中庭',role:'inn:L:yard'},{name:'井戸',role:'inn:well'},{name:'水桶',role:'inn:trough'}]}
+ layout(seat,c,i){const mat=this.pal,m=this.lay||1,o=(x,z,ry=0)=>({at:[x*m,0,z],ry,mat});
+  if(this.st==='M'){const d=-.45;const P={表の棟:[0,8.5],厩:[-8,-3.5,m>0?0:180],車小屋:[3,-10.5],塀:[10.7,-2],中庭:[2.7,-2],井戸:[3,-1],水桶:[-3.2,-5,90]}[seat.name];return o(P[0],P[1]+d,P[2]||0)}
+  const P={表の棟:[0,11.5],左の棟:[-12.5,-1,m>0?0:180],右の棟:[12.5,-1,m>0?180:0],奥の車庫:[0,-12.5],中庭:[0,-1],井戸:[0,-1],水桶:[-7.4,-4,90]}[seat.name];return o(P[0],P[1]-.45,P[2]||0)}
+}
+
 // ---- 作業台と街から使う口 ----
 // 作業台(parts_bench.html)は「段ごとの型」を1つずつ並べ、種で見比べる。make(種,{culture}) → {rec, src}(家と城のクラスと同じ口)
 const STN={S:'礼拝堂(小)',M:'教区の教会(中)',L:'大聖堂(大)'};
@@ -267,8 +326,8 @@ export function bigRecipe(Cls,seed,{culture=Cls.cultures[0],stage,lot,built}={})
   model:{arch:Cls.arch,photos:[],checked:''}});
  rec.culture=culture;
  const top=o.members?Object.entries(o.members).filter(([k,v])=>v.length).slice(0,3).map(([k,v])=>k+'='+v[0].id).join('・'):'';
- return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
-export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy];
+ return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:Cls===TradeWest?'・倉の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
+export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest];
 // 文化 → その文化の信仰の系統のクラス(街の側が「この街の信仰の建物」を選ぶ口)。似合う文化を持つクラスを先に、無ければ形の族(mono_inventory.mjs の FAMILY)で決める
 const FAM_OF={east:['jp','cn','kr','id'],middle:['me','mea','in','tb','bt'],fantasy:['fant','dark','wood']};
 export function faithClassFor(culture){const C=[FaithEast,FaithMiddle,FaithFantasy,FaithWest].find(K=>K.cultures.includes(culture)&&K!==FaithWest);if(C)return C;
@@ -285,4 +344,8 @@ export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:
  make(seed,o={}){return bigRecipe(FaithMiddle,seed,{culture:o.culture||'me',stage:st})}})),
  ...['S','M','L'].map(st=>({id:'big:faith:fantasy:'+st,name:FaithFantasy.stageNames[st]+'・信仰の系統・異世界',cult:FaithFantasy.cultures,stage:st,varies:true,
  why:()=>'文化で形が変わる(白亜=光の神殿・黒い石=影の神殿・木と石=森の神殿)。種で主の建物の形・塔の数と形・小の尖塔の有る無しが変わる',
- make(seed,o={}){return bigRecipe(FaithFantasy,seed,{culture:o.culture||'fant',stage:st})}}))];
+ make(seed,o={}){return bigRecipe(FaithFantasy,seed,{culture:o.culture||'fant',stage:st})}})),
+ ...[[CivicWest,'civic','種で本館の様式(石の段の妻・木骨・寄棟)・鐘楼の頂(尖り屋根・玉ねぎ・胸壁と小塔)・大はギルドハウス2軒の形が変わる'],
+  [TradeWest,'trade','種で様式(煉瓦の段の妻・木骨・石)・倉の一間の数(4〜6)・大は取引所の形が変わる'],
+  [InnWest,'inn','種で表の棟の様式・厩の造りと左右・大は左右の棟(厩か回廊の客室)が変わる']].flatMap(([K,t,why])=>['M','L'].map(st=>({id:'big:'+t+':west:'+st,name:K.stageNames[st]+'・'+K.name_.split('(')[0],cult:K.cultures,stage:st,varies:true,
+ why:()=>why,make(seed,o={}){return bigRecipe(K,seed,{culture:o.culture||'eu',stage:st})}})))];
