@@ -745,6 +745,20 @@ export class SpectacleFantasy extends FantSeries{
  static stages={M:{w:29.8,bay:1,n:[1,1],fixed:29.8,h:14},L:{w:44.1,bay:1,n:[1,1],fixed:45.3,h:24}};
 }
 
+// ---- 催しの系統・西の族の劇場(50×40m。部品は townbig_kit14.js) ----
+// 劇場は闘技場(60×80m)と同じ区画の大きさで答えられないので、催しの系統の別のクラスにした(大の段だけ)。形は種と文化で2つ:
+// ローマの劇場(欧州の石・白亜・アルプス・ロシア)/歌劇場(欧州の石・煉瓦の欧州・北欧・ロシア・アルプス)。主の建物は表の線 F にそろえる
+wc('th_L_roman','theater:L:main',['eu','fant','alp','ru'],{front:23.3});wc('th_L_opera','theater:L:main',['eu','eub','ne','ru','alp'],{front:20.71});
+wc('th_L_plaza_a','theater:L:plaza',MKT);wc('th_L_plaza_b','theater:L:plaza',MKT);
+export class TheaterWest extends BigBuilding{
+ static type='big:spectacle:theater';static role='big:spectacle';static family='west';static cultures=MKT;
+ static name_='催しの系統・西の劇場(ローマの劇場か歌劇場)';static stageNames={L:'劇場(大)'};
+ static arch='街の大きな建物・催しの系統(西)の劇場。種と文化でローマの劇場(半円の段の客席と柱の舞台の壁)か歌劇場(柱の玄関と円い客席の胴と舞台の塔)、前の広場は噴水か像と灯。手本はオランジュのローマの劇場・マルケッルス劇場・パリのガルニエ宮・ゼンパー歌劇場。大きさは街の中規模に縮めた見立て(parts_spec 0-17-14)';
+ static stages={L:{w:50,bay:1,n:[1,1],fixed:39,h:27.1}};
+ get seatList(){return[{name:'劇場',role:'theater:L:main'},{name:'前の広場',role:'theater:L:plaza'}]}
+ layout(seat,c,i){const F=12,o=z=>({at:[0,0,z],mat:this.pal});return seat.name==='劇場'?o(F-c.front):o(F+4)}
+}
+
 // ---- 作業台と街から使う口 ----
 // 作業台(parts_bench.html)は「段ごとの型」を1つずつ並べ、種で見比べる。make(種,{culture}) → {rec, src}(家と城のクラスと同じ口)
 const STN={S:'礼拝堂(小)',M:'教区の教会(中)',L:'大聖堂(大)'};
@@ -755,11 +769,21 @@ export function bigRecipe(Cls,seed,{culture=Cls.cultures[0],stage,lot,built}={})
  rec.culture=culture;
  const top=o.members?Object.entries(o.members).filter(([k,v])=>v.length).slice(0,3).map(([k,v])=>k+'='+v[0].id).join('・'):'';
  return{rec,obj:o,src:'親の基準クラス「物」の派生 '+Cls.type+'。種 '+seed+' で 段 '+(o.st||'?')+(Cls===FaithWest?'・身廊の一間 '+o.n:(Cls===TradeWest||Cls===TradeEast)?'・倉の一間 '+o.n:(Cls===TradeMiddle||Cls===TradeFantasy)?'・店の一間 '+o.n:(Cls===BarracksEast)?'・長屋の一間 '+o.n:Cls===BarracksWest?'・兵舎の一間 '+o.n:'')+(o.lay?'・並べ方 '+o.lay:'')+'・'+top+(o.fail?'・組めない: '+o.fail.why:'')}}
-export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest,ManorWest,BarracksWest,LearningWest,SpectacleWest,CivicEast,TradeEast,InnEast,ManorEast,BarracksEast,LearningEast,SpectacleEast,CivicMiddle,TradeMiddle,InnMiddle,ManorMiddle,BarracksMiddle,LearningMiddle,SpectacleMiddle,CivicFantasy,TradeFantasy,InnFantasy,ManorFantasy,BarracksFantasy,LearningFantasy,SpectacleFantasy];
+export const BIG_CLASSES=[FaithWest,FaithEast,FaithMiddle,FaithFantasy,CivicWest,TradeWest,InnWest,ManorWest,BarracksWest,LearningWest,SpectacleWest,CivicEast,TradeEast,InnEast,ManorEast,BarracksEast,LearningEast,SpectacleEast,CivicMiddle,TradeMiddle,InnMiddle,ManorMiddle,BarracksMiddle,LearningMiddle,SpectacleMiddle,CivicFantasy,TradeFantasy,InnFantasy,ManorFantasy,BarracksFantasy,LearningFantasy,SpectacleFantasy,TheaterWest];
 // 文化 → その文化の信仰の系統のクラス(街の側が「この街の信仰の建物」を選ぶ口)。似合う文化を持つクラスを先に、無ければ形の族(mono_inventory.mjs の FAMILY)で決める
 const FAM_OF={east:['jp','cn','kr','id'],middle:['me','mea','in','tb','bt'],fantasy:['fant','dark','wood']};
 export function faithClassFor(culture){const C=[FaithEast,FaithMiddle,FaithFantasy,FaithWest].find(K=>K.cultures.includes(culture)&&K!==FaithWest);if(C)return C;
  const f=Object.keys(FAM_OF).find(k=>FAM_OF[k].includes(culture));return f==='east'?FaithEast:f==='middle'?FaithMiddle:f==='fantasy'?FaithFantasy:FaithWest}
+// 文化と系統 → その文化の大きな建物のクラス(街の側が「この街の政の建物」などを選ぶ口)。faithClassFor と同じ考え:
+// 似合う文化を持つクラスを東アジア・中東と南アジア・異世界・西の順に探し(fant は西にも入るので異世界を先に)、無ければ形の族(FAM_OF)で決める。
+// 系統は faith・civic・trade・inn・manor・barracks・learning・spectacle・theater(劇場。西の族だけの別のクラス。ほかの族は催しのクラスを返す)
+const BIG_SERIES={faith:[FaithEast,FaithMiddle,FaithFantasy,FaithWest],civic:[CivicEast,CivicMiddle,CivicFantasy,CivicWest],trade:[TradeEast,TradeMiddle,TradeFantasy,TradeWest],
+ inn:[InnEast,InnMiddle,InnFantasy,InnWest],manor:[ManorEast,ManorMiddle,ManorFantasy,ManorWest],barracks:[BarracksEast,BarracksMiddle,BarracksFantasy,BarracksWest],
+ learning:[LearningEast,LearningMiddle,LearningFantasy,LearningWest],spectacle:[SpectacleEast,SpectacleMiddle,SpectacleFantasy,SpectacleWest]};
+export function bigClassFor(series,culture){if(series==='theater'){const K=bigClassFor('spectacle',culture);return K===SpectacleWest?TheaterWest:K}
+ const L=BIG_SERIES[series];if(!L)return null;const [E,M,F,W]=L,C=[E,M,F].find(K=>K.cultures.includes(culture));if(C)return C;if(W.cultures.includes(culture))return W;
+ const f=Object.keys(FAM_OF).find(k=>FAM_OF[k].includes(culture));return f==='east'?E:f==='middle'?M:f==='fantasy'?F:W}
+export function bigClassesFor(culture){return Object.fromEntries([...Object.keys(BIG_SERIES),'theater'].map(k=>[k,bigClassFor(k,culture)]))}
 const STE={S:'お堂(小)',M:'本堂と鐘楼(中)',L:'伽藍(大)'};
 export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:STN[st]+'・信仰の系統・西',cult:FaithWest.cultures,stage:st,varies:true,
  why:()=>'種で正面の形・様式(ゴシックかロマネスク)・身廊の一間の数・交差部の塔が変わる',
@@ -801,4 +825,6 @@ export const BIG_BENCH=[...['S','M','L'].map(st=>({id:'big:faith:west:'+st,name:
   [BarracksFantasy,'barracks','文化で城壁と塔が変わる(白い胸壁・黒い棘・丸太の柵)。種で兵舎と主塔の左右が変わる'],
   [LearningFantasy,'learning','文化で形が根から変わる(魔法の塔・黒の書庫・立石の輪)。種で書庫や木の左右と方尖塔の数が変わる'],
   [SpectacleFantasy,'spectacle','文化で形が根から変わる(劇場・闘技の輪・祭りの輪)。種で前庭の型・火鉢の数・天幕と焚き火の左右が変わる']].flatMap(([K,t,why])=>['M','L'].map(st=>({id:'big:'+t+':'+K.family+':'+st,name:K.stageNames[st]+'・'+K.name_.split('(')[0],cult:K.cultures,stage:st,varies:true,
- why:()=>why,make(seed,o={}){return bigRecipe(K,seed,{culture:o.culture||K.cultures[0],stage:st})}})))];
+ why:()=>why,make(seed,o={}){return bigRecipe(K,seed,{culture:o.culture||K.cultures[0],stage:st})}}))),
+ {id:'big:spectacle:theater:L',name:TheaterWest.stageNames.L+'・'+TheaterWest.name_.split('(')[0],cult:TheaterWest.cultures,stage:'L',varies:true,
+  why:()=>'種と文化で形(ローマの劇場か歌劇場)と前の広場(噴水か像と灯)が変わる。区画は50×40m',make(seed,o={}){return bigRecipe(TheaterWest,seed,{culture:o.culture||'eu',stage:'L'})}}];
