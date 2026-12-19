@@ -4919,7 +4919,8 @@
     "2026-12-19 街の側の答えを受け入れて分担を確定し(作る・壊すの口は今の Node の形、状態の移り変わりは街の側)、仕様 0-16-3 を固めた。詳細設計 0-16-4 を書いた。",
     "2026-12-19 親の基準クラス mono.js(段 ①)と試験 mono_test.mjs(298件合格)を作った。連絡帳で街の側に Node を読み替えられると知らせた。",
     "2026-12-19 段 ②: 今の家・城・街の物を「物」の派生にした(mono_legacy.js)。組み上がりが前とすべて同じことを4533件で確かめた(mono_legacy_test.mjs)。",
-    "2026-12-19 段 ③: 候補の台帳 mono_registry.json(部品1513個)・道具 mono_inventory.mjs・合わない組の表 mono_tags.json を作った(試験1852件合格)。"
+    "2026-12-19 段 ③: 候補の台帳 mono_registry.json(部品1513個)・道具 mono_inventory.mjs・合わない組の表 mono_tags.json を作った(試験1852件合格)。",
+    "2026-12-19 12-19 05:02 の別の担当の材料の移行で消えていた材料キー4つ(brick_small・brick_grey_wall・tapial_layers・gold_leaf)を parts_common.js に戻した。城44種×22文化の検査0件。"
    ]
   },
   {
