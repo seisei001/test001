@@ -65,11 +65,11 @@ export function bigNeeds(stage, pop, o = {}) {
   if (stage === 2) { put('faith', 'M'); put('civic', 'M'); put('trade', 'M'); put('inn', 'M', pick(1, 2)); if (!o.castle && R() < 0.5) put('manor', 'M'); return L; }
   if (stage === 3) { put('faith', 'L'); put('civic', 'M'); put('manor', 'M', pick(1, 2)); put('barracks', 'M'); put('trade', 'M', 2); put('inn', 'M', 3); if (R() < 0.5) put('learning', 'M'); put('faith', 'S', pick(2, 4)); return L; }
   if (stage === 4) { put('faith', 'L', pick(1, 2)); put('civic', 'L'); put('manor', 'M', pick(3, 5)); put('barracks', 'M', 2); put('trade', 'L', 4); put('inn', 'M', pick(5, 8)); put('learning', 'M'); if (R() < 0.5) put('spectacle', 'M'); put('faith', 'S', pick(5, 10)); return L; }
-  put('faith', 'L', pick(2, 3)); put('civic', 'L'); put('manor', 'L', pick(6, 10)); put('barracks', 'L', pick(3, 4)); put('trade', 'L', 6); put('inn', 'L', 10); put('learning', 'L', pick(1, 2)); put('spectacle', 'L'); put('faith', 'S', pick(8, 14));
+  put('faith', 'L', pick(2, 3)); put('civic', 'L'); put('manor', 'L', pick(6, 10)); put('barracks', 'L', pick(3, 4)); put('trade', 'L', 6); put('inn', 'L', 10); put('learning', 'L', pick(1, 2)); put('spectacle', 'L'); put('theater', 'L'); put('faith', 'S', pick(8, 14));
   return L;
 }
 // 敷地を取る所: 中心からの近さ(街の道の長さに対する割合)。信仰の大は広場に面し、政・交易・宿は大通りの中ほど、館・学び・催し・兵舎は外寄り
-const BIG_AT = {'big:faith': [0.1, 0.5], 'big:civic': [0, 0.3], 'big:trade': [0.25, 0.75], 'big:inn': [0.2, 0.8], 'big:manor': [0.35, 0.85], 'big:learning': [0.3, 0.8], 'big:spectacle': [0.45, 0.95], 'big:barracks': [0.55, 1]};
+const BIG_AT = {'big:faith': [0.1, 0.5], 'big:civic': [0, 0.3], 'big:trade': [0.25, 0.75], 'big:inn': [0.2, 0.8], 'big:manor': [0.35, 0.85], 'big:learning': [0.3, 0.8], 'big:spectacle': [0.45, 0.95], 'big:theater': [0.3, 0.8], 'big:barracks': [0.55, 1]};
 
 export function planTown(o) {
   const R = rng(o.seed), st = o.stage ?? 3, pop = o.pop ?? 5000;

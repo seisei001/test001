@@ -7,6 +7,11 @@ import {planTown} from './town_plan.js';
 import {Town, Range, Village, Hamlet, House, River, Moat, CityWall, Gate, StoneBase, WallTrace, Bridge, Castle, Enclosure, Prop} from './town_classes.js';
 import {loadHouses, recipeFor, makeKeyMat, collect, meshes, bounds, fromRecipe} from './house_build.js';
 import * as CL from './castle_lib.js';
+import {bigRecipe, bigClassFor} from './townbig_mono.js';
+import {fromRecipe} from './recipe.js';
+// 大きな建物(働きの器)の型を、役と街の文化から選ぶ(無ければ西の族)。外形は組まずに declare() で答える(12-19 敷地を先に取る)
+const bigClass = (role, cul) => bigClassFor(role.slice(4), cul);   // 系統と文化から型を選ぶ(部品の側の口・12-19 m-townparts の問い1)
+export const bigFootFor = cul => (role, st) => { const C = bigClass(role, cul); if (!C) return null; const S = C.declare().stages[st]; return S ? {w: S.w, d: S.d[1]} : null; };
 import * as CB from './castle_build.js';
 let HB = null; const HC = {};
 async function houses() { return HB || (HB = await loadHouses()); }
@@ -37,6 +42,7 @@ function stripGeo(THREE, pts, w, y) { // 線を幅 w の平たい帯にする
 // 戻り値の Group の userData.town を release('view') すると、木はデストラクトされる(詳細設計 0-1)。
 export async function buildTown(THREE, o) {
   const town = new Town(null, {stage: o.stage, pop: o.pop, story: o.story, castle: o.castle, defense: o.defense ?? (o.stage >= 4 ? 3 : o.stage >= 3 ? 2 : 0), garrison: o.garrison ?? 0, wealth: o.wealth ?? 0.5, industry: o.industry || 'craft', danger: o.danger ?? 0}, o.seed);
+  if (!town.m.bigFoot) town.m.bigFoot = bigFootFor(town.m.culture || o.look || 'fant');
   const T0 = performance.now(); town.need('view'); const tTree = performance.now() - T0;
   const G = await drawTown(THREE, town, o, {ground: true});
   G.userData.stat.ms.tree = +tTree.toFixed(0);
@@ -116,6 +122,15 @@ async function drawTown(THREE, town, o, g = {}) {
   const lmG = {};
   const putB = (id, x, z, ry, sd = 1) => { try { const [L, b] = house(id, sd); const cx = (b[0] + b[1]) / 2, cz = (b[2] + b[3]) / 2, c = Math.cos(ry), s2 = Math.sin(ry); collect(L, lmG, null, {x: x - (cx * c + cz * s2), y: Y(x, z), z: z - (-cx * s2 + cz * c), ry}); return true; } catch (e) { console.warn('建物が組めない', id, e); return false; } };
   for (const k of P.marks) if (k.kind === 'church') putB('whole:church', k.pos[0], k.pos[1], Math.atan2(-k.pos[0], -k.pos[1]));
+  // 大きな建物: 先に取った敷地(P.bigs)ごとに型で組む(段・区画を渡す。縮めず、入らなければ置かない)。正面(+Z)を道か広場へ向ける
+  let nBig = 0, bigFail = [], bigTri = 0; const cul = town.m.culture || o.look || 'fant';
+  for (const [i, b] of (P.bigs || []).entries()) {
+    const C = bigClass(b.role, cul); if (!C) { bigFail.push(b.role + ':型が無い'); continue; }
+    const r = bigRecipe(C, ((town.seed ^ (i * 2654435761)) >>> 0) % 997 + 1, {culture: C.cultures.includes(cul) ? cul : C.cultures[0], stage: b.stage, lot: {w: b.w - 1, d: b.d - 1}, built: town.m.founded});
+    if (r.rec.fail || !r.rec.parts || !r.rec.parts.length) { bigFail.push(b.role + b.stage + ':' + ((r.rec.fail && r.rec.fail.why) || '組めない')); continue; }
+    const L = fromRecipe(r.rec, 1), ry = Math.atan2(b.face[0], b.face[1]);
+    collect(L, lmG, null, {x: b.c[0], y: Y(b.c[0], b.c[1]), z: b.c[1], ry}); nBig++; bigTri += L.length;
+  }
   // 小物は近くだけ形にする(遠くは見えない大きさ。木には残る)。近く=実体化した家の範囲の1.5倍
   const nearR = (HS[Math.min(near, HS.length) - 1] || [60])[0] * 1.5 + 20, isNear = p => Math.hypot(p[0], p[1]) < nearR;
   let nProp = 0; for (const n of town.all(Prop)) { if (n.m.why === '広場' || isNear(n.m.pos)) { if (putB(n.m.id, n.m.pos[0], n.m.pos[1], n.m.ry || 0, 1 + (n.seed % 5))) nProp++; } }
@@ -123,7 +138,7 @@ async function drawTown(THREE, town, o, g = {}) {
   const lm = new THREE.Group(); meshes(THREE, lmG, keyMat, lm); G.add(lm);
   const T1 = performance.now(); const C = town.check(), W = town.walkGrid(); const tWalk = performance.now() - T1;
   let walk = 0; for (const v of W.g) if (v === 1) walk++;
-  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri, baked: HT.baked, props: nProp, castleTri: ctri, check: C, walkCells: walk, walkKm2: +(walk * W.cell * W.cell / 1e6).toFixed(3), nodes: [...town.walk()].length, ms: {tree: 0, walk: Math.round(tWalk)}};
+  G.userData.stat = {real: nReal, boards: bb.length, noFit, types: TYPES.length, ids: useIds, tri, baked: HT.baked, props: nProp, big: nBig, bigFail, castleTri: ctri, check: C, walkCells: walk, walkKm2: +(walk * W.cell * W.cell / 1e6).toFixed(3), nodes: [...town.walk()].length, ms: {tree: 0, walk: Math.round(tWalk)}};
   G.userData.ext = ext;
   return G;
 }
@@ -134,7 +149,7 @@ const dens = (pts, step) => { const o = [pts[0]]; for (let i = 1; i < pts.length
 export async function buildRange(THREE, o) {
   const T0 = performance.now();
   const rg = o.rangeNode || new Range(null, o.range, o.seed); rg.need('view', 1);   // 範囲 → 街・村・集落まで。地面のマス(ground.js)の子として渡されることもある
-  for (const k of rg.kids) k.need('view');                                    // 今は範囲の中を全部作る(遠くは絵の板なので軽い)
+  for (const k of rg.kids) { if (!k.m.bigFoot) k.m.bigFoot = bigFootFor(k.m.culture || o.look || 'fant'); k.need('view'); }                                    // 今は範囲の中を全部作る(遠くは絵の板なので軽い)
   const tTree = performance.now() - T0;
   const G = new THREE.Group(); G.userData.range = rg; G.userData.town = o.owner || rg;   // 見終わったら壊す相手(地面のマスか範囲)
   const half = rg.m.side / 2, W = o.world;
