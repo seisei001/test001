@@ -351,7 +351,6 @@ export const MATERIALS={
  door_ne_knot:{n:'結び目彫刻の戸(北欧)',tex:'door_ne_knot',col:0x3a2a1a,tile:2},
  door_eu_timber:{n:'木骨の戸(欧州の石)',tex:'door_eu_timber',col:0x6a4028,tile:2},
  kemaru:{n:'ケマルの帯(赤茶に白い点)',tex:'kemaru',col:0x6e2f28,tile:2.0},
-// 12-19 第12弾の装飾絵の材料キー(CULTURES に入っていた。12-19 17:30 街の側が MATERIALS へ移した)
  wallpanel_eu_knot:{n:'結び目彫刻の壁板(欧州の石)',tex:'wallpanel_eu_knot',col:0x8a8a86,tile:1.6},
  wallpanel_tb_thangka:{n:'タンカの壁板(チベット)',tex:'wallpanel_tb_thangka',col:0x8a2222,tile:1.6},
  wallpanel_gr_mosaic:{n:'波のモザイク壁板(ギリシャ)',tex:'wallpanel_gr_mosaic',col:0x22447a,tile:1.6},
@@ -375,7 +374,7 @@ export const MATERIALS={
  shield_oc_koru:{n:'コルの盾(オセアニア)',tex:'shield_oc_koru',col:0x6a4028,tile:0.9},
  rug_cn_cloud:{n:'雲文の絨毯(中国)',tex:'rug_cn_cloud',col:0x22447a,tile:2},
  rug_bt_knot:{n:'吉祥結びの絨毯(ブータン)',tex:'rug_bt_knot',col:0x8a2222,tile:2},
- tapestry_me_girih:{n:'幾何学星の壁掛け(中東)',tex:'tapestry_me_girih',col:0x1f6a6a,tile:1.6},
+ tapestry_me_girih:{n:'幾何学星の壁掛け(中東)',tex:'tapestry_me_girih',col:0x1f6a6a,tile:1.6}
 };
 
 // ---- 文化の表(決定 21:54: 1つの表にしてつなぐ) ----
